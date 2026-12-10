@@ -60,7 +60,7 @@ public final class AutoTotem extends Module {
     private boolean hasReplacedEnchanted;
     private final vesence.zenith.setting.FloatSetting armorBonusHealth;
     private final ModeSetting mode = new ModeSetting(
-            "Режим", "Быстрый - моментальный, ReallyWorld - задержка пол тика, New - остановка на один тик", "Быстрый", "Быстрый", "ReallyWorld", "New");
+            "Режим", "Быстрый", "Быстрый", "ReallyWorld", "New");
     private int rememberedItemSlot;
     private long lastSwapTime;
     private Deque<ItemStack> itemHistory;

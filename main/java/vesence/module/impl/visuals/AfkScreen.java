@@ -17,7 +17,7 @@ import vesence.utils.render.text.FontRegistry;
 @IModule(name = "AFK Screen", description = "Автоматический экран бездействия",
         category = Category.DISPLAY, bind = 0)
 public final class AfkScreen extends Module {
-    private static final String DEFAULT_HINT = "Подвигайте мышкой, чтобы выйти";
+    private static final String DEFAULT_HINT = "Move mouse to exit";
     private static final float CAMERA_SPEED_DEGREES_PER_SECOND = 24.0f;
 
     private static AfkScreen instance;

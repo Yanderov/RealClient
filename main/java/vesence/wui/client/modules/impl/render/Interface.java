@@ -63,7 +63,7 @@ public class Interface extends Module {
     private final AnimationUtils waterMarkTpsBgAnimation = new AnimationUtils(1f, 15.0f, Easings.CUBIC_OUT);
     private final AnimationUtils waterMarkTpsCircleAnimation = new AnimationUtils(1f, 8.2f, Easings.BACK_OUT);
     private final AnimationUtils hudRectTypeSwitchAnimation = new AnimationUtils(1f, 7.0f, Easings.CUBIC_OUT);
-    private static final String HUD_HINT_TEXT = "ПКМ - по элементу для открытия настроек";
+    private static final String HUD_HINT_TEXT = "RMB on element to open settings";
 
     public ModeSetting style = new ModeSetting("Стиль", "Wave", "Wave", "Night");
 

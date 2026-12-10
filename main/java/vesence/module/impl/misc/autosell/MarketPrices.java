@@ -84,18 +84,19 @@ public final class MarketPrices {
         private void scanOpenMarketScreen() {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc == null || mc.player == null || mc.currentScreen == null) return;
-            String title = mc.currentScreen.getTitle() == null ? "" : mc.currentScreen.getTitle().getString().toLowerCase(Locale.ROOT);
-            boolean marketScreen = title.contains("market") || title.contains("рынок") || title.contains("аукцион");
-            if (!marketScreen) return;
+            String title = mc.currentScreen.getTitle() == null ? "" : mc.currentScreen.getTitle().getString();
+            if (!isMarketTitle(title)) return;
             List<Listing> found = new ArrayList<>();
             for (net.minecraft.screen.slot.Slot slot : mc.player.currentScreenHandler.slots) {
                 if (slot.inventory == mc.player.getInventory()) continue;
                 ItemStack stack = slot.getStack();
                 if (stack.isEmpty()) continue;
-                long price = extractPrice(stack);
-                if (price > 0) {
+                long total = extractPrice(stack);
+                if (total > 0) {
+                    // Stored per item: the lore price is for the whole lot, AutoSell sends per-item.
+                    long perItem = Math.max(1L, total / Math.max(1, stack.getCount()));
                     String idPath = Registries.ITEM.getId(stack.getItem()).getPath();
-                    found.add(new Listing(stack.getName().getString(), idPath, price));
+                    found.add(new Listing(stack.getName().getString(), idPath, perItem));
                 }
             }
             if (!found.isEmpty()) {
@@ -105,25 +106,10 @@ public final class MarketPrices {
         }
 
         private long extractPrice(ItemStack stack) {
-            // Price is usually in the lore ("100$", "Цена: 100") or the custom name.
-            List<String> lines = new ArrayList<>();
-            if (stack.getCustomName() != null) lines.add(stack.getCustomName().getString());
-            net.minecraft.component.type.LoreComponent lore = stack.get(net.minecraft.component.DataComponentTypes.LORE);
-            if (lore != null) {
-                for (net.minecraft.text.Text line : lore.lines()) {
-                    lines.add(line.getString());
-                }
-            }
-            for (String line : lines) {
-                List<Listing> parsed = parse(line);
-                if (!parsed.isEmpty()) return parsed.get(0).price();
-                Matcher m = ANY_NUMBER.matcher(line.replaceAll("§.", ""));
-                if (m.find()) {
-                    Long p = parsePaid(m.group(1));
-                    if (p != null && p > 0) return p;
-                }
-            }
-            return -1L;
+            // Same lore parsing AuctionHelper uses on /ah: price lines (цена/стоимость/монет/$,
+            // k/m suffixes) plus the shared listing-price fallback. The market GUI (like /ah)
+            // shows the total for the lot; callers divide by the stack count.
+            return vesence.module.impl.misc.AuctionHelper.extractPrice(stack);
         }
     }
 
@@ -173,6 +159,23 @@ public final class MarketPrices {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /**
+     * Market/auction container titles, same detection AuctionHelper uses on /ah
+     * (аукцион/поиск/рынок/товары/лоты/market), minus shop screens that must not match.
+     */
+    public static boolean isMarketTitle(String title) {
+        if (title == null || title.isBlank()) return false;
+        String clean = title.replaceAll("§.", "").toLowerCase(Locale.ROOT);
+        if (clean.contains("донат магазин") || clean.contains("все для pvp")
+                || clean.startsWith("помощь") || clean.contains("премиум магазин")) {
+            return false;
+        }
+        return clean.contains("аукцион") || clean.contains("auction")
+                || clean.contains("поиск") || clean.contains("search")
+                || clean.contains("рынок") || clean.contains("товары")
+                || clean.contains("лоты") || clean.contains("market");
     }
 
     /** Runs `/market search <query>` and remembers it as the current query. */

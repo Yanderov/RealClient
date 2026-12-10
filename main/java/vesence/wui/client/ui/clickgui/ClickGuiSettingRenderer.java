@@ -77,15 +77,18 @@ public class ClickGuiSettingRenderer {
 
     private void renderActionSetting(WContext context, float panelX, float settingY, int alpha, int colorTheme,
                                      double mouseX, double mouseY, ActionSetting actionSetting, ClickGuiState state) {
-        // Full-row button, label centred on both axes: no more small left-aligned pills ("Open menu", "Start"/"Stop").
-        // Font 13 glyphs occupy roughly [y, y+12]; the box is [settingY-1, settingY+17], so y = settingY+2 centres them.
+        // Compact full-row button, label centred on both axes ("Open menu", "Start"/"Stop").
+        // For this font the glyph box centre sits ~2.3px below the draw y (same offset as the
+        // boolean labels vs their switch), so centre the box and shift up by that much.
         float boxX = panelX + ClickGuiLayout.SETTING_LEFT;
         float boxW = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
-        String label = fitText(issue(13), Lang.tr(actionSetting.name()), boxW - 8f);
-        boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, settingY - 1f, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT);
+        float boxY = settingY - 1f;
+        String label = fitText(issue(12), Lang.tr(actionSetting.name()), boxW - 8f);
+        boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, boxY, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT);
         int background = ColorUtils.setAlphaColor(hovered ? colorTheme : ColorUtils.darken(colorTheme, 0.15f), alpha);
-        RenderUtils.drawRoundedRect(context.getMatrices(), boxX, settingY - 1f, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT, 3f, background);
-        issue(13).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f, settingY + 2f,
+        RenderUtils.drawRoundedRect(context.getMatrices(), boxX, boxY, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT, 3f, background);
+        issue(12).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f,
+                boxY + ClickGuiLayout.ACTION_BOX_HEIGHT * 0.5f - 2.3f,
                 ColorUtils.setAlphaColor(-1, alpha));
     }
 

@@ -39,14 +39,14 @@ public final class AutoSell extends Module {
     private static final long PAUSE_MS = 60_000L;
     private static final long SEARCH_COOLDOWN_MS = 20_000L;
     private static final int HAND_TIMEOUT = 40;
-    private static final int SEARCH_TIMEOUT = 70;
+    private static final int SEARCH_TIMEOUT = 120;
 
     private final ButtonSetting prices = new ButtonSetting("Open menu", () -> mc.setScreen(new SellPriceScreen()));
     private final ButtonSetting startStop = new ButtonSetting("Start", () -> setState(!enable));
     private final ModeSetting priceSource = new ModeSetting("Price source", "Custom", "Custom", "Market");
     private final ModeSetting marketStrategy = (ModeSetting) new ModeSetting("Strategy", "Cheapest", "Cheapest", "Average", "Undercut")
             .hidden(() -> !priceSource.is("Market"));
-    private final SliderSetting delay = new SliderSetting("Delay (s)", 2.0, 1.0, 15.0, 0.5);
+    private final SliderSetting delay = new SliderSetting("Delay (s)", 1.0, 0.1, 15.0, 0.1);
     private final BooleanSetting keepEnchanted = new BooleanSetting("Skip enchanted", true);
 
     private final Map<String, Long> paused = new HashMap<>();
@@ -308,7 +308,9 @@ public final class AutoSell extends Module {
     private boolean needsSearch(ItemStack stack) {
         if (!priceSource.is("Market")) return false;
         if (!SellPrices.all().containsKey(SellPrices.key(stack))) return false;
-        if (effectivePrice(stack) > 0) return false;
+        // Market mode must fetch even when a custom price exists: the custom price is only
+        // the fallback when parsing comes up empty.
+        if (MarketPrices.priceForItem(stack, strategy()) > 0) return false;
         long last = this.searchedAt.getOrDefault(SellPrices.key(stack), 0L);
         return System.currentTimeMillis() - last > SEARCH_COOLDOWN_MS;
     }
@@ -329,8 +331,7 @@ public final class AutoSell extends Module {
     }
 
     private static boolean isMarketScreen(HandledScreen<?> screen) {
-        String title = screen.getTitle() == null ? "" : screen.getTitle().getString().toLowerCase(Locale.ROOT);
-        return title.contains("market") || title.contains("рынок") || title.contains("аукцион");
+        return MarketPrices.isMarketTitle(screen.getTitle() == null ? "" : screen.getTitle().getString());
     }
 
     private Slot confirmButton(HandledScreen<?> screen) {
