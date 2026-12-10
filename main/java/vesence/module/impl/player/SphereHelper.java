@@ -1,6 +1,5 @@
 package vesence.module.impl.player;
 
-import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.component.DataComponentTypes;
@@ -151,19 +150,50 @@ public final class SphereHelper extends Module {
 
     private boolean isWantedSphere(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        String name = stack.getName().getString().replaceAll("§.", "").toLowerCase(Locale.ROOT);
+        String name = stack.getName().getString();
         String donor = "";
         NbtComponent component = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (component != null) {
-            donor = component.copyNbt().getString("don-item", "").toLowerCase(Locale.ROOT);
+            donor = component.copyNbt().getString("don-item", "");
         }
-        String haystack = name + " " + donor;
-        boolean sphereLike = haystack.contains("sphere") || haystack.contains("сфер")
-                || haystack.contains("шар") || (!donor.isEmpty() && stack.isOf(Items.PLAYER_HEAD));
+        String lore = "";
+        var loreComponent = stack.get(DataComponentTypes.LORE);
+        if (loreComponent != null) {
+            StringBuilder joined = new StringBuilder();
+            loreComponent.lines().forEach(line -> joined.append(line.getString()).append(' '));
+            lore = joined.toString();
+        }
+        return matchesSphere(name, donor, lore, stack.isOf(Items.PLAYER_HEAD), sphere.is("Ice"));
+    }
+
+    /**
+     * Sphere identity from the visible item: name ("Шар Льда" / "Шар Крови"), don-item NBT
+     * (sphere-ice / sphere-blood), or the lore effect line as a fallback. Letters only, so
+     * color codes and spacing in the server name cannot break the match.
+     */
+    static boolean matchesSphere(String name, String donor, String lore, boolean isHead, boolean ice) {
+        String letters = lettersOnly(name) + lettersOnly(donor);
+        String loreLetters = lettersOnly(lore);
+        boolean sphereLike = letters.contains("sphere") || letters.contains("сфер")
+                || letters.contains("шар") || loreLetters.contains("заморозк")
+                || loreLetters.contains("моментальныйурон")
+                || (!donor.isBlank() && isHead);
         if (!sphereLike) return false;
-        return sphere.is("Ice")
-                ? haystack.contains("ice") || haystack.contains("лёд") || haystack.contains("лед")
-                        || haystack.contains("льд")
-                : haystack.contains("blood") || haystack.contains("кров");
+        if (ice) {
+            return letters.contains("ice") || letters.contains("лёд") || letters.contains("лед")
+                    || letters.contains("льд") || loreLetters.contains("заморозк");
+        }
+        return letters.contains("blood") || letters.contains("кров")
+                || loreLetters.contains("моментальныйурон") || loreLetters.contains("игнорируетброню");
+    }
+
+    private static String lettersOnly(String text) {
+        if (text == null) return "";
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isLetter(c)) out.append(Character.toLowerCase(c));
+        }
+        return out.toString();
     }
 }
