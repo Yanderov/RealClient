@@ -39,11 +39,12 @@ public final class SphereHelper extends Module {
 
     private final ModeSetting sphere = new ModeSetting("Sphere", "Ice", "Ice", "Blood");
     private final BindSettings useKey = new BindSettings("Use key", -1);
-    private final SliderSetting delay = new SliderSetting("Delay (ms)", 60.0, 0.0, 500.0, 10.0);
+    private final SliderSetting delay = new SliderSetting("Delay (ms)", 100.0, 0.0, 500.0, 10.0);
     private final BooleanSetting notifications = new BooleanSetting("Notifications", true);
 
     private Phase phase = Phase.IDLE;
     private long phaseAt;
+    private int sneakTicks;
     private int sourceSlotId = -1;
     private boolean backQueued;
     private boolean wasDown;
@@ -91,7 +92,10 @@ public final class SphereHelper extends Module {
                 // SwapManager runs the swap and calls back into SNEAK on completion.
             }
             case SNEAK -> {
-                if (now - this.phaseAt >= delayMs) {
+                this.sneakTicks++;
+                // At least two ticks of sneak so the server sees the sneak edge with the
+                // sphere already synced into the offhand, even at zero configured delay.
+                if (this.sneakTicks >= 2 && now - this.phaseAt >= delayMs) {
                     releaseSneak();
                     this.phase = this.sourceSlotId >= 0 ? Phase.RESTORE : Phase.IDLE;
                 }
@@ -128,11 +132,12 @@ public final class SphereHelper extends Module {
         int slotId = source;
         this.sourceSlotId = slotId;
         this.phase = Phase.SWAPPING_TO;
-        boolean queued = SwapManager.queueSwap(SWAP_TO_ID, 10,
+        boolean queued = SwapManager.queueSwap(SWAP_TO_ID, 0,
                 () -> clickSwap(slotId), swapSettings(),
                 () -> {
                     this.phase = Phase.SNEAK;
                     this.phaseAt = System.currentTimeMillis();
+                    this.sneakTicks = 0;
                     if (mc.options != null) mc.options.sneakKey.setPressed(true);
                 });
         if (!queued) {
@@ -144,6 +149,7 @@ public final class SphereHelper extends Module {
     private void beginSneak(long now) {
         this.phase = Phase.SNEAK;
         this.phaseAt = now;
+        this.sneakTicks = 0;
         mc.options.sneakKey.setPressed(true);
     }
 
@@ -151,7 +157,7 @@ public final class SphereHelper extends Module {
         if (this.backQueued || this.sourceSlotId < 0) return;
         if (mc.currentScreen != null || SwapManager.isSwapQueued(SWAP_TO_ID)) return;
         int slotId = this.sourceSlotId;
-        this.backQueued = SwapManager.queueSwap(SWAP_BACK_ID, 10,
+        this.backQueued = SwapManager.queueSwap(SWAP_BACK_ID, 0,
                 () -> clickSwap(slotId), swapSettings(),
                 () -> {
                     this.sourceSlotId = -1;
@@ -160,13 +166,22 @@ public final class SphereHelper extends Module {
                 });
     }
 
-    /** Totem-style settings: stop movement/sprint, wait for the stop, swap with zero extra delays. */
+    /**
+     * The ReallyWorld AutoTotem swap settings, verbatim (except closeInventory: the helper
+     * must not close a screen the user opened mid-sequence). The 45ms pre-swap wait after
+     * the movement stop is what makes the server accept the swap instead of rolling it back.
+     */
     private SwapSettings swapSettings() {
-        return SwapSettings.instant()
+        return new SwapSettings()
                 .stopMovement(true)
-                .stopSprint(true)
+                .stopSprint(false)
                 .closeInventory(false)
-                .waitStopDelay(0, 40);
+                .preStopDelay(0, 0)
+                .waitStopDelay(0, 0)
+                .minimumStopDelay(0)
+                .preSwapDelay(45, 45)
+                .postSwapDelay(0, 0)
+                .resumeDelay(0, 0);
     }
 
     private void clickSwap(int slotId) {
