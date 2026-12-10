@@ -179,6 +179,11 @@ public final class DeltaCritEngine {
                 ticksSinceAttack)) {
             return false;
         }
+        // No crits exist in water on the server: at the surface (eyes above water) the
+        // critical-state check never passes, so attack normally instead of waiting forever.
+        if (MC.player.isTouchingWater() || MC.player.isSwimming() || MC.player.isSubmergedInWater()) {
+            return true;
+        }
         return DeltaCritTimingPolicy.criticalPermission(
                 DeltaAuraUtil.isCriticalState(),
                 aura.deltaAdaptiveHits.getValue(),

@@ -485,10 +485,9 @@ public class NEWAttackAura extends NEWModule {
         boolean a = client.options.leftKey.isPressed();
         boolean d = client.options.rightKey.isPressed();
 
-        if (inWater) {
-            return;
-        }
-
+        // Target-follow heading correction must work in water too (swim movement is steered
+        // by the same input axes); returning early here left strafing relative to the camera
+        // yaw while the aura aimed at the target, which felt completely broken while swimming.
         if (targetFix && (w || s || a || d)) {
             // Movement is turned by the silent aura yaw (move correction), so the keys are picked relative to it.
             followTargetHeading(event, client, target, NEWAngleConnection.INSTANCE.getRotation().getYaw());

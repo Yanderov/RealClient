@@ -548,6 +548,12 @@ public class NEWStrikeManager implements NEWIMinecraft {
         if (hasMovementRestrictions(simulated)) {
             return true;
         }
+        // Vanilla crits are impossible in water (fall distance never builds up / server
+        // rejects the crit flag), so waiting for a crit window there meant never attacking
+        // at all while wading or swimming at the surface. Hit normally instead.
+        if (simulated.touchingWater || simulated.isSubmergedInWater() || simulated.isSwimming) {
+            return true;
+        }
 
         boolean tightSpaceCritical = isInsideTightSpace(simulated);
         boolean smartCritJumpRequired = isSmartCritJumpRequired();
@@ -664,6 +670,10 @@ public class NEWStrikeManager implements NEWIMinecraft {
 
         if (triggerBot.isOnlyCrits()) {
             if (triggerBot.isSmartCritsEnabled() && !isSmartCritJumpIntent() && simulated.onGround) {
+                return true;
+            }
+            // No crits exist in water on the server: hit without the crit requirement there.
+            if (simulated.touchingWater || simulated.isSubmergedInWater() || simulated.isSwimming) {
                 return true;
             }
             return isActualTriggerCriticalState(simulated);
