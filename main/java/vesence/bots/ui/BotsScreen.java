@@ -658,7 +658,7 @@ public final class BotsScreen extends Screen {
         boolean hover = inside(mx, my, x, y, w, h);
         rect(x, y, w, h, 4, accent(active ? 36 : hover ? 22 : 14));
         if (active) outline(x, y, w, h, 4, accent(120));
-        float size = h >= 18 ? 8 : 7.5F;
+        float size = h >= 18 ? 10 : 9.0F;
         boolean empty = field.value.isEmpty();
         String shown = empty ? (active ? "" : field.placeholder) : field.shown();
         while (!shown.isEmpty() && textWidth(shown, size) > w - 12) shown = shown.substring(1);

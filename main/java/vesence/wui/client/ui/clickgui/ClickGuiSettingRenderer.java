@@ -83,12 +83,18 @@ public class ClickGuiSettingRenderer {
         float boxX = panelX + ClickGuiLayout.SETTING_LEFT;
         float boxW = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
         float boxY = settingY - 1f;
-        String label = fitText(issue(12), Lang.tr(actionSetting.name()), boxW - 8f);
-        boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, boxY, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT);
-        int background = ColorUtils.setAlphaColor(hovered ? colorTheme : ColorUtils.darken(colorTheme, 0.15f), alpha);
-        RenderUtils.drawRoundedRect(context.getMatrices(), boxX, boxY, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT, 3f, background);
-        issue(12).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f,
-                boxY + ClickGuiLayout.ACTION_BOX_HEIGHT * 0.5f - 2.3f,
+        float boxH = ClickGuiLayout.ACTION_BOX_HEIGHT;
+        String label = fitText(issue(13), Lang.tr(actionSetting.name()), boxW - 8f);
+        boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, boxY, boxW, boxH);
+        // Gradient fill with a faint theme outline instead of a flat dark slab.
+        int topColor = ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * (hovered ? 0.85f : 0.5f)));
+        int bottomColor = ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.3f),
+                Math.round(alpha * (hovered ? 0.65f : 0.38f)));
+        RenderUtils.drawRoundedRect(context.getMatrices(), boxX - 0.7f, boxY - 0.7f, boxW + 1.4f, boxH + 1.4f, 4.5f,
+                ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * (hovered ? 0.5f : 0.22f))));
+        RenderUtils.drawGradientRect(context.getMatrices(), boxX, boxY, boxW, boxH, 4f, topColor, bottomColor);
+        issue(13).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f,
+                boxY + boxH * 0.5f - 2.5f,
                 ColorUtils.setAlphaColor(-1, alpha));
     }
 
@@ -213,25 +219,33 @@ public class ClickGuiSettingRenderer {
 
         float boxY = settingY + 12f;
         float boxH = ClickGuiLayout.TEXT_BOX_HEIGHT;
-        int background = ColorUtils.setAlphaColor(editing ? colorTheme : ColorUtils.darken(colorTheme, 0.15f), alpha);
+        int background = ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.15f), alpha);
         int textColor = ColorUtils.setAlphaColor(-1, alpha);
+        // Editing is shown with a theme outline around the dark box, not a solid bright fill.
+        if (editing) {
+            RenderUtils.drawRoundedRect(context.getMatrices(), boxX - 0.7f, boxY - 0.7f,
+                    boxWidth + 1.4f, boxH + 1.4f, 3.7f, ColorUtils.setAlphaColor(colorTheme, alpha));
+        }
         RenderUtils.drawRoundedRect(context.getMatrices(), boxX, boxY, boxWidth, boxH, 3f, background);
 
         String shown;
         if (value.isEmpty()) {
-            shown = editing ? "_" : "...";
+            shown = editing ? "" : "...";
         } else {
             shown = value;
-            while (!shown.isEmpty() && issue(12).getWidth(shown + (editing ? "_" : "")) > boxWidth - 8f) {
+            while (!shown.isEmpty() && issue(12).getWidth(shown) > boxWidth - 10f) {
                 shown = shown.substring(1);
             }
-            if (editing) shown += "_";
         }
+        float textY = boxY + boxH * 0.5f - 2.3f;
         ScissorUtils.push();
         ScissorUtils.setFromComponentCoordinates(boxX + 1f, boxY, boxWidth - 2f, boxH);
-        // Vertically centred in the box (same -2.3px glyph-centre calibration as buttons):
-        // at boxY+2 the text sat visibly high inside the 15px box.
-        issue(12).drawString(context.getMatrices(), shown, boxX + 4f, boxY + boxH * 0.5f - 2.3f, textColor);
+        issue(12).drawString(context.getMatrices(), shown, boxX + 4f, textY, textColor);
+        if (editing && (System.currentTimeMillis() / 500L) % 2L == 0L) {
+            float caretX = boxX + 4f + issue(12).getWidth(shown) + 1f;
+            RenderUtils.drawRoundedRect(context.getMatrices(), caretX, boxY + 3f, 1.2f, boxH - 6f, 0.6f,
+                    ColorUtils.setAlphaColor(-1, alpha));
+        }
         ScissorUtils.pop();
     }
 

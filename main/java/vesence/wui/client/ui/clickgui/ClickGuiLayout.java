@@ -40,9 +40,9 @@ public final class ClickGuiLayout {
     public static final float FLOAT_HEIGHT = 22f;
     public static final float MODE_HEADER_HEIGHT = 12f;
     public static final float OPTION_HEIGHT = 12f;
-    /** Label (12) + input box (15) + gap (3): the text box must fit the 12px font without clipping. */
-    public static final float TEXT_SETTING_HEIGHT = 30f;
-    public static final float TEXT_BOX_HEIGHT = 15f;
+    /** Label (12) + input box (13) + gap (3): the box fits the 12px font snugly, no dead space. */
+    public static final float TEXT_SETTING_HEIGHT = 28f;
+    public static final float TEXT_BOX_HEIGHT = 13f;
     public static final float ACTION_SETTING_HEIGHT = 19f;
     public static final float ACTION_BOX_HEIGHT = 15f;
     public static final float CLICKABLE_WIDTH = 89f;
