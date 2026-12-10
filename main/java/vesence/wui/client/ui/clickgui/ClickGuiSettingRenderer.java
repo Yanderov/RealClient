@@ -77,15 +77,15 @@ public class ClickGuiSettingRenderer {
 
     private void renderActionSetting(WContext context, float panelX, float settingY, int alpha, int colorTheme,
                                      double mouseX, double mouseY, ActionSetting actionSetting, ClickGuiState state) {
-        // Full-row button, label centred: no more small left-aligned pills ("Open menu", "Start"/"Stop").
+        // Full-row button, label centred on both axes: no more small left-aligned pills ("Open menu", "Start"/"Stop").
+        // Font 13 glyphs occupy roughly [y, y+12]; the box is [settingY-1, settingY+17], so y = settingY+2 centres them.
         float boxX = panelX + ClickGuiLayout.SETTING_LEFT;
         float boxW = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
-        String label = fitText(issue(12), Lang.tr(actionSetting.name()), boxW - 8f);
-        float textW = issue(12).getWidth(label);
+        String label = fitText(issue(13), Lang.tr(actionSetting.name()), boxW - 8f);
         boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, settingY - 1f, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT);
         int background = ColorUtils.setAlphaColor(hovered ? colorTheme : ColorUtils.darken(colorTheme, 0.15f), alpha);
         RenderUtils.drawRoundedRect(context.getMatrices(), boxX, settingY - 1f, boxW, ClickGuiLayout.ACTION_BOX_HEIGHT, 3f, background);
-        issue(12).drawString(context.getMatrices(), label, boxX + (boxW - textW) * 0.5f, settingY + 2.5f,
+        issue(13).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f, settingY + 2f,
                 ColorUtils.setAlphaColor(-1, alpha));
     }
 

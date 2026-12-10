@@ -591,11 +591,17 @@ public final class BotsScreen extends Screen {
         button(x + half + 5, lastRow, half, 16, "Bot chat", this.view == View.CHAT ? GREEN : 0, true, mx, my,
                 () -> this.view = this.view == View.CHAT ? View.INVENTORY : View.CHAT);
         float configRow = y + 63;
+        // Opens the bot itself: its config is edited in the ClickGUI while it is on screen
+        // (autosave then writes into the bot's own profile instead of the main one).
         button(x, configRow, half, 16, isMain ? "Config: global" : session.profile() != null ? "Config: own" : "Config: = main",
-                0, false, mx, my, () -> { });
-        button(x + half + 5, configRow, half, 16, "Reset bot config", 0, !isMain && session.profile() != null, mx, my, () -> {
+                0, !isMain && session.isInWorld(), mx, my, () -> {
+                    if (manager.switchTo(session)) {
+                        say("Editing " + session.name() + " config", false);
+                    }
+                });
+        button(x + half + 5, configRow, half, 16, "Reset bot config", 0, !isMain, mx, my, () -> {
             manager.resetProfile(session);
-            say("Config reset: " + session.name() + " (copies main config on next open)", false);
+            say("Config of " + session.name() + " reset to the main config", false);
         });
     }
 
@@ -681,8 +687,6 @@ public final class BotsScreen extends Screen {
     /** Moves items in a bot's inventory: runs inside that bot's own session. */
     private void clickBotSlot(BotSession session, int handlerSlot) {
         int button = this.clickButton;
-        boolean foreground = BotManager.get().isForeground(session);
-        say("Click slot " + handlerSlot + " btn=" + button + (foreground ? " (fg)" : " (bg)"), false);
         BotManager.get().run(session, () -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.interactionManager == null) {

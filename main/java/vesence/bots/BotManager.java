@@ -316,11 +316,31 @@ public final class BotManager {
         }
     }
 
-    /** Drops a bot's own config: next time it is opened it starts from the main account's config. */
+    /**
+     * Resets a bot's own config to a fresh copy of the main account's config. Only that bot is
+     * touched: the main profile and the on-screen state stay as they are. When the bot itself is
+     * on screen the reset is applied immediately, so the GUI shows it and the next autosave
+     * cannot resurrect the bot's old settings.
+     */
     public void resetProfile(BotSession session) {
         if (session == null || session == this.main) return;
-        session.setProfile(null);
+        JsonObject mainProfile = this.main.profile();
+        if (mainProfile == null && view() == this.main) {
+            mainProfile = snapshotCurrent();
+        }
+        if (mainProfile != null) {
+            session.setProfile(mainProfile.deepCopy());
+        } else if (view() == session) {
+            // No main profile captured yet and the bot is on screen: reset to everything off.
+            withModuleSoundsSuppressed(this::disableAllModules);
+            session.setProfile(snapshotCurrent());
+        } else {
+            session.setProfile(null);
+        }
         save();
+        if (view() == session && session.profile() != null) {
+            withModuleSoundsSuppressed(() -> applyProfileEntries(session, session.profile()));
+        }
     }
 
     public boolean isApplyingProfile() {
@@ -388,7 +408,7 @@ public final class BotManager {
             JsonElement saved = profile.get(module.name);
             if (saved == null || !saved.isJsonObject()) {
                 // A profile saved by an older build has no entry for a new module.
-                if (module.defaultEnabled) module.setState(true);
+                module.setState(module.defaultEnabled);
                 continue;
             }
             try {
@@ -396,6 +416,14 @@ public final class BotManager {
             } catch (RuntimeException error) {
                 System.err.println("[Bots] failed to load profile of " + module.name + ": " + error);
             }
+            // A profile is authoritative: save() only writes "enable" when the module was ON,
+            // and load() leaves the state alone when it is absent. Without forcing it, a module
+            // that is ON for the foreground session stayed ON during a background bot's tick,
+            // and the capture right after the tick wrote that ON state into the bot's profile —
+            // turning a module off for a bot never stuck.
+            boolean enabled = saved.getAsJsonObject().has("enable")
+                    && saved.getAsJsonObject().get("enable").getAsBoolean();
+            if (module.enable != enabled) module.setState(enabled);
         }
         try {
             vesence.wonderful.runtime.WonderfulRuntime.getInstance().enforceConflictsNow();
