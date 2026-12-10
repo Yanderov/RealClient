@@ -64,10 +64,12 @@ import vesence.utils.rotation.impl.Rotation;
 import vesence.utils.rotation.impl.URotations;
 
 /**
- * Sorts items between chests and the player inventory (behaviour port of Zenith's ChestSorter).
- * Mark a container as "Куда" (items go there) or "Откуда" (items are taken from it) with the binds;
- * the module walks to it, opens it and moves one stack per configured delay. "Внутри" only merges
- * the stacks of the open container.
+ * Sorts items between marked containers and the player inventory.
+ *
+ * Mark a chest as "Куда" (items go there) or "Откуда" (items are taken from there) by aiming
+ * at it and pressing the matching bind. The sorter then walks to it (Baritone), opens it,
+ * moves one stack per click delay, closes it and moves on. "Внутри" only merges stacks in
+ * the currently open container. Every step is announced in chat and in the status line.
  */
 @IModule(name = "ChestSorter", description = "Автоматически раскладывает предметы по сундукам",
         category = Category.PVE, bind = -1)
@@ -75,10 +77,17 @@ import vesence.utils.rotation.impl.URotations;
 public final class ChestSorter extends Module {
     private enum Role { TARGET, SOURCE }
 
+    private enum Phase { IDLE, ROTATE, OPEN_WAIT, WORKING }
+
+    private static final int SETTLE_TICKS = 3;
+    private static final int OPEN_TIMEOUT_TICKS = 30;
+    private static final long WALK_TIMEOUT_MS = 15_000L;
+    private static final long SKIP_MS = 5_000L;
+
     private final ModeSetting mode = new ModeSetting("Режим", "Раскладывать", "Раскладывать", "Внутри");
     private final BooleanSetting allSources = new BooleanSetting("Брать из всех рядом", false)
             .description("Считать все контейнеры в радиусе источником, даже без метки");
-    private final ModeSetting speed = new ModeSetting("Скорость", "Быстро", "Легально", "Быстро", "Максимум");
+    private final ModeSetting speed = new ModeSetting("Скорость", "Легально", "Легально", "Быстро", "Максимум");
     private final BooleanSetting keepHotbar = new BooleanSetting("Не трогать хотбар", true);
     private final BooleanSetting walk = new BooleanSetting("Ходить к сундукам", true);
     private final SliderSetting radius = new SliderSetting("Радиус", 24.0, 4.0, 64.0, 1.0);
@@ -102,15 +111,16 @@ public final class ChestSorter extends Module {
     private final Set<BlockPos> seen = new LinkedHashSet<>();
 
     private boolean targetKey, sourceKey, clearKey;
-    private int waitTicks;
+    private Phase phase = Phase.IDLE;
+    private int phaseTicks;
+    private boolean settled;
     private int scanTicks;
-    private BlockPos openPos;
-    private BlockPos pendingInteract;
+    private BlockPos goalPos;
+    private Role goalRole;
     private BlockPos walkingTo;
     private long walkingSince;
-    private long openedAt;
     private String status = "";
-    private long statusAt;
+    private boolean doneLogged;
     private Object activePlayer;
     private Object activeWorld;
 
@@ -124,10 +134,14 @@ public final class ChestSorter extends Module {
         return speed.is("Максимум") ? 1 : 2;
     }
 
-    private void log(String message) {
+    /** Important events always reach the chat; routine ones only with the debug toggle on. */
+    private void log(String message, boolean important) {
         this.status = message;
-        this.statusAt = System.currentTimeMillis();
-        if (debug.get()) ClientChat.info("ChestSorter", message);
+        if (important || debug.get()) ClientChat.info("ChestSorter", message);
+    }
+
+    private void setStatus(String message) {
+        this.status = message;
     }
 
     @Override
@@ -135,12 +149,16 @@ public final class ChestSorter extends Module {
         super.onEnable();
         resetSession();
         loadMarks();
+        if (mc.player != null && marks.isEmpty() && !mode.is("Внутри")) {
+            log("No marks yet: aim at a chest and press your Target/Source bind "
+                    + "(set the binds in this module's settings)", true);
+        }
     }
 
     @Override
     public void onDisable() {
         stopWalk();
-        if (openPos != null && mc.player != null && mc.currentScreen instanceof HandledScreen<?>) {
+        if (mc.player != null && mc.currentScreen instanceof HandledScreen<?>) {
             mc.player.closeHandledScreen();
         }
         saveMarks();
@@ -160,12 +178,15 @@ public final class ChestSorter extends Module {
     }
 
     private void resetSession() {
-        openPos = null;
-        pendingInteract = null;
-        walkingTo = null;
-        walkingSince = 0L;
-        waitTicks = 0;
-        scanTicks = 0;
+        this.phase = Phase.IDLE;
+        this.phaseTicks = 0;
+        this.settled = false;
+        this.scanTicks = 0;
+        this.goalPos = null;
+        this.goalRole = null;
+        this.walkingTo = null;
+        this.walkingSince = 0L;
+        this.doneLogged = false;
         activePlayer = mc.player;
         activeWorld = mc.world;
     }
@@ -179,36 +200,43 @@ public final class ChestSorter extends Module {
         if (mc.player != activePlayer || mc.world != activeWorld) {
             // Another bot/world: drop transient work but keep marks.
             stopWalk();
-            openPos = null;
-            pendingInteract = null;
-            activePlayer = mc.player;
-            activeWorld = mc.world;
-            scanTicks = 0;
+            resetSession();
         }
         handleMarkKeys();
-        if (waitTicks > 0) {
-            waitTicks--;
-            return;
-        }
-        if (pendingInteract != null) {
-            BlockPos pos = pendingInteract;
-            pendingInteract = null;
-            doInteract(pos);
-            return;
-        }
-        if (mc.currentScreen instanceof HandledScreen<?> screen) {
+
+        if (mc.currentScreen instanceof HandledScreen<?> screen && isContainerScreen(screen)) {
             handleScreen(screen);
             return;
         }
-        if (openPos != null) {
-            // The screen never opened (out of reach / server refused): forget it for a while.
-            if (System.currentTimeMillis() - openedAt > 800L) {
-                skipUntil.put(openPos, System.currentTimeMillis() + 3000L);
-                openPos = null;
+        if (mc.currentScreen != null) return; // some other GUI is open: do not interfere
+
+        this.phaseTicks++;
+        switch (this.phase) {
+            case WORKING -> {
+                // The container screen closed under us (server closed it / player pressed Esc).
+                if (this.goalPos != null) skipUntil.put(this.goalPos, System.currentTimeMillis() + 3000L);
+                this.phase = Phase.IDLE;
+                this.phaseTicks = 0;
+                this.goalPos = null;
+                this.goalRole = null;
             }
-            return;
+            case ROTATE -> {
+                if (this.phaseTicks >= 2) {
+                    doInteract();
+                    this.phase = Phase.OPEN_WAIT;
+                    this.phaseTicks = 0;
+                }
+            }
+            case OPEN_WAIT -> {
+                if (this.phaseTicks > OPEN_TIMEOUT_TICKS) {
+                    log("Chest at " + shortPos(this.goalPos) + " did not open, skipping", false);
+                    skipGoal(3000L);
+                    this.phase = Phase.IDLE;
+                    this.phaseTicks = 0;
+                }
+            }
+            case IDLE -> chooseAndOpen();
         }
-        chooseAndOpen();
     }
 
     // ---- marking ----
@@ -223,7 +251,7 @@ public final class ChestSorter extends Module {
             marks.clear();
             skipUntil.clear();
             saveMarks();
-            log("Метки сброшены");
+            log("Marks cleared", true);
         }
         targetKey = targetDown;
         sourceKey = sourceDown;
@@ -233,15 +261,16 @@ public final class ChestSorter extends Module {
     private void mark(Role role) {
         BlockPos pos = lookedAtContainer();
         if (pos == null) {
-            log("Наведись на контейнер");
+            log("Aim at a chest to mark it", true);
             return;
         }
         if (marks.get(pos) == role) {
             marks.remove(pos);
-            log((role == Role.TARGET ? "«Куда»" : "«Откуда»") + " снято: " + shortPos(pos));
+            log((role == Role.TARGET ? "Target" : "Source") + " mark removed: " + shortPos(pos), true);
         } else {
             marks.put(pos, role);
-            log((role == Role.TARGET ? "Куда" : "Откуда") + ": " + shortPos(pos));
+            skipUntil.remove(pos);
+            log((role == Role.TARGET ? "Target" : "Source") + " mark: " + shortPos(pos), true);
         }
         saveMarks();
     }
@@ -270,6 +299,12 @@ public final class ChestSorter extends Module {
         return false;
     }
 
+    private boolean isContainerScreen(HandledScreen<?> screen) {
+        var handler = screen.getScreenHandler();
+        return handler instanceof GenericContainerScreenHandler
+                || handler instanceof ShulkerBoxScreenHandler;
+    }
+
     /** Both halves of a double chest share one inventory; marks are stored on the lower position. */
     private BlockPos canonical(BlockPos pos) {
         BlockState state = mc.world.getBlockState(pos);
@@ -289,6 +324,7 @@ public final class ChestSorter extends Module {
         return pos;
     }
 
+    /** Only used for "all sources": with plain marks there is nothing to scan. */
     private void scanContainers() {
         containersNearby.clear();
         if (mc.player == null || mc.world == null) return;
@@ -333,31 +369,48 @@ public final class ChestSorter extends Module {
         return true;
     }
 
-    // ---- walking / opening ----
+    private void skipGoal(long millis) {
+        if (this.goalPos != null) skipUntil.put(this.goalPos, System.currentTimeMillis() + millis);
+        this.goalPos = null;
+        this.goalRole = null;
+    }
+
+    // ---- picking / walking / opening ----
 
     private void chooseAndOpen() {
-        if (--scanTicks <= 0) {
-            scanTicks = 20;
+        if (allSources.get() && --scanTicks <= 0) {
+            scanTicks = 10;
             scanContainers();
         }
         BlockPos goal = pickChest();
+        Role role = goal == null ? null : marks.get(goal);
         if (goal == null) {
-            if (autoDisable.get()) {
-                this.toggle();
+            if (!doneLogged) {
+                doneLogged = true;
+                setStatus("ChestSorter: nothing to do");
+                log("Nothing to do (no reachable marked chest with matching items)", false);
             }
+            if (autoDisable.get()) this.toggle();
             return;
         }
+        doneLogged = false;
         double range = mc.player.getBlockInteractionRange();
-        if (mc.player.getEyePos().distanceTo(goal.toCenterPos()) > range) {
+        if (mc.player.getEyePos().distanceTo(goal.toCenterPos()) > range + 0.5) {
             if (!walk.get()) {
-                if (!"Подойди ближе".equals(status)) log("Подойди ближе к " + shortPos(goal));
+                setStatus("ChestSorter: walk closer to the chest at " + shortPos(goal));
                 return;
             }
             walkTo(goal);
             return;
         }
         stopWalk();
-        open(goal);
+        this.goalPos = goal;
+        this.goalRole = role;
+        Vec2f angle = CombatUtil.getRotations(goal.toCenterPos());
+        URotations.updateExact(new Rotation(angle.x, angle.y), 5, 2);
+        setStatus("ChestSorter: opening chest at " + shortPos(goal));
+        this.phase = Phase.ROTATE;
+        this.phaseTicks = 0;
     }
 
     private BlockPos pickChest() {
@@ -412,18 +465,22 @@ public final class ChestSorter extends Module {
         if (pos.equals(walkingTo)) {
             // Baritone could not path there and never will: give up on it for a while
             // instead of walking (in place) at it forever.
-            if (System.currentTimeMillis() - walkingSince > 10_000L) {
+            if (System.currentTimeMillis() - walkingSince > WALK_TIMEOUT_MS) {
                 stopWalk();
-                skipUntil.put(pos, System.currentTimeMillis() + 5000L);
+                skipUntil.put(pos, System.currentTimeMillis() + SKIP_MS);
+                log("Cannot reach chest at " + shortPos(pos) + ", skipping", false);
             }
             return;
         }
         walkingTo = pos;
         walkingSince = System.currentTimeMillis();
+        setStatus("ChestSorter: walking to chest at " + shortPos(pos));
         try {
             IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
             if (baritone != null) {
                 baritone.getCustomGoalProcess().setGoalAndPath(new GoalNear(pos, 2));
+            } else {
+                log("Baritone unavailable, walk closer manually", true);
             }
         } catch (Throwable ignored) {
             walkingTo = null;
@@ -433,6 +490,7 @@ public final class ChestSorter extends Module {
     private void stopWalk() {
         if (walkingTo == null) return;
         walkingTo = null;
+        walkingSince = 0L;
         try {
             IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
             if (baritone != null) baritone.getPathingBehavior().cancelEverything();
@@ -440,80 +498,79 @@ public final class ChestSorter extends Module {
         }
     }
 
-    private void open(BlockPos pos) {
+    private void doInteract() {
+        BlockPos pos = this.goalPos;
+        if (pos == null) {
+            this.phase = Phase.IDLE;
+            return;
+        }
         Vec3d center = pos.toCenterPos();
         Vec2f angle = CombatUtil.getRotations(center);
-        // Snap the look first and interact two ticks later: sending the interact packet in
-        // the same tick as the rotation beats the rotation packet to the server, which
-        // then rejects the click as "not looking at the block".
         URotations.updateExact(new Rotation(angle.x, angle.y), 5, 2);
-        pendingInteract = pos;
-        openPos = pos;
-        openedAt = System.currentTimeMillis();
-        waitTicks = 2;
-    }
-
-    private void doInteract(BlockPos pos) {
-        Vec3d center = pos.toCenterPos();
         BlockHitResult hit = new BlockHitResult(center, Direction.getFacing(mc.player.getEyePos().subtract(center)),
                 pos, false);
         mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
-        openedAt = System.currentTimeMillis();
-        waitTicks = 2;
     }
 
     // ---- container screen ----
 
     private void handleScreen(HandledScreen<?> screen) {
         ScreenHandler handler = screen.getScreenHandler();
-        boolean container = handler instanceof GenericContainerScreenHandler
-                || handler instanceof ShulkerBoxScreenHandler;
-        if (!container) {
-            // The player's own inventory is not a sorting target.
-            openPos = null;
-            return;
+        if (this.phase != Phase.WORKING) {
+            this.phase = Phase.WORKING;
+            this.phaseTicks = 0;
+            this.settled = false;
+            // Manually opened chest: adopt the nearest marked container (within 10 blocks)
+            // as its identity, unless "Inside" mode needs no identity at all.
+            if (this.goalPos == null && !mode.is("Внутри")) {
+                this.goalPos = nearestMarked();
+                this.goalRole = this.goalPos == null ? null : marks.get(this.goalPos);
+            }
         }
-        if (openPos == null && !mode.is("Внутри")) {
-            // Opened by hand: use the closest marked container as its identity.
-            // "Inside" mode needs no identity at all — it just merges the open container.
-            openPos = nearestMarked();
-            if (openPos == null) return;
-        }
-        Role role = openPos == null ? null : marks.get(openPos);
+        this.phaseTicks++;
+        // First action waits for the container slots to settle; after that, one action
+        // per click-delay tick of the chosen speed.
+        if (this.phaseTicks < (this.settled ? clickDelay() : SETTLE_TICKS)) return;
+
+        Role role = this.goalPos == null ? null : marks.get(this.goalPos);
         if (role == null && !allSources.get() && !mode.is("Внутри")) {
-            openPos = null;
-            return;
-        }
-        if (waitTicks > 0) {
-            waitTicks--;
+            // A chest the user opened by hand with no mark and no role: leave it alone.
             return;
         }
 
         boolean action;
+        String moving = null;
         if (mode.is("Внутри")) {
             action = mergeInside(handler);
+            moving = "merging stacks";
         } else if (role == Role.TARGET) {
             action = playerToContainer(handler);
+            moving = "putting items in";
         } else {
             action = containerToPlayer(handler);
+            moving = "taking items out";
         }
 
         if (action) {
-            waitTicks = clickDelay();
+            this.settled = true;
+            this.phaseTicks = 0;
+            setStatus("ChestSorter: " + moving + (this.goalPos != null ? " — chest at " + shortPos(this.goalPos) : ""));
             return;
         }
-        // Nothing left for this chest: skip it for a while in both roles, otherwise
-        // chooseAndOpen immediately reopens it and the chest flickers open/closed forever.
-        if (openPos != null) {
-            skipUntil.put(openPos, System.currentTimeMillis() + 5000L);
-        }
+
+        // Nothing left for this chest.
         if (isInventoryFull() && role != Role.TARGET) {
-            log("Инвентарь полон");
-            if (autoDisable.get()) this.toggle();
+            log("Inventory is full", true);
+            if (autoDisable.get()) {
+                this.toggle();
+                return;
+            }
         }
+        log("Chest at " + (this.goalPos != null ? shortPos(this.goalPos) : "here") + " done", false);
+        skipGoal(SKIP_MS);
         mc.player.closeHandledScreen();
-        openPos = null;
-        waitTicks = clickDelay();
+        this.phase = Phase.IDLE;
+        this.phaseTicks = 0;
     }
 
     private BlockPos nearestMarked() {
@@ -526,8 +583,6 @@ public final class ChestSorter extends Module {
                 best = pos;
             }
         }
-        // Only trust the guess when a marked container is right next to the player;
-        // otherwise the opened chest is a different one and acting on the guess is wrong.
         return bestDistance <= 100.0 ? best : null;
     }
 
@@ -535,15 +590,6 @@ public final class ChestSorter extends Module {
         return slot.inventory == mc.player.getInventory();
     }
 
-    private int containerSlotCount(ScreenHandler handler) {
-        int count = 0;
-        for (Slot slot : handler.slots) {
-            if (!isPlayerSlot(slot)) count++;
-        }
-        return count;
-    }
-
-    /** Moves one stack from the player inventory into the open container. */
     private boolean playerToContainer(ScreenHandler handler) {
         for (Slot slot : handler.slots) {
             if (!isPlayerSlot(slot) || slot.getStack().isEmpty()) continue;
@@ -559,15 +605,14 @@ public final class ChestSorter extends Module {
         for (Slot slot : handler.slots) {
             if (isPlayerSlot(slot)) continue;
             ItemStack there = slot.getStack();
-            if (there.isEmpty() || there.getCount() < there.getMaxCount()
-                    && ItemStack.areItemsAndComponentsEqual(there, stack)) {
+            if (there.isEmpty() || (there.getCount() < there.getMaxCount()
+                    && ItemStack.areItemsAndComponentsEqual(there, stack))) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Takes one stack out of the open container into the player inventory. */
     private boolean containerToPlayer(ScreenHandler handler) {
         for (Slot slot : handler.slots) {
             if (isPlayerSlot(slot) || slot.getStack().isEmpty()) continue;
@@ -582,15 +627,15 @@ public final class ChestSorter extends Module {
         for (Slot slot : handler.slots) {
             if (!isPlayerSlot(slot)) continue;
             ItemStack there = slot.getStack();
-            if (there.isEmpty() || there.getCount() < there.getMaxCount()
-                    && ItemStack.areItemsAndComponentsEqual(there, stack)) {
+            if (there.isEmpty() || (there.getCount() < there.getMaxCount()
+                    && ItemStack.areItemsAndComponentsEqual(there, stack))) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Merges equal stacks of the open container (one click per tick). */
+    /** Merges equal stacks of the open container (one pair per click round). */
     private boolean mergeInside(ScreenHandler handler) {
         List<Slot> slots = new ArrayList<>();
         for (Slot slot : handler.slots) {
@@ -625,25 +670,32 @@ public final class ChestSorter extends Module {
 
     @EventInit
     public void onRender(EventScreen event) {
-        if (!render.get() || mc.player == null || mc.world == null || marks.isEmpty()) return;
+        if (mc.player == null || mc.world == null) return;
         var renderer = event.renderer();
-        for (Map.Entry<BlockPos, Role> entry : marks.entrySet()) {
-            Vec3d screen = Mathf.worldSpaceToScreenSpace(entry.getKey().toCenterPos().add(0.0, 1.2, 0.0));
-            if (screen == null) continue;
-            float scale = (float) Mathf.getScaleFactor();
-            float x = (float) screen.x * scale;
-            float y = (float) screen.y * scale;
-            String label = (entry.getValue() == Role.TARGET ? "Куда" : "Откуда") + " "
-                    + shortPos(entry.getKey());
-            int color = entry.getValue() == Role.TARGET
-                    ? vesence.utils.render.ColorUtil.getColor(120, 255, 150, 255)
-                    : vesence.utils.render.ColorUtil.getColor(120, 180, 255, 255);
-            renderer.textCenter(FontRegistry.SF_MEDIUM, x, y, 22.0F, label, color);
+        float scale = (float) Mathf.getScaleFactor();
+        if (render.get() && !marks.isEmpty()) {
+            for (Map.Entry<BlockPos, Role> entry : marks.entrySet()) {
+                Vec3d screen = Mathf.worldSpaceToScreenSpace(entry.getKey().toCenterPos().add(0.0, 1.2, 0.0));
+                if (screen == null) continue;
+                float x = (float) screen.x * scale;
+                float y = (float) screen.y * scale;
+                String label = (entry.getValue() == Role.TARGET ? "Куда" : "Откуда") + " "
+                        + shortPos(entry.getKey());
+                int color = entry.getValue() == Role.TARGET
+                        ? vesence.utils.render.ColorUtil.getColor(120, 255, 150, 255)
+                        : vesence.utils.render.ColorUtil.getColor(120, 180, 255, 255);
+                renderer.textCenter(FontRegistry.SF_MEDIUM, x, y, 22.0F, label, color);
+            }
+        }
+        if (!status.isBlank()) {
+            float centerX = mc.getWindow().getScaledWidth() * 0.5f * scale;
+            renderer.textCenter(FontRegistry.SF_MEDIUM, centerX, 10.0F * scale, 22.0F, status,
+                    vesence.utils.render.ColorUtil.getColor(255, 255, 255, 230));
         }
     }
 
     private static String shortPos(BlockPos pos) {
-        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+        return pos == null ? "?" : pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
     // ---- persistence ----
