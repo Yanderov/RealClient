@@ -45,6 +45,18 @@ class EventHelperParseTest {
     }
 
     @Test
+    void bracketSemicolonXZ() throws Exception {
+        // "Аирдроп » Координаты: [-1721; -347]" (from the user's chat log)
+        assertArrayEquals(new int[]{-1721, 80, -347}, parse("координаты: [-1721; -347]"));
+        assertArrayEquals(new int[]{-1721, 80, -347}, parse("координаты: [-1721,-347]"));
+    }
+
+    @Test
+    void axisLabelsXZOnly() throws Exception {
+        assertArrayEquals(new int[]{-1731, 80, -347}, parse("x: -1731 z: -347"));
+    }
+
+    @Test
     void noNumbers() throws Exception {
         assertNull(parse("координаты скоро"));
     }

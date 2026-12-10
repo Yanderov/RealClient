@@ -60,7 +60,7 @@ public final class EventHelper extends Module {
 
    private final BooleanSetting autoWaypoint = new BooleanSetting("Авто-метка", true)
            .description("Ставить метку на ивент");
-   private final BooleanSetting autoGps = new BooleanSetting("Авто-GPS", false)
+   private final BooleanSetting autoGps = new BooleanSetting("Авто-GPS", true)
            .description("Показывать компасную стрелку к новому ивенту");
 
    private static final Pattern COUNTDOWN_WORDS = Pattern.compile(
@@ -104,6 +104,9 @@ public final class EventHelper extends Module {
    public EventHelper() {
       this.defaultEnabled = true;
       addSettings(new Setting[]{autoWaypoint, autoGps});
+      // On for fresh installs: event waypoints/GPS must work out of the box. A saved
+      // config that disables this module is applied after construction and wins.
+      setState(true);
    }
 
    @Override
@@ -192,8 +195,32 @@ public final class EventHelper extends Module {
       }
       Matcher bracket = BRACKET_NAME.matcher(text);
       if (bracket.find()) return clean(bracket.group(1));
-      if (pendingTitle != null && System.currentTimeMillis() - pendingTitleAt < 5000L) return pendingTitle;
+      if (pendingTitle != null && System.currentTimeMillis() - pendingTitleAt < 10000L) return pendingTitle;
       return null;
+   }
+
+   /** Announcement verbs that mark a line as an event title (name line of a multi-line announcement). */
+   private static boolean isAnnouncementLine(String lower) {
+      return lower.contains("появился") || lower.contains("появилась") || lower.contains("появилось")
+            || lower.contains("начался") || lower.contains("началась") || lower.contains("началось")
+            || lower.contains("стартовал") || lower.contains("ивент") || lower.contains("событие")
+            || lower.contains("открылся") || lower.contains("открылась") || lower.contains("открытие");
+   }
+
+   /** Title candidate from an announcement line: text after the last "»", announcement verbs stripped. */
+   private String announcementTitle(String text) {
+      String segment = text.contains("»") ? text.substring(text.lastIndexOf('»') + 1) : text;
+      String candidate = clean(segment)
+            .replaceFirst("(?i)^(появился|появилась|появилось|начался|началась|началось|стартовал|"
+                    + "открылся|открылась|новый ивент|ивент|событие)[:\\s]+", "")
+            .trim();
+      if (candidate.length() < 3 || candidate.length() > 48) return null;
+      if (candidate.startsWith("Редкость") || candidate.startsWith("Уровень лута")
+            || candidate.toLowerCase(Locale.ROOT).contains("координат")) {
+         return null;
+      }
+      if (candidate.chars().noneMatch(Character::isUpperCase)) return null;
+      return candidate;
    }
 
    private static String clean(String value) {
@@ -224,6 +251,15 @@ public final class EventHelper extends Module {
          }
       }
       if (name == null) {
+         // Multi-line announcements: remember this line's title so the following
+         // coordinates-only line can adopt it (announcements arrive as separate packets).
+         if (isAnnouncementLine(lower)) {
+            String candidate = announcementTitle(text);
+            if (candidate != null) {
+               pendingTitle = candidate;
+               pendingTitleAt = System.currentTimeMillis();
+            }
+         }
          // events missing from the list above: take the name from the message itself (only when it has coordinates)
          if (text.contains("▍")) {
             String title = clean(text.replace("▍", ""));
@@ -251,12 +287,16 @@ public final class EventHelper extends Module {
       boolean explicitCoordinates = AXIS_COORDINATE.matcher(text).find()
               || BRACKET_COORDINATES.matcher(text).find();
       if (coordsAt < 0 && !explicitCoordinates) {
+         pendingTitle = name;
+         pendingTitleAt = System.currentTimeMillis();
          addUpcomingOrClock(name, text, countdownMs);
          return;
       }
 
       int[] coordinates = parseCoordinates(coordsAt >= 0 ? text.substring(coordsAt) : text);
       if (coordinates == null) {
+         pendingTitle = name;
+         pendingTitleAt = System.currentTimeMillis();
          addUpcomingOrClock(name, text, countdownMs);
          return;
       }
