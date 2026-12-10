@@ -55,6 +55,13 @@ public class ElytraSwap extends Module {
 
    private boolean swapElytraQueued;
    private boolean useFirework;
+   private int fwPhase;
+   private int fwTicks;
+   private int fwInvSlot = -1;
+   private int fwHotbarSlot = -1;
+   private int fwPrevSelected = -1;
+   private boolean fwLockHeld;
+   private boolean fwLockApplied;
    private int bypassTicks;
    private int swapCooldown;
    private boolean sprintStopped;
@@ -83,6 +90,11 @@ public class ElytraSwap extends Module {
    private void resetState() {
       this.swapElytraQueued = false;
       this.useFirework = false;
+      this.fwPhase = 0;
+      this.fwTicks = 0;
+      this.fwInvSlot = -1;
+      this.fwHotbarSlot = -1;
+      this.releaseFireworkLock();
       this.bypassTicks = 0;
       this.swapCooldown = 0;
       this.wasElytraPressed = false;
@@ -152,13 +164,15 @@ public class ElytraSwap extends Module {
 
          if (this.useFirework) {
             if (mc.player.isGliding() || mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
-               boolean used = this.useFirework();
-               if (!used) {
+               if (this.fwPhase == 0 && !this.startFirework()) {
                   this.sendError("No fireworks!");
                }
             }
 
             this.useFirework = false;
+         }
+         if (this.fwPhase > 0) {
+            this.tickFirework();
          }
 
          if (false && this.autofly.get() && this.bypassTicks == 0) { // auto takeoff removed
@@ -274,7 +288,13 @@ public class ElytraSwap extends Module {
       this.sprintStopped = true;
    }
 
-   private boolean useFirework() {
+   /**
+    * Firework by bind, on the same legit flow as the elytra swap: take the ELYTRA_SWAP
+    * server lock, stop movement, equip (select/swap), use on the next tick, restore under
+    * the same lock. The old path did swap+use+swapback in a single tick, which the server
+    * rolled back (firework in the main inventory never fired at all).
+    */
+   private boolean startFirework() {
       if (mc.player == null || mc.world == null || mc.interactionManager == null
             || mc.getNetworkHandler() == null || mc.currentScreen != null
             || !this.canPerformInventorySwap()) {
@@ -288,25 +308,99 @@ public class ElytraSwap extends Module {
          }
       }
 
-      // Phobia ElytraHelper "fast" path: silent slot switch + raw use packet, then switch back.
       if (this.isUsableFirework(mc.player.getOffHandStack())) {
          this.sendRawUse(Hand.OFF_HAND);
          return true;
       }
-      int selected = mc.player.getInventory().getSelectedSlot();
+      this.fwPrevSelected = mc.player.getInventory().getSelectedSlot();
       int hotbar = vesence.utils.swap.InventoryUtils.findItemInHotbar(Items.FIREWORK_ROCKET);
       if (hotbar != -1 && this.isUsableFirework(mc.player.getInventory().getStack(hotbar))) {
-         vesence.utils.swap.InventoryUtils.selectSlotSilent(hotbar);
-         this.sendRawUse(Hand.MAIN_HAND);
-         vesence.utils.swap.InventoryUtils.selectSlotSilent(selected);
-         return true;
+         this.fwHotbarSlot = hotbar;
+         this.fwInvSlot = -1;
+      } else {
+         int inventorySlot = -1;
+         for (int slot = 9; slot < 36; slot++) {
+            if (this.isUsableFirework(mc.player.getInventory().getStack(slot))) {
+               inventorySlot = slot;
+               break;
+            }
+         }
+         if (inventorySlot == -1) return false;
+         this.fwInvSlot = inventorySlot;
+         this.fwHotbarSlot = -1;
       }
-      int inventorySlot = vesence.utils.swap.InventoryUtils.findItemInInventory(Items.FIREWORK_ROCKET);
-      if (inventorySlot == -1) return false;
-      vesence.utils.swap.InventoryUtils.swapHotbar(inventorySlot, selected);
-      this.sendRawUse(Hand.MAIN_HAND);
-      vesence.utils.swap.InventoryUtils.swapHotbar(inventorySlot, selected);
+      this.fwPhase = 1;
+      this.fwTicks = 0;
       return true;
+   }
+
+   private void tickFirework() {
+      switch (this.fwPhase) {
+         case 1 -> {
+            // Acquire the lock + movement stop, wait a tick for the stop to apply, equip.
+            if (this.fwLockHeld && !ServerActionCoordinator.isOwnedBy(ServerActionCoordinator.ELYTRA_SWAP)) {
+               this.releaseFireworkLock();
+               return;
+            }
+            if (!this.fwLockHeld) {
+               if (!ServerActionCoordinator.tryAcquire(ServerActionCoordinator.ELYTRA_SWAP, 5)) return;
+               MoveComponent.acquireStop(MOVEMENT_OWNER);
+               this.fwLockHeld = true;
+               this.fwLockApplied = false;
+               return;
+            }
+            if (!ServerActionCoordinator.refresh(ServerActionCoordinator.ELYTRA_SWAP, 5)) {
+               this.releaseFireworkLock();
+               this.fwPhase = 0;
+               return;
+            }
+            if (!this.fwLockApplied) {
+               this.fwLockApplied = true;
+               return;
+            }
+            if (mc.currentScreen != null) return;
+            if (this.fwHotbarSlot >= 0) {
+               vesence.utils.swap.InventoryUtils.selectSlot(this.fwHotbarSlot);
+            } else {
+               vesence.utils.swap.InventoryUtils.swapHotbar(this.fwInvSlot, this.fwPrevSelected);
+            }
+            this.fwPhase = 2;
+            this.fwTicks = 0;
+         }
+         case 2 -> {
+            if (++this.fwTicks >= 1) {
+               this.sendRawUse(Hand.MAIN_HAND);
+               this.fwPhase = 3;
+               this.fwTicks = 0;
+            }
+         }
+         case 3 -> {
+            if (++this.fwTicks >= 1) {
+               if (this.fwHotbarSlot >= 0) {
+                  vesence.utils.swap.InventoryUtils.selectSlot(this.fwPrevSelected);
+               } else {
+                  vesence.utils.swap.InventoryUtils.swapHotbar(this.fwInvSlot, this.fwPrevSelected);
+                  vesence.utils.swap.InventoryUtils.selectSlot(this.fwPrevSelected);
+               }
+               this.releaseFireworkLock();
+               this.fwPhase = 0;
+               this.fwInvSlot = -1;
+               this.fwHotbarSlot = -1;
+            }
+         }
+         default -> this.fwPhase = 0;
+      }
+   }
+
+   private void releaseFireworkLock() {
+      if (this.fwLockHeld) {
+         MoveComponent.releaseStop(MOVEMENT_OWNER);
+         this.fwLockHeld = false;
+         this.fwLockApplied = false;
+      }
+      if (ServerActionCoordinator.isOwnedBy(ServerActionCoordinator.ELYTRA_SWAP)) {
+         ServerActionCoordinator.release(ServerActionCoordinator.ELYTRA_SWAP, 2);
+      }
    }
 
    private void sendRawUse(Hand hand) {
