@@ -99,23 +99,38 @@ public final class InventorySorter {
 
     // --- paced sorting -------------------------------------------------------------------------------------------
     // The sort used to fire dozens of click packets in a single tick; anti-cheats (ReallyWorld/Grim) roll that back and
-    // the inventory ends up desynced ("sorted weirdly, nothing can be moved").  Now the whole plan is computed on a
-    // simulated copy first and then sent two clicks per tick, with a check that nothing changed in between.
+    // the inventory ends up desynced ("sorted weirdly, nothing can be moved"). The old fix queued a whole simulated
+    // click plan and fired it blindly — one rejected click (lag, profiled heads, potion contents) desynced the plan,
+    // the cursor ended up holding a stack and sorting stayed stuck forever. Now only ONE move (2-3 clicks) is queued
+    // at a time from the CURRENT real stacks, executed paced, then the target layout is recomputed from scratch.
+    // A failed/rejected move simply gets retried (with a per-index attempt cap), and an unexpected cursor stack is
+    // put back before continuing — the sort always recovers instead of wedging.
 
     private static final int CLICKS_PER_TICK = 2;
-    private static final java.util.ArrayDeque<Integer> PENDING = new java.util.ArrayDeque<>();
+    private static final int MAX_ATTEMPTS = 8;
+    private static final java.util.ArrayDeque<Integer> MOVE_QUEUE = new java.util.ArrayDeque<>();
+    private static final java.util.Map<Integer, Integer> ATTEMPTS = new java.util.HashMap<>();
+    private static final java.util.Set<Integer> SKIPPED = new java.util.HashSet<>();
+    private static List<Slot> sortSlots;
     private static ScreenHandler pendingHandler;
     private static int pendingSyncId = -1;
+    private static int pickupSlotId = -1;
+    private static boolean sortActive;
     private static boolean hookRegistered;
 
     public static boolean isBusy() {
-        return !PENDING.isEmpty();
+        return sortActive || !MOVE_QUEUE.isEmpty();
     }
 
     public static void cancel() {
-        PENDING.clear();
+        MOVE_QUEUE.clear();
+        ATTEMPTS.clear();
+        SKIPPED.clear();
+        sortSlots = null;
         pendingHandler = null;
         pendingSyncId = -1;
+        pickupSlotId = -1;
+        sortActive = false;
     }
 
     private static void registerHook() {
@@ -124,31 +139,115 @@ public final class InventorySorter {
         vesence.event.EventManager.register(new Object() {
             @vesence.event.EventInit
             public void onTick(vesence.event.lifecycle.ClientTickEvent event) {
-                tickPending();
+                tickSort();
             }
         });
     }
 
-    private static void tickPending() {
-        if (PENDING.isEmpty()) return;
+    private static void tickSort() {
+        if (!sortActive && MOVE_QUEUE.isEmpty()) return;
         ScreenHandler handler = handler();
         if (mc.player == null || mc.interactionManager == null || handler == null
                 || handler != pendingHandler || handler.syncId != pendingSyncId
-                || mc.currentScreen == null) {
+                || mc.currentScreen == null || sortSlots == null) {
             cancel();
             return;
         }
-        // do not send clicks while the player walks (GuiMove would hold them back and desync the plan)
+        // do not send clicks while the player walks (GuiMove would hold them back and desync the move)
         if (mc.player.input != null && (mc.player.input.getMovementInput().x != 0.0F
                 || mc.player.input.getMovementInput().y != 0.0F)) {
             return;
         }
-        for (int i = 0; i < CLICKS_PER_TICK && !PENDING.isEmpty(); i++) {
-            int slotId = PENDING.poll();
-            mc.interactionManager.clickSlot(handler.syncId, slotId, 0, SlotActionType.PICKUP, mc.player);
+
+        if (!MOVE_QUEUE.isEmpty()) {
+            for (int i = 0; i < CLICKS_PER_TICK && !MOVE_QUEUE.isEmpty(); i++) {
+                int slotId = MOVE_QUEUE.poll();
+                mc.interactionManager.clickSlot(handler.syncId, slotId, 0, SlotActionType.PICKUP, mc.player);
+            }
+            return;
         }
-        if (PENDING.isEmpty()) {
+
+        // Between moves: an unexpected cursor stack (rejected click mid-move, cancelled move)
+        // goes back to the slot it came from before anything else happens.
+        if (!handler.getCursorStack().isEmpty()) {
+            int back = pickupSlotId >= 0 ? pickupSlotId : firstEmptySlotId(handler);
+            pickupSlotId = -1;
+            if (back >= 0) MOVE_QUEUE.add(back);
+            return;
+        }
+        pickupSlotId = -1;
+
+        ItemStack[] target = targetLayout();
+        int destination = firstMismatch(target);
+        if (destination < 0) {
             cancel();
+            return;
+        }
+        queueMove(handler, destination, target[destination]);
+    }
+
+    private static int firstEmptySlotId(ScreenHandler handler) {
+        for (Slot slot : sortSlots) {
+            if (slot.getStack().isEmpty()) return slot.id;
+        }
+        return sortSlots.isEmpty() ? -1 : sortSlots.get(0).id;
+    }
+
+    /** The merged+sorted arrangement the real stacks should end up in, simulated on copies. */
+    private static ItemStack[] targetLayout() {
+        Sim sim = new Sim(sortSlots);
+        sim.mergeStacks();
+        sim.sortAll();
+        return sim.stacks;
+    }
+
+    private static boolean equalStacks(ItemStack a, ItemStack b) {
+        if (a.isEmpty() || b.isEmpty()) return a.isEmpty() && b.isEmpty();
+        return a.getCount() == b.getCount() && ItemStack.areItemsAndComponentsEqual(a, b);
+    }
+
+    private static int firstMismatch(ItemStack[] target) {
+        for (int i = 0; i < target.length; i++) {
+            if (SKIPPED.contains(i)) continue;
+            if (!equalStacks(sortSlots.get(i).getStack(), target[i])) return i;
+        }
+        return -1;
+    }
+
+    private static void queueMove(ScreenHandler handler, int destination, ItemStack wanted) {
+        if (ATTEMPTS.merge(destination, 1, Integer::sum) > MAX_ATTEMPTS) {
+            SKIPPED.add(destination);
+            return;
+        }
+        int source = -1;
+        for (int i = 0; i < sortSlots.size(); i++) {
+            if (i == destination) continue;
+            ItemStack stack = sortSlots.get(i).getStack();
+            if (!stack.isEmpty() && ItemStack.areItemsAndComponentsEqual(stack, wanted)) {
+                source = i;
+                break;
+            }
+        }
+        if (source < 0) {
+            SKIPPED.add(destination);
+            return;
+        }
+        Slot destSlot = sortSlots.get(destination);
+        Slot sourceSlot = sortSlots.get(source);
+        pickupSlotId = sourceSlot.id;
+        if (destSlot.getStack().isEmpty()) {
+            MOVE_QUEUE.add(sourceSlot.id);
+            MOVE_QUEUE.add(destSlot.id);
+        } else if (ItemStack.areItemsAndComponentsEqual(destSlot.getStack(), sourceSlot.getStack())) {
+            MOVE_QUEUE.add(sourceSlot.id);
+            MOVE_QUEUE.add(destSlot.id);
+            // Leftovers stay on the cursor; the between-moves recovery puts them back
+            // to the source slot, and the next recompute merges again if needed.
+            pickupSlotId = sourceSlot.id;
+        } else {
+            MOVE_QUEUE.add(destSlot.id);
+            MOVE_QUEUE.add(sourceSlot.id);
+            MOVE_QUEUE.add(destSlot.id);
         }
     }
 
@@ -157,17 +256,12 @@ public final class InventorySorter {
                 || !cursorIsEmpty(handler) || isBusy()) {
             return;
         }
-
-        Sim sim = new Sim(slots);
-        sim.mergeStacks();
-        sim.sortAll();
-        if (sim.clicks.isEmpty()) return;
-
         registerHook();
-        PENDING.clear();
-        PENDING.addAll(sim.clicks);
+        cancel();
+        sortSlots = new ArrayList<>(slots);
         pendingHandler = handler;
         pendingSyncId = handler.syncId;
+        sortActive = true;
     }
 
     /** Plays the sorting algorithm on copies of the stacks and records which slots have to be clicked. */
@@ -245,7 +339,7 @@ public final class InventorySorter {
                 }
                 if (!cursor.isEmpty()) {
                     click(best);
-                    return;
+                    // Keep sorting the rest instead of aborting the whole layout here.
                 }
             }
         }
