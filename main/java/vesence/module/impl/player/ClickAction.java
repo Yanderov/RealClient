@@ -18,26 +18,38 @@ import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BindSettings;
 import vesence.utils.chat.ClientChat;
+import vesence.utils.combat.ServerActionCoordinator;
 import vesence.utils.friends.FriendStorage;
+import vesence.utils.player.InventoryActionUtil;
+import vesence.utils.rotation.impl.MoveComponent;
 import vesence.utils.swap.InventorySlotResult;
 import vesence.utils.swap.InventoryUtils;
 
 /**
- * Click actions on separate buttons. The pearl throw is Nursultan's ClickAction "throw-key": offhand pearl is
- * used as it is; a hotbar pearl is selected, thrown and the slot restored 3 ticks later; an inventory pearl is
- * swapped into the held slot, thrown and swapped back 4 ticks later.
+ * Click actions on separate buttons. The pearl throw: an offhand pearl is used as-is; a
+ * hotbar/inventory pearl is swapped in under the AutoSwap legit flow (server lock +
+ * movement stop), thrown, and restored the same way — plain select+use in one tick flagged.
  */
 @IModule(name = "ClickAction", description = "Действия по отдельным кнопкам", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ClickAction extends Module {
+   private enum Phase { IDLE, EQUIP_LOCKED, THROW, RESTORE_LOCKED }
+
+   private static final String LOCK_OWNER = "ClickPearl";
+   private static final long LOCK_TIMEOUT_MS = 300L;
+
    private final BindSettings pearlBind = new BindSettings("Кнопка пёрла", -1);
    private final BindSettings friendBind = new BindSettings("Кнопка друга", -1);
 
    private boolean pearlWasDown;
    private boolean friendWasDown;
-   private int restoreTicks;
-   private int restoreSlot = -1;
-   private int swappedFrom = -1;
+   private Phase phase = Phase.IDLE;
+   private int pearlSlot = -1;
+   private int prevSelected = -1;
+   private boolean wasHotbarPearl;
+   private boolean lockHeld;
+   private boolean lockApplied;
+   private long lockStartTime;
 
    public ClickAction() {
       addSettings(new Setting[]{pearlBind, friendBind});
@@ -45,7 +57,13 @@ public class ClickAction extends Module {
 
    @Override
    public void onDisable() {
-      restore();
+      clearLock();
+      // Best effort restore if we are mid-throw.
+      if (this.phase == Phase.RESTORE_LOCKED || this.phase == Phase.THROW) {
+         restoreSelection();
+      }
+      this.phase = Phase.IDLE;
+      this.pearlSlot = -1;
       pearlWasDown = false;
       friendWasDown = false;
       super.onDisable();
@@ -53,19 +71,43 @@ public class ClickAction extends Module {
 
    @EventInit
    public void onTick(ClientTickEvent event) {
-      if (mc.player == null) return;
-      if (restoreTicks > 0 && --restoreTicks == 0) restore();
+      if (mc.player == null) {
+         clearLock();
+         this.phase = Phase.IDLE;
+         return;
+      }
       boolean screenOpen = mc.currentScreen != null;
       boolean pearlDown = !screenOpen && pearlBind.isPressed();
       boolean friendDown = !screenOpen && friendBind.isPressed();
-      if (pearlDown && !pearlWasDown) throwPearl();
+
+      switch (this.phase) {
+         case IDLE -> {
+            if (pearlDown && !pearlWasDown) startPearl();
+         }
+         case EQUIP_LOCKED -> {
+            if (tickLockedSwap(this::equipPearl)) {
+               this.phase = Phase.THROW;
+            }
+         }
+         case THROW -> {
+            useAtCamera(Hand.MAIN_HAND);
+            this.phase = Phase.RESTORE_LOCKED;
+         }
+         case RESTORE_LOCKED -> {
+            if (tickLockedSwap(this::restoreSelection)) {
+               this.phase = Phase.IDLE;
+               this.pearlSlot = -1;
+            }
+         }
+      }
+
       if (friendDown && !friendWasDown) onFriendPressed();
       pearlWasDown = pearlDown;
       friendWasDown = friendDown;
    }
 
-   private void throwPearl() {
-      if (restoreTicks > 0 || mc.interactionManager == null || mc.getNetworkHandler() == null) return;
+   private void startPearl() {
+      if (mc.interactionManager == null || mc.getNetworkHandler() == null) return;
       if (mc.player.getItemCooldownManager().isCoolingDown(new ItemStack(Items.ENDER_PEARL))) return;
       if (mc.player.getOffHandStack().isOf(Items.ENDER_PEARL)) {
          useAtCamera(Hand.OFF_HAND);
@@ -74,11 +116,10 @@ public class ClickAction extends Module {
       int selected = mc.player.getInventory().getSelectedSlot();
       InventorySlotResult hotbar = findInHotbar(Items.ENDER_PEARL);
       if (hotbar.found()) {
-         InventoryUtils.selectSlot(hotbar.slot());
-         useAtCamera(Hand.MAIN_HAND);
-         restoreSlot = selected;
-         swappedFrom = -1;
-         restoreTicks = 3;
+         this.pearlSlot = hotbar.slot();
+         this.wasHotbarPearl = true;
+         this.prevSelected = selected;
+         this.phase = Phase.EQUIP_LOCKED;
          return;
       }
       InventorySlotResult inventory = findInInventory(Items.ENDER_PEARL);
@@ -86,23 +127,81 @@ public class ClickAction extends Module {
          ClientChat.info("ClickAction", "Ender pearl not found");
          return;
       }
-      InventoryUtils.swapHotbar(inventory.slot(), selected);
-      useAtCamera(Hand.MAIN_HAND);
-      restoreSlot = selected;
-      swappedFrom = inventory.slot();
-      restoreTicks = 4;
+      this.pearlSlot = inventory.slot();
+      this.wasHotbarPearl = false;
+      this.prevSelected = selected;
+      this.phase = Phase.EQUIP_LOCKED;
    }
 
-   private void restore() {
-      restoreTicks = 0;
-      if (mc.player == null || restoreSlot < 0) return;
-      if (swappedFrom >= 0) {
-         InventoryUtils.swapHotbar(swappedFrom, restoreSlot);
+   private void equipPearl() {
+      if (this.wasHotbarPearl) {
+         InventoryActionUtil.selectSlot(this.pearlSlot);
       } else {
-         InventoryUtils.selectSlot(restoreSlot);
+         InventoryActionUtil.swapWithHotbar(this.pearlSlot, this.prevSelected);
       }
-      restoreSlot = -1;
-      swappedFrom = -1;
+   }
+
+   private void restoreSelection() {
+      if (this.pearlSlot < 0) return;
+      if (this.wasHotbarPearl) {
+         InventoryActionUtil.selectSlot(this.prevSelected);
+      } else {
+         InventoryActionUtil.swapWithHotbar(this.pearlSlot, this.prevSelected);
+         InventoryActionUtil.selectSlot(this.prevSelected);
+      }
+   }
+
+   /** One tick of the AutoSwap legit flow; true on the tick the swap action ran. */
+   private boolean tickLockedSwap(Runnable action) {
+      long now = System.currentTimeMillis();
+      if (this.lockHeld && !ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+         clearLock();
+         return false;
+      }
+      if (ServerActionCoordinator.isCombatBlocked() && !ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+         return false;
+      }
+      if (!this.lockHeld) {
+         if (!acquireOrRefreshAction(5)) return false;
+         MoveComponent.acquireStop(LOCK_OWNER);
+         this.lockHeld = true;
+         this.lockApplied = false;
+         this.lockStartTime = now;
+         return false;
+      }
+      if (!acquireOrRefreshAction(5)) {
+         clearLock();
+         return false;
+      }
+      if (!this.lockApplied) {
+         this.lockApplied = true;
+         return false;
+      }
+      if (mc.currentScreen != null) {
+         if (now - this.lockStartTime > LOCK_TIMEOUT_MS) clearLock();
+         return false;
+      }
+      action.run();
+      clearLock();
+      return true;
+   }
+
+   private void clearLock() {
+      if (this.lockHeld) {
+         MoveComponent.releaseStop(LOCK_OWNER);
+         this.lockHeld = false;
+         this.lockApplied = false;
+      }
+      if (ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+         ServerActionCoordinator.release(LOCK_OWNER, 2);
+      }
+   }
+
+   private boolean acquireOrRefreshAction(int leaseTicks) {
+      if (ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+         return ServerActionCoordinator.refresh(LOCK_OWNER, leaseTicks);
+      }
+      return ServerActionCoordinator.tryAcquire(LOCK_OWNER, leaseTicks);
    }
 
    private void onFriendPressed() {
