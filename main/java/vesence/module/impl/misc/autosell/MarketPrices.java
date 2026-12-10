@@ -93,20 +93,27 @@ public final class MarketPrices {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc == null || mc.player == null || mc.currentScreen == null) return;
             String title = mc.currentScreen.getTitle() == null ? "" : mc.currentScreen.getTitle().getString();
-            if (!isMarketTitle(title)) return;
+            boolean titleMatch = isMarketTitle(title);
+            // The stats screen title varies; the marker path only runs inside a container GUI.
+            if (!titleMatch && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?>)) return;
             List<Listing> found = new ArrayList<>();
+            boolean markerSeen = false;
             for (net.minecraft.screen.slot.Slot slot : mc.player.currentScreenHandler.slots) {
                 if (slot.inventory == mc.player.getInventory()) continue;
                 ItemStack stack = slot.getStack();
                 if (stack.isEmpty()) continue;
+                if (hasMarketMarker(stack)) markerSeen = true;
                 long total = extractPrice(stack);
                 if (total > 0) {
-                    // Stored per item: the lore price is for the whole lot, AutoSell sends per-item.
-                    long perItem = Math.max(1L, total / Math.max(1, stack.getCount()));
+                    // Stats lore ("Минимальная цена: 60") is already per item; a lot lore
+                    // price is for the whole stack, and AutoSell sends the per-item price.
+                    long perItem = hasStatsLore(stack) ? total
+                            : Math.max(1L, total / Math.max(1, stack.getCount()));
                     String idPath = Registries.ITEM.getId(stack.getItem()).getPath();
                     found.add(new Listing(stack.getName().getString(), idPath, perItem));
                 }
             }
+            if (!titleMatch && !markerSeen) return;
             if (!found.isEmpty()) {
                 latest = List.copyOf(found);
                 latestAt = System.currentTimeMillis();
@@ -114,10 +121,57 @@ public final class MarketPrices {
         }
 
         private long extractPrice(ItemStack stack) {
-            // Same lore parsing AuctionHelper uses on /ah: price lines (цена/стоимость/монет/$,
-            // k/m suffixes) plus the shared listing-price fallback. The market GUI (like /ah)
-            // shows the total for the lot; callers divide by the stack count.
+            // Market search stats screen: "Минимальная цена: 60" is the per-item minimum and
+            // "Средняя цена: 249" follows it — AuctionHelper's max-of-price-lines would take
+            // the average, so the minimum line wins when present.
+            for (net.minecraft.text.Text line : loreLines(stack)) {
+                String normalized = normalizeName(line.getString());
+                if (normalized.contains("минимальная цена") || normalized.contains("минимальная стоимость")
+                        || normalized.contains("min price")) {
+                    Long min = firstAmount(line.getString());
+                    if (min != null && min > 0) return min;
+                }
+            }
+            // Otherwise the same lore parsing AuctionHelper uses on /ah: price lines
+            // (цена/стоимость/монет/$ , k/m suffixes) plus the shared listing-price fallback.
             return vesence.module.impl.misc.AuctionHelper.extractPrice(stack);
+        }
+
+        private boolean hasStatsLore(ItemStack stack) {
+            for (net.minecraft.text.Text line : loreLines(stack)) {
+                String normalized = normalizeName(line.getString());
+                if (normalized.contains("минимальная цена") || normalized.contains("средняя цена")
+                        || normalized.contains("предметов на маркете")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean hasMarketMarker(ItemStack stack) {
+            for (net.minecraft.text.Text line : loreLines(stack)) {
+                String normalized = normalizeName(line.getString()).replace(",", "");
+                if (normalized.contains("нажмите чтобы перейти к покупке")
+                        || normalized.contains("предметов на маркете")
+                        || normalized.contains("минимальная цена")
+                        || normalized.contains("нажмите чтобы купить")
+                        || normalized.contains("купить сейчас")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private java.util.List<net.minecraft.text.Text> loreLines(ItemStack stack) {
+            net.minecraft.component.type.LoreComponent lore = stack.get(net.minecraft.component.DataComponentTypes.LORE);
+            return lore == null ? java.util.List.of() : lore.lines();
+        }
+
+        private Long firstAmount(String line) {
+            Matcher m = ANY_NUMBER.matcher(line.replaceAll("§.", ""));
+            if (m.find()) return parsePaid(m.group(1));
+            Matcher digits = Pattern.compile("(\\d[\\d\\s\\u00A0'_,.]*)").matcher(line.replaceAll("§.", ""));
+            return digits.find() ? parsePaid(digits.group(1)) : null;
         }
     }
 

@@ -98,43 +98,35 @@ public final class Lang {
             return base + text.substring(hash);
          }
       }
-      // No dictionary entry: transliterate instead of leaking Cyrillic into the GUI.
-      // The GUI is English-only, so a label must never be drawn in Russian glyphs.
-      return transliterate(text);
-   }
-
-   private static String transliterate(String text) {
-      StringBuilder out = new StringBuilder(text.length() + 4);
-      for (int i = 0; i < text.length(); i++) {
+      // Composite strings ("Броня: 0", "20 из 20") are not dictionary keys: translate word by
+      // word. Unknown words stay as they are — transliterating them produced gibberish like
+      // "Bronya"/"Zdorove" in HUD labels and notifications, and server chat must stay readable.
+      StringBuilder out = new StringBuilder(text.length());
+      int i = 0;
+      while (i < text.length()) {
          char c = text.charAt(i);
-         String latin = switch (c) {
-            case 'а' -> "a"; case 'б' -> "b"; case 'в' -> "v"; case 'г' -> "g";
-            case 'д' -> "d"; case 'е' -> "e"; case 'ё' -> "yo"; case 'ж' -> "zh";
-            case 'з' -> "z"; case 'и' -> "i"; case 'й' -> "y"; case 'к' -> "k";
-            case 'л' -> "l"; case 'м' -> "m"; case 'н' -> "n"; case 'о' -> "o";
-            case 'п' -> "p"; case 'р' -> "r"; case 'с' -> "s"; case 'т' -> "t";
-            case 'у' -> "u"; case 'ф' -> "f"; case 'х' -> "h"; case 'ц' -> "ts";
-            case 'ч' -> "ch"; case 'ш' -> "sh"; case 'щ' -> "sch"; case 'ъ' -> "";
-            case 'ы' -> "y"; case 'ь' -> ""; case 'э' -> "e"; case 'ю' -> "yu";
-            case 'я' -> "ya";
-            case 'А' -> "A"; case 'Б' -> "B"; case 'В' -> "V"; case 'Г' -> "G";
-            case 'Д' -> "D"; case 'Е' -> "E"; case 'Ё' -> "Yo"; case 'Ж' -> "Zh";
-            case 'З' -> "Z"; case 'И' -> "I"; case 'Й' -> "Y"; case 'К' -> "K";
-            case 'Л' -> "L"; case 'М' -> "M"; case 'Н' -> "N"; case 'О' -> "O";
-            case 'П' -> "P"; case 'Р' -> "R"; case 'С' -> "S"; case 'Т' -> "T";
-            case 'У' -> "U"; case 'Ф' -> "F"; case 'Х' -> "H"; case 'Ц' -> "Ts";
-            case 'Ч' -> "Ch"; case 'Ш' -> "Sh"; case 'Щ' -> "Sch"; case 'Ъ' -> "";
-            case 'Ы' -> "Y"; case 'Ь' -> ""; case 'Э' -> "E"; case 'Ю' -> "Yu";
-            case 'Я' -> "Ya";
-            default -> null;
-         };
-         if (latin == null) {
-            out.append(c);
+         if (isCyrillicLetter(c)) {
+            int j = i + 1;
+            while (j < text.length() && isCyrillicLetter(text.charAt(j))) j++;
+            String token = text.substring(i, j);
+            String translated = EN.get(token);
+            if (translated == null) translated = EN.get(token.toLowerCase(java.util.Locale.ROOT));
+            if (translated == null && !token.isEmpty()) {
+               String capitalized = Character.toUpperCase(token.charAt(0)) + token.substring(1);
+               translated = EN.get(capitalized);
+            }
+            out.append(translated != null ? translated : token);
+            i = j;
          } else {
-            out.append(latin);
+            out.append(c);
+            i++;
          }
       }
       return out.toString();
+   }
+
+   private static boolean isCyrillicLetter(char c) {
+      return c >= 'Ѐ' && c <= 'ӿ' && Character.isLetter(c);
    }
 
    private static synchronized void load() {

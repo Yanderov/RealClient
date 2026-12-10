@@ -128,8 +128,11 @@ public abstract class SplashOverlayMixin {
         float loaderNaturalScale = Math.min(sh / 854f, sw / 1260f);
         float loaderScale = MathHelper.clamp(loaderNaturalScale, 0.68f, 1.8f);
 
-        int accent = ColorUtil.getColor(255, 255, 255, 255);
-        int accentDark = ColorUtil.multDark(accent, 0.7f);
+        // Bar, glow and brand gradient follow the theme picked in the GUI (default lavender
+        // until the config is applied), not a hardcoded colour.
+        int theme = Renderer2D.ColorUtil.getClientColor();
+        int accent = theme;
+        int accentDark = ColorUtil.multDark(theme, 0.7f);
 
         long animationNow = System.nanoTime();
         if (vesence$visualStartNanos == 0L) {
@@ -195,19 +198,19 @@ public abstract class SplashOverlayMixin {
         r.pushAlpha(loaderIntro);
         r.pushTranslation(0f, (1f - loaderIntro) * 16f * loaderScale);
         r.rect(barX, barY, barW, barH, barRadius,
-                ColorUtil.getColor(255, 255, 255, 20));
+                (theme & 0x00FFFFFF) | (28 << 24));
         r.rectOutline(barX, barY, barW, barH, barRadius,
-                ColorUtil.getColor(255, 255, 255, 11), 0.6f * loaderScale);
+                (theme & 0x00FFFFFF) | (80 << 24), 0.6f * loaderScale);
         float innerInsetX = 6f * loaderScale;
         float innerInsetY = 3.5f * loaderScale;
         float fillW = Math.max(0f, (barW - innerInsetX * 2f) * normalizedProgress);
         if (fillW > 0.01f) {
             r.shadow(barX + innerInsetX, barY + innerInsetY, fillW,
-                    6f * loaderScale, 3f * loaderScale, 5f * loaderScale, 0f,
-                    ColorUtil.getColor(255, 255, 255, 55));
+                    6f * loaderScale, 3f * loaderScale, 7f * loaderScale, 0f,
+                    (theme & 0x00FFFFFF) | (130 << 24));
             r.rect(barX + innerInsetX, barY + innerInsetY, fillW,
                     6f * loaderScale, 3f * loaderScale,
-                    ColorUtil.getColor(255, 255, 255, 248));
+                    (theme & 0x00FFFFFF) | (248 << 24));
         }
 
         r.popTransform();
