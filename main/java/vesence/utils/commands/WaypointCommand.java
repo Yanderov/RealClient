@@ -149,30 +149,25 @@ public final class WaypointCommand implements Command {
        }
    }
 
-   /** .waypoint event [name]: put a waypoint + GPS compass on the event (nearest active one,
-    *  or the named one), exactly like the auto-GPS from chat announcements. */
+   /** .waypoint event [name]: take the current event's coordinates exactly like
+    *  .gps event does (nearest tracked event, else the latest stored marker) and
+    *  put a waypoint + GPS compass on it. */
    private void goToEvent(CommandContext ctx, String[] parts) {
       String wanted = parts.length >= 2
             ? String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length)) : null;
+
       EventTracker.Entry found = null;
-      if (wanted == null) {
-         found = EventTracker.nearest();
-      } else {
+      if (wanted != null) {
          for (EventTracker.Entry entry : EventTracker.entries()) {
-            if (entry.hasCoords() && entry.name().equalsIgnoreCase(wanted)) {
+            if (entry.hasCoords() && (entry.name().equalsIgnoreCase(wanted)
+                  || entry.name().toLowerCase(Locale.ROOT).contains(wanted.toLowerCase(Locale.ROOT)))) {
                found = entry;
                break;
             }
          }
-         if (found == null) {
-            for (EventTracker.Entry entry : EventTracker.entries()) {
-               if (entry.hasCoords() && entry.name().toLowerCase(Locale.ROOT).contains(wanted.toLowerCase(Locale.ROOT))) {
-                  found = entry;
-                  break;
-               }
-            }
-         }
       }
+      if (found == null) found = EventTracker.nearest();
+
       String name;
       int x, y, z;
       if (found != null) {
@@ -181,24 +176,12 @@ public final class WaypointCommand implements Command {
          y = found.y();
          z = found.z();
       } else {
-         // Fall back to the nearest stored event marker (tracker may have expired it already).
-         EventWaypointStorage.Entry stored = null;
-         double best = Double.MAX_VALUE;
-         var player = ctx.client().player;
-         for (EventWaypointStorage.Entry marker : EventWaypointStorage.getInstance().getWaypoints().values()) {
-            if (wanted != null && !marker.getName().equalsIgnoreCase(wanted)
-                  && !marker.getName().toLowerCase(Locale.ROOT).contains(wanted.toLowerCase(Locale.ROOT))) {
-               continue;
-            }
-            double dist = player == null ? 0.0
-                  : player.getEntityPos().squaredDistanceTo(new Vec3d(marker.getX(), marker.getY(), marker.getZ()));
-            if (dist < best) {
-               best = dist;
-               stored = marker;
-            }
-         }
+         // Same fallback as .gps event: the most recently created stored marker.
+         EventWaypointStorage.Entry stored = EventWaypointStorage.getInstance().getWaypoints().values().stream()
+               .max(java.util.Comparator.comparingLong(EventWaypointStorage.Entry::getCreatedAt))
+               .orElse(null);
          if (stored == null) {
-            ctx.sendError(wanted == null ? "No active event with coordinates" : "Event marker " + wanted + " not found");
+            ctx.sendError("No events yet");
             return;
          }
          name = stored.getName();
@@ -209,7 +192,7 @@ public final class WaypointCommand implements Command {
       EventWaypointStorage.getInstance().addEventWaypointSilent(name, "", x, y, z);
       vesence.utils.gps.GpsController.go(x, z, name);
       ctx.sendSuccess(Text.empty()
-            .append(ClientChat.muted("GPS to ")).append(ClientChat.theme(name))
+            .append(ClientChat.muted("Waypoint + GPS to ")).append(ClientChat.theme(name))
             .append(ClientChat.muted(": ")).append(ClientChat.theme(coords(x, y, z))));
    }
 
