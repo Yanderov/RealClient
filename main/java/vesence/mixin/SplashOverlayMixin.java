@@ -153,11 +153,8 @@ public abstract class SplashOverlayMixin {
             vesence$loaderVisualProgress = 1f;
         }
         float normalizedProgress = MathHelper.clamp(vesence$loaderVisualProgress, 0f, 1f);
-        int pct = Math.round(normalizedProgress * 100f);
         float titleIntro = vesence$smoothStep(MathHelper.clamp(elapsed / 0.65f, 0f, 1f));
         float loaderIntro = vesence$smoothStep(MathHelper.clamp((elapsed - 0.16f) / 0.62f, 0f, 1f));
-        float pillIntro = vesence$easeOutBack(
-                MathHelper.clamp((elapsed - 0.20f) / 0.72f, 0f, 1f));
 
         float titleY = sh * 0.47f;
         float titleSize = 68f * scale;
@@ -166,16 +163,16 @@ public abstract class SplashOverlayMixin {
         float prefixWidth = r.measureText(FontRegistry.MONTSERRAT, prefix, titleSize).width;
         float brandWidth = r.measureText(FontRegistry.MONTSERRAT, brand, titleSize).width;
         float titleX = cx - (prefixWidth + brandWidth) / 2f;
-        int dots = (int) (elapsed * 2.4f) % 4;
+        // No percent numbers and no animated dots: just the status line and the filling bar.
         String status;
         if (this.reloading) {
-            status = (pct >= 100
+            status = normalizedProgress >= 0.999f
                     ? "Finishing resource reload"
-                    : "Applying selected resource packs") + ".".repeat(dots);
+                    : "Applying selected resource packs";
         } else {
-            status = (pct >= 100
+            status = normalizedProgress >= 0.999f
                     ? "Finishing setup"
-                    : "Preparing for launch") + ".".repeat(dots);
+                    : "Preparing for launch";
         }
 
         r.pushAlpha(titleIntro);
@@ -212,61 +209,6 @@ public abstract class SplashOverlayMixin {
                     6f * loaderScale, 3f * loaderScale,
                     ColorUtil.getColor(255, 255, 255, 248));
         }
-
-        float pillW = 116f * loaderScale;
-        float pillH = 37f * loaderScale;
-        float pillEdgeGap = 10f * loaderScale;
-        float pillMinCenterX = barX + pillW / 2f + pillEdgeGap;
-        float pillMaxCenterX = barX + barW - pillW / 2f - pillEdgeGap;
-        float pillCenterX = MathHelper.lerp(normalizedProgress,
-                pillMinCenterX, pillMaxCenterX);
-        float pillX = pillCenterX - pillW / 2f;
-        float pillY = barY - 56f * loaderScale;
-        float pillRadius = pillH / 2f;
-
-        float pillScale = 0.92f + Math.min(1f, pillIntro) * 0.08f;
-        r.pushScale(pillScale, pillCenterX, pillY + pillH / 2f);
-        r.shadow(pillX, pillY, pillW, pillH, pillRadius,
-                10f * loaderScale, 0.5f * loaderScale, ColorUtil.getColor(0, 0, 0, 50));
-        r.gradient(pillX, pillY, pillW, pillH, pillRadius,
-                ColorUtil.getColor(255, 255, 255, 24),
-                ColorUtil.getColor(255, 255, 255, 18),
-                ColorUtil.getColor(255, 255, 255, 17),
-                ColorUtil.getColor(255, 255, 255, 21));
-        r.rectOutline(pillX, pillY, pillW, pillH, pillRadius,
-                ColorUtil.getColor(255, 255, 255, 13), 0.6f * loaderScale);
-
-        float iconCx = pillX + 25f * loaderScale;
-        float iconCy = pillY + pillH / 2f;
-        float iconRadius = 8f * loaderScale;
-        float iconFill = vesence$smoothStep(normalizedProgress);
-        r.circle(iconCx, iconCy, iconRadius, -90f, 1f,
-                ColorUtil.getColor(30, 30, 30, 220));
-        if (iconFill > 0.001f) {
-            r.circle(iconCx, iconCy, iconRadius, -90f, iconFill,
-                    ColorUtil.getColor(255, 255, 255, 245));
-        }
-        r.circleOutline(iconCx, iconCy, iconRadius, -90f, 1f,
-                ColorUtil.getColor(255, 255, 255, 235), 1.35f * loaderScale);
-        r.rect(pillX + 48f * loaderScale, pillY + 10f * loaderScale,
-                1.2f * loaderScale, pillH - 20f * loaderScale, 0.6f * loaderScale,
-                ColorUtil.getColor(255, 255, 255, 27));
-        String percentText = pct + "%";
-        float percentSize = 18f * loaderScale;
-        float percentHeight = TtfFonts.UI_SEMIBOLD.getHighQualityHeight(percentSize);
-        TtfFonts.UI_SEMIBOLD.drawHighQualityCenteredString(r, percentText,
-                pillX + 81f * loaderScale,
-                pillY + (pillH - percentHeight) / 2f - 0.5f * loaderScale,
-                percentSize, ColorUtil.getColor(255, 255, 255, 242));
-        r.popTransform();
-
-        float pointerSize = 11f * loaderScale;
-        float pointerCenterY = (pillY + pillH + barY) / 2f;
-        TtfFonts.ESSENCE.drawGlyphInRect(r, "i",
-                pillCenterX - pointerSize / 2f,
-                pointerCenterY - pointerSize / 2f,
-                pointerSize, pointerSize,
-                ColorUtil.getColor(255, 255, 255, 155));
 
         r.popTransform();
         r.popAlpha();

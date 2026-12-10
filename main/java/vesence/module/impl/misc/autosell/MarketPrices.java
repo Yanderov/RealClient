@@ -1,14 +1,22 @@
 package vesence.module.impl.misc.autosell;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import vesence.event.EventInit;
 import vesence.event.impl.EventPacket;
 import vesence.utils.chat.ClientChat;
@@ -215,13 +223,18 @@ public final class MarketPrices {
     public static long priceForItem(ItemStack stack, Strategy strategy) {
         if (stack == null || stack.isEmpty()) return -1L;
         var id = Registries.ITEM.getId(stack.getItem());
-        return priceForItem(stack.getName().getString(), id.getPath(), id.toString(), strategy);
+        return priceForItem(stack.getName().getString(), russianName(stack), id.getPath(), id.toString(), strategy);
     }
 
     public static long priceForItem(String displayName, String idPath, String idString, Strategy strategy) {
+        return priceForItem(displayName, null, idPath, idString, strategy);
+    }
+
+    public static long priceForItem(String displayName, String russianName, String idPath, String idString, Strategy strategy) {
         List<Listing> all = latest;
         if (all.isEmpty()) return -1L;
         String wantedName = normalizeName(displayName);
+        String wantedRu = normalizeName(russianName);
         String wantedPath = normalizeName(idPath);
         String wantedId = normalizeName(idString);
         String query = normalizeName(latestQuery);
@@ -229,13 +242,70 @@ public final class MarketPrices {
         for (Listing listing : all) {
             String name = normalizeName(listing.name());
             boolean match = name.equals(wantedName)
+                    || (!wantedRu.isEmpty() && name.equals(wantedRu))
                     || name.equals(wantedPath)
                     || name.equals(wantedId)
                     || (listing.idPath() != null && normalizeName(listing.idPath()).equals(wantedPath))
-                    || (name.equals(query) && (query.equals(wantedName) || query.equals(wantedPath) || query.equals(wantedId)));
+                    || (name.equals(query) && (query.equals(wantedName) || query.equals(wantedRu)
+                            || query.equals(wantedPath) || query.equals(wantedId)));
             if (match) candidates.add(listing.price());
         }
         return computeStrategy(candidates, strategy);
+    }
+
+    /**
+     * The item's name in Russian, from the game's ru_ru language table. The market search is
+     * in Russian ("/market search морковь"), while the display name follows the client language,
+     * so an English client would otherwise search for "Carrot" and find nothing.
+     */
+    public static String russianName(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "";
+        return russianNames().getOrDefault(stack.getItem().getTranslationKey(), "");
+    }
+
+    /** What to type after "/market search": the server's (Russian) name for this stack. */
+    public static String queryFor(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "";
+        if (stack.getCustomName() != null) {
+            String custom = cleanText(stack.getCustomName().getString());
+            if (!custom.isEmpty()) return custom;
+        }
+        String ru = russianName(stack);
+        if (!ru.isBlank()) return ru;
+        return cleanText(stack.getName().getString());
+    }
+
+    private static String cleanText(String text) {
+        return text == null ? "" : text.replaceAll("§.", "").trim();
+    }
+
+    private static volatile Map<String, String> RU_NAMES;
+
+    private static Map<String, String> russianNames() {
+        Map<String, String> loaded = RU_NAMES;
+        if (loaded != null) return loaded;
+        synchronized (MarketPrices.class) {
+            if (RU_NAMES != null) return RU_NAMES;
+            Map<String, String> map = new HashMap<>();
+            try {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                if (mc != null && mc.getResourceManager() != null) {
+                    var resource = mc.getResourceManager().getResource(Identifier.ofVanilla("lang/ru_ru.json"));
+                    if (resource.isPresent()) {
+                        try (InputStream in = resource.get().getInputStream();
+                             InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                            JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                            json.entrySet().forEach(e -> {
+                                if (e.getValue().isJsonPrimitive()) map.put(e.getKey(), e.getValue().getAsString());
+                            });
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            RU_NAMES = map;
+            return map;
+        }
     }
 
     static long computeStrategy(List<Long> all, Strategy strategy) {
@@ -256,7 +326,7 @@ public final class MarketPrices {
     /** Lowercase, no color codes, underscores become spaces, a trailing "x64" count is dropped. */
     static String normalizeName(String raw) {
         if (raw == null) return "";
-        String s = raw.replaceAll("§.", "").toLowerCase(Locale.ROOT).trim().replace('_', ' ');
+        String s = raw.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace('ё', 'е').trim().replace('_', ' ');
         s = COUNT_SUFFIX.matcher(s).replaceAll("");
         return s.replaceAll("\\s+", " ").replaceAll("[\\s\\-•:]+$", "").trim();
     }

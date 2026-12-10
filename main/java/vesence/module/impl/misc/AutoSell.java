@@ -57,6 +57,7 @@ public final class AutoSell extends Module {
     private int ticks;
     private String targetKey;
     private String targetName;
+    private String targetRuName;
     private String targetIdPath;
     private String targetId;
     private int targetCount;
@@ -140,6 +141,7 @@ public final class AutoSell extends Module {
         ItemStack stack = mc.player.getInventory().getStack(slot);
         this.targetKey = SellPrices.key(stack);
         this.targetName = stack.getName().getString();
+        this.targetRuName = MarketPrices.russianName(stack);
         var id = net.minecraft.registry.Registries.ITEM.getId(stack.getItem());
         this.targetIdPath = id.getPath();
         this.targetId = id.toString();
@@ -147,7 +149,7 @@ public final class AutoSell extends Module {
 
         if (needsSearch(stack)) {
             this.searchedAt.put(this.targetKey, System.currentTimeMillis());
-            MarketPrices.requestSearch(cleanName(stack));
+            MarketPrices.requestSearch(MarketPrices.queryFor(stack));
             this.phase = Phase.SEARCH;
             this.ticks = 0;
             return;
@@ -244,7 +246,7 @@ public final class AutoSell extends Module {
             return;
         }
         MarketPrices.Strategy strategy = strategy();
-        if (MarketPrices.priceForItem(this.targetName, this.targetIdPath, this.targetId, strategy) > 0) {
+        if (MarketPrices.priceForItem(this.targetName, this.targetRuName, this.targetIdPath, this.targetId, strategy) > 0) {
             if (mc.currentScreen instanceof HandledScreen<?> screen && isMarketScreen(screen)) {
                 mc.player.closeHandledScreen();
             }

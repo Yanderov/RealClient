@@ -45,6 +45,17 @@ class MarketPricesTest {
     }
 
     @Test
+    void russianListingMatchesEnglishClientItem() throws Exception {
+        var field = MarketPrices.class.getDeclaredField("latest");
+        field.setAccessible(true);
+        field.set(null, List.of(new MarketPrices.Listing("Морковь", null, 42L)));
+
+        // Client language is English ("Carrot"), the market search is in Russian ("Морковь").
+        assertEquals(42L, MarketPrices.priceForItem("Carrot", "Морковь", "carrot", "minecraft:carrot", Strategy.CHEAPEST));
+        assertEquals(-1L, MarketPrices.priceForItem("Carrot", null, "carrot", "minecraft:carrot", Strategy.CHEAPEST));
+    }
+
+    @Test
     void normalizeNameDropsCountAndUnderscores() {
         assertEquals("wheat seeds", MarketPrices.normalizeName("Wheat_Seeds x64"));
         assertEquals("wheat seeds", MarketPrices.normalizeName("§fWheat Seeds"));
