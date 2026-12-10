@@ -19,16 +19,22 @@ import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.utils.chat.ClientChat;
 import vesence.utils.combat.ServerActionCoordinator;
+import vesence.utils.swap.SwapManager;
+import vesence.utils.swap.SwapSettings;
 
 /**
  * Uses the selected sphere (Ice/Blood): swaps it into the offhand, sneaks for the configured
  * delay so the server registers the sneak with the sphere held, then swaps it back.
+ * Swaps go through the SwapManager like AutoTotem's: movement is blocked and waited out
+ * before the click, so the swap lands even while running.
  */
 @IModule(name = "SphereHelper", description = "Uses the Ice/Blood sphere from the offhand", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class SphereHelper extends Module {
-    private enum Phase { IDLE, TO_OFFHAND, SNEAK, RESTORE }
+    private enum Phase { IDLE, SWAPPING_TO, SNEAK, RESTORE }
 
+    private static final String SWAP_TO_ID = "SphereHelperToOffhand";
+    private static final String SWAP_BACK_ID = "SphereHelperBack";
     private static final int OFFHAND_SWAP_BUTTON = 40;
 
     private final ModeSetting sphere = new ModeSetting("Sphere", "Ice", "Ice", "Blood");
@@ -39,6 +45,7 @@ public final class SphereHelper extends Module {
     private Phase phase = Phase.IDLE;
     private long phaseAt;
     private int sourceSlotId = -1;
+    private boolean backQueued;
     private boolean wasDown;
 
     public SphereHelper() {
@@ -47,17 +54,23 @@ public final class SphereHelper extends Module {
 
     @Override
     public void onDisable() {
+        SwapManager.cancelSwap(SWAP_TO_ID);
+        SwapManager.cancelSwap(SWAP_BACK_ID);
         releaseSneak();
-        if (this.phase != Phase.IDLE) {
-            swapBack();
-            this.phase = Phase.IDLE;
+        // Best effort: put a sphere we took into the offhand straight back.
+        if (this.phase != Phase.IDLE && this.sourceSlotId >= 0 && mc.currentScreen == null) {
+            clickSwap(this.sourceSlotId);
         }
+        this.phase = Phase.IDLE;
+        this.sourceSlotId = -1;
+        this.backQueued = false;
         this.wasDown = false;
         super.onDisable();
     }
 
     @EventInit
     public void onUpdate(EventUpdate event) {
+        SwapManager.tick();
         if (mc.player == null || mc.interactionManager == null) {
             releaseSneak();
             this.phase = Phase.IDLE;
@@ -74,51 +87,35 @@ public final class SphereHelper extends Module {
             case IDLE -> {
                 if (edge && mc.currentScreen == null) start(now);
             }
-            case TO_OFFHAND -> {
-                if (now - this.phaseAt >= delayMs) {
-                    mc.options.sneakKey.setPressed(true);
-                    this.phase = Phase.SNEAK;
-                    this.phaseAt = now;
-                }
+            case SWAPPING_TO -> {
+                // SwapManager runs the swap and calls back into SNEAK on completion.
             }
             case SNEAK -> {
                 if (now - this.phaseAt >= delayMs) {
                     releaseSneak();
-                    if (this.sourceSlotId >= 0) {
-                        this.phase = Phase.RESTORE;
-                    } else {
-                        this.phase = Phase.IDLE;
-                    }
+                    this.phase = this.sourceSlotId >= 0 ? Phase.RESTORE : Phase.IDLE;
                 }
             }
-            case RESTORE -> {
-                // Wait until no GUI is open so the swap goes to the player inventory handler.
-                if (mc.currentScreen == null) {
-                    swapBack();
-                    this.phase = Phase.IDLE;
-                }
-            }
+            case RESTORE -> tryQueueBack();
         }
     }
 
     private void start(long now) {
         if (ServerActionCoordinator.isCombatBlocked()) return;
+        if (SwapManager.isSwapQueued(SWAP_TO_ID) || SwapManager.isSwapQueued(SWAP_BACK_ID)) return;
         var player = mc.player;
         var handler = player.playerScreenHandler;
         if (!handler.getCursorStack().isEmpty()) return;
 
         int offhandSlot = handler.slots.size() - 1; // player handler: last slot is the offhand
-        ItemStack offhand = handler.getSlot(offhandSlot).getStack();
-        if (isWantedSphere(offhand)) {
+        if (isWantedSphere(handler.getSlot(offhandSlot).getStack())) {
             this.sourceSlotId = -1;
-            this.phase = Phase.SNEAK;
-            mc.options.sneakKey.setPressed(true);
-            this.phaseAt = now;
+            beginSneak(now);
             return;
         }
 
         int source = -1;
-        for (int i = 9; i < handler.slots.size(); i++) {
+        for (int i = 9; i < handler.slots.size() - 1; i++) {
             if (isWantedSphere(handler.getSlot(i).getStack())) {
                 source = i;
                 break;
@@ -128,20 +125,55 @@ public final class SphereHelper extends Module {
             if (notifications.get()) ClientChat.info("SphereHelper", sphere.get() + " sphere not found");
             return;
         }
-        mc.interactionManager.clickSlot(handler.syncId, source, OFFHAND_SWAP_BUTTON, SlotActionType.SWAP, player);
-        this.sourceSlotId = source;
-        this.phase = Phase.TO_OFFHAND;
-        this.phaseAt = now;
+        int slotId = source;
+        this.sourceSlotId = slotId;
+        this.phase = Phase.SWAPPING_TO;
+        boolean queued = SwapManager.queueSwap(SWAP_TO_ID, 10,
+                () -> clickSwap(slotId), swapSettings(),
+                () -> {
+                    this.phase = Phase.SNEAK;
+                    this.phaseAt = System.currentTimeMillis();
+                    if (mc.options != null) mc.options.sneakKey.setPressed(true);
+                });
+        if (!queued) {
+            this.sourceSlotId = -1;
+            this.phase = Phase.IDLE;
+        }
     }
 
-    private void swapBack() {
-        if (this.sourceSlotId < 0 || mc.player == null || mc.interactionManager == null) return;
+    private void beginSneak(long now) {
+        this.phase = Phase.SNEAK;
+        this.phaseAt = now;
+        mc.options.sneakKey.setPressed(true);
+    }
+
+    private void tryQueueBack() {
+        if (this.backQueued || this.sourceSlotId < 0) return;
+        if (mc.currentScreen != null || SwapManager.isSwapQueued(SWAP_TO_ID)) return;
+        int slotId = this.sourceSlotId;
+        this.backQueued = SwapManager.queueSwap(SWAP_BACK_ID, 10,
+                () -> clickSwap(slotId), swapSettings(),
+                () -> {
+                    this.sourceSlotId = -1;
+                    this.backQueued = false;
+                    this.phase = Phase.IDLE;
+                });
+    }
+
+    /** Totem-style settings: stop movement/sprint, wait for the stop, swap with zero extra delays. */
+    private SwapSettings swapSettings() {
+        return SwapSettings.instant()
+                .stopMovement(true)
+                .stopSprint(true)
+                .closeInventory(false)
+                .waitStopDelay(0, 40);
+    }
+
+    private void clickSwap(int slotId) {
+        if (mc.player == null || mc.interactionManager == null) return;
         var handler = mc.player.playerScreenHandler;
-        if (this.sourceSlotId < handler.slots.size()) {
-            mc.interactionManager.clickSlot(handler.syncId, this.sourceSlotId, OFFHAND_SWAP_BUTTON,
-                    SlotActionType.SWAP, mc.player);
-        }
-        this.sourceSlotId = -1;
+        if (slotId < 0 || slotId >= handler.slots.size()) return;
+        mc.interactionManager.clickSlot(handler.syncId, slotId, OFFHAND_SWAP_BUTTON, SlotActionType.SWAP, mc.player);
     }
 
     private void releaseSneak() {
