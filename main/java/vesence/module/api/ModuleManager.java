@@ -163,6 +163,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.player.AutoMine());
       this.module.add(new vesence.module.impl.player.Nuker());
       this.module.add(new vesence.module.impl.player.ChestSorter());
+      this.module.add(new vesence.module.impl.player.ChestCleaner());
       this.module.add(new vesence.module.impl.misc.CropFarmer());
       this.module.add(new vesence.module.impl.player.AutoBrew());
       this.module.add(new vesence.module.impl.player.Bots());

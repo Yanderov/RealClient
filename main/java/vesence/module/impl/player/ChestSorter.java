@@ -105,7 +105,9 @@ public final class ChestSorter extends Module {
     private int waitTicks;
     private int scanTicks;
     private BlockPos openPos;
+    private BlockPos pendingInteract;
     private BlockPos walkingTo;
+    private long walkingSince;
     private long openedAt;
     private String status = "";
     private long statusAt;
@@ -159,7 +161,9 @@ public final class ChestSorter extends Module {
 
     private void resetSession() {
         openPos = null;
+        pendingInteract = null;
         walkingTo = null;
+        walkingSince = 0L;
         waitTicks = 0;
         scanTicks = 0;
         activePlayer = mc.player;
@@ -176,6 +180,7 @@ public final class ChestSorter extends Module {
             // Another bot/world: drop transient work but keep marks.
             stopWalk();
             openPos = null;
+            pendingInteract = null;
             activePlayer = mc.player;
             activeWorld = mc.world;
             scanTicks = 0;
@@ -183,6 +188,12 @@ public final class ChestSorter extends Module {
         handleMarkKeys();
         if (waitTicks > 0) {
             waitTicks--;
+            return;
+        }
+        if (pendingInteract != null) {
+            BlockPos pos = pendingInteract;
+            pendingInteract = null;
+            doInteract(pos);
             return;
         }
         if (mc.currentScreen instanceof HandledScreen<?> screen) {
@@ -398,8 +409,17 @@ public final class ChestSorter extends Module {
     }
 
     private void walkTo(BlockPos pos) {
-        if (pos.equals(walkingTo)) return;
+        if (pos.equals(walkingTo)) {
+            // Baritone could not path there and never will: give up on it for a while
+            // instead of walking (in place) at it forever.
+            if (System.currentTimeMillis() - walkingSince > 10_000L) {
+                stopWalk();
+                skipUntil.put(pos, System.currentTimeMillis() + 5000L);
+            }
+            return;
+        }
         walkingTo = pos;
+        walkingSince = System.currentTimeMillis();
         try {
             IBaritone baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
             if (baritone != null) {
@@ -423,11 +443,21 @@ public final class ChestSorter extends Module {
     private void open(BlockPos pos) {
         Vec3d center = pos.toCenterPos();
         Vec2f angle = CombatUtil.getRotations(center);
-        URotations.update(new Rotation(angle.x, angle.y), 180, 180, 180, 180, 2, 2, false);
+        // Snap the look first and interact two ticks later: sending the interact packet in
+        // the same tick as the rotation beats the rotation packet to the server, which
+        // then rejects the click as "not looking at the block".
+        URotations.updateExact(new Rotation(angle.x, angle.y), 5, 2);
+        pendingInteract = pos;
+        openPos = pos;
+        openedAt = System.currentTimeMillis();
+        waitTicks = 2;
+    }
+
+    private void doInteract(BlockPos pos) {
+        Vec3d center = pos.toCenterPos();
         BlockHitResult hit = new BlockHitResult(center, Direction.getFacing(mc.player.getEyePos().subtract(center)),
                 pos, false);
         mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
-        openPos = pos;
         openedAt = System.currentTimeMillis();
         waitTicks = 2;
     }
@@ -443,12 +473,13 @@ public final class ChestSorter extends Module {
             openPos = null;
             return;
         }
-        if (openPos == null) {
+        if (openPos == null && !mode.is("Внутри")) {
             // Opened by hand: use the closest marked container as its identity.
+            // "Inside" mode needs no identity at all — it just merges the open container.
             openPos = nearestMarked();
             if (openPos == null) return;
         }
-        Role role = marks.get(openPos);
+        Role role = openPos == null ? null : marks.get(openPos);
         if (role == null && !allSources.get() && !mode.is("Внутри")) {
             openPos = null;
             return;
@@ -471,8 +502,9 @@ public final class ChestSorter extends Module {
             waitTicks = clickDelay();
             return;
         }
-        // Nothing left for this chest.
-        if (role == Role.TARGET && mode.is("Раскладывать")) {
+        // Nothing left for this chest: skip it for a while in both roles, otherwise
+        // chooseAndOpen immediately reopens it and the chest flickers open/closed forever.
+        if (openPos != null) {
             skipUntil.put(openPos, System.currentTimeMillis() + 5000L);
         }
         if (isInventoryFull() && role != Role.TARGET) {
@@ -494,7 +526,9 @@ public final class ChestSorter extends Module {
                 best = pos;
             }
         }
-        return best;
+        // Only trust the guess when a marked container is right next to the player;
+        // otherwise the opened chest is a different one and acting on the guess is wrong.
+        return bestDistance <= 100.0 ? best : null;
     }
 
     private boolean isPlayerSlot(Slot slot) {
