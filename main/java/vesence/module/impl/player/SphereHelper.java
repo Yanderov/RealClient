@@ -31,7 +31,7 @@ import vesence.utils.swap.SwapSettings;
 @IModule(name = "SphereHelper", description = "Uses the Ice/Blood sphere from the offhand", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class SphereHelper extends Module {
-    private enum Phase { IDLE, SWAPPING_TO, SNEAK, RESTORE }
+    private enum Phase { IDLE, SWAPPING_TO, SNEAK, RESTORE, VERIFY_BACK }
 
     private static final String SWAP_TO_ID = "SphereHelperToOffhand";
     private static final String SWAP_BACK_ID = "SphereHelperBack";
@@ -39,12 +39,15 @@ public final class SphereHelper extends Module {
 
     private final ModeSetting sphere = new ModeSetting("Sphere", "Ice", "Ice", "Blood");
     private final BindSettings useKey = new BindSettings("Use key", -1);
-    private final SliderSetting delay = new SliderSetting("Delay (ms)", 100.0, 0.0, 500.0, 10.0);
+    private final SliderSetting delay = new SliderSetting("Delay (ms)", 250.0, 0.0, 1000.0, 10.0);
     private final BooleanSetting notifications = new BooleanSetting("Notifications", true);
 
     private Phase phase = Phase.IDLE;
     private long phaseAt;
+    private long restoreReadyAt;
     private int sneakTicks;
+    private int toAttempts;
+    private int backAttempts;
     private int sourceSlotId = -1;
     private boolean backQueued;
     private boolean wasDown;
@@ -89,18 +92,57 @@ public final class SphereHelper extends Module {
                 if (edge && mc.currentScreen == null) start(now);
             }
             case SWAPPING_TO -> {
-                // SwapManager runs the swap and calls back into SNEAK on completion.
+                // SwapManager runs the swap and calls back into SNEAK on completion;
+                // re-queue if the request vanished (cancelled) before running.
+                if (!SwapManager.isSwapQueued(SWAP_TO_ID)) queueToSwap();
             }
             case SNEAK -> {
                 this.sneakTicks++;
-                // At least two ticks of sneak so the server sees the sneak edge with the
-                // sphere already synced into the offhand, even at zero configured delay.
-                if (this.sneakTicks >= 2 && now - this.phaseAt >= delayMs) {
+                // Two ticks in, verify the sphere really is in the offhand (not rolled back
+                // or cancelled by SwapManager — its cancel path also fires the completion
+                // callback). If it is gone, redo the swap instead of sneaking with nothing.
+                if (this.sneakTicks == 2 && this.sourceSlotId >= 0 && !isWantedSphere(offhandStack())) {
                     releaseSneak();
-                    this.phase = this.sourceSlotId >= 0 ? Phase.RESTORE : Phase.IDLE;
+                    if (this.toAttempts < 3) {
+                        this.toAttempts++;
+                        queueToSwap();
+                    } else {
+                        if (notifications.get()) ClientChat.info("SphereHelper", "Offhand swap keeps failing, giving up");
+                        this.sourceSlotId = -1;
+                        this.phase = Phase.IDLE;
+                    }
+                    return;
+                }
+                // At least three ticks of sneak so the server sees the sneak edge with the
+                // sphere already synced into the offhand, even at zero configured delay.
+                if (this.sneakTicks >= 3 && now - this.phaseAt >= delayMs) {
+                    releaseSneak();
+                    if (this.sourceSlotId >= 0) {
+                        this.restoreReadyAt = now + 50L;
+                        this.phase = Phase.RESTORE;
+                    } else {
+                        this.phase = Phase.IDLE;
+                    }
                 }
             }
-            case RESTORE -> tryQueueBack();
+            case RESTORE -> {
+                if (now >= this.restoreReadyAt) tryQueueBack();
+            }
+            case VERIFY_BACK -> {
+                if (now >= this.phaseAt) {
+                    // The swap-back callback also fires on cancel/timeout, so trust but verify:
+                    // if the sphere is still in the offhand, swap it back again.
+                    if (isWantedSphere(offhandStack()) && this.backAttempts < 3) {
+                        this.backAttempts++;
+                        this.backQueued = false;
+                        this.phase = Phase.RESTORE;
+                        this.restoreReadyAt = now;
+                    } else {
+                        this.sourceSlotId = -1;
+                        this.phase = Phase.IDLE;
+                    }
+                }
+            }
         }
     }
 
@@ -111,8 +153,7 @@ public final class SphereHelper extends Module {
         var handler = player.playerScreenHandler;
         if (!handler.getCursorStack().isEmpty()) return;
 
-        int offhandSlot = handler.slots.size() - 1; // player handler: last slot is the offhand
-        if (isWantedSphere(handler.getSlot(offhandSlot).getStack())) {
+        if (isWantedSphere(offhandStack())) {
             this.sourceSlotId = -1;
             beginSneak(now);
             return;
@@ -129,10 +170,20 @@ public final class SphereHelper extends Module {
             if (notifications.get()) ClientChat.info("SphereHelper", sphere.get() + " sphere not found");
             return;
         }
-        int slotId = source;
-        this.sourceSlotId = slotId;
+        this.sourceSlotId = source;
+        this.toAttempts = 1;
+        this.backAttempts = 0;
+        queueToSwap();
+    }
+
+    private void queueToSwap() {
+        int slotId = this.sourceSlotId;
+        if (slotId < 0) {
+            this.phase = Phase.IDLE;
+            return;
+        }
         this.phase = Phase.SWAPPING_TO;
-        boolean queued = SwapManager.queueSwap(SWAP_TO_ID, 0,
+        SwapManager.queueSwap(SWAP_TO_ID, 0,
                 () -> clickSwap(slotId), swapSettings(),
                 () -> {
                     this.phase = Phase.SNEAK;
@@ -140,10 +191,12 @@ public final class SphereHelper extends Module {
                     this.sneakTicks = 0;
                     if (mc.options != null) mc.options.sneakKey.setPressed(true);
                 });
-        if (!queued) {
-            this.sourceSlotId = -1;
-            this.phase = Phase.IDLE;
-        }
+    }
+
+    private ItemStack offhandStack() {
+        if (mc.player == null) return ItemStack.EMPTY;
+        var handler = mc.player.playerScreenHandler;
+        return handler.slots.isEmpty() ? ItemStack.EMPTY : handler.getSlot(handler.slots.size() - 1).getStack();
     }
 
     private void beginSneak(long now) {
@@ -160,9 +213,9 @@ public final class SphereHelper extends Module {
         this.backQueued = SwapManager.queueSwap(SWAP_BACK_ID, 0,
                 () -> clickSwap(slotId), swapSettings(),
                 () -> {
-                    this.sourceSlotId = -1;
                     this.backQueued = false;
-                    this.phase = Phase.IDLE;
+                    this.phase = Phase.VERIFY_BACK;
+                    this.phaseAt = System.currentTimeMillis() + 200L;
                 });
     }
 
