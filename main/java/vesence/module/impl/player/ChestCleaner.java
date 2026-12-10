@@ -18,20 +18,21 @@ import vesence.module.api.IModule;
 import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.ButtonSetting;
 import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.SliderSetting;
-import vesence.module.api.setting.impl.StringSetting;
+import vesence.module.impl.player.chestcleaner.TrashItems;
+import vesence.module.impl.player.chestcleaner.TrashListScreen;
 
 /**
- * Drops junk out of an open chest, one stack at a time. In "Trash" mode only items matching
- * the trash list (comma-separated id/name substrings) are thrown; "All" empties the container.
+ * Drops junk out of an open chest, one stack at a time. In "Trash" mode only items marked
+ * in the menu (Open menu, seeded with a starter list) are thrown; "All" empties the container.
  */
 @IModule(name = "ChestCleaner", description = "Drops junk from an open chest", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ChestCleaner extends Module {
     private final ModeSetting mode = new ModeSetting("Mode", "Trash", "Trash", "All");
-    private final StringSetting trashList = new StringSetting("Trash list", "", 256)
-            .hidden(() -> mode.is("All"));
+    private final ButtonSetting menu = new ButtonSetting("Open menu", () -> mc.setScreen(new TrashListScreen()));
     private final BooleanSetting skipShulkers = new BooleanSetting("Skip shulkers", true);
     private final BooleanSetting skipEnchanted = new BooleanSetting("Skip enchanted", true);
     private final SliderSetting delay = new SliderSetting("Delay (ms)", 120.0, 0.0, 1000.0, 20.0);
@@ -39,7 +40,7 @@ public final class ChestCleaner extends Module {
     private long lastDropAt;
 
     public ChestCleaner() {
-        addSettings(new Setting[]{mode, trashList, skipShulkers, skipEnchanted, delay});
+        addSettings(new Setting[]{mode, menu, skipShulkers, skipEnchanted, delay});
     }
 
     @EventInit
@@ -71,14 +72,7 @@ public final class ChestCleaner extends Module {
         if (this.skipEnchanted.get() && stack.hasEnchantments()) return false;
         if (this.mode.is("All")) return true;
 
-        String list = this.trashList.get();
-        if (list == null || list.isBlank()) return false;
-        String idPath = Registries.ITEM.getId(stack.getItem()).getPath().toLowerCase(Locale.ROOT);
-        String name = stack.getName().getString().replaceAll("§.", "").toLowerCase(Locale.ROOT);
-        for (String raw : list.split(",")) {
-            String token = raw.trim().toLowerCase(Locale.ROOT);
-            if (!token.isEmpty() && (idPath.contains(token) || name.contains(token))) return true;
-        }
-        return false;
+        // Trash mode: only items marked in the menu (seeded with a starter list on first run).
+        return TrashItems.containsKey(stack);
     }
 }

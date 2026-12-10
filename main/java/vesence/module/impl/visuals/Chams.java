@@ -99,29 +99,35 @@ public final class Chams extends Module {
     private int frameFriendOutlineColor;
     private boolean frameWaves;
     private boolean frameGlow;
+    private boolean frameOnlyOutline;
     private int frameGlowLayers;
     private float frameGlowIntensity;
 
     public final MultiBooleanSetting rendering = new MultiBooleanSetting("Отображать",
             new BooleanSetting("Игроков", true), new BooleanSetting("Друзей", true), new BooleanSetting("Себя", false));
-    public final BooleanSetting waves = new BooleanSetting("Волны", true);
-    public final SliderSetting waveSpeedX = new SliderSetting("Скорость X", 0.22, 0.0, 1.5, 0.01).hidden(() -> !waves.get());
-    public final SliderSetting waveSpeedY = new SliderSetting("Скорость Y", 0.15, 0.0, 1.5, 0.01).hidden(() -> !waves.get());
-    public final SliderSetting waveScale = new SliderSetting("Размер волн", 1.35, 0.2, 4.0, 0.05).hidden(() -> !waves.get());
-    public final SliderSetting waveDensity = new SliderSetting("Плотность волн", 1.15, 0.5, 3.0, 0.05).hidden(() -> !waves.get());
-    public final SliderSetting waveGlow = new SliderSetting("Сила волн", 1.0, 0.2, 3.0, 0.05).hidden(() -> !waves.get());
-    public final BooleanSetting glow = new BooleanSetting("Свечение", true);
-    public final SliderSetting glowIntensity = new SliderSetting("Сила свечения", 2.0, 1.0, 5.0, 0.1).hidden(() -> !glow.get());
-    public final SliderSetting glowLayers = new SliderSetting("Слои свечения", 3.0, 1.0, 6.0, 1.0).hidden(() -> !glow.get());
-    public final BooleanSetting pulse = new BooleanSetting("Пульсация", false);
-    public final SliderSetting pulseSpeed = new SliderSetting("Скорость пульсации", 2.0, 0.5, 5.0, 0.1).hidden(() -> !pulse.get());
+    /** Only the outline: no fill, no waves, no glow, no pulse — nothing else. */
+    public final BooleanSetting onlyOutline = new BooleanSetting("Only outline", false);
+    public final BooleanSetting waves = new BooleanSetting("Волны", true)
+            .hidden(() -> onlyOutline.get());
+    public final SliderSetting waveSpeedX = new SliderSetting("Скорость X", 0.22, 0.0, 1.5, 0.01).hidden(() -> !waves.get() || onlyOutline.get());
+    public final SliderSetting waveSpeedY = new SliderSetting("Скорость Y", 0.15, 0.0, 1.5, 0.01).hidden(() -> !waves.get() || onlyOutline.get());
+    public final SliderSetting waveScale = new SliderSetting("Размер волн", 1.35, 0.2, 4.0, 0.05).hidden(() -> !waves.get() || onlyOutline.get());
+    public final SliderSetting waveDensity = new SliderSetting("Плотность волн", 1.15, 0.5, 3.0, 0.05).hidden(() -> !waves.get() || onlyOutline.get());
+    public final SliderSetting waveGlow = new SliderSetting("Сила волн", 1.0, 0.2, 3.0, 0.05).hidden(() -> !waves.get() || onlyOutline.get());
+    public final BooleanSetting glow = new BooleanSetting("Свечение", true)
+            .hidden(() -> onlyOutline.get());
+    public final SliderSetting glowIntensity = new SliderSetting("Сила свечения", 2.0, 1.0, 5.0, 0.1).hidden(() -> !glow.get() || onlyOutline.get());
+    public final SliderSetting glowLayers = new SliderSetting("Слои свечения", 3.0, 1.0, 6.0, 1.0).hidden(() -> !glow.get() || onlyOutline.get());
+    public final BooleanSetting pulse = new BooleanSetting("Пульсация", false)
+            .hidden(() -> onlyOutline.get());
+    public final SliderSetting pulseSpeed = new SliderSetting("Скорость пульсации", 2.0, 0.5, 5.0, 0.1).hidden(() -> !pulse.get() || onlyOutline.get());
     public final BooleanSetting hideOriginal = new BooleanSetting("Скрыть оригинал", false);
     public final BooleanSetting hideItemsAndCape = new BooleanSetting("Скрывать предметы и плащ", false);
     public final BooleanSetting hideNaked = new BooleanSetting("Скрыть голых", false);
     public final SliderSetting renderDistance = new SliderSetting("Дальность", 256.0, 16.0, 256.0, 1.0);
 
     public Chams() {
-        addSettings(rendering, waves, waveSpeedX, waveSpeedY, waveScale, waveDensity, waveGlow, glow,
+        addSettings(rendering, onlyOutline, waves, waveSpeedX, waveSpeedY, waveScale, waveDensity, waveGlow, glow,
                 glowIntensity, glowLayers, pulse, pulseSpeed, hideOriginal, hideItemsAndCape, hideNaked, renderDistance);
     }
 
@@ -189,9 +195,11 @@ public final class Chams extends Module {
             chamsAllocator = new BufferAllocator(262144);
             chamsImmediate = VertexConsumerProvider.immediate(chamsAllocator);
         }
-        VertexConsumer fill = chamsImmediate.getBuffer(FILL_LAYER);
-        for (PlayerEntity player : framePlayers) {
-            renderPlayer(event.getMatrixStack(), event.getTickDelta(), camera, player, fill, true, true);
+        if (!frameOnlyOutline) {
+            VertexConsumer fill = chamsImmediate.getBuffer(FILL_LAYER);
+            for (PlayerEntity player : framePlayers) {
+                renderPlayer(event.getMatrixStack(), event.getTickDelta(), camera, player, fill, true, true);
+            }
         }
         VertexConsumer outline = chamsImmediate.getBuffer(OUTLINE_LAYER);
         for (PlayerEntity player : framePlayers) {
@@ -368,18 +376,20 @@ public final class Chams extends Module {
 
     private void prepareFrameStyle() {
         frameWaveTime = System.currentTimeMillis() / 1000.0;
-        frameWaves = waves.get();
+        // Only outline: no fill pass, no waves, no glow layers, no pulse — just the outline.
+        frameOnlyOutline = onlyOutline.get();
+        frameWaves = !frameOnlyOutline && waves.get();
         frameWaveScale = waveScale.get().floatValue();
         frameWaveDensity = waveDensity.get().floatValue();
         frameWaveSpeedX = waveSpeedX.get().floatValue();
         frameWaveSpeedY = waveSpeedY.get().floatValue();
         frameWaveGlow = waveGlow.get().floatValue();
-        frameGlow = glow.get();
+        frameGlow = !frameOnlyOutline && glow.get();
         frameGlowLayers = Math.max(1, Math.round(glowLayers.get().floatValue()));
         frameGlowIntensity = glowIntensity.get().floatValue();
 
         float pulseMultiplier = 1.0F;
-        if (pulse.get()) {
+        if (!frameOnlyOutline && pulse.get()) {
             float value = (float) ((Math.sin(frameWaveTime * pulseSpeed.get() * Math.PI) + 1.0) * 0.5);
             pulseMultiplier = 0.65F + 0.35F * value;
         }
