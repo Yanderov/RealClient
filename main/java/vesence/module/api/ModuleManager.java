@@ -113,6 +113,7 @@ public class ModuleManager {
       this.module.add(new AutoTotem());
       this.module.add(new AutoSwap());
       this.module.add(new vesence.module.impl.combat.AutoPotion());
+      this.module.add(new vesence.module.impl.combat.AntiThorn());
       this.module.add(new SeeInvisibles());
       this.module.add(new Crosshair());
       this.module.add(new vesence.module.impl.visuals.Animations());
