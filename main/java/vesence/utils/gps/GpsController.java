@@ -49,6 +49,10 @@ public final class GpsController {
    /** A marker is stale once the player left its dimension. */
    @EventInit
    public void onWorldChange(EventChangeWorld event) {
+       MinecraftClient client = MinecraftClient.getInstance();
+       String now = client.world == null ? null
+             : client.world.getRegistryKey().getValue().toString();
+       if (now != null && now.equals(targetDimension)) return;
       stop();
    }
 

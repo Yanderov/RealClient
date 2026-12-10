@@ -152,9 +152,16 @@ public final class EventWaypointStorage {
       }
    }
 
-   /** Markers belong to a world: their coordinates mean nothing in another dimension. */
+   private String lastDimension;
+
+   /** Markers belong to a dimension: their coordinates mean nothing in another one.
+    *  Same-dimension teleports (RTP, respawn) fire the same event but must keep markers. */
    @EventInit
    public void onWorldChange(EventChangeWorld event) {
+      String now = this.mc.world == null ? null
+            : this.mc.world.getRegistryKey().getValue().toString();
+      if (now != null && now.equals(this.lastDimension)) return;
+      this.lastDimension = now;
       this.clearEventWaypoints();
    }
 

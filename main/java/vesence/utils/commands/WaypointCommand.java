@@ -25,7 +25,7 @@ public final class WaypointCommand implements Command {
    public static WaypointCommand getInstance() { return INSTANCE; }
    @Override public String name() { return "Waypoint"; }
    @Override public List<String> aliases() { return ALIASES; }
-   @Override public String usage() { return ".way <add <name> [x y z|x z]|remove <name>|delete|event [name]|<x> <y> <z>|<x> <z>|list|clear>"; }
+   @Override public String usage() { return ".way <add <name> [x y z|x z]|remove <name>|delete [name]|event [name]|<x> <y> <z>|<x> <z>|list|clear>"; }
    @Override public String description() { return "Управление метками в мире"; }
 
    @Override
@@ -44,7 +44,8 @@ public final class WaypointCommand implements Command {
       switch (parts[0].toLowerCase(Locale.ROOT)) {
          case "add" -> add(ctx, manager, parts);
          case "remove", "rem", "del" -> remove(ctx, manager, parts);
-          case "delete", "event" -> deleteEvent(ctx, parts);
+          case "delete" -> deleteEvent(ctx, parts);
+          case "event" -> goToEvent(ctx, parts);
          case "list", "ls" -> list(ctx, manager);
          case "clear" -> {
             int count = manager.clear();
@@ -148,7 +149,71 @@ public final class WaypointCommand implements Command {
        }
    }
 
-   /** .waypoint delete [name] / .waypoint event [name]: remove event marker(s) (and their tracker entries). */
+   /** .waypoint event [name]: put a waypoint + GPS compass on the event (nearest active one,
+    *  or the named one), exactly like the auto-GPS from chat announcements. */
+   private void goToEvent(CommandContext ctx, String[] parts) {
+      String wanted = parts.length >= 2
+            ? String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length)) : null;
+      EventTracker.Entry found = null;
+      if (wanted == null) {
+         found = EventTracker.nearest();
+      } else {
+         for (EventTracker.Entry entry : EventTracker.entries()) {
+            if (entry.hasCoords() && entry.name().equalsIgnoreCase(wanted)) {
+               found = entry;
+               break;
+            }
+         }
+         if (found == null) {
+            for (EventTracker.Entry entry : EventTracker.entries()) {
+               if (entry.hasCoords() && entry.name().toLowerCase(Locale.ROOT).contains(wanted.toLowerCase(Locale.ROOT))) {
+                  found = entry;
+                  break;
+               }
+            }
+         }
+      }
+      String name;
+      int x, y, z;
+      if (found != null) {
+         name = found.name();
+         x = found.x();
+         y = found.y();
+         z = found.z();
+      } else {
+         // Fall back to the nearest stored event marker (tracker may have expired it already).
+         EventWaypointStorage.Entry stored = null;
+         double best = Double.MAX_VALUE;
+         var player = ctx.client().player;
+         for (EventWaypointStorage.Entry marker : EventWaypointStorage.getInstance().getWaypoints().values()) {
+            if (wanted != null && !marker.getName().equalsIgnoreCase(wanted)
+                  && !marker.getName().toLowerCase(Locale.ROOT).contains(wanted.toLowerCase(Locale.ROOT))) {
+               continue;
+            }
+            double dist = player == null ? 0.0
+                  : player.getEntityPos().squaredDistanceTo(new Vec3d(marker.getX(), marker.getY(), marker.getZ()));
+            if (dist < best) {
+               best = dist;
+               stored = marker;
+            }
+         }
+         if (stored == null) {
+            ctx.sendError(wanted == null ? "No active event with coordinates" : "Event marker " + wanted + " not found");
+            return;
+         }
+         name = stored.getName();
+         x = stored.getX();
+         y = stored.getY();
+         z = stored.getZ();
+      }
+      EventWaypointStorage.getInstance().addEventWaypointSilent(name, "", x, y, z);
+      vesence.utils.gps.GpsController.go(x, z, name);
+      ctx.sendSuccess(Text.empty()
+            .append(ClientChat.muted("GPS to ")).append(ClientChat.theme(name))
+            .append(ClientChat.muted(": ")).append(ClientChat.theme(coords(x, y, z))));
+   }
+
+   /** .waypoint delete [name]: remove event marker(s) (and their tracker entries). */
     private void deleteEvent(CommandContext ctx, String[] parts) {
        EventWaypointStorage storage = EventWaypointStorage.getInstance();
        if (parts.length < 2) {
