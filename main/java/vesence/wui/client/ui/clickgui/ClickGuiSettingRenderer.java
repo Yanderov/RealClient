@@ -229,7 +229,9 @@ public class ClickGuiSettingRenderer {
         }
         ScissorUtils.push();
         ScissorUtils.setFromComponentCoordinates(boxX + 1f, boxY, boxWidth - 2f, boxH);
-        issue(12).drawString(context.getMatrices(), shown, boxX + 4f, boxY + 2f, textColor);
+        // Vertically centred in the box (same -2.3px glyph-centre calibration as buttons):
+        // at boxY+2 the text sat visibly high inside the 15px box.
+        issue(12).drawString(context.getMatrices(), shown, boxX + 4f, boxY + boxH * 0.5f - 2.3f, textColor);
         ScissorUtils.pop();
     }
 

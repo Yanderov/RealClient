@@ -20,6 +20,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.world.World;
@@ -31,9 +32,12 @@ import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
+import vesence.utils.combat.CombatUtil;
 import vesence.utils.friends.FriendStorage;
 import vesence.utils.phobia.setting.BooleanSetting;
 import vesence.utils.phobia.setting.MultiSelectSetting;
+import vesence.utils.rotation.impl.Rotation;
+import vesence.utils.rotation.impl.URotations;
 import vesence.zenith.RotationAngle;
 import vesence.zenith.ZRotation;
 import vesence.zenith.event.ZBlockUpdateEvent;
@@ -55,6 +59,7 @@ public final class AutoExplosion extends Module {
     public final MultiSelectSetting dontExplode;
     public static AutoExplosion INSTANCE;
     public int oldSlot;
+    private int placeDelay;
 
     public AutoExplosion() {
         INSTANCE = this;
@@ -92,13 +97,15 @@ public final class AutoExplosion extends Module {
 
     public void rotateToCrystal(Entity entity) {
         if (entity == null || mc.player == null) return;
-        Vec3d vector = getCrystalAimVector(entity);
-        ZRotation.request(RotationAngle.fromDirection(vector), 6, 1, this);
+        Vec3d point = mc.player.getEyePos().add(getCrystalAimVector(entity));
+        Vec2f angle = CombatUtil.getRotations(point);
+        URotations.updateExact(new Rotation(angle.x, angle.y), 5, 6);
     }
 
     public void rotateToObsidian(Vec3d target) {
         if (mc.player == null || target == null) return;
-        ZRotation.request(RotationAngle.fromDirection(target.subtract(mc.player.getEyePos())), 6, 1, this);
+        Vec2f angle = CombatUtil.getRotations(target);
+        URotations.updateExact(new Rotation(angle.x, angle.y), 5, 6);
     }
 
     @Override
@@ -114,6 +121,7 @@ public final class AutoExplosion extends Module {
         crystalSearchTicks = 0;
         blocked = false;
         needSync = false;
+        placeDelay = 0;
         super.onDisable();
     }
 
@@ -137,22 +145,34 @@ public final class AutoExplosion extends Module {
         if (targetPos != null && player != null && mc.world != null && mc.interactionManager != null) {
             if (!canPlaceCrystalOn(targetPos)) {
                 targetPos = null;
+                placeDelay = 0;
             } else if (!blocked) {
                 BlockPos pos = targetPos;
                 Vec3d hitLocation = new Vec3d(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
                 BlockHitResult hit = new BlockHitResult(hitLocation, Direction.UP, pos, false);
                 if (!player.getInventory().getStack(targetSlot).isOf(Items.END_CRYSTAL)) {
                     targetPos = null;
+                    placeDelay = 0;
                     return;
                 }
 
-                rotateToObsidian(hit.getPos());
-                oldSlot = player.getInventory().getSelectedSlot();
-                if (oldSlot != targetSlot) {
-                    player.getInventory().setSelectedSlot(targetSlot);
-                    mc.interactionManager.syncSelectedSlot();
+                if (placeDelay == 0) {
+                    // First tick: snap the look and select the crystal slot, then wait two
+                    // ticks before interacting. Rotating/selecting and clicking in the same
+                    // tick made the server reject the placement (not looking / wrong slot
+                    // in its view), leaving phantom placements that never spawned.
+                    rotateToObsidian(hit.getPos());
+                    oldSlot = player.getInventory().getSelectedSlot();
+                    if (oldSlot != targetSlot) {
+                        player.getInventory().setSelectedSlot(targetSlot);
+                        mc.interactionManager.syncSelectedSlot();
+                    }
+                    needSync = oldSlot != targetSlot;
+                    placeDelay = 2;
+                    return;
                 }
-                needSync = oldSlot != targetSlot;
+                if (--placeDelay > 0) return;
+
                 mc.interactionManager.interactBlock(player, Hand.MAIN_HAND, hit);
                 player.swingHand(Hand.MAIN_HAND);
                 scheduleCrystalExplosion(pos);

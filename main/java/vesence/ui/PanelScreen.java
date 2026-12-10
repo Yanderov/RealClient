@@ -251,10 +251,10 @@ public abstract class PanelScreen extends Screen {
         if (active) outline(x, y, w, h, 4, accent(140));
         boolean empty = field.value.isEmpty();
         String shown = empty ? (active ? "" : field.placeholder) : field.value.toString();
-        while (!shown.isEmpty() && textWidth(shown, 7.5F) > w - 12) shown = shown.substring(1);
-        text(shown, x + 6, y + (h - 7.5F) / 2, 7.5F, empty ? DIM : WHITE);
+        while (!shown.isEmpty() && textWidth(shown, 8.5F) > w - 12) shown = shown.substring(1);
+        text(shown, x + 6, y + (h - 8.5F) / 2, 8.5F, empty ? DIM : WHITE);
         if (active) {
-            float caret = empty ? 0 : textWidth(shown, 7.5F);
+            float caret = empty ? 0 : textWidth(shown, 8.5F);
             int alpha = (int) ((Math.sin(System.currentTimeMillis() / 250.0) + 1) / 2 * 255);
             rect(x + 7 + caret, y + 3, 1, h - 6, 0.5F, accent(alpha));
         }
