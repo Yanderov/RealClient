@@ -25,7 +25,7 @@ import vesence.utils.combat.ServerActionCoordinator;
  * Uses the selected sphere (Ice/Blood): swaps it into the offhand, sneaks for the configured
  * delay so the server registers the sneak with the sphere held, then swaps it back.
  */
-@IModule(name = "SphereHelper", description = "Uses the Ice/Blood sphere from the offhand", category = Category.PVE, bind = -1)
+@IModule(name = "SphereHelper", description = "Uses the Ice/Blood sphere from the offhand", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class SphereHelper extends Module {
     private enum Phase { IDLE, TO_OFFHAND, SNEAK, RESTORE }
@@ -163,6 +163,7 @@ public final class SphereHelper extends Module {
         if (!sphereLike) return false;
         return sphere.is("Ice")
                 ? haystack.contains("ice") || haystack.contains("лёд") || haystack.contains("лед")
+                        || haystack.contains("льд")
                 : haystack.contains("blood") || haystack.contains("кров");
     }
 }
