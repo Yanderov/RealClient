@@ -21,9 +21,11 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class MusicHudData {
     private static final Identifier ARTWORK_ID = Identifier.of("vesence", "music/artwork.png");
     // The Windows media-session backend is queried through the system Now Playing service;
-    // polling it every 2 s kept that service pegged while the client ran. 15 s is plenty
-    // for a HUD readout and cuts the backend load by 87%.
-    private static final long POLL_INTERVAL_MS = 15000L;
+    // polling it every 2 s kept that service pegged while the client ran. Poll fast (2 s)
+    // only while something is actually playing so track changes are caught promptly, and
+    // back off to 15 s when idle — the fixed 15 s poll missed track changes for up to 15 s.
+    private static final long POLL_ACTIVE_MS = 2000L;
+    private static final long POLL_IDLE_MS = 15000L;
     private static final int MAX_ARTWORK_SIDE = 4096;
     private static final int ARTWORK_TEXTURE_SIDE = 160;
     private static final long MAX_ARTWORK_PIXELS = 16_777_216L;
@@ -63,9 +65,17 @@ public final class MusicHudData {
         if (!pollingEnabled) return;
         synchronized (POLL_LOCK) {
             if (pollingEnabled && (pollingTask == null || pollingTask.isCancelled() || pollingTask.isDone())) {
-                pollingTask = POLLER.scheduleWithFixedDelay(
-                        MusicHudData::refreshSafely, 0L, POLL_INTERVAL_MS, TimeUnit.MILLISECONDS);
+                pollingTask = POLLER.schedule(MusicHudData::pollCycle, 0L, TimeUnit.MILLISECONDS);
             }
+        }
+    }
+
+    private static void pollCycle() {
+        refreshSafely();
+        synchronized (POLL_LOCK) {
+            if (!pollingEnabled) return;
+            long delay = snapshot.playing() ? POLL_ACTIVE_MS : POLL_IDLE_MS;
+            pollingTask = POLLER.schedule(MusicHudData::pollCycle, delay, TimeUnit.MILLISECONDS);
         }
     }
 

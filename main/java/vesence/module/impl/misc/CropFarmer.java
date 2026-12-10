@@ -70,6 +70,8 @@ public final class CropFarmer extends Module {
             "Возвращение на участок", "/home", "/home", "/clanhome", RETURN_CUSTOM);
     private final BindSettings vybratHranilische = new BindSettings("Выбрать хранилище", -1);
     private final BooleanSetting delitsyaProgressom = new BooleanSetting("Делиться прогрессом", false);
+    private final SliderSetting sphereCooldown = new SliderSetting("КД шара (сек)", 4.0, 0.0, 30.0, 0.5);
+    private long lastSphereUseAt;
     private boolean storageKeyDown;
     private final List<BlockPos> poses3 = new ArrayList<>();
     private final List<BlockPos> poses2 = new ArrayList<>();
@@ -182,7 +184,7 @@ public final class CropFarmer extends Module {
     }
 
     public CropFarmer() {
-        addSettings(kultura, vozvraschenieNaUchastok, vybratHranilische, delitsyaProgressom);
+        addSettings(kultura, vozvraschenieNaUchastok, vybratHranilische, delitsyaProgressom, sphereCooldown);
     }
 
     @EventInit
@@ -396,7 +398,15 @@ public final class CropFarmer extends Module {
 
                                         if (maxValue <= 4.0 && this.ticks - this.ticks5 >= 40) {
                                             this.ticks2 = this.ticks;
-                                            if (mc.player.getOffHandStack().isOf(Items.PLAYER_HEAD) && mc.player.currentScreenHandler == mc.player.playerScreenHandler) {
+                                            // One sphere swap per cooldown (and never while a swap is
+                                            // already in flight): without this the swap fired every tick
+                                            // and the sphere just bounced between hands.
+                                            long nowMs = System.currentTimeMillis();
+                                            long cooldownMs = (long) (this.sphereCooldown.get().doubleValue() * 1000.0);
+                                            if (this.selectedSlot < 0
+                                                    && nowMs - this.lastSphereUseAt >= cooldownMs
+                                                    && mc.player.getOffHandStack().isOf(Items.PLAYER_HEAD) && mc.player.currentScreenHandler == mc.player.playerScreenHandler) {
+                                                this.lastSphereUseAt = nowMs;
                                                 this.selectedSlot = mc.player.getInventory().getSelectedSlot();
                                                 this.stack = mc.player.getOffHandStack().copy();
                                                 mc.interactionManager

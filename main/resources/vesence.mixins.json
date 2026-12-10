@@ -208,7 +208,9 @@
     "BotWorldRendererMixin",
     "BotGameRendererMixin",
     "BotPlayerMixin",
-    "BotOptionsMixin"
+    "BotOptionsMixin",
+    "RwFixNetworkMixin",
+    "RwFixLoaderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

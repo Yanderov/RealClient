@@ -112,6 +112,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.Nametags());
       this.module.add(new AutoTotem());
       this.module.add(new AutoSwap());
+      this.module.add(new vesence.module.impl.combat.AutoPotion());
       this.module.add(new SeeInvisibles());
       this.module.add(new Crosshair());
       this.module.add(new vesence.module.impl.visuals.Animations());
@@ -157,12 +158,12 @@ public class ModuleManager {
       this.module.add(new AirStuck());
       this.module.add(new vesence.module.impl.misc.BetterMinecraft());
       this.module.add(new ChatHelper());
+      this.module.add(new vesence.module.impl.misc.RWFixer());
             this.module.add(new ItemPickupTracker());
       this.module.add(new vesence.module.impl.visuals.Cape());
       this.module.add(new vesence.module.impl.visuals.Attributes());
       this.module.add(new vesence.module.impl.player.AutoMine());
       this.module.add(new vesence.module.impl.player.Nuker());
-      this.module.add(new vesence.module.impl.player.ChestSorter());
       this.module.add(new vesence.module.impl.player.ChestCleaner());
       this.module.add(new vesence.module.impl.player.SphereHelper());
       this.module.add(new vesence.module.impl.misc.CropFarmer());
