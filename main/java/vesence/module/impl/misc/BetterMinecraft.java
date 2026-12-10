@@ -12,6 +12,7 @@ import net.minecraft.client.gui.widget.LockButtonWidget;
 import net.minecraft.client.gui.widget.ScrollableWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextWidget;
+import net.minecraft.client.gui.widget.TexturedButtonWidget;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.texture.GlTexture;
 import net.minecraft.entity.player.ItemCooldownManager;
@@ -382,7 +383,10 @@ public class BetterMinecraft extends Module {
    }
 
    private static boolean isIconOnly(ClickableWidget widget) {
-      if (widget instanceof LockButtonWidget) {
+      if (widget instanceof TexturedButtonWidget) {
+          return true;
+       }
+       if (widget instanceof LockButtonWidget) {
          return true;
       }
       String text = widget.getMessage() != null ? widget.getMessage().getString() : "";
