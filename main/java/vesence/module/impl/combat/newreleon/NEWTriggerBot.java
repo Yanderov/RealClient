@@ -96,7 +96,11 @@ public class NEWTriggerBot extends NEWModule {
             attackPerpetrator.getAttackHandler().resetTriggerTiming();
             return;
         }
-        if (sessionPlayer != client.player || sessionWorld != client.world) {
+        // Background bot ticks alternate with foreground ticks every client tick: resetting
+        // on every identity flip would wipe attack timing forever. Only a real foreground
+        // session switch (player/world change while focused) resets.
+        if (!vesence.bots.BotContext.background()
+                && (sessionPlayer != client.player || sessionWorld != client.world)) {
             sessionPlayer = client.player;
             sessionWorld = client.world;
             resetRuntimeState();

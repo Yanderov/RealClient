@@ -220,8 +220,11 @@ public class NEWAngleConnection {
             reset();
             return;
         }
-        if (sessionPlayer != client.player || sessionWorld != client.world) {
+        if (!vesence.bots.BotContext.background()
+                && (sessionPlayer != client.player || sessionWorld != client.world)) {
             // The rotation plan was built for another player/world (bot switch, respawn, dimension).
+            // Background bot ticks alternate with foreground ticks: resetting on every flip
+            // would wipe rotation state every tick.
             sessionPlayer = client.player;
             sessionWorld = client.world;
             reset();

@@ -18,8 +18,15 @@ import net.minecraft.network.DisconnectionInfo;
 import net.minecraft.network.PacketApplyBatcher;
 import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
 import net.minecraft.text.Text;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.ChunkSectionPos;
+import vesence.event.EventManager;
+import vesence.event.lifecycle.ClientTickEvent;
+import vesence.event.player.EventInput;
 import vesence.mixin.BotPlayHandlerAccessor;
+import vesence.module.impl.combat.newreleon.NEWCombatRuntime;
+import vesence.module.impl.combat.newreleon.NEWTriggerSprintCoordinator;
+import vesence.module.impl.combat.newreleon.event.impl.NEWTickEvent;
 
 /** One account inside the running game: its connection and the client objects that belong to it. */
 public final class BotSession {
@@ -152,12 +159,44 @@ public final class BotSession {
         // Run this bot's own module profile for its tick: background bots now actually
         // work (modules tick with THEIR config) instead of only while on screen.
         BotManager.get().tickWithProfile(this, () -> {
-            vesence.event.EventManager.call(new vesence.event.lifecycle.ClientTickEvent(mc));
+            EventManager.call(new ClientTickEvent(mc));
+            NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPre(mc));
+            driveBotInput(mc);
             if (mc.player != null) {
                 mc.player.tick();
             }
+            NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPost(mc));
         });
         active.send(ClientTickEndC2SPacket.INSTANCE);
+    }
+
+    /**
+     * Background bots get a plain Input (never the real keyboard), so KeyboardInput.tick —
+     * the only place EventInput is posted — never runs for them and movement modules
+     * (CropFarmer & friends) stood still until the bot was focused. Drive EventInput here
+     * exactly like KeyboardInputMixin does for the foreground player and apply the result.
+     */
+    private void driveBotInput(MinecraftClient mc) {
+        if (mc.player == null || mc.player.input == null) return;
+        PlayerInput current = mc.player.input.playerInput;
+        float forward = movementMultiplier(current.forward(), current.backward());
+        float strafe = movementMultiplier(current.left(), current.right());
+        EventInput event = new EventInput(forward, strafe, current.jump(), current.sneak(), current.sprint(), 0.3);
+        EventManager.call(event);
+        PlayerInput modified = new PlayerInput(
+                event.getForward() > 0.0F,
+                event.getForward() < 0.0F,
+                event.getStrafe() > 0.0F,
+                event.getStrafe() < 0.0F,
+                event.isJump(),
+                event.isSneak(),
+                event.isSprint());
+        mc.player.input.playerInput = NEWTriggerSprintCoordinator.INSTANCE.apply(modified);
+    }
+
+    private static float movementMultiplier(boolean positive, boolean negative) {
+        if (positive == negative) return 0.0F;
+        return positive ? 1.0F : -1.0F;
     }
 
     void addChat(String line) {
