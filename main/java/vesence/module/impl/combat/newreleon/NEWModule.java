@@ -1,0 +1,57 @@
+package vesence.module.impl.combat.newreleon;
+
+import vesence.module.api.Category;
+import vesence.module.api.Module;
+import vesence.module.api.setting.Setting;
+import net.minecraft.client.MinecraftClient;
+
+public abstract class NEWModule extends Module {
+    protected NEWModule(String name, String description, Category category) {
+        super(name, category);
+        this.description = description;
+        NEWCombatRuntime.ensureInitialized();
+        NEWCombatRuntime.registerModule(this);
+    }
+
+    protected final <T extends Setting<?>> T register(T setting) {
+        addSetting(setting);
+        return setting;
+    }
+
+    public final boolean isEnabled() {
+        return enable;
+    }
+
+    public final void setEnabled(boolean enabled) {
+        setState(enabled);
+    }
+
+    @Override
+    public void setState(boolean enabled) {
+        if (this.enable == enabled) return;
+        super.setState(enabled);
+    }
+
+    @Override
+    public void setEnable(boolean enabled) {
+        setState(enabled);
+    }
+
+    public void onTick(MinecraftClient client) {
+    }
+
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        // super can fail and leave enable=false; do not keep a live listener then.
+        if (this.enable) {
+            NEWCombatRuntime.getEventBus().register(this);
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        NEWCombatRuntime.getEventBus().unregister(this);
+        super.onDisable();
+    }
+}

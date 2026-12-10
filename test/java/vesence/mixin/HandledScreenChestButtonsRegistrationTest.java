@@ -1,0 +1,31 @@
+package vesence.mixin;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+
+class HandledScreenChestButtonsRegistrationTest {
+    @Test
+    void chestAndInventoryButtonsMixinIsRegistered() throws Exception {
+        String json = Files.readString(Path.of("main/resources/vesence.mixins.json"));
+        JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+        assertTrue(root.getAsJsonArray("client").asList().stream()
+                .anyMatch(value -> "HandledScreenChestButtonsMixin".equals(value.getAsString())));
+    }
+
+    @Test
+    void sourceKeepsEveryRestoredAction() throws Exception {
+        String source = Files.readString(Path.of(
+                "main/java/vesence/mixin/HandledScreenChestButtonsMixin.java"));
+        for (String action : new String[]{
+                "ContainerTransfer.storeAll()", "ContainerTransfer.takeAll()",
+                "ContainerTransfer.dropAll()", "ContainerTransfer.dropPlayerInventory()",
+                "InventorySorter.sortContainer()", "InventorySorter.sortPlayerInventory()"}) {
+            assertTrue(source.contains(action), "Missing restored action: " + action);
+        }
+    }
+}

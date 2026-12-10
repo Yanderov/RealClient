@@ -1,0 +1,12 @@
+5fb9df93125239c276e498d194deeac8b8da371c  baritone-api-1.17.0.jar
+553bf1f57179e7d765a6131659b62b4c865ed47e  baritone-api-fabric-1.17.0.jar
+d841f327374bf5d2976be832e6afe798234c20c4  baritone-api-forge-1.17.0.jar
+bc76c0beaa6005f827dae3a3ac1a58ebfdf58131  baritone-api-neoforge-1.17.0.jar
+77602deab060b402f184b5bec45b30db7c083b20  baritone-standalone-1.17.0.jar
+53076639f7460d1ddd95d530e2c04cfea1a3373d  baritone-standalone-fabric-1.17.0.jar
+ed0aa329490dcf068c64a6eb996d08088712d628  baritone-standalone-forge-1.17.0.jar
+01c51b5a985d4a92c258109c0ce7f47d674d9992  baritone-standalone-neoforge-1.17.0.jar
+a61009ad1ae717d734f52f19ca2a204f1d5411d8  baritone-unoptimized-1.17.0.jar
+5edafbe2afe97f89a9cfe05a91bf9b775079b4e1  baritone-unoptimized-fabric-1.17.0.jar
+aec008af202aa18ec54a61cf9b20c068885e00f6  baritone-unoptimized-forge-1.17.0.jar
+7bf4bcee3d2fde64fd8dfacf9f5ac23976f0f8d1  baritone-unoptimized-neoforge-1.17.0.jar

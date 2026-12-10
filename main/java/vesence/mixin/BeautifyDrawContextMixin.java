@@ -1,0 +1,35 @@
+package vesence.mixin;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import vesence.module.impl.visuals.Beautify;
+
+/** Beautify: while a styled container draws its background, vanilla container textures are not drawn. */
+@Environment(EnvType.CLIENT)
+@Mixin(DrawContext.class)
+public abstract class BeautifyDrawContextMixin {
+   @Inject(method = "drawTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIFFIIII)V",
+         at = @At("HEAD"), cancellable = true, require = 0)
+   private void vesence$skipContainerTexture(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v,
+                                             int w, int h, int texW, int texH, CallbackInfo ci) {
+      if (Beautify.suppressContainerTextures && texture != null && texture.getPath().startsWith("textures/gui/container/")) {
+         ci.cancel();
+      }
+   }
+
+   @Inject(method = "drawTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIFFIIIIII)V",
+         at = @At("HEAD"), cancellable = true, require = 0)
+   private void vesence$skipContainerTextureRegion(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v,
+                                                   int w, int h, int regionW, int regionH, int texW, int texH, CallbackInfo ci) {
+      if (Beautify.suppressContainerTextures && texture != null && texture.getPath().startsWith("textures/gui/container/")) {
+         ci.cancel();
+      }
+   }
+}

@@ -1,0 +1,40 @@
+package vesence.module.impl.misc;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import vesence.module.api.Category;
+import vesence.module.api.IModule;
+import vesence.module.api.Module;
+import vesence.module.api.setting.Setting;
+import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.api.setting.impl.StringSetting;
+
+/**
+ * One press = your coordinates go to the chosen chat: global ("!" prefix) or clan (/cc).
+ * Put it on a bind; the module switches itself off right after sending.
+ */
+@IModule(name = "DropCoords", description = "Отправляет твои координаты в глобал или клан", category = Category.MISC, bind = -1)
+@Environment(EnvType.CLIENT)
+public class DropCoords extends Module {
+   private final ModeSetting target = new ModeSetting("Куда", "Клан", "Клан", "Глобал");
+   private final StringSetting prefix = new StringSetting("Текст", "Мои координаты:");
+
+   public DropCoords() {
+      addSettings(new Setting[]{target, prefix});
+   }
+
+   @Override
+   public void onEnable() {
+      super.onEnable();
+      if (mc.player != null && mc.getNetworkHandler() != null) {
+         String coords = String.format("%s X: %d Y: %d Z: %d", prefix.get().trim(),
+               mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()).trim();
+         if (target.is("Глобал")) {
+            mc.getNetworkHandler().sendChatMessage("!" + coords);
+         } else {
+            mc.getNetworkHandler().sendChatCommand("cc " + coords);
+         }
+      }
+      setState(false);
+   }
+}

@@ -1,0 +1,108 @@
+plugins {
+    id 'fabric-loom' version '1.15.4'
+}
+
+version = project.mod_version
+group = 'vesence'
+base { archivesName = 'realclient' }
+
+repositories {
+    mavenCentral()
+    flatDir { dirs 'libs' }
+}
+
+sourceSets {
+    main {
+        java.srcDirs = ['main/java', 'compat/java']
+        resources.srcDirs = ['main/resources']
+    }
+    test { java.srcDirs = ['test/java'] }
+}
+
+loom {
+    accessWidenerPath = file('main/resources/vesence.accesswidener')
+    runs {
+        client {
+            client()
+            runDir 'run'
+            vmArg '-Dvesence.externalServices=false'
+            // Native Discord RPC is opt-in; keeping it off avoids native crashes and background IPC.
+            vmArg '-Dvesence.discordNative=true'
+            vmArg "-Drealclient.root=${file('run/vesence').absolutePath}"
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    include(modImplementation('local:baritone-api-fabric:1.17.0'))
+    // Fabric discovers this nested dependency in production, but Loom's dev classpath needs it explicitly.
+    implementation files('libs/nether-pathfinder-1.6.jar')
+    include(modImplementation('local:geckolib-fabric-1.21.11:5.4.5'))
+    include(modImplementation('local:appleskin-fabric-mc1.21.11:3.0.8'))
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    [
+        'org.luaj:luaj-jse:3.0.1',
+        'net.java.dev.jna:jna:5.17.0',
+        'io.netty:netty-handler-proxy:4.2.7.Final',
+        'io.netty:netty-codec-socks:4.2.7.Final',
+        'dev.redstones.mediaplayerinfo:media-player-info:0.1.0',
+        // Loom's include configuration is non-transitive; bundle the Windows media runtime explicitly.
+        'org.jetbrains.kotlin:kotlin-stdlib:1.9.22',
+        'org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.6.3'
+    ].each { library ->
+        implementation library
+        include library
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+    // Vanilla TTF providers resolve font/<file>; the original files live in fonts/ttf.
+    from('main/resources/assets/vesence/fonts/ttf') {
+        include 'icon.ttf', 'iconnew.ttf', 'logo.ttf', 'essence.ttf'
+        into 'assets/vesence/font'
+        rename { name -> "chat_${name}" }
+    }
+}
+test { useJUnitPlatform() }
+
+tasks.register('securityCheck') {
+    group = 'verification'
+    description = 'Verify bundled dependency hashes and try Windows Defender before launching.'
+    doLast {
+        def hashes = [
+            'gradle/wrapper/gradle-wrapper.jar': '423cb469ccc0ecc31f0e4e1c309976198ccb734cdcbb7029d4bda0f18f57e8d9',
+            'libs/baritone-api-fabric-1.17.0.jar': 'a1646893c2a6338ea6bf1a3bdecf2cd743ede61e31a4324bd79a82f3d03360f9',
+            'libs/nether-pathfinder-1.6.jar': 'e01c1f2e6f985315fb93a460364cf02ba82d191195c0e74b433591a06d7084f9',
+            'libs/geckolib-fabric-1.21.11-5.4.5.jar': '9ce5452528a4934e561bc847bf655a05a1b2c6ba2f161963ba5cb884fe0a0c1a'
+        ]
+        hashes.each { path, expected ->
+            def actual = java.security.MessageDigest.getInstance('SHA-256').digest(file(path).bytes).encodeHex().toString()
+            if (actual != expected) throw new GradleException("Dependency checksum mismatch: ${path}")
+        }
+        logger.lifecycle('Bundled dependency checksums verified. Discord Rich Presence is on by default (-Dvesence.discordNative=false turns it off); developer services are off.')
+        if (System.getProperty('os.name').toLowerCase().contains('windows')) {
+            def scan = providers.exec {
+                commandLine 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('scripts/security-check.ps1').absolutePath
+                ignoreExitValue = true
+            }
+            def result = scan.result.get()
+            logger.lifecycle(scan.standardOutput.asText.get())
+            logger.lifecycle(scan.standardError.asText.get())
+            if (result.exitValue != 0) throw new GradleException('Antivirus preflight failed; see the scan output.')
+        } else {
+            logger.warn('Antivirus scan unavailable on this platform; see SECURITY_REVIEW.md for the static review and its limits.')
+        }
+    }
+}
+tasks.named('runClient') { dependsOn tasks.named('securityCheck') }

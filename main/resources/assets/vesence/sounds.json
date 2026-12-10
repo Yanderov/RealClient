@@ -1,0 +1,354 @@
+{
+  "kolokolnia_kill": {
+    "sounds": [
+      "vesence:other/kill_effect/kolokolnia_kill"
+    ]
+  },
+  "lego_breaking": {
+    "sounds": [
+      "vesence:other/kill_effect/lego-breaking"
+    ]
+  },
+  "metal_pipe": {
+    "sounds": [
+      "vesence:other/kill_effect/metal_pipe"
+    ]
+  },
+  "playerping": {
+    "sounds": [
+      "vesence:other/notification/playerping"
+    ]
+  },
+  "moan1": {
+    "sounds": [
+      "vesence:hit_sounds/moan1"
+    ]
+  },
+  "moan2": {
+    "sounds": [
+      "vesence:hit_sounds/moan2"
+    ]
+  },
+  "moan3": {
+    "sounds": [
+      "vesence:hit_sounds/moan3"
+    ]
+  },
+  "moan4": {
+    "sounds": [
+      "vesence:hit_sounds/moan4"
+    ]
+  },
+  "module_disable": {
+    "sounds": [
+      "vesence:module_sounds/off"
+    ]
+  },
+  "module_enable": {
+    "sounds": [
+      "vesence:module_sounds/on"
+    ]
+  },
+  "off": {
+    "sounds": [
+      "vesence:module_sounds/off2"
+    ]
+  },
+  "on": {
+    "sounds": [
+      "vesence:module_sounds/on2"
+    ]
+  },
+  "crime": {
+    "sounds": [
+      "vesence:hit_sounds/crime"
+    ]
+  },
+  "frag_effect_echo_main": {
+    "sounds": [
+      "vesence:charmsfxpack/echocharmmain"
+    ]
+  },
+  "frag_effect_knock_main": {
+    "sounds": [
+      "vesence:charmsfxpack/knockcharmmain"
+    ]
+  },
+  "frag_effect_pulse": {
+    "sounds": [
+      "vesence:charmsfxpack/pulsecharmdistant0",
+      "vesence:charmsfxpack/pulsecharmdistant1",
+      "vesence:charmsfxpack/pulsecharmdistant2",
+      "vesence:charmsfxpack/pulsecharmdistant3",
+      "vesence:charmsfxpack/pulsecharmdistant4"
+    ]
+  },
+  "frag_effect_sparks_collision": {
+    "sounds": [
+      "vesence:charmsfxpack/sparkscollisionneared"
+    ]
+  },
+  "metallic": {
+    "sounds": [
+      "vesence:hit_sounds/metallic"
+    ]
+  },
+  "welcome": {
+    "sounds": [
+      "vesence:other/notification/notif"
+    ]
+  },
+  "module_enable_type2": {
+    "sounds": [
+      "vesence:module_sounds/on1"
+    ]
+  },
+  "module_disable_type2": {
+    "sounds": [
+      "vesence:module_sounds/off1"
+    ]
+  },
+  "mine": {
+    "sounds": [
+      "vesence:other/auto_mine/mine"
+    ]
+  },
+  "accountswitch": {
+    "sounds": [
+      "vesence:alt_manager/accountswitch"
+    ]
+  },
+  "typing": {
+    "sounds": [
+      "vesence:typing"
+    ]
+  },
+  "greeting_morning": {
+    "sounds": [
+      "vesence:dobroe-utrechko"
+    ]
+  },
+  "greeting_day": {
+    "sounds": [
+      "vesence:dobry-denb"
+    ]
+  },
+  "greeting_evening": {
+    "sounds": [
+      "vesence:dobry-vecher"
+    ]
+  },
+  "searchtyping": {
+    "sounds": [
+      "vesence:clickgui/searchtyping"
+    ]
+  },
+  "guicategory_select": {
+    "sounds": [
+      "vesence:clickgui/guicategory_select"
+    ]
+  },
+  "settings_open": {
+    "sounds": [
+      "vesence:clickgui/settings-open"
+    ]
+  },
+  "settings_close": {
+    "sounds": [
+      "vesence:clickgui/settings-close"
+    ]
+  },
+  "switch_left": {
+    "sounds": [
+      "vesence:clickgui/switch-left"
+    ]
+  },
+  "switch_right": {
+    "sounds": [
+      "vesence:clickgui/switch-right"
+    ]
+  },
+  "slider": {
+    "sounds": [
+      "vesence:clickgui/slider"
+    ]
+  },
+  "switchcategory": {
+    "sounds": [
+      "vesence:clickgui/switchcategory"
+    ]
+  },
+  "no-settings": {
+    "sounds": [
+      "vesence:clickgui/no-settings"
+    ]
+  },
+  "buttonclick": {
+    "sounds": [
+      "vesence:clickgui/buttonclick"
+    ]
+  },
+  "notification_low": {
+    "sounds": [
+      "vesence:other/notification/low"
+    ]
+  },
+  "entity.ribbit.ambient": {
+    "sounds": [
+      "vesence:entity/ribbit_ambient1",
+      "vesence:entity/ribbit_ambient2",
+      "vesence:entity/ribbit_ambient3",
+      "vesence:entity/ribbit_ambient4",
+      "vesence:entity/ribbit_ambient5"
+    ]
+  },
+  "entity.ribbit.step": {
+    "sounds": [
+      "vesence:entity/ribbit_step1",
+      "vesence:entity/ribbit_step2"
+    ]
+  },
+  "entity.ribbit.hurt": {
+    "sounds": [
+      "vesence:entity/ribbit_hurt1",
+      "vesence:entity/ribbit_hurt2",
+      "vesence:entity/ribbit_hurt3"
+    ]
+  },
+  "entity.ribbit.death": {
+    "sounds": [
+      "vesence:entity/ribbit_death1",
+      "vesence:entity/ribbit_death2"
+    ]
+  },
+  "don_blip": {
+    "sounds": [
+      "vesence:hit_sounds/don_blip"
+    ]
+  },
+  "don_blip2": {
+    "sounds": [
+      "vesence:hit_sounds/don_blip2"
+    ]
+  },
+  "don_bodysplat": {
+    "sounds": [
+      "vesence:hit_sounds/don_bodysplat"
+    ]
+  },
+  "don_cod": {
+    "sounds": [
+      "vesence:hit_sounds/don_cod"
+    ]
+  },
+  "don_css": {
+    "sounds": [
+      "vesence:hit_sounds/don_css"
+    ]
+  },
+  "don_hl2": {
+    "sounds": [
+      "vesence:hit_sounds/don_hl2"
+    ]
+  },
+  "don_icq": {
+    "sounds": [
+      "vesence:hit_sounds/don_icq"
+    ]
+  },
+  "don_kaban": {
+    "sounds": [
+      "vesence:hit_sounds/don_kaban"
+    ]
+  },
+  "don_neverlose": {
+    "sounds": [
+      "vesence:hit_sounds/don_neverlose"
+    ]
+  },
+  "don_pickup": {
+    "sounds": [
+      "vesence:hit_sounds/don_pickup"
+    ]
+  },
+  "don_pickup2": {
+    "sounds": [
+      "vesence:hit_sounds/don_pickup2"
+    ]
+  },
+  "don_quake": {
+    "sounds": [
+      "vesence:hit_sounds/don_quake"
+    ]
+  },
+  "don_stalker": {
+    "sounds": [
+      "vesence:hit_sounds/don_stalker"
+    ]
+  },
+  "don_steam": {
+    "sounds": [
+      "vesence:hit_sounds/don_steam"
+    ]
+  },
+  "don_toolbox": {
+    "sounds": [
+      "vesence:hit_sounds/don_toolbox"
+    ]
+  },
+  "don_vk": {
+    "sounds": [
+      "vesence:hit_sounds/don_vk"
+    ]
+  },
+  "don_warning": {
+    "sounds": [
+      "vesence:hit_sounds/don_warning"
+    ]
+  },
+  "don_whatsapp": {
+    "sounds": [
+      "vesence:hit_sounds/don_whatsapp"
+    ]
+  },
+  "don_fragsfx": {
+    "sounds": [
+      "vesence:hit_sounds/don_fragsfx"
+    ]
+  },
+  "don_frag_strike": {
+    "sounds": [
+      "vesence:hit_sounds/don_frag_strike"
+    ]
+  },
+  "don_frag_totem": {
+    "sounds": [
+      "vesence:hit_sounds/don_frag_totem"
+    ]
+  },
+  "don_kawaii": {
+    "sounds": [
+      "vesence:hit_sounds/don_kawaii"
+    ]
+  },
+  "don_nya": {
+    "sounds": [
+      "vesence:hit_sounds/don_nya"
+    ]
+  },
+  "don_datebayo": {
+    "sounds": [
+      "vesence:hit_sounds/don_datebayo"
+    ]
+  },
+  "don_strikesf2": {
+    "sounds": [
+      "vesence:hit_sounds/don_strikesf2"
+    ]
+  },
+  "don_strikesf5": {
+    "sounds": [
+      "vesence:hit_sounds/don_strikesf5"
+    ]
+  }
+}

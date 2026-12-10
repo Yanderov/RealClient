@@ -1,0 +1,2218 @@
+Авто-наведение для лука, арбалета и трезубца	Auto-aim for bow, crossbow and trident
+Игроки	Players
+Мобы	Mobs
+Зомби	Zombies
+Дистанция	Distance
+Время наводки (тики)	Aim time (ticks)
+Тихие повороты	Silent rotations
+Предсказание трезубца	Trident prediction
+Колесо для свапа стрел в инвентаре	Wheel for swapping arrows in inventory
+Клавиша свапа	Swap key
+Режим	Mode
+Рейджовый	Rage
+Легитный	Legit
+Автоматически ставит и взрывает кристаллы и якоря	Automatically places and detonates crystals and anchors
+Меняет предмет во второй руке по бинду	Swaps the offhand item by bind
+Первый предмет	First item
+Тотем	Totem
+Золотое яблоко	Golden apple
+Щит	Shield
+Голова игрока	Player head
+Второй предмет	Second item
+Обычный	Normal
+Кнопка	Button
+Уведомление	Notification
+Только зачарованные тотемы	Enchanted totems only
+Обход SpookyTime	SpookyTime bypass
+Ставит тотем во вторую руку при опасности	Puts a totem in the offhand when in danger
+Быстрый	Fast
+Порог ХП	HP threshold
+Чеки	Checks
+ХП на элитрах	HP on elytra
+Дистанция кристалла	Crystal distance
+Не брать если шар	Don't take if ball
+Не брать тотем на кристалл если шар в оффханде	Don't take a totem for a crystal if a ball is in the offhand
+Брать если мало ХП	Take if low HP
+Игнорировать «Не брать если шар» при критическом ХП	Ignore "Don't take if ball" at critical HP
+ХП на кристалл	HP for crystal
+Падение	Fall
+Брать тотем при падении с высоты	Take a totem when falling from a height
+Высота падения	Fall height
+Бонус ХП за броню	Armor HP bonus
+Возвращение предмета	Item return
+Вернуть предмет после восстановления ХП	Return the item after HP is restored
+Сохранение талисманов	Talisman saving
+Приоритет обычных тотемов над зачарованными	Prefer regular totems over enchanted ones
+Исключать драконида	Exclude dragonid
+Не брать тотемы с «Драконида» в названии	Don't take totems with "Dragonid" in the name
+Дистанция динамита	TNT distance
+Дистанция вагонетки	Minecart distance
+Быстрая стрельба из лука	Fast bow shooting
+Задержка	Delay
+Криты в паутине и с плавным падением	Crits in cobweb and with slow falling
+Критовать	Crit
+Автоматическое использование булавы и заряда ветра	Automatic use of mace and wind charge
+Бинд заряда ветра	Wind charge bind
+Автоматически брать булаву	Automatically take mace
+Задержка прыжка	Jump delay
+Предотвращает урон по друзьям	Prevents damage to friends
+Не даёт серверу принудительно менять активный слот в хотбаре	Stops the server from forcing the active hotbar slot
+Обкладывает цель паутиной	Surrounds the target with cobweb
+Кнопка вебтрапа	Web trap key
+Мульти (2 блока)	Multi (2 blocks)
+Одиночный (под ноги)	Single (underfoot)
+Паутина из инвентаря	Cobweb from inventory
+Если паутины нет в хотбаре, пакетно подменяет слот из инвентаря и возвращает обратно	If there is no cobweb in the hotbar, swaps the slot from the inventory by packets and swaps back
+Режим фильтрации ботов.	Bot filter mode.
+Режим ротации ауры.	Aura rotation mode.
+Удержание Snap	Snap hold
+Время удержания цели после удара.	How long the target is held after a hit.
+Скорость Snap	Snap speed
+Скорость входа и возврата Snap.	Snap entry and return speed.
+Скорость Legit	Legit speed
+Скорость легитного наведения.	Legit aiming speed.
+Скорость AimAssist	AimAssist speed
+Скорость ротации AimAssist.	AimAssist rotation speed.
+Плавность AimAssist	AimAssist smoothness
+Сглаживание ротации AimAssist.	AimAssist rotation smoothing.
+Дистанция удара	Hit distance
+Максимальная дистанция удара.	Maximum hit distance.
+Дистанция поиска	Search distance
+Дополнительная дистанция поиска цели.	Additional target search distance.
+Цели	Targets
+Фильтр типов целей.	Target type filter.
+Приоритет	Priority
+Приоритет сортировки целей.	Target sorting priority.
+Коррекция движения	Movement correction
+Lite: без коррекции, Strong: сильная, Target follow: W — к цели, S — от цели, A/D — вокруг цели.	Lite: no correction, Strong: strong, Target follow: W walks to the target, S away from it, A/D circle around it.
+Режим коррекции движения для FunTime.	Movement correction mode for FunTime.
+Подготавливает булаву над целью и возвращает предыдущий слот.	Prepares the mace above the target and returns to the previous slot.
+Высота AutoMace	AutoMace height
+Минимальная высота для подготовки булавы.	Minimum height to prepare the mace.
+Бить через блоки	Hit through blocks
+Разрешить атаку через блоки.	Allow attacking through blocks.
+Только с оружием	Weapon only
+Атаковать только с мечом или топором.	Attack only with a sword or axe.
+Не бить если ешь	Don't hit while eating
+Не атаковать во время использования еды или другого предмета.	Don't attack while using food or another item.
+Не бить в гуишках	Don't hit in GUIs
+Не атаковать в серверных контейнерах.	Don't attack in server containers.
+Пробивать щит	Break shield
+Пробивать активный щит топором.	Break an active shield with an axe.
+Отжимать щит	Lower shield
+Отпускать свой щит перед ударом.	Release your own shield before hitting.
+Проверки до удара	Pre-hit checks
+Только критами	Crits only
+Атаковать только критическими ударами.	Attack only with critical hits.
+Умные криты	Smart crits
+Форсировать умные криты только во время прыжка.	Force smart crits only while jumping.
+Сохранять спринт когда возможно	Keep sprint when possible
+Не сбрасывать спринт, когда удар допускает это.	Don't reset sprint when the hit allows it.
+Сброс спринта	Sprint reset
+Как сбрасывать спринт перед ударом.	How to reset sprint before a hit.
+Пакетный	Packet
+Нет	None
+Пакеты ломания блоков до цели.	Block breaking packets up to the target.
+Игнорировать голых	Ignore naked
+Не выбирать игроков без брони.	Don't select players without armor.
+Синхронизация с TPS	TPS sync
+Синхронизировать задержку атаки с TPS сервера.	Sync the attack delay with the server TPS.
+Дополнительно	Extra
+Вертикаль Legit	Legit vertical
+Наводиться по вертикали в режиме Legit.	Aim vertically in Legit mode.
+Дополнительная дистанция	Extra distance
+Дополнительная дистанция поиска.	Additional search distance.
+Типы сущностей для атаки.	Entity types to attack.
+Только критические удары	Critical hits only
+Показывает настройку адаптивных ударов.	Shows the adaptive hits setting.
+Не бить при использовании предмета	Don't hit while using an item
+Блокировка удара во время использования предмета.	Blocks hitting while using an item.
+Не бить за стеной	Don't hit behind walls
+Запрещает удар, если между игроком и целью есть стена.	Forbids hitting when there is a wall between you and the target.
+Дистанция атаки	Attack distance
+Максимальная дистанция атаки.	Maximum attack distance.
+Порядок выбора цели.	Target selection order.
+Адаптивные удары	Adaptive hits
+Наземный fallback для критического удара.	Ground fallback for a critical hit.
+Умный спринт	Smart sprint
+Управление спринтом перед ударом.	Sprint control before a hit.
+Не бить в контейнерах	Don't hit in containers
+Блокировка атаки при открытом контейнере.	Blocks attacking while a container is open.
+Пробитие щита	Shield breaking
+Переключение на топор для пробития щита.	Switch to an axe to break the shield.
+Включает контур ударов булавой.	Enables the mace hit outline.
+Автоматическое переключение булавы.	Automatic mace switching.
+Усиление булавы	Mace boost
+Ожидание усиленного удара булавой.	Waiting for a boosted mace hit.
+Дистанция преследования	Chase distance
+Скорость	Speed
+Скорость свободной камеры.	Free camera speed.
+Заморозить	Freeze
+Остановить игрока на месте.	Stop the player in place.
+Расширение XZ	XZ expansion
+Расширение хитбокса цели по X/Z.	Target hitbox expansion on X/Z.
+Расширение Y	Y expansion
+Расширение хитбокса цели по Y.	Target hitbox expansion on Y.
+Радиус	Radius
+Расстояние до цели, на котором бегаем по кругу.	Distance to the target at which we circle.
+Только при движении	Only when moving
+Страфить только когда нажата клавиша движения.	Strafe only while a movement key is pressed.
+Менять сторону	Switch side
+Менять направление круга при упоре в стену.	Change the circle direction when hitting a wall.
+Вжиматься в цель	Stick to target
+Бежать прямо в цель и держаться вплотную, а не по кругу.	Run straight into the target and stay close instead of circling.
+Дистанция удара по цели.	Hit distance to the target.
+Задержка удара	Hit delay
+Минимальная задержка между ударами.	Minimum delay between hits.
+Параметры	Parameters
+Параметры атаки.	Attack parameters.
+Шанс удара	Hit chance
+Вероятность атаки цели.	Probability of attacking the target.
+Разрешать умные удары с земли в ожидании крита.	Allow smart ground hits while waiting for a crit.
+Синхронизация TPS	TPS sync
+Подстраивать момент удара под TPS сервера.	Adjust the hit moment to the server TPS.
+Максимальный урон	Maximum damage
+Подменяет предмет во второй руке перед критическим ударом для максимального урона.	Swaps the offhand item before a critical hit for maximum damage.
+Обход Grim	Grim bypass
+Возвращает предмет из второй руки на следующем тике.	Returns the offhand item on the next tick.
+Подменяет ранг, монеты и токены в scoreboard	Spoofs rank, coins and tokens in the scoreboard
+Элементы настройки	Setting elements
+Ранг	Rank
+Монеты	Coins
+Токены	Tokens
+Выберите привилегию	Choose a privilege
+Игрок	Player
+Барон	Baron
+Страж	Guardian
+Герой	Hero
+Аспид	Aspid
+Сквид	Squid
+Глава	Chief
+Элита	Elite
+Титан	Titan
+Принц	Prince
+Князь	Knight
+Герцог	Duke
+Число монет	Coin amount
+Число токенов	Token amount
+Отображает настраиваемый прицел	Shows a customizable crosshair
+Расстояние от центра	Distance from center
+Длина сегментов	Segment length
+Параметры прицела	Crosshair parameters
+Адаптивность	Adaptivity
+Контур	Outline
+Центральная метка	Center mark
+Убирает замедление от приседания на вашей стороне	Removes the sneak slowdown on your side
+Убирает задержку у выбранных действий	Removes the delay on selected actions
+Отключить задержку на	Disable delay on
+Поставку блоков	Block placing
+Прыжки	Jumps
+Уменьшает громкость выбранных игровых звуков	Lowers the volume of selected game sounds
+Способ обработки звуков	Sound processing method
+Приглушение	Muffling
+Отключение	Muting
+Громкость производящего звука	Volume of the produced sound
+Выберите звуки	Choose sounds
+Бросание зелий/опыта	Potion/XP throwing
+Взрыв Крипера	Creeper explosion
+Взрыв TNT	TNT explosion
+Наковальни	Anvils
+Выстрел лука	Bow shot
+Крик Гаста	Ghast scream
+Шаги скелета	Skeleton steps
+Звук портала в ад	Nether portal sound
+Ивента	Event
+Иссушения	Wither
+Фантомы	Phantoms
+Трезубца	Trident
+Тотема	Totem
+Вардена	Warden
+Скалк Сенсор	Sculk Sensor
+Автоматически включает спринт при движении	Automatically enables sprint while moving
+Показывает таймеры трапок и пластов	Shows timers of trap items and plasts
+Отслеживает тотемы, зелья и предметы	Tracks totems, potions and items
+Отслеживать использования	Track uses
+Зелья	Potions
+Предмета	Item
+Прыжок после заряда ветра	Jump after wind charge
+Поворачивать голову вниз	Turn head down
+Быстрый выбор и бросок зелий	Quick select and throw potions
+Способ использования зелий	Potion use method
+Колесо выбора	Selection wheel
+Клавиша	Key
+Открыть меню зелий	Open potion menu
+Автоматически принимает телепорт	Automatically accepts teleport
+Только друзья	Friends only
+Автоматически одевает броню	Automatically equips armor
+Автоматически ищет противника для дуэли	Automatically finds an opponent for a duel
+Кит для дуэли	Duel kit
+Шары	Balls
+Шипы 3	Thorns 3
+Незеритка	Netherite
+Читерский рай	Cheater's paradise
+Лук	Bow
+Классик	Classic
+Тотемы	Totems
+Нодебафф	NoDebuff
+Автоматически чинит предметы	Automatically repairs items
+Команда	Command
+Зелье	Potion
+Команда для починки	Repair command
+Авто-регистрация и авторизация	Auto registration and authorization
+Пароль регистрации	Registration password
+Пароль входа	Login password
+Автопродажа инвентаря на аукционе	Auto-sell of inventory on the auction
+Кнопка продажи всего	Sell-all key
+Кнопка продажи 1 предмета	Sell-one-item key
+Задержка шагов (тики)	Step delay (ticks)
+Улучшения ванильного интерфейса	Vanilla interface improvements
+Заменять кнопки	Replace buttons
+Заменить бар 	Replace bar
+Плавный скролл	Smooth scroll
+Анимация букв в чате	Chat letter animation
+Скорость анимации	Animation speed
+Анимация чанков	Chunk animation
+Тип отображения значений	Value display type
+Модерн	Modern
+Ванила	Vanilla
+Вспомогательный набор функций для чата	Helper set of chat features
+Подсвечивать друзей	Highlight friends
+История чата	Chat history
+Анти Спам	Anti spam
+Открывает меню ClickGUI	Opens the ClickGUI menu
+Сила размытия	Blur strength
+Стиль GUI	GUI style
+Минимализм	Minimalism
+Жидкое стекло	Liquid glass
+Основные настройки	Main settings
+Пресет интерфейса	Interface preset
+Кастом	Custom
+Лёгкий	Light
+Баланс	Balance
+Атмосфера	Atmosphere
+Скругление интерфейса	Interface rounding
+Сила размытия (0.0–0.3)	Blur strength (0.0–0.3)
+Цвет клиента	Client color
+Лаванда	Lavender
+Синий	Blue
+Красный	Red
+Зелёный	Green
+Розовый	Pink
+Белый	White
+Стиль HUD	HUD style
+Удобный	Convenient
+Простой	Simple
+Классический	Classic
+Размытие HUD	HUD blur
+Размывает игровой мир только под панелями HUD.	Blurs the game world only under HUD panels.
+Интенсивность размытия HUD	HUD blur intensity
+Прозрачность панелей HUD	HUD panel opacity
+Тень панелей HUD	HUD panel shadow
+Добавляет мягкую тень и отделяет HUD от игрового мира.	Adds a soft shadow and separates the HUD from the game world.
+Мягкость тени HUD	HUD shadow softness
+Размер тени HUD	HUD shadow size
+Яркость тени HUD	HUD shadow brightness
+Редактор HUD	HUD editor
+Сетка	Grid
+Плотность сетки	Grid density
+Привязка и направляющие	Snapping and guides
+Направляющие	Guides
+Стиль линий	Line style
+Сплошные	Solid
+Пунктир	Dashed
+Прозрачность линий	Line opacity
+Линии цветом клиента	Lines in client color
+Цвет линий	Line color
+Координаты	Coordinates
+Привязка к центру	Snap to center
+Привязка к краям	Snap to edges
+Привязка к элементам	Snap to elements
+Сила привязки	Snap strength
+Подсказки редактора	Editor hints
+Стиль и фон	Style and background
+Анимация ClickGUI	ClickGUI animation
+Анимация по размеру	Size animation
+Анимация окон MacOS	MacOS window animation
+Размытие ClickGUI	ClickGUI blur
+Размывает игровой мир за меню и его всплывающими окнами.	Blurs the game world behind the menu and its popups.
+Сила размытия ClickGUI	ClickGUI blur strength
+Анимация и эффекты	Animation and effects
+Размытие движения	Motion blur
+Оставляет мягкий шлейф за движущимися элементами ClickGUI.	Leaves a soft trail behind moving ClickGUI elements.
+Интенсивность шлейфа	Trail intensity
+Длина шлейфа	Trail length
+Мягкость шлейфа	Trail softness
+Эффект волны при клике	Click wave effect
+Создаёт расходящуюся волну в точке нажатия внутри ClickGUI.	Creates a spreading wave at the click point inside ClickGUI.
+Скругление окна ClickGUI	ClickGUI window rounding
+Плавное скругление ClickGUI	Smooth ClickGUI rounding
+Использует плавную форму скругления окна и нижней панели.	Uses a smooth rounding shape for the window and bottom panel.
+Плавность скругления ClickGUI	ClickGUI rounding smoothness
+Окрашивать ClickGUI	Tint ClickGUI
+Окрашивает фон основного окна и нижней панели цветами выбранной темы.	Tints the main window and bottom panel background with the selected theme colors.
+Прозрачность фона ClickGUI	ClickGUI background opacity
+Масштаб ClickGUI	ClickGUI scale
+Сортировка модулей	Module sorting
+По алфавиту	Alphabetical
+По длине	By length
+Прозрачность и контур	Opacity and outline
+Тень ClickGUI	ClickGUI shadow
+Добавляет чёрную тень вокруг основного окна ClickGUI.	Adds a black shadow around the main ClickGUI window.
+Мягкость тени	Shadow softness
+Прозрачность тени	Shadow opacity
+Анимированная обводка ClickGUI	Animated ClickGUI outline
+Скорость обводки	Outline speed
+Яркость обводки	Outline brightness
+Редактор темы	Theme editor
+Цвет	Color
+Тема	Theme
+Свой	Custom
+Свой градиент	Custom gradient
+Основной цвет	Primary color
+Второй цвет	Secondary color
+Скорость переливания	Shimmer speed
+Движущийся блик HUD	Moving HUD shine
+Проводит мягкий диагональный блик по фону панелей HUD.	Sweeps a soft diagonal shine across the HUD panel background.
+Движущийся блик ClickGUI	Moving ClickGUI shine
+Проводит мягкий диагональный блик по фону окна ClickGUI.	Sweeps a soft diagonal shine across the ClickGUI window background.
+Активность в дискорде	Discord activity
+Телеметрия запуска (Discord/ОС)	Launch telemetry (Discord/OS)
+Отправляет твои координаты в глобал или клан	Sends your coordinates to global or clan chat
+Куда	Where
+Клан	Clan
+Глобал	Global
+Текст	Text
+Мои координаты:	My coordinates:
+Свап элитр и фейерверк по бинду	Elytra swap and firework by bind
+Бинд элитры	Elytra bind
+Бинд фейерверка	Firework bind
+Авто-взлёт	Auto takeoff
+Обходить Grim	Bypass Grim
+Обходить Граунд	Bypass Ground
+Проверка BossBar	BossBar check
+Ивенты RW: метки, HUD и GPS	RW events: markers, HUD and GPS
+Авто-метка	Auto marker
+Ставить метку на ивент	Place a marker on the event
+Авто-GPS	Auto GPS
+Сразу идти к новому ивенту через Baritone	Immediately go to a new event via Baritone
+Подсказки для особых предметов	Hints for special items
+Здоровье	Health
+Подсвечивать зелье исцеления	Highlight healing potion
+Подсвечивать чарки	Highlight enchanted items
+Подсвечивать золотые яблоки	Highlight golden apples
+Предметы	Items
+Подсвечивать тотемы	Highlight totems
+Подсвечивать XP бутылки	Highlight XP bottles
+Остальное	Other
+Уменьшать задержку на предметы	Reduce item delay
+Отображать nbt предметов	Show item NBT
+Кто подобрал предметы	Who picked up items
+Чат	Chat
+Игнорировать себя	Ignore self
+Шалкера	Shulker
+Быстрое перекладывание предметов	Quick item moving
+Скрывает ваш никнейм и приватность на стримах	Hides your nickname and privacy while streaming
+Ваше новое имя	Your new name
+Скрывать друзей	Hide friends
+Скрывать гриф	Hide grief
+Цензура	Censorship
+Скрывать шары/сферы	Hide balls/spheres
+Дефолтные скины	Default skins
+Скрывать рамки/баннеры	Hide frames/banners
+Скрывать сервер	Hide server
+Скорборд: красный → белый	Scoreboard: red → white
+Играть без ресурспака сервера	Play without the server resource pack
+Помощник для ReallyWorld	ReallyWorld helper
+Закрывать меню	Close menu
+Закрывает стартовое серверное меню ReallyWorld	Closes the ReallyWorld starting server menu
+Фильтр чата	Chat filter
+Отменяет отправку сообщений с названиями других клиентов	Cancels sending messages containing other clients' names
+/fix all после PvP	/fix all after PvP
+Отправляет /fix all после завершения PvP-режима	Sends /fix all after PvP mode ends
+Кнопка ловушки	Trap key
+Кнопка кидай шар	Throw-ball key
+Кнопка Анти-Полёта	Anti-Fly key
+Режим свапа	Swap mode
+Здоровье из scoreboard	Health from scoreboard
+Звуки клиента: пресеты, включение модулей, интерфейс и ванильные звуки	Client sounds: presets, module toggles, interface and vanilla sounds
+Громкость ванильных звуков	Vanilla sound volume
+Таймеры сундуков с подсветкой	Chest timers with highlight
+Подсветка	Highlight
+Заливка	Fill
+Прозрачность заливки	Fill opacity
+Голограмма таймера	Timer hologram
+Позволяет зависнуть в воздухе	Lets you hang in the air
+Изменять дистанцию киллауры	Change killaura distance
+Использовать отдельную дистанцию KillAura во время AirStuck	Use a separate KillAura distance during AirStuck
+Дистанция киллауры	Killaura distance
+Ловить момент	Catch the moment
+Заморозиться в верхней точке прыжка	Freeze at the top of the jump
+Усиливает фейерверк на элитрах	Boosts fireworks on elytra
+Множитель	Multiplier
+Макс. скорость	Max speed
+Только вверх/вперёд	Only up/forward
+Не ускоряет при пикировании вниз	Doesn't boost while diving down
+Останавливает элитры возле цели	Stops the elytra near the target
+Дистанция работы	Working distance
+Автоматический фейерверк	Automatic firework
+Использовать фейерверк при преследовании цели	Use a firework when chasing a target
+Свободная камера	Free camera
+Скорость XZ	XZ speed
+Скорость Y	Y speed
+Позволяет двигаться с открытым инвентарём	Lets you move with an open inventory
+Полная остановка	Full stop
+Остановиться перед отправкой отложенных кликов	Stop before sending delayed clicks
+Убирает отталкивание от тех или иных энтити	Removes pushing from certain entities
+Игнорировать	Ignore
+Игроков	Players
+Воду	Water
+Блоки	Blocks
+Удочку	Fishing rod
+Убирает замедление при использовании предметов	Removes slowdown when using items
+Предотвращает кик сервером за AFK	Prevents being kicked for AFK
+Действия	Actions
+Прыжок	Jump
+Качание рукой	Hand swing
+Поворот камеры	Camera rotation
+Случайное движение	Random movement
+Задержка (сек)	Delay (sec)
+Случайная задержка	Random delay
+Мин. задержка (сек)	Min. delay (sec)
+Макс. задержка (сек)	Max. delay (sec)
+Тип команды	Command type
+Случайная	Random
+Кол-во прыжков	Jump count
+Длительность движения (тик)	Movement duration (ticks)
+Сброс при движении	Reset on movement
+Ест при низком здоровье или голоде	Eats at low health or hunger
+Уровень голода	Hunger level
+Автоматически заходит на сервер	Automatically joins the server
+Гриферский мир	Grief world
+Только Spooky	Spooky only
+Автоматически бросает зелья	Automatically throws potions
+Авто отключение	Auto disable
+Бросать	Throw
+Силу	Strength
+Огнестойкость	Fire resistance
+Берёт лучший инструмент при копании	Takes the best tool when mining
+Действия по отдельным кнопкам	Actions on separate keys
+Кнопка пёрла	Pearl key
+Кнопка друга	Friend key
+Легит	Legit
+Ускоряет разрушение блоков	Speeds up block breaking
+Осматриваться, не поворачивая игрока	Look around without turning the player
+Активация	Activation
+По нажатию	On press
+По зажатию	On hold
+Отпускает лук, арбалет и трезубец	Releases bow, crossbow and trident
+Трезубец	Trident
+Арбалет	Crossbow
+Время натягивания	Draw time
+Выстрел арбалетом по бинду	Crossbow shot by bind
+Берёт заряженный арбалет из хотбара/инвентаря, моментально стреляет и возвращает слот	Takes a loaded crossbow from the hotbar/inventory, shoots instantly and returns the slot
+Бинд арбалета	Crossbow bind
+Визуал	Visual
+Запрещает выбрасывать из выбранных слотов	Forbids dropping from selected slots
+Слот 1	Slot 1
+Слот 2	Slot 2
+Слот 3	Slot 3
+Слот 4	Slot 4
+Слот 5	Slot 5
+Слот 6	Slot 6
+Слот 7	Slot 7
+Слот 8	Slot 8
+Слот 9	Slot 9
+Не выбрасывать	Don't drop
+Не выбрасывать меч	Don't drop sword
+Позволяет взаимодействовать с контейнерами сквозь сущности	Lets you interact with containers through entities
+Выключать с мечом	Disable with sword
+Блокирует взаимодействие с блоками	Blocks interaction with blocks
+Все блоки	All blocks
+Сундуки	Chests
+Сундуки с ловушкой	Trapped chests
+Бочки	Barrels
+Эндер сундуки	Ender chests
+Шалкеры	Shulkers
+Воронки	Hoppers
+Печи	Furnaces
+Печи домны	Blast furnaces
+Коптильни	Smokers
+Верстаки	Crafting tables
+Зельеварки	Brewing stands
+Столы зачарований	Enchanting tables
+Амвоны	Lecterns
+Биконы	Beacons
+Кровати	Beds
+Двери	Doors
+Люки	Trapdoors
+Кнопки	Buttons
+Рычаги	Levers
+Нотный блок	Note block
+Граммофоны	Jukeboxes
+Вагонетки	Minecarts
+Лодки	Boats
+Контейнеры	Containers
+Убирает эффект усиления прыжка	Removes the jump boost effect
+Позволяет открывать контейнеры сквозь блоки	Lets you open containers through blocks
+Бросает жемчуг к месту приземления жемчуга противника	Throws a pearl to where the enemy's pearl lands
+Задержка, тики	Delay, ticks
+Игнорировать друзей	Ignore friends
+Игнорировать ботов	Ignore bots
+Автоматический экран бездействия	Automatic idle screen
+Время до AFK	Time until AFK
+FPS в AFK	AFK FPS
+Время, туман и эффекты мира	Time, fog and world effects
+Время игры	Game time
+День	Day
+Ночь	Night
+Вечер	Evening
+Закат	Sunset
+Рассвет	Sunrise
+Ваше время	Your time
+Погода	Weather
+Туман	Fog
+Тип тумана	Fog type
+Начало тумана	Fog start
+Конец тумана	Fog end
+Туман в жидкостях	Fog in liquids
+Применяет настройки тумана также под водой, в лаве и рыхлом снегу	Applies fog settings also underwater, in lava and in powder snow
+Цвет тумана	Fog color
+Свой цвет тумана	Custom fog color
+Плотность	Density
+Чистая зона рядом	Clear zone nearby
+Дальность тумана	Fog range
+Режим цвета	Color mode
+Лавандовый	Lavender
+Небо	Sky
+Серый	Gray
+Высота рассеивания	Scatter height
+Лучи света	Light rays
+Мягкость	Softness
+Радуга	Rainbow
+Экспертные настройки тумана	Expert fog settings
+Высота среднего слоя	Middle layer height
+Количество дымовых банков	Smoke bank count
+Размер дымовых облаков	Smoke cloud size
+Активность тумана	Fog activity
+Качество объёмного тумана	Volumetric fog quality
+Высокое	High
+Низкое	Low
+Среднее	Medium
+Автооптимизация тумана	Fog auto-optimization
+Снижает число шагов и внутреннее разрешение при падении FPS	Reduces step count and internal resolution when FPS drops
+Показать Depth Map	Show Depth Map
+Показывает реальную линейную карту глубины сцены	Shows the real linear depth map of the scene
+Сила приземного слоя	Ground layer strength
+Толщина приземного слоя	Ground layer thickness
+Сила среднего слоя	Middle layer strength
+Толщина среднего слоя	Middle layer thickness
+Сила верхнего фронта	Upper front strength
+Высота верхнего фронта	Upper front height
+Толщина верхнего фронта	Upper front thickness
+Рассеивание света	Light scattering
+Сила ветра	Wind strength
+Сила погодных событий	Weather event strength
+Стабильность Temporal	Temporal stability
+Редкие ураганы	Rare hurricanes
+Редко формирует непрерывный объёмный вихрь без частиц	Rarely forms a continuous volumetric vortex without particles
+Редкость ураганов	Hurricane rarity
+Редко	Rare
+Очень редко	Very rare
+Иногда	Sometimes
+Сила урагана	Hurricane strength
+Размытие мира	World blur
+Добавляет красивое плавное размытие на туман игры	Adds a nice smooth blur to the game fog
+Дистанция тумана	Fog distance
+Линейная выборка	Linear sampling
+RGB прозрачность	RGB opacity
+RGB насыщенность	RGB saturation
+RGB яркость	RGB brightness
+Шейдер для неба	Sky shader
+Добавляет красивый шейдер на небо, у которого очень много видов	Adds a beautiful shader to the sky with many variants
+Общее небо	Shared sky
+Отдельное небо для текущего мира	Separate sky for the current world
+Небо текущего мира	Current world sky
+Скорость неба	Sky speed
+Яркость неба	Sky brightness
+Изменить насыщенность игры	Change game saturation
+Изменяет насыщенность игры, и делает мир красивым	Changes the game saturation and makes the world beautiful
+Уровень насыщенности	Saturation level
+Кубы	Cubes
+Добаляет красивые кубы со свечением по миру, и не только кубы	Adds beautiful glowing cubes to the world, and not only cubes
+Линии	Lines
+Добавляет в мир красивый геометрические линии со свечением	Adds beautiful glowing geometric lines to the world
+Падающие штуки	Falling things
+Анимирует выбранные действия	Animates selected actions
+Что анимировать	What to animate
+Список игроков	Player list
+Инвентарь	Inventory
+Приближение камеры	Camera zoom
+Изменение перспективы	Perspective change
+Рисует указатели на позиции разных существ	Draws pointers to positions of various entities
+Отображать	Show
+Друзей	Friends
+Голых	Naked
+Цвет игроков	Player color
+Цвет друзей	Friend color
+Цвет предметов	Item color
+Показывать только если не видишь	Show only if you can't see
+Не будет показывать стрелку, если в зоне камеры есть игрок	Won't show the arrow if a player is in the camera view
+Размер	Size
+Свечение	Glow
+Прозрачность по дистанции	Opacity by distance
+Показывать дистанцию	Show distance
+Друзья пати	Party friends
+Цвет пати	Party color
+Ник и дистанция	Name and distance
+Меняет соотношение сторон экрана	Changes the screen aspect ratio
+Соотношение	Ratio
+Кастомное	Custom
+Сила растяжения	Stretch strength
+Хвост, ушки и другие аксессуары	Tail, ears and other accessories
+Хвост	Tail
+Ушки	Ears
+Шея	Neck
+Нимб	Halo
+Крылья	Wings
+Китайская шляпа	Chinese hat
+Наруто бег	Naruto run
+Атрибуты на спину	Back attributes
+Катана	Katana
+Свинья	Pig
+Аксолотль	Axolotl
+Масштаб атрибутов на спине	Back attribute scale
+Скорость бега свиньи	Pig run speed
+Окрас аксолотля	Axolotl color
+Дикий	Wild
+Золотой	Golden
+Голубой	Blue
+Бирюзовый	Cyan
+Скорость плавания аксолотля	Axolotl swim speed
+Стиль клиента для чата, таба, инвентаря и хотбара	Client style for chat, tab, inventory and hotbar
+Таб	Tab
+Инвентарь и контейнеры	Inventory and containers
+Хотбар	Hotbar
+Элементы	Elements
+Анимации	Animations
+Звук ввода в чате	Chat typing sound
+Окно истории чата	Chat history window
+Подсветка руд и редких блоков	Highlight of ores and rare blocks
+Алмазы	Diamonds
+Древние обломки	Ancient debris
+Изумруды	Emeralds
+Золото	Gold
+Железо	Iron
+Редстоун	Redstone
+Лазурит	Lapis
+Спавнеры	Spawners
+Анимированная обводка блока	Animated block outline
+Режим шейдера	Shader mode
+Прозрачность шейдера	Shader opacity
+Эффект ломания	Breaking effect
+Скорость эффекта	Effect speed
+Камера видит сквозь блоки и стены	Camera sees through blocks and walls
+Кастомный плащ для вас и друзей	Custom cape for you and friends
+Чамсы по модели игрока	Chams on the player model
+Себя	Self
+Волны	Waves
+Скорость X	X speed
+Размер волн	Wave size
+Плотность волн	Wave density
+Сила волн	Wave strength
+Сила свечения	Glow strength
+Слои свечения	Glow layers
+Пульсация	Pulse
+Скорость пульсации	Pulse speed
+Скрыть оригинал	Hide original
+Скрывать предметы и плащ	Hide items and cape
+Скрыть голых	Hide naked
+Дальность	Range
+Показывает, куда телепортирует хорус	Shows where chorus teleports
+Обводка	Outline
+Луч к цели	Beam to target
+Держать цель, сек	Hold target, sec
+Анимация появления чанков при загрузке мира	Chunk appearance animation when loading the world
+Направление	Direction
+Снизу	From below
+Сверху	From above
+Сжатие	Squeeze
+Амплитуда	Amplitude
+Длительность (мс)	Duration (ms)
+Сглаживание	Smoothing
+Подсветка сундуков и других хранилищ	Highlight of chests and other storages
+Эндер-сундуки	Ender chests
+Воронки и печки	Hoppers and furnaces
+Что подсвечивать	What to highlight
+Заменяет обычный курсор на кастомный	Replaces the regular cursor with a custom one
+Вид	Look
+Орбиз	Orbiz
+Кругляшок	Dot
+Статический	Static
+Плавность	Smoothness
+Размер точки	Dot size
+Радиус свечения	Glow radius
+Интенсивность свечения	Glow intensity
+Красивый чат в стиле клиента (управляется в Beautify)	Beautiful client-style chat (managed in Beautify)
+Прозрачность чата	Chat opacity
+Поле ввода чата	Chat input field
+Анимация и эффекты руки	Hand animation and effects
+Анимация взмаха	Swing animation
+Тип взмаха	Swing type
+Рубящий	Chop
+Выкл	Off
+Размашистый	Sweeping
+Плавный	Smooth
+Плавный II	Smooth II
+Круговой	Circular
+Апперкот	Uppercut
+Укол	Poke
+Мельница	Windmill
+Блок	Block
+За спину	Behind the back
+Маятник	Pendulum
+Наклон	Tilt
+Боньк	Bonk
+Вращение 360°	360° spin
+Сила взмаха	Swing strength
+Угол DropDown	DropDown angle
+Наклон DropDown	DropDown tilt
+Длительность взмаха	Swing duration
+Только при взмахе	Only on swing
+Анимация на меч будет работать только при ударе/взмахе	The sword animation works only on hit/swing
+Скрыть ванильную анимацию	Hide vanilla animation
+Убирает сдвиг предмета вниз при ударе или взмахе	Removes the item shifting down on hit or swing
+Кастомные модели игроков	Custom player models
+Спрятать броню	Hide armor
+Не показывать броню на кастомной модели (Boykisser).	Don't show armor on the custom model (Boykisser).
+Что прятать	What to hide
+Шлем	Helmet
+Нагрудник	Chestplate
+Поножи	Leggings
+Ботинки	Boots
+Красивый таб в стиле клиента с анимацией	Beautiful client-style tab with animation
+Пинг в табе	Ping in tab
+Головы в табе	Heads in tab
+Радужный	Rainbow
+Клиент	Client
+Яркость	Brightness
+Блик	Shine
+Длительность блика	Shine duration
+Сила блика	Shine strength
+Вперёд	Forward
+Назад	Backward
+Влево	Left
+Вправо	Right
+По кругу	In a circle
+Туда-сюда	Back and forth
+Скорость ходьбы	Walk speed
+Привязывает облики Folet к оружию и инструментам. Луки, еда, зелья и обычные предметы не поддерживаются.	Binds Folet skins to weapons and tools. Bows, food, potions and regular items are not supported.
+Только для себя	Only for yourself
+Выбрать предмет	Select item
+Сбросить предмет	Reset item
+Сбросить все привязки	Reset all bindings
+Тип оружия	Weapon type
+Облик	Skin
+Максимальная яркость	Maximum brightness
+Тип	Type
+Гамма	Gamma
+Эффект	Effect
+Звук при ударе	Hit sound
+Тип звука	Sound type
+Громкость	Volume
+Звук убийства	Kill sound
+Тип звука убийства	Kill sound type
+Громкость убийства	Kill volume
+Озвучка снесения тотема	Totem pop voice-over
+Озвучка потери тотема	Totem loss voice-over
+Громкость тотема	Totem volume
+Эффекты при ударе	Hit effects
+Длительность	Duration
+Сила сжатия	Squeeze strength
+Время появления	Appear time
+Время показа	Show time
+Время исчезновения	Fade time
+Анимация масштаба	Scale animation
+Matrix при сильном ударе булавой	Matrix on a strong mace hit
+Выводит разную информацию на экран	Shows various information on the screen
+Общий размер HUD	Overall HUD size
+Уведомления	Notifications
+Настроить элемент	Configure element
+Размытие	Blur
+Плавная камера от ф5	Smooth camera from F5
+Физика выпавших предметов	Dropped item physics
+Круг под ногами при прыжке	Circle under your feet when jumping
+Первый	First
+Второй	Second
+Скорость исчезновения	Fade speed
+Эффект при убийстве	Kill effect
+Матрица	Matrix
+Молния	Lightning
+Частицы	Particles
+Цели эффекта	Effect targets
+Друзья	Friends
+Животные	Animals
+Гравитация	Gravity
+Экранная картинка	On-screen picture
+Сканлайны	Scanlines
+Живые анимации рук	Live hand animations
+Тип анимации	Animation type
+Дефолт	Default
+Новый	New
+Основная рука X	Main hand X
+Основная рука Y	Main hand Y
+Основная рука Z	Main hand Z
+Второстепенная рука X	Offhand X
+Второстепенная рука Y	Offhand Y
+Второстепенная рука Z	Offhand Z
+Клавиша осмотра	Inspect key
+Метки в точке взгляда для пати	Party marks at the look point
+Кнопка метки	Mark key
+Круг	Circle
+Просто	Simple
+Время жизни (сек)	Lifetime (sec)
+Размер иконки	Icon size
+Громкость звука	Sound volume
+Звук	Sound
+Синхронизация с пати	Party sync
+Неймтеги и боксы сущностей	Entity nametags and boxes
+Стиль	Style
+Теги	Tags
+Неймтег сущности	Entity nametag
+Показывает на нейм таге здоровье таргета	Shows the target's health on the nametag
+Эффекты зелий	Potion effects
+Показывает отслеженные Use Tracker эффекты под сущностью в стиле NameTag	Shows effects tracked by Use Tracker under the entity in NameTag style
+Броня	Armor
+Отображает мини иконки брони игрока возле тага	Shows mini armor icons of the player next to the tag
+Кристалл друга	Friend crystal
+При добавлении в друзья добавляет sims-кристалл над тагом	Adds a sims crystal above the tag when added to friends
+Правая рука	Right hand
+Отображает предмет из правой руки игрока в таге	Shows the item from the player's right hand in the tag
+Левая рука	Left hand
+Отображает предмет из левой руки игрока в таге	Shows the item from the player's left hand in the tag
+Индикация брони	Armor indication
+Добавляет отображение прочности брони игрока в таге	Adds the player's armor durability display to the tag
+Запоминать талисманы/Сферы	Remember talismans/Spheres
+Запоминает последнюю сферу или талисман, который находился у игрока в руке	Remembers the last sphere or talisman the player held in hand
+Позиция предметов	Item position
+Под тагом	Under the tag
+Под сущностью	Under the entity
+Стакать предметы	Stack items
+Делай так, что если в одном месте лежит много предметов, то они стакаются	Stacks items when many are lying in one place
+Скрывать при TAB	Hide on TAB
+Боксы	Boxes
+Квадрат	Square
+Углы	Corners
+Толщина 2D линий	2D line thickness
+Заливка 2D бокса	2D box fill
+Сила заливки 2D	2D fill strength
+Полоска ХП (2D)	HP bar (2D)
+Ширина полоски ХП	HP bar width
+Отступ полоски ХП	HP bar offset
+Клиентский	Client
+Статичный	Static
+Цвет боксов	Box color
+Синхронизация с темой	Theme sync
+Цвет 3D бокса	3D box color
+Рисует bloom-свечение вдоль рёбер бокса	Draws bloom glow along the box edges
+Пинг	Ping
+Показывает пинг игрока в классическом и обычном теге	Shows player ping in the classic and regular tag
+Шрифт	Font
+По умолчанию	Default
+Размер неймтега	Nametag size
+Тень	Shadow
+Слабая	Weak
+Нормальная	Normal
+Сильная	Strong
+Увеличивать дорогие предметы	Enlarge expensive items
+Увеличивает цветные предметные теги примерно на 25 пикселей	Enlarges colored item tags by about 25 pixels
+Размер обычных тегов	Regular tag size
+Динамит (TNT)	Dynamite (TNT)
+Отображать в обычном	Show in regular
+Префикс	Prefix
+Время	Time
+Настройки игроков обычного стиля	Regular style player settings
+Настройки динамита	Dynamite settings
+Убирает различные элементы отрисовки	Removes various rendering elements
+Огонь на экране	Fire on screen
+Лава на экране	Lava on screen
+Вода на экране	Water on screen
+Оверлей в блоке	In-block overlay
+Портал на экране	Portal on screen
+Виньетка	Vignette
+Иконки эффектов	Effect icons
+Тошнота	Nausea
+Линия босса	Boss bar
+Анимация тотема	Totem animation
+Партиклы тотема	Totem particles
+Тайтлы	Titles
+Таблица	Scoreboard
+Тряску камеры	Camera shake
+Плохие эффекты	Bad effects
+Блеск зачарования	Enchantment glint
+Сердца визера	Wither hearts
+Плохие сердца	Bad hearts
+Дождь	Rain
+Облака	Clouds
+Блок-сущности	Block entities
+Тени	Shadows
+Частицы удара	Hit particles
+Серверные неймтеги	Server nametags
+Серверные декорации	Server decorations
+Частицы при ударе	Hit particles
+Спавнить при	Spawn on
+Атаке	Attack
+Бросок	Throw
+В мире	In the world
+Тип партиклов	Particle type
+Тип частиц	Particle type
+Тип частиц 2	Particle type 2
+Пресет	Preset
+Пользовательский	Custom
+Сбалансированный	Balanced
+Мягкий	Soft
+Импульс	Pulse
+Объёмный	Volumetric
+Производительность	Performance
+Атака	Attack
+Кол-во атака	Attack count
+Скорость атаки	Attack speed
+Время атаки	Attack time
+Кол-во бросок	Throw count
+Скорость броска	Throw speed
+Время броска	Throw time
+Кол-во тотем	Totem count
+Скорость тотема	Totem speed
+Время тотема	Totem time
+Кол-во мир	World count
+Скорость мира	World speed
+Время мира	World time
+Атака 2	Attack 2
+Кол-во атака 2	Attack 2 count
+Скорость атаки 2	Attack 2 speed
+Время атаки 2	Attack 2 time
+Бросок 2	Throw 2
+Кол-во бросок 2	Throw 2 count
+Скорость броска 2	Throw 2 speed
+Время броска 2	Throw 2 time
+Тотем 2	Totem 2
+Кол-во тотем 2	Totem 2 count
+Скорость тотема 2	Totem 2 speed
+Время тотема 2	Totem 2 time
+В мире 2	In the world 2
+Кол-во мир 2	World 2 count
+Скорость мира 2	World 2 speed
+Время мира 2	World 2 time
+Анимация и физика	Animation and physics
+Разброс размера	Size spread
+Скорость вращения	Rotation speed
+Сопротивление	Drag
+Коллизия	Collision
+Лимит частиц	Particle limit
+Траектория снарядов	Projectile trajectory
+Жемчуг	Pearl
+Стрелы	Arrows
+Падающие предметы	Falling items
+Видеть невидимых игроков	See invisible players
+Прозрачность	Transparency
+Подсветка сущностей шейдером	Entity shader highlight
+Применять на	Apply to
+Мобов	Mobs
+Себя и друзей	Self and friends
+Эффекты	Effects
+Заполнять модель	Fill model
+Анимация	Animation
+Цвет шейдера	Shader color
+Толщина обводки	Outline thickness
+Цели shine	Shine targets
+Кристаллы	Crystals
+Эффект shine	Shine effect
+Исчезновение вблизи	Fade when close
+Дистанция исчезновения	Fade distance
+Шейдерный эффект на руках	Shader effect on hands
+След тени	Shadow trail
+Режим заливки	Fill mode
+Цвет свой	Custom color
+Прозрачность эффекта	Effect opacity
+Шейдер рук	Hand shader
+Настраивать шейдер	Configure shader
+Размер узора	Pattern size
+Яркость узора	Pattern brightness
+Насыщенность	Saturation
+Контраст	Contrast
+Искажение узора	Pattern distortion
+Детализация	Detail
+Красить в цвет темы	Tint with theme color
+Сила цвета темы	Theme color strength
+Мягкость краёв	Edge softness
+Свечение краёв	Edge glow
+Сила свечения краёв	Edge glow strength
+Интенсивность окрашивания	Tint intensity
+Скорость окрашивания	Tint speed
+Длина эффекта	Effect length
+Затухание следа	Trail fade
+Мягкость следа	Trail softness
+Размытие следа	Trail blur
+Затухание руки	Hand fade
+Мягкость руки	Hand softness
+Размытие руки	Hand blur
+Количество дыма	Smoke amount
+Цвет окрашивания от предмета	Tint color from item
+Цвет темы	Theme color
+Призрачный гул	Ghost hum
+Туманность	Nebula
+Стекло	Glass
+Плазма	Plasma
+Цветение	Bloom
+Режим смешивания	Blend mode
+Прозрачный	Transparent
+Скорость шейдера	Shader speed
+Масштаб шейдера	Shader scale
+Интенсивность шейдера	Shader intensity
+Свой цвет	Custom color
+Цвет заливки	Fill color
+Цвет огня от предмета	Fire color from item
+Яркость огня	Fire brightness
+Сохранение следа	Trail persistence
+Размытие огня	Fire blur
+Высота огня	Fire height
+Резкость огня	Fire sharpness
+Сила смазывания	Smear strength
+Внутреннее заполнение	Inner fill
+Сила цвета темы огня	Fire theme color strength
+Искажение огня	Fire distortion
+Подъём огня	Fire rise
+Волны огня	Fire waves
+Прозрачность огня	Fire opacity
+Аддитивное смешивание	Additive blending
+Рисовать руку	Draw hand
+Смазывать руку	Smear hand
+Качество стекла	Glass quality
+Насыщенность стекла	Glass saturation
+Отражение	Reflection
+Оттенок темы	Theme tint
+Сила оттенка	Tint strength
+Сила края	Edge strength
+Содержимое шалкеров	Shulker contents
+Показывать в мире	Show in world
+Клавиша предпросмотра	Preview key
+Скелет игрока (линии)	Player skeleton (lines)
+Делает второй слой скина объёмным	Makes the skin's second layer 3D
+Скрыть плоский слой	Hide flat layer
+Толщина	Thickness
+Подсвечивает текущую цель	Highlights the current target
+Картинка	Image
+Циркуль	Compass
+Череп	Skull
+Призраки	Ghosts
+Призраки 2	Ghosts 2
+Призрачные орбиты	Ghost orbits
+Райдер	Rider
+Кольцо	Ring
+Кольцо 2	Ring 2
+Торус	Torus
+Кубики	Cubes
+Цепи	Chains
+Пентограмма	Pentagram
+Молнии	Lightning
+Молнии 2	Lightning 2
+Сферическая сфера	Spherical sphere
+Сквозь стены	Through walls
+Глубина торуса	Torus depth
+Радиус торуса	Torus radius
+Толщина торуса	Torus thickness
+Реакция на удар	Hit reaction
+Скорость метки	Mark speed
+Количество духов	Spirit count
+Длительность духов	Spirit duration
+Размах духов XZ	Spirit spread XZ
+Размах духов Y	Spirit spread Y
+Скорость символа	Symbol speed
+Радиус кольца	Ring radius
+Скорость кольца	Ring speed
+Прозрачность обводки	Outline opacity
+Рваность следа	Trail raggedness
+Вид волн	Wave type
+Рассечение	Cut
+База	Base
+Скорость волн	Wave speed
+Радиус волн	Wave radius
+Раскол метки	Mark split
+Цвет осколков	Shard color
+Осколки	Shards
+Детализация осколков	Shard detail
+Сбалансированное	Balanced
+Множество	Many
+Ультра	Ultra
+Узор метки	Mark pattern
+Дуги	Arcs
+Сияние	Radiance
+Размер метки	Mark size
+Вид кубиков	Cube type
+Объёмные	Volumetric
+Рассыпанные	Scattered
+Управление темой оформления	Theme management
+Тема клиента	Client theme
+Линии до игроков и целей	Lines to players and targets
+Высота	Height
+Толщина линий	Line thickness
+Красивый след за игроком	Beautiful trail behind the player
+Показывает траекторию предмета в руке	Shows the trajectory of the held item
+Ширина линии	Line width
+Перла	Pearl
+Положение и размер рук	Hand position and size
+Правая рука X	Right hand X
+Правая рука Y	Right hand Y
+Правая рука Z	Right hand Z
+Левая рука X	Left hand X
+Левая рука Y	Left hand Y
+Левая рука Z	Left hand Z
+Правая рука Rot X	Right hand Rot X
+Правая рука Rot Y	Right hand Rot Y
+Правая рука Rot Z	Right hand Rot Z
+Левая рука Rot X	Left hand Rot X
+Левая рука Rot Y	Left hand Rot Y
+Левая рука Rot Z	Left hand Rot Z
+Правая рука Scale	Right hand Scale
+Левая рука Scale	Left hand Scale
+Предмет основной руки X	Main hand item X
+Предмет основной руки Y	Main hand item Y
+Предмет второй руки X	Offhand item X
+Предмет второй руки Y	Offhand item Y
+Только на предметы	Items only
+Редактор предметов в чате	Item editor in chat
+Зажмите предмет в открытом чате: вращайте, перемещайте и меняйте масштаб мышью.	Hold an item in the open chat: rotate, move and scale with the mouse.
+Показывает управление и текущие значения рядом с выбранным предметом.	Shows controls and current values next to the selected item.
+Тёмный	Dark
+Фон	Background
+Текст песни	Song lyrics
+Две строки текста по времени песни (lrclib.net: отправляются название, исполнитель и длина трека)	Two lines of lyrics synced to the song (lrclib.net: title, artist and track length are sent)
+Подсвечивать негативные эффекты	Highlight negative effects
+Заголовок	Title
+Голова	Head
+Обычная	Regular
+Кукла	Doll
+Частицы полоски	Bar particles
+Частицы за головой	Particles behind the head
+Питомец	Pet
+Выбор Питомца	Pet selection
+Дракон	Dragon
+Коровка	Cow
+Спайк	Spike
+Жаба	Toad
+Вид жабы	Toad type
+Анимация кубов	Cube animation
+Разлет	Scatter
+Форма кубов	Cube shape
+Треугольники	Triangles
+Количество кубов	Cube count
+Размер кубов	Cube size
+Скорость кубов	Cube speed
+Дальность кубов	Cube range
+Количество линий	Line count
+Уменьшать скорость движения линий	Reduce line movement speed
+Пунктир на линиях	Dashed lines
+Делает из линий маленькие кусочки и создает что-то по тпиу пунктирных линий	Cuts lines into small pieces and makes something like dashed lines
+Шаг пунктира	Dash step
+Свечение на линиях	Line glow
+Битва	Combat
+Комбат, доминирование, уровень.	Combat, dominance, level.
+Движение	Movement
+Движение, скорость, уверенность.	Movement, speed, confidence.
+Красота, стиль, уровень.	Beauty, style, level.
+Помощь, автоматность, удобство.	Help, automation, convenience.
+Утилиты	Utilities
+Полезность, удобность, способность.	Usefulness, convenience, ability.
+Дисплей	Display
+Информация, стиль, кастомизация.	Information, style, customization.
+У модуля нет описания	This module has no description
+ активирован	 enabled
+ деактивирован	 disabled
+В инвентаре только один тип стрел	Only one type of arrows in the inventory
+Стрелы: 	Arrows:
+Свап на: 	Swap to:
+Здоровье на элитрах	HP on elytra
+Кристалл	Crystal
+Золотые сердца	Golden hearts
+Динамит	Dynamite
+Вагонетка с динамитом	TNT minecart
+Не полная броня	Incomplete armor
+Под плавкой	Under the smelter
+Заряд ветра не найден!	Wind charge not found!
+Заряд ветра в кулдауне	Wind charge on cooldown
+Заряд ветра успешно использован!	Wind charge used successfully!
+Цель для WebTrap не найдена	WebTrap target not found
+Нет свободных блоков для WebTrap	No free blocks for WebTrap
+Паутина не найдена в хотбаре и инвентаре	Cobweb not found in hotbar or inventory
+Фильтрует поддельные серверные сущности.	Filters fake server entities.
+Анти Бот	Anti Bot
+Автоматически атакует ближайшие цели.	Automatically attacks nearby targets.
+Delta дополнительная дистанция	Delta extra distance
+Delta дистанция атаки	Delta attack distance
+Приоритет#2	Priority#2
+Delta приоритет	Delta priority
+Delta адаптивные удары	Delta adaptive hits
+Delta умный спринт	Delta smart sprint
+Delta не бить в контейнерах	Delta don't hit in containers
+Delta пробитие щита	Delta shield breaking
+Delta усиление булавы	Delta mace boost
+Коррекция движения#2	Movement correction#2
+Цели#2	Targets#2
+Свободная камера, отделённая от игрока.	Free camera detached from the player.
+Свободная Камера	Free Camera
+Расширяет хитбоксы целей.	Expands target hitboxes.
+Хитбокс	Hitbox
+Бег по кругу вокруг цели ауры или вплотную к ней.	Circle around the aura target or stick to it.
+Автоматически атакует цель под прицелом.	Automatically attacks the target under the crosshair.
+Триггер Бот	Trigger Bot
+пвп	pvp
+дуэль	duel
+Игроки без брони	Unarmored players
+Стойки для брони	Armor stands
+Невидимые	Invisible
+Только криты	Crits only
+Ломать щит	Break shield
+Отпускать щит	Release shield
+Пауза при использовании	Pause when using
+Игнорировать стены	Ignore walls
+Ранг: 	Rank:
+Монет: 	Coins:
+Токенов: 	Tokens:
+Драконья трапка	Dragon trap
+Трапка	Trap
+Драконий пласт	Dragon plast
+Пласт	Plast
+Детекция	Detection
+Вампиризм	Vampirism
+Окисление	Oxidation
+Яд	Poison
+Удача	Luck
+Эффективность	Efficiency
+Магнит	Magnet
+СКМ — добавить слот	MMB — add slot
+Сытость	Saturation
+Голод	Hunger
+Вариация интерфейса	Interface variation
+Размытие#2	Blur#2
+Сила размытия#2	Blur strength#2
+Прозрачность#2	Opacity#2
+Тень HUD	HUD shadow
+Размер тени	Shadow size
+Сила Motion Blur	Motion Blur strength
+Размытие шлейфа	Trail blur
+Скругление углов	Corner rounding
+Масштаб GUI	GUI scale
+Сортировка	Sorting
+Свечение Click GUI	Click GUI glow
+Прозрачность свечения	Glow opacity
+Источник цвета	Color source
+Пользовательский цвет	Custom color
+Цвет 1	Color 1
+Двух-Цветный	Two-color
+Установки	Settings
+Загрузка клиента...	Loading client...
+Главное меню	Main menu
+Выбирает сервер	Selects a server
+Одиночная игра	Singleplayer
+Уже в сети	Already online
+Сессия: 	Session:
+Нет Фейерверков!	No fireworks!
+Нет нагрудника!	No chestplate!
+Нет элитры!	No elytra!
+Цвет подсветки зелья исцеления	Healing potion highlight color
+Цвет подсветки чарки	Enchanted item highlight color
+Цвет подсветки золотого яблока	Golden apple highlight color
+Цвет подсветки тотема	Totem highlight color
+Цвет подсветки XP бутылки	XP bottle highlight color
+Задержка на 	Delay on
+ уменьшена на ~	 reduced by ~
+ секунды	 seconds
+ подобрал 	 picked up
+Космос	Space
+Лето	Summer
+Галактика	Galaxy
+Гроза	Thunderstorm
+Неон	Neon
+Метеоры	Meteors
+Инферно	Inferno
+Психоделика	Psychedelic
+Луна	Moon
+Затмение	Eclipse
+Сумерки	Twilight
+Океан	Ocean
+Зима	Winter
+Лава	Lava
+Призма	Prism
+Звездопад	Starfall
+Пастель	Pastel
+Ледник	Glacier
+Сакура	Sakura
+Бездна	Abyss
+Спектр	Spectrum
+Кровавая луна	Blood moon
+Изумруд	Emerald
+Разряд	Discharge
+Туманность 2	Nebula 2
+Плазма 2	Plasma 2
+Берсерк	Berserk
+Космическая глубина	Cosmic depth
+Ясное лето	Clear summer
+Облачный фронт	Cloud front
+Огненный закат	Fiery sunset
+Полярное сияние	Aurora
+Спиральная галактика	Spiral galaxy
+Золотой рассвет	Golden dawn
+Грозовой шторм	Thunder storm
+Звёздная туманность	Starry nebula
+Неоновый горизонт	Neon horizon
+Метеоритный дождь	Meteor shower
+Багровое пекло	Crimson inferno
+Психоделический вихрь	Psychedelic vortex
+Радужное небо	Rainbow sky
+Лунная ночь	Moonlit night
+Солнечное затмение	Solar eclipse
+Фиолетовые сумерки	Violet twilight
+Хрустальные грани	Crystal facets
+Океанские волны	Ocean waves
+Вулканический пепел	Volcanic ash
+Снежная зима	Snowy winter
+Лавовый поток	Lava flow
+Световая призма	Light prism
+Цифровая матрица	Digital matrix
+Звёздный дождь	Star rain
+Пастельные облака	Pastel clouds
+Ледяной разлом	Ice rift
+Плазменный поток	Plasma flow
+Цветущая сакура	Blooming sakura
+Дыхание бездны	Breath of the abyss
+Цветовой спектр	Color spectrum
+Изумрудное сияние	Emerald glow
+Грозовой разряд	Thunder discharge
+Эфирная туманность	Ethereal nebula
+Живая плазма	Living plasma
+Световые ленты	Light ribbons
+Ничего не делать	Do nothing
+Очистить	Clear
+Переопределить	Override
+Атмосферный	Atmospheric
+Небесный	Celestial
+Не менять	Don't change
+Ясно	Clear
+Тип шейдера неба	Sky shader type
+Класический	Classic
+Удар: 	Hit:
+Меч	Sword
+Булава	Mace
+Топор	Axe
+Коса	Scythe
+Копьё	Spear
+Метательное	Throwable
+Выберите категорию для общей замены.	Choose a category for a common replacement.
+Облик для всех мечей без индивидуальной привязки.	Skin for all swords without an individual binding.
+Облик для всех трезубцев без индивидуальной привязки.	Skin for all tridents without an individual binding.
+Облик для всех булав без индивидуальной привязки.	Skin for all maces without an individual binding.
+Облик для всех топоров без индивидуальной привязки.	Skin for all axes without an individual binding.
+Облик для всех мотыг без индивидуальной привязки.	Skin for all hoes without an individual binding.
+Облик для всех копий без индивидуальной привязки.	Skin for all spears without an individual binding.
+Облик для всех поддерживаемых метательных предметов.	Skin for all supported throwable items.
+Создать отдельную привязку для предмета в руке.	Create a separate binding for the held item.
+Вернуть предмет в руке к общему облику категории.	Return the held item to the common category skin.
+Удалить все индивидуальные привязки.	Remove all individual bindings.
+Возьмите поддерживаемый инструмент в руку.	Hold a supported tool.
+Выберите облик Folet.	Choose a Folet skin.
+Возьмите инструмент в руку.	Hold a tool.
+Привязок нет.	No bindings.
+Метка	Mark
+Внимание	Attention
+Тут лут	Loot here
+ · истекла · 	 · expired ·
+Отпусти — метка	Release — mark
+Размер Nametag	Nametag size
+Настройки TNT	TNT settings
+Настройки игроков ZX	ZX player settings
+Плоский бокс ZX	ZX flat box
+Размер тегов ZX	ZX tag size
+Отображать в ZX	Show in ZX
+Основной	Main
+Ещё предметов: 	More items:
+1 — плоские спрайты, 2 — объёмные вращающиеся частицы.	1 — flat sprites, 2 — volumetric rotating particles.
+Количество частиц в одном ударном импульсе.	Particle count in one hit pulse.
+Частота следа: частиц в секунду на один снаряд.	Trail frequency: particles per second per projectile.
+Количество частиц в одном срабатывании тотема.	Particle count in one totem activation.
+Плотность фонового эффекта: частиц в секунду.	Background effect density: particles per second.
+ сек	 sec
+Пушичка ваще	Little cannon
+Окрашивание	Tinting
+Огненный след	Fire trail
+Красить предметом	Tint by item
+Память	Memory
+Блюр	Blur
+Острота	Sharpness
+Сила смаза	Smear strength
+Внутри	Inside
+Искажение	Distortion
+Подъём	Rise
+Аддитив	Additive
+Неоновая волна	Neon wave
+Красивый	Beautiful
+Глубина	Depth
+Ширина	Width
+Окрашивание при ударе	Tint on hit
+Кол-во призраков	Ghost count
+Цикл XZ	XZ cycle
+Цикл Y	Y cycle
+Скорость пентограмы	Pentagram speed
+Раскол таргета	Target split
+Цвет пузыря	Bubble color
+Режим осколков	Shard mode
+Размер картинки	Picture size
+Режим картинки	Picture mode
+Картинка 1	Picture 1
+Картинка 2	Picture 2
+Картинка 4	Picture 4
+Режим кубиков	Cube mode
+Старый	Old
+Стиль метки	Mark style
+Сфера	Sphere
+Духи	Spirits
+Стиль духов	Spirit style
+Спираль	Spiral
+Ореол	Halo
+Орбиты	Orbits
+Кольца	Rings
+Стиль колец	Ring style
+Энергия	Energy
+Искры	Sparks
+Стиль частиц	Particle style
+Символы	Symbols
+Пентаграмма	Pentagram
+Стиль символов	Symbol style
+Пентограма 1	Pentagram 1
+Шипучка	Fizz
+Отпустите одну кнопку: ПКМ - 3D-вращение, ЛКМ - позиция	Release one button: RMB - 3D rotation, LMB - position
+Положение предмета сброшено в стандартное	Item position reset to default
+ВЫБРАНО: ОСНОВНАЯ РУКА	SELECTED: MAIN HAND
+ВЫБРАНО: ВТОРАЯ РУКА	SELECTED: OFFHAND
+ViewModel - редактор предметов	ViewModel - item editor
+ПКМ по предмету - умное 3D-вращение X/Y/Z	RMB on item - smart 3D rotation X/Y/Z
+ЛКМ по предмету - перемещение по экрану	LMB on item - move across the screen
+основная рука	main hand
+вторая рука	offhand
+Руны	Runes
+ПРОЧНОСТЬ	DURABILITY
+РУКИ	HANDS
+Задержки	Delays
+м 	m
+с	s
+идёт	ongoing
+Название композиции	Track title
+Исполнитель	Artist
+Логотип	Logo
+Имя пользователя	Username
+UID пользователя	User UID
+Игровой FPS	Game FPS
+Игровой пинг	Game ping
+TPS Сервера	Server TPS
+Заполненная RAM	Used RAM
+Заполненный GPU	Used GPU
+Гифка логотипа	Logo GIF
+Друг добавлен	Friend added
+Друг удалён	Friend removed
+Список друзей очищен	Friend list cleared
+Конфиги	Configs
+Конфиг создан	Config created
+Конфиг применён	Config applied
+Конфиг удалён	Config deleted
+Настройки очищены	Settings cleared
+Метки	Marks
+Метка создана	Mark created
+Метка удалена	Mark removed
+Party создана	Party created
+Вход в Party	Joined Party
+Выход из Party	Left Party
+Участник вошёл	Member joined
+Участник вышел	Member left
+Код Party	Party code
+Поиск ивентов начат	Event search started
+Ивент найден	Event found
+Ивент удалён	Event removed
+Вход подтверждён	Join confirmed
+Стиль HUD изменён	HUD style changed
+Target HUD изменён	Target HUD changed
+Запрос принят	Request accepted
+Запрос телепортации	Teleport request
+Упоминание в чате	Chat mention
+Окончание зелий	Potion expiry
+Стиль уведомлений	Notification style
+Новые	New
+Старые	Old
+Типы уведомлений	Notification types
+Вас упомянули в чате!	You were mentioned in chat!
+Нажмите, чтобы скопировать	Click to copy
+Нажмите, чтобы открыть	Click to open
+Скорость (BPS)	Speed (BPS)
+админ	admin
+куратор	curator
+модер	moderator
+хелпер	helper
+поддержка	support
+сотрудник	staff
+Включен!	Enabled!
+Выключен!	Disabled!
+Кликни на меня для открытия настроек!	Click me to open settings!
+ЛКМ	LMB
+ПКМ	RMB
+СКМ	MMB
+Ватермарка	Watermark
+Аррай лист	Array list
+Горячие клавиши	Hotkeys
+Таргет худ	Target HUD
+Стафф	Staff
+Сессия	Session
+КейСтроки	Key lines
+Информация	Information
+Скорборд	Scoreboard
+Партиклы с головы	Head particles
+Вид полоски	Bar style
+Отображать фпс	Show FPS
+Отображать пинг	Show ping
+Отображать сервер	Show server
+Отображать тпс	Show TPS
+Тип ректа	Rect type
+Необычный	Unusual
+Команды	Commands
+Неизвестная команда 	Unknown command 
+. Проверьте написание или подсказки.	. Check the spelling or suggestions.
+Пати	Party
+Персонал	Staff
+Макросы	Macros
+Бинды	Binds
+События	Events
+Диагностика	Diagnostics
+Конфигурация 	Config 
+ сохранена	 saved
+ загружена	 loaded
+Укажите название конфигурации	Specify the config name
+Сохранённых конфигураций нет	No saved configs
+Сохранено конфигураций: 	Saved configs: 
+Игрок не найден — укажите координаты вручную	Player not found — enter coordinates manually
+Список друзей пуст	Friend list is empty
+Друзей в списке: 	Friends in list: 
+Укажите ник игрока	Specify the player nickname
+ добавлен в друзья	 added to friends
+ удалён из друзей	 removed from friends
+Список друзей уже пуст	Friend list is already empty
+Удалено друзей: 	Friends removed: 
+Вы не в пати	You are not in a party
+Ты не в пати	You are not in a party
+Ты вышел из пати	You left the party
+Пати создана. Код: 	Party created. Code: 
+Вход в пати. Код: 	Joined party. Code: 
+Подключаюсь к серверу...	Connecting to the server...
+Меток нет. Добавьте первую: .way add <name> [x y z]	No marks. Add the first one: .way add <name> [x y z]
+Активных меток: 	Active marks: 
+Удалено меток: 	Marks removed: 
+Макрос назначен: 	Macro assigned: 
+Назначенных макросов нет	No assigned macros
+Назначено макросов: 	Assigned macros: 
+Все макросы удалены	All macros removed
+Нужно быть на сервере	You need to be on a server
+Управление списком друзей	Friend list management
+Управление макросами команд	Command macro management
+Управление метками в мире	World mark management
+Управление профилями конфигурации клиента	Client config profile management
+Управление пати, кодами и указателями участников	Party, code and member pointer management
+Показывает настоящий ник игрока под фейк-ником	Shows the real nickname of a player under a fake nick
+Идти к координатам или к ближайшему ивенту (Baritone)	Go to coordinates or the nearest event (Baritone)
+GPS отключён	GPS disabled
+Ивентов пока нет	No events yet
+Сторож зависаний включён. Диагностика ведётся в фоне	Freeze watchdog enabled. Diagnostics run in the background
+Сторож зависаний выключен.	Freeze watchdog disabled.
+Добавить игрока в друзья	Add a player to friends
+Удалить игрока из друзей	Remove a player from friends
+Показать список друзей	Show the friend list
+Очистить список друзей	Clear the friend list
+Создать новую пати	Create a new party
+Войти в пати по коду	Join a party by code
+Покинуть текущую пати	Leave the current party
+Показать участников пати	Show party members
+Создать новую метку	Create a new mark
+Удалить метку	Remove a mark
+Показать все метки	Show all marks
+Удалить все метки	Remove all marks
+остановлено вручную.	stopped manually.
+готово, продаваемых предметов больше нет.	done, no more sellable items.
+в руке нечего продавать.	nothing to sell in hand.
+Вы потеряли 	You lost 
+ потерял 	 lost 
+ использовал 	 used 
+Современный	Modern
+Альтернативный	Alternative
+Щелчок	Click
+Печатание	Typing
+Обычный ввод	Plain typing
+Скольжение	Slide
+Смена категории	Category switch
+Пустые настройки	Empty settings
+Открытие панели	Panel open
+Закрытие панели	Panel close
+Листание влево	Scroll left
+Листание вправо	Scroll right
+Открытие Click GUI	Click GUI open
+Закрытие Click GUI	Click GUI close
+Смена аккаунта	Account switch
+Выбор категории GUI	GUI category select
+Доброе утро	Good morning
+Добрый день	Good afternoon
+Добрый вечер	Good evening
+По времени	By time
+Без звука	No sound
+Включение и выключение модулей	Module on/off
+Высота звука	Sound pitch
+Поиск	Search
+Ввод и кнопки	Typing and buttons
+Ползунки	Sliders
+Категории	Categories
+Настройки: открытие	Settings: open
+Настройки: закрытие	Settings: close
+Пустой модуль	Empty module
+Меню: открытие	Menu: open
+Меню: закрытие	Menu: close
+Приветствие	Greeting
+Звук интерфейса	Interface sound
+Стандарт	Standard
+Классика	Classic
+Альтернатива	Alternative
+Минимал	Minimal
+Тишина	Silence
+Пресет звуков	Sound preset
+Громкость: 	Volume: 
+Звуки клиента	Client sounds
+Оповещения о броне	Armor warnings
+Громкость оповещений	Warning volume
+Воздух	Air
+Порог урона	Damage threshold
+Множитель в воздухе	Air multiplier
+Обход	Bypass
+Защита ценных дропов	Protect valuable drops
+Мгновенно убирает кристалл у вас после удара	Instantly removes the crystal on your side after a hit
+Какие предметы	Which items
+Именные	Named
+Ценные	Valuable
+Все	All
+Читы бота	Bot cheats
+Всем ботам	All bots
+Выбранным	Selected
+Интервал (сек)	Interval (sec)
+Взмах рукой	Hand swing
+Поворот головы	Head turn
+Команда или сообщение	Command or message
+Бот периодически прыгает, машет рукой и поворачивает голову, чтобы не кикнули за AFK	The bot periodically jumps, swings its hand and turns its head so it is not kicked for AFK
+Бот отправляет заданную команду или сообщение раз в несколько секунд	The bot sends the given command or message every few seconds
+Контур вокруг сундуков и других хранилищ	Outline around chests and other storages
+Esc — назад · E — инвентарь · T — чат · колесо — зум · B — контуры хранилищ	Esc — back · E — inventory · T — chat · wheel — zoom · B — storage outlines
+Частота анимации в покое (Гц)	Idle animation rate (Hz)
+Предсказывает движение цели и баллистику стрелы (лук, арбалет, трезубец)	Predicts target movement and arrow ballistics (bow, crossbow, trident)
+Отображать FOV	Show FOV
+Голые	Naked
+Рендер цели	Target render
+Предикт	Predict
+Наносит критические удары без надобности прыгать	Deals critical hits without jumping
+Преследование цели на элитрах	Chases the target on elytra
+Режим предикта	Predict mode
+Рисовать предикт	Draw predict
+Разворот на 180°	180° turn
+Сила предикта	Predict strength
+Сила предикта Bravo	Bravo predict strength
+Угол отлёта	Retreat angle
+Тики отлёта	Retreat ticks
+Дальность поиска	Search range
+Дальность отлёта	Retreat range
+Задержка после удара	Delay after hit
+Автофейерверк	Auto firework
+Задержка лагов	Lag delay
+Модель M9, выхват, удары, толчок и осмотр	M9 model, draw, cuts, thrust and inspection
+Скин	Skin
+Плавная камера и быстрые плавные переходы при телепортации в любом виде	Smooth camera and quick smooth transitions on teleport in any view
+Ищет вагонетки с сундуками через Baritone	Finds chest minecarts via Baritone
+Высота поиска	Search height
+Умная высота	Smart height
+Длина маршрута	Route length
+Смена направления	Direction change
+Что лутать	What to loot
+Зачарованное золотое яблоко	Enchanted golden apple
+Ключ карты	Key card
+Уведомления в чате	Chat notifications
+Подсветка выгодных лотов и цен на аукционе ReallyWorld	Highlights the best lots and prices on the ReallyWorld auction
+Больше одного	More than one
+Цена за 1 предмет	Price per item
+Просмотр /invsee через второй Minecraft с этим клиентом на этом компьютере	View /invsee through a second Minecraft with this client on this computer
+Получающий	Receiver
+Отправитель	Sender
+Удаление лишних эффектов, кэш частиц и оптимизированные настройки графики	Removes extra effects, particle cache and optimized graphics settings
+Устанавливать оптимизированные настройки	Apply optimized settings
+Удалять взрывы	Remove explosions
+Удалять дым костров	Remove campfire smoke
+Удалять частицы зелий	Remove potion particles
+Удалять частицы блоков	Remove block particles
+Удалять частицы воды	Remove water particles
+Удалять погоду	Remove weather
+Кэш освещения частиц	Particle light cache
+Простая физика частиц	Simple particle physics
+Макс. частиц на группу	Max particles per group
+Показывает использованные другими игроками предметы и сломанные тотемы	Shows items used by other players and popped totems
+Отслеживать тотемы	Track totems
+Отслеживать еду	Track food
+Отслеживать зелья	Track potions
+Отслеживать жемчуг	Track ender pearls
+Отслеживать хорус	Track chorus fruit
+Показывать в чате	Show in chat
+Проверка стаффа: таб, команды, сущности и недавние сообщения	Staff check: tab, teams, entities and recent messages
+Ротация	Rotation
+Быстрая	Fast
+Текущая	Current
+Перегон	Overtake
+Проверять наводку перегона	Check overtake aim
+Бить после перегона	Hit after overtake
+Отображать хитбокс	Show hitbox
+Мод перегона	Overtake mode
+Умный	Smart
+Дистанция перед аттакой	Distance before attack
+Тики предикта	Predict ticks
+Дистанция обнаружения	Detection distance
+Элитра перегон	Elytra overtake
+От ротации	From rotation
+От скорости	From speed
+Бить когда	Hit when
+Перегнал	Overtook
+Всегда	Always
+Замедление рядом с целью	Slow down near target
+Автоматически использовать фейверк	Auto-use firework
+Диагональный	Diagonal
+Горизонтальный	Horizontal
+Сила Smart Predict	Smart Predict strength
+Полный Rage	Full Rage
+Дистанция на элитрах	Elytra distance
+Мод отлёта	Retreat mode
+X Дистанция	X distance
+Y Дистанция	Y distance
+Z Дистанция	Z distance
+Дистанция XZ	XZ distance
+Дистанция Y	Y distance
+Доп. Дистанция	Extra distance
+Джиттер	Jitter
+Сила джиттера	Jitter strength
+Тестовый фейк-плеер: манекен или полёт на элитрах	Test fake player: dummy or elytra flight
+Через стены	Through walls
+Типы целей	Target types
+В броне	Armored
+Без брони	Unarmored
+Показать прицел	Show crosshair
+Размер прицела	Crosshair size
+Обход через стены	Wall bypass
+Дальность атаки и поиска цели во время полёта на элитрах.	Attack and target search range while flying on elytra.
+Обгон	Overtake
+Целиться перед летящей целью.	Aim ahead of a flying target.
+Дистанция обгона	Overtake distance
+На сколько блоков впереди цели целиться.	How many blocks ahead of the target to aim.
+Фейерверк	Firework
+Как использовать фейерверк в полёте.	How to use fireworks in flight.
+Задержка (тики)	Delay (ticks)
+Период использования фейерверка в режиме timing.	Firework use period in timing mode.
+Кнопка фейерверка	Firework key
+Использует фейерверк по нажатию в режиме bind.	Uses a firework on key press in bind mode.
+Дешёвые лоты, цена за штуку, поиск по руке	Cheap lots, price per item, search by hand
+Фильтр шипов	Thorns filter
+Цена за предмет	Price per item
+Цена за штуку	Price per piece
+Только доступные	Affordable only
+Поиск предмета в руке	Search held item
+Кол-во слотов	Slot count
+Бот ищет вагонетки с сундуками (RW)	Bot searches for minecarts with chests (RW)
+Добыча	Loot
+Что брать	What to take
+Запоминать проверенные	Remember checked ones
+Не возвращаться к пустым вагонеткам	Don't return to empty minecarts
+Автоматизация	Automation
+Тушить водой	Extinguish with water
+Ведро воды под себя при горении	Water bucket under you when burning
+Авто-еда	Auto eat
+Включает AutoEat	Enables AutoEat
+Чинить кирку	Repair pickaxe
+/fix all при износе	/fix all when worn
+Выкидывать булыжник	Drop cobblestone
+Сдавать в эндер-сундук	Hand over to ender chest
+Безопасность	Safety
+Уходить в хаб	Go to hub
+Если рядом игрок	If a player is nearby
+Радиус игрока	Player radius
+Подсветка сундуков	Chest highlight
+Сундуки и спавнеры	Chests and spawners
+Отслеживает выбранные использования и уведомляет о них	Tracks selected uses and notifies about them
+Изменяет цвет зачарований	Changes enchantment color
+Манекен для тестов урона	Dummy for damage tests
+Бесконечные тотемы	Infinite totems
+Тотем в левой руке, при сносе HP восстанавливается до 20	Totem in the left hand, HP restores to 20 when popped
+Урон за удар	Damage per hit
+Копировать экипировку	Copy equipment
+Надеть на манекен твою броню и предметы	Put your armor and items on the dummy
+Стоять на месте	Stand still
+Не двигаться и не отталкиваться	Don't move and don't get pushed
+Ходить	Walk
+Манекен ходит сам, чтобы тренироваться по движущейся цели	The dummy walks by itself to practice on a moving target
+Атмосферные частицы мира	Atmospheric world particles
+В паутине	In cobweb
+Преследование цели на элитрах: обгон и фейерверк.	Chasing a target on elytra: overtake and firework.
+Не удалось сформировать поисковый запрос	Could not build the search query
+Возьмите предмет в основную руку	Hold an item in your main hand
+Цена за штуку: 	Price per piece: 
+Аукцион	Auction
+ потеряли 	 lost 
+ получили 	 received 
+ получил 	 received 
+зачарован	enchanted
+не зачарован	not enchanted
+Вы	You
+Кулдаун (сек)	Cooldown (sec)
+Пауза в меню	Pause in menus
+Сам кликает ЛКМ или ПКМ с выбранным кулдауном	Clicks LMB or RMB by itself with the chosen cooldown
+Запрос после смещения	Query after moving
+Показывать свои	Show own
+Скрывать ответ в чате	Hide answer in chat
+Закрашивает приватные регионы (/rg i)	Highlights private regions (/rg i)
+Капча — нажмите T и введите код	Captcha — press T and type the code
+ЛКМ — открыть ссылку / нажать кнопку · Ctrl+C или ПКМ — копировать	LMB — open link / press button · Ctrl+C or RMB — copy
+Сохранить раскладку	Save layout
+Разложить	Restore layout
+Только в инвентаре	Only in inventory
+Запоминает раскладку инвентаря и раскладывает его обратно, надевая броню	Remembers the inventory layout and restores it, putting the armor on
+Прятать пока открыт TAB	Hide while TAB is open
+Задержка ломания	Break delay
+Из инвентаря	From inventory
+Спам при взгляде на обсидиан	Spam while looking at obsidian
+Авто-удар булавой	Auto mace hit
+Мин. высота падения	Min. fall height
+Наводит лук, арбалет и трезубец с упреждением	Aims bow, crossbow and trident with lead
+Зачарования на вещах	Enchantments on items
+Цвет стрелки	Arrow color
+Размер стрелки	Arrow size
+Размер свечения	Glow size
+Цвет, размер и свечение стрелки .gps (включать не нужно)	Color, size and glow of the .gps arrow (no need to enable)
+Радиус эха	Echo radius
+Отражений	Reflections
+Затухающие волны звука с учётом стен (эхо)	Fading sound waves that respect walls (echo)
+Ускорение полёта на элитрах	Elytra flight boost
+Крылья и питомцы (из SantaClient)	Wings and pets (from SantaClient)
+Делать подкоп	Tunnel under
+Задержка (ms)	Delay (ms)
+Скорость ротации	Rotation speed
+Без ротации	No rotation
+Плавная	Smooth
+Рендер	Render
+Управление ботами	Bot management
+Открыть меню	Open menu
+Клавиша меню	Menu key
+Макс. ботов	Max bots
+Чат ботов в чат	Bot chat in chat
+AutoMine у ботов	AutoMine for bots
+Первая анархия	First anarchy
+Последняя анархия	Last anarchy
+Боты	Bots
++ добавить	+ add
++ Добавить	+ Add
+Удалить	Delete
+Играть	Play
+На экране	On screen
+Ты играешь	You are playing
+основной аккаунт	main account
+Выйти в /hub	Go to /hub
+Подключить	Connect
+Отключить	Disconnect
+Реконнект	Reconnect
+Авто-логин	Auto login
+Сменить IP	Change IP
+Экран бота	Bot screen
+Чат бота	Bot chat
+Сервер	Server
+Позиция	Position
+Новый бот	New bot
+Ник	Nickname
+IP сервера	Server IP
+Пароль для авто /login - необязательно	Password for auto /login — optional
+Пароль (авто /login)	Password (auto /login)
+Напишите сообщение	Write a message
+от всех ботов	from all bots
+Чат пуст	Chat is empty
+нет данных	no data
+Бить сквозь стены (RW)	Hit through walls (RW)
+Цели за блоками и двойной удар. Лучше всего с режимом ReallyWorld.	Targets behind blocks and a double hit. Works best with the ReallyWorld mode.
+Уступать AutoEat	Yield to AutoEat
+Пока AutoEat ест или собирается есть, TriggerBot ничего не делает.	TriggerBot does nothing while AutoEat is eating or about to eat.
+Продаёт предметы по твоим ценам через /market sell	Sells items at your prices with /market sell
+Настроить цены	Set prices
+Когда продавать	When to sell
+Сразу	Right away
+По клавише	On key
+Продать всё	Sell all
+Цена в команде	Price in command
+За 1 штуку	Per item
+За весь стак	Per stack
+Не продавать зачарованное	Keep enchanted items
+Цена указывается за 1 штуку. Предмет без цены не продаётся.	The price is for one item. Items without a price are not sold.
+Поиск предмета по названию	Search an item (carrot…)
+Список пуст: добавь предмет справа	The list is empty: add an item on the right
+Инвентарь пуст	Inventory is empty
+Ничего не найдено	Nothing found
+цена	price
+Косметика	Cosmetics
+Косметика: выбирается в отдельном меню (J)	Cosmetics: chosen in its own menu (J)
+Клик: надеть или снять. Модель справа можно крутить мышью.	Click to wear or remove. Drag the model to turn it.
+Поиск...	Search...
+Снять в этой вкладке	Remove in this tab
+Снять всё	Remove all
+Нажми клавишу...	Press a key...
+не надето	nothing worn
+Головные уборы	Hats
+Маски	Masks
+Уши	Ears
+Спина	Back
+Одежда	Clothes
+Хвосты	Tails
+Руки	Arms
+Лапки	Paws
+Ноги	Legs
+Часы	Watches
+Аура	Aura
+Плащи	Capes
+Питомцы	Pets
+Персонажи	Characters
+Мечи	Swords
+Топоры	Axes
+Булавы	Maces
+Копья	Spears
+Луки	Bows
+Арбалеты	Crossbows
+Золотые яблоки	Golden apples
+Чар. яблоки	Enchanted apples
+Якоря	Anchors
+WetWorld / отражения	WetWorld / reflections
+Авто-выключение после броска	Auto-disable after throw
+Автовыстрел лука	Bow auto-shoot
+Алмазная руда	Diamond Ore
+Бочка	Barrel
+Брать из всех рядом	Take from all nearby
+Вверх	Up
+Включён	Enabled
+Вниз	Down
+Возвращать предмет	Return item
+Возвращать предмет в левую руку	Return item to offhand
+Возвращение на участок	Return to plot
+Враждебные	Hostile
+Вращение снежинок	Snowflake rotation
+Выключить когда готово	Disable when done
+Глубинносланец	Deepslate
+Глубинносланцевая алмазная руда	Deepslate Diamond Ore
+Глубинносланцевая железная руда	Deepslate Iron Ore
+Глубинносланцевая золотая руда	Deepslate Gold Ore
+Глубинносланцевая угольная руда	Deepslate Coal Ore
+Дальность отметки	Mark distance
+Дальность снегопада	Snowfall distance
+Делиться прогрессом	Share progress
+Железная руда	Iron Ore
+Журнал в чат	Chat log
+Заряд выстрела	Shot charge
+Здоровье на элитре	Health on elytra
+Золотая руда	Gold Ore
+Изумрудная руда	Emerald Ore
+Иней на блоках	Frost on blocks
+Камень	Stone
+Кастомный шрифт	Custom font
+Качество снега	Snow quality
+Кварцевая руда	Quartz Ore
+Красная руда	Redstone Ore
+Культура	Crop
+Лазуритовая руда	Lapis Ore
+Ловушка	Trapped Chest
+Макс. Y данжей	Max dungeon Y
+Максимальный буст	Max boost
+Мягкость снежинок	Snowflake softness
+Направление ветра снега	Snow wind direction
+Не взрывать	Don't explode
+Не ломать пол	Don't break floor
+Не трогать хотбар	Don't touch hotbar
+Незерак	Netherrack
+Обе руки	Both hands
+Обсидиан	Obsidian
+Общие	General
+Общий цвет	General color
+Опасности	Dangers
+Пассивные	Passive
+Плачущий обсидиан	Crying Obsidian
+Плотность снега	Snow density
+Поверхность WetWorld	WetWorld surface
+Поворот	Rotation
+Показывать метки	Show marks
+Покачивание снежинок	Snowflake sway
+Порывы ветра	Wind gusts
+Префикс сообщения	Message prefix
+Пропускать зачарованные тотемы	Skip enchanted totems
+Радиус Electric	Electric radius
+Радиус PvP	PvP radius
+Радиус анти-полёта	Anti-fly radius
+Радиус игроков	Player radius
+Размер снежинок	Snowflake size
+Размытие снега вблизи	Near snow blur
+Рейкаст	Raycast
+Рисовать очередь	Draw queue
+Свапать нагрудник	Swap chestplate
+Свой предикт (тики)	Custom prediction (ticks)
+Сила	Strength
+Сила Electric	Electric strength
+Сила ветра снега	Snow wind strength
+Сила инея	Frost strength
+Сила отражений	Reflection strength
+Скорость Electric	Electric speed
+Скорость заливки	Fill speed
+Скорость снега	Snow speed
+След Electric	Electric trail
+Смещение X	Offset X
+Смещение Y	Offset Y
+Смещение Z	Offset Z
+Снегопад Phobia	Phobia snowfall
+Спавнер	Spawner
+Сразу при включении	Start on enable
+Ставить по ПКМ	Place on RMB
+Сундук	Chest
+Суффикс сообщения	Message suffix
+Тики	Ticks
+Тип заливки	Fill type
+Тип предикта	Prediction type
+Тип свапа	Swap type
+Тип свечения	Glow type
+Толщина линии	Line thickness
+Только PvP	PvP only
+Увеличивать дистанцию атаки	Extend attack reach
+Угольная руда	Coal Ore
+Урон при копании	Mining damage
+Учитывать золотые яблоки	Count golden apples
+Фильтр	Filter
+Форма	Shape
+Форма снежинок	Snowflake shape
+Ходить к сундукам	Walk to chests
+Цвет области	Area color
+Цвет снежинок	Snowflake color
+Цели Chams	Chams targets
+Центр	Center
+Шалкер	Shulker
+Шар Крови	Blood Ball
+Шар Льда	Ice Ball
+Шахта	Mine
+Шероховатость	Roughness
+Эндер-сундук	Ender Chest
+Эффекты Chams	Chams effects
+Якорь возрождения	Respawn Anchor
+Белый список	Whitelist
+Ближайший	Nearest
+Быстро	Fast
+В воздухе	In air
+Голова Джека	Jack Head
+Картошка	Potato
+Куб	Cube
+Легально	Legit
+Максимум	Maximum
+Мгновенная	Instant
+Мокрый пол	Wet floor
+Морковь	Carrot
+По прицелу	By crosshair
+Полированное	Polished
+Пшеница	Wheat
+Раскладывать	Sort
+Свекла	Beetroot
+Сверху вниз	Top-down
+Смешанные	Mixed
+Супермен	Superman
+Тип 1	Type 1
+Тип 2	Type 2
+Тип 3	Type 3
+Тип 4	Type 4
+Тип 5	Type 5
+Тип 6	Type 6
+Тип 7	Type 7
+Тип 8	Type 8
+Тип 9	Type 9
+Тип 10	Type 10
+Фиксированная	Fixed
+Хлопья	Flakes
+Цилиндр	Cylinder
+Чёрный список	Blacklist
+Экономное	Efficient
+/rtpdefault -> взлёт на ракете -> /spawn (без настроек)	/rtpdefault -> rocket takeoff -> /spawn (no settings)
+Автоматически берёт тотем в левую руку перед смертью	Automatically puts a totem in the offhand before death
+Автоматически варит зелья: берёт ресурсы из сундуков, загружает варочные стойки и складывает результат	Automatically brews potions: takes resources from chests, fills brewing stands and stores the result
+Автоматически забрасывает удочку, вываживает и забрасывает снова	Automatically casts, reels in and casts again
+Автоматически копает шахту HolyWorld (/warp mine), чинит кирку опытом и меняет анархию	Automatically mines the HolyWorld mine (/warp mine), repairs the pickaxe with XP and switches anarchy
+Автоматически раскладывает предметы по сундукам	Automatically sorts items into chests
+Автоматически ставит и взрывает кристаллы	Automatically places and detonates crystals
+Берёт лучший инструмент при копании блока	Takes the best tool while breaking a block
+Быстро меняет выбранные предметы на голове	Quickly swaps the selected head items
+Быстрое разрушение блоков	Fast block breaking
+Выращивает урожай и относит его в выбранные сундуки	Grows crops and delivers them to the selected chests
+Добавляется в конец каждого отправляемого сообщения	Appended to the end of every sent message
+Добавляется в начало каждого отправляемого сообщения	Prepended to the start of every sent message
+Замораживает игрока на месте (ReallyWorld)	Freezes the player in place (ReallyWorld)
+Ищет вагонетки с сундуками через Baritone или Teleport	Finds chest minecarts via Baritone or Teleport
+Кидает выбранные зелья под ноги и выключается	Throws the selected potions at your feet and disables itself
+Ломает блоки в выбранной области	Breaks blocks in the selected area
+Пауза между свапом в левую руку и использованием	Pause between the offhand swap and the use
+Позволяет двигаться с открытым инвентарём (ReallyWorld)	Allows moving with the inventory open (ReallyWorld)
+Свапает шар в левую руку и использует его	Swaps the sphere into the offhand and uses it
+Синхронизация задержки атак с TPS	Synchronizes attack delay with TPS
+Сохранённая конфигурация	Saved configuration
+Убирает задержку прыжка	Removes jump delay
+Управляемый полёт на элитре (ReallyWorld)	Controlled elytra flight (ReallyWorld)
+Арбалет заряжается и стреляет сам: зажимать ПКМ не нужно, прицеливание работает всегда	Crossbow charges and fires by itself: no need to hold RMB, aiming always works
+Бросать только когда рядом чужой игрок	Only throw when an enemy player is nearby
+Выключено - клиент использует стандартный шрифт Minecraft	Off - the client uses the standard Minecraft font
+Добавляет экранные отражения на горизонтальные поверхности мира	Adds screen-space reflections on horizontal world surfaces
+Иней покрывает открытые верхние грани и кромки поверхности	Frost covers exposed top faces and surface edges
+Меняет дальность Aura во время заморозки и разрешает обычные удары	Changes Aura range while frozen and allows normal hits
+Меняет элитры на нагрудник на время заморозки	Swaps the elytra for a chestplate while frozen
+Объёмный снег с перспективой, кристаллами и коллизией по глубине мира	Volumetric snow with perspective, crystals and world-depth collision
+Отправляет /fix all через 2 секунды после конца PvP-режима	Sends /fix all 2 seconds after PvP mode ends
+Показывать компасную стрелку к новому ивенту	Show a compass arrow to the new event
+После использования шар меняется обратно на предмет, который был в левой руке	After use, the sphere swaps back to whatever was in the offhand
+Рисует радиус действия Анти-Полёта, пока предмет в руке	Draws the Anti-Fly radius while the item is held
+Ставит «1» в конец каждого мата, чтобы обойти фильтр чата	Puts '1' at the end of every swear word to bypass the chat filter
+Считать все контейнеры в радиусе источником, даже без метки	Treat all containers in radius as sources, even without a mark
+Авто шар	Auto sphere
+КД шара (сек)	Sphere cooldown (sec)
+Слом блоков	Block breaking
+Быстрая установка	Fast place
+Команда 1	Command 1
+Команда 2	Command 2
+Команда 3	Command 3
+Команда 1 текст	Command 1 text
+Команда 2 текст	Command 2 text
+Команда 3 текст	Command 3 text
+Каждые 1 сек	Every 1 sec
+Каждые 2 сек	Every 2 sec
+Каждые 3 сек	Every 3 sec
+Руды	Ores
+Алмазы	Diamonds
+Незерит	Netherite
+Золото	Gold
+Железо	Iron
+Редстоун	Redstone
+Изумруды	Emeralds
+Лазурит	Lapis
+Уголь	Coal
+Медь	Copper
+Радиус поиска	Search radius
+Макс. скорость поворота	Max turn speed
+Источник цены	Price source
+Кастомная	Custom
+Парсинг рынка	Market parsing
+Стратегия рынка	Market strategy
+Самая дешёвая	Cheapest
+Средняя	Average
+Чуть ниже рынка	Slightly under
+Интервал срабатывания команды (секунды)	Interval (sec)

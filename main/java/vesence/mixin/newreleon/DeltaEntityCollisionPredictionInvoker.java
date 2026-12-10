@@ -1,0 +1,28 @@
+package vesence.mixin.newreleon;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.world.World;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
+
+import java.util.List;
+
+/** 1.21.11 mapping of the two private collision helpers used by Delta MaceUtil. */
+@Mixin(Entity.class)
+public interface DeltaEntityCollisionPredictionInvoker {
+    @Invoker("findCollisionsForMovement")
+    static List<VoxelShape> deltaCrit$invokeFindCollisionsForMovement(
+            Entity entity, World world, List<VoxelShape> reusable, Box box) {
+        throw new AssertionError();
+    }
+
+    @Invoker("adjustMovementForCollisions")
+    static Vec3d deltaCrit$invokeAdjustMovementForCollisions(
+            Entity entity, Vec3d movement, Box boundingBox, World world,
+            List<VoxelShape> collisions) {
+        throw new AssertionError();
+    }
+}
