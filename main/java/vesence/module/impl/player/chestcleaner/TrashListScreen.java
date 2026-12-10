@@ -43,6 +43,10 @@ public final class TrashListScreen extends PanelScreen {
     private String cachedQuery;
     private List<ItemStack> cachedItems;
 
+    private boolean dragActive;
+    private boolean dragMarking;
+    private String dragLastKey;
+
     public TrashListScreen() {
         super("ChestCleaner");
     }
@@ -161,6 +165,60 @@ public final class TrashListScreen extends PanelScreen {
 
     private static String normalize(String text) {
         return text == null ? "" : text.toLowerCase(Locale.ROOT).replace('ё', 'е').trim().replace('_', ' ');
+    }
+
+    /** Key of the grid cell under the cursor (panel coords), or null outside the grid. */
+    private String cellKeyAt(double mx, double my) {
+        if (mx < this.pickX || mx >= this.pickX + this.pickW
+                || my < this.gridTop || my >= this.gridTop + this.gridHeight) {
+            return null;
+        }
+        double localX = mx - (this.pickX + 6);
+        double localY = my - (this.gridTop + 4 + this.gridScroll);
+        if (localX < 0 || localY < 0) return null;
+        int col = (int) (localX / (CELL + CELL_GAP));
+        int row = (int) (localY / (CELL + CELL_GAP));
+        if (col < 0 || col >= COLUMNS || row < 0) return null;
+        if (localX - col * (CELL + CELL_GAP) > CELL || localY - row * (CELL + CELL_GAP) > CELL) return null;
+        List<ItemStack> items = filteredItems();
+        int index = row * COLUMNS + col;
+        return index < items.size() ? SellPrices.key(items.get(index)) : null;
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+        if (click.button() == 0) {
+            // Same zoom the panel renders with (PanelScreen recomputes it every frame).
+            float zoom = Math.min(1.0F, Math.min((this.width - 20) / panelWidth(), (this.height - 20) / panelHeight()));
+            String key = cellKeyAt(click.x() / zoom, click.y() / zoom);
+            if (key != null) {
+                TrashItems.toggle(key);
+                this.dragActive = true;
+                this.dragMarking = TrashItems.contains(key);
+                this.dragLastKey = key;
+                return true;
+            }
+        }
+        this.dragActive = false;
+        this.dragLastKey = null;
+        return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    protected void dragged(double mx, double my, double dx) {
+        if (!this.dragActive) return;
+        String key = cellKeyAt(mx, my);
+        if (key == null || key.equals(this.dragLastKey)) return;
+        if (this.dragMarking) TrashItems.add(key);
+        else TrashItems.remove(key);
+        this.dragLastKey = key;
+    }
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.gui.Click click) {
+        this.dragActive = false;
+        this.dragLastKey = null;
+        return super.mouseReleased(click);
     }
 
     @Override

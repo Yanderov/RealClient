@@ -52,6 +52,10 @@ public final class TrashItems {
         save();
     }
 
+    public static void add(String key) {
+        if (all().add(key)) save();
+    }
+
     public static void remove(String key) {
         if (all().remove(key)) save();
     }
