@@ -25,6 +25,7 @@ import vesence.module.impl.misc.autosell.MarketPrices;
 import vesence.module.impl.misc.autosell.SellPriceScreen;
 import vesence.module.impl.misc.autosell.SellPrices;
 import vesence.utils.chat.ClientChat;
+import vesence.utils.player.MoveUtil;
 
 /**
  * Sells the selected items stack by stack. The price in "/market sell <price>" is per item;
@@ -106,7 +107,9 @@ public final class AutoSell extends Module {
 
         switch (this.phase) {
             case IDLE -> {
-                if (mc.currentScreen != null) return;
+                // While walking, do not touch the inventory at all (same as AutoTotem):
+                // picking the next item out of the inventory pauses until the player stops.
+                if (mc.currentScreen != null || MoveUtil.isMoving()) return;
                 if (this.wait > 0) {
                     this.wait--;
                     return;
@@ -114,7 +117,7 @@ public final class AutoSell extends Module {
                 prepare();
             }
             case WAIT_HAND -> {
-                if (mc.currentScreen != null) return;
+                if (mc.currentScreen != null || MoveUtil.isMoving()) return;
                 this.ticks++;
                 waitHand();
             }

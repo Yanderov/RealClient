@@ -64,7 +64,7 @@ import net.minecraft.util.math.Direction.AxisDirection;
 @IModule(
         name = "AutoMine",
         description = "Локально ищет и добывает выбранные руды вокруг игрока",
-        category = Category.PLAYER,
+        category = Category.PVE,
         bind = -1
 )
 @Environment(EnvType.CLIENT)
