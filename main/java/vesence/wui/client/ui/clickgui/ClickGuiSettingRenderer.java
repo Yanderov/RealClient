@@ -367,8 +367,10 @@ public class ClickGuiSettingRenderer {
 
         String bindString = binding ? "..." : state.toEnglish(KeyBoardUtils.getBindName(bindSetting.getKey()));
         float bindTextWidth = issue(12).getWidth(bindString);
-        float bindWidth = bindTextWidth + 6f;
+        float bindWidth = bindTextWidth + 10f;
         float bindX = panelX + ClickGuiLayout.SETTING_RIGHT - bindWidth;
+        float bindY = settingY - 2f;
+        float bindH = 13f;
 
         int bindBackgroundColor = ColorUtils.setAlphaColor(
                 ColorUtils.interpolateColor(ColorUtils.darken(colorTheme, 0.15f), colorTheme, progress),
@@ -376,8 +378,10 @@ public class ClickGuiSettingRenderer {
         );
         int bindTextColor = ColorUtils.setAlphaColor(ColorUtils.interpolateColor(ColorUtils.rgb(140, 139, 145), -1, progress), alpha);
 
-        RenderUtils.drawRoundedRect(context.getMatrices(), bindX, settingY - 2f, bindWidth, 13f, 3f, bindBackgroundColor);
-        issue(12).drawString(context.getMatrices(), bindString, bindX + 3, settingY + 1, bindTextColor);
+        RenderUtils.drawRoundedRect(context.getMatrices(), bindX, bindY, bindWidth, bindH, 3f, bindBackgroundColor);
+        // Labelling centred on both axes (same -2.3px glyph-centre calibration as action buttons).
+        issue(12).drawCenteredString(context.getMatrices(), bindString, bindX + bindWidth * 0.5f,
+                bindY + bindH * 0.5f - 2.3f, bindTextColor);
         drawStringWithHoverScroll(
                 issue(12),
                 context.getMatrices(),

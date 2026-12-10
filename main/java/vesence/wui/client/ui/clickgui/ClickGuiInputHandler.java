@@ -360,7 +360,7 @@ public class ClickGuiInputHandler implements QClient {
                 }
                 settingYoffset += ClickGuiLayout.calculateListSettingHeight(listSetting);
             } else if (setting instanceof BindSetting bindSetting) {
-                if (button == 0 && HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, settingY - 2, ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT, ClickGuiLayout.BIND_HEIGHT)) {
+                if (button == 0 && HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, settingY - 2, ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT, ClickGuiLayout.BIND_HEIGHT + 2)) {
                     state.setBindingSetting(bindSetting);
                     return true;
                 }
