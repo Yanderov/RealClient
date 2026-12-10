@@ -6,7 +6,6 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.screen.slot.SlotActionType;
 import vesence.event.EventInit;
 import vesence.event.impl.EventUpdate;
 import vesence.module.api.Category;
@@ -19,23 +18,23 @@ import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.utils.chat.ClientChat;
 import vesence.utils.combat.ServerActionCoordinator;
-import vesence.utils.swap.SwapManager;
-import vesence.utils.swap.SwapSettings;
+import vesence.utils.player.InventoryActionUtil;
+import vesence.utils.rotation.impl.MoveComponent;
 
 /**
  * Uses the selected sphere (Ice/Blood): swaps it into the offhand, sneaks for the configured
  * delay so the server registers the sneak with the sphere held, then swaps it back.
- * Swaps go through the SwapManager like AutoTotem's: movement is blocked and waited out
- * before the click, so the swap lands even while running.
+ * Swaps reuse AutoSwap's legit flow: take the AUTO_SWAP server lock, stop movement with
+ * MoveComponent, swap via InventoryActionUtil, release — so they land while running too.
  */
 @IModule(name = "SphereHelper", description = "Uses the Ice/Blood sphere from the offhand", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class SphereHelper extends Module {
-    private enum Phase { IDLE, SWAPPING_TO, SNEAK, RESTORE, VERIFY_BACK }
+    private enum Phase { IDLE, TO_LOCKED, SNEAK, BACK_LOCKED, VERIFY_BACK }
 
-    private static final String SWAP_TO_ID = "SphereHelperToOffhand";
-    private static final String SWAP_BACK_ID = "SphereHelperBack";
-    private static final int OFFHAND_SWAP_BUTTON = 40;
+    private static final String LOCK_OWNER = "SphereHelper";
+    private static final long LOCK_TIMEOUT_MS = 300L;
+    private static final int MAX_ATTEMPTS = 3;
 
     private final ModeSetting sphere = new ModeSetting("Sphere", "Ice", "Ice", "Blood");
     private final BindSettings useKey = new BindSettings("Use key", -1);
@@ -48,9 +47,11 @@ public final class SphereHelper extends Module {
     private int sneakTicks;
     private int toAttempts;
     private int backAttempts;
-    private int sourceSlotId = -1;
-    private boolean backQueued;
+    private int sourceInvSlot = -1;
     private boolean wasDown;
+    private boolean lockHeld;
+    private boolean lockApplied;
+    private long lockStartTime;
 
     public SphereHelper() {
         addSettings(new Setting[]{sphere, useKey, delay, notifications});
@@ -58,25 +59,23 @@ public final class SphereHelper extends Module {
 
     @Override
     public void onDisable() {
-        SwapManager.cancelSwap(SWAP_TO_ID);
-        SwapManager.cancelSwap(SWAP_BACK_ID);
         releaseSneak();
+        clearLock();
         // Best effort: put a sphere we took into the offhand straight back.
-        if (this.phase != Phase.IDLE && this.sourceSlotId >= 0 && mc.currentScreen == null) {
-            clickSwap(this.sourceSlotId);
+        if (this.phase != Phase.IDLE && this.sourceInvSlot >= 0 && mc.currentScreen == null) {
+            performSwap(this.sourceInvSlot);
         }
         this.phase = Phase.IDLE;
-        this.sourceSlotId = -1;
-        this.backQueued = false;
+        this.sourceInvSlot = -1;
         this.wasDown = false;
         super.onDisable();
     }
 
     @EventInit
     public void onUpdate(EventUpdate event) {
-        SwapManager.tick();
         if (mc.player == null || mc.interactionManager == null) {
             releaseSneak();
+            clearLock();
             this.phase = Phase.IDLE;
             this.wasDown = false;
             return;
@@ -91,24 +90,21 @@ public final class SphereHelper extends Module {
             case IDLE -> {
                 if (edge && mc.currentScreen == null) start(now);
             }
-            case SWAPPING_TO -> {
-                // SwapManager runs the swap and calls back into SNEAK on completion;
-                // re-queue if the request vanished (cancelled) before running.
-                if (!SwapManager.isSwapQueued(SWAP_TO_ID)) queueToSwap();
+            case TO_LOCKED -> {
+                if (tickLockedSwap(now)) beginSneak(now);
             }
             case SNEAK -> {
                 this.sneakTicks++;
-                // Two ticks in, verify the sphere really is in the offhand (not rolled back
-                // or cancelled by SwapManager — its cancel path also fires the completion
-                // callback). If it is gone, redo the swap instead of sneaking with nothing.
-                if (this.sneakTicks == 2 && this.sourceSlotId >= 0 && !isWantedSphere(offhandStack())) {
+                // Two ticks in, verify the sphere really is in the offhand (not rolled back).
+                // If it is gone, redo the swap instead of sneaking with nothing.
+                if (this.sneakTicks == 2 && this.sourceInvSlot >= 0 && !isWantedSphere(mc.player.getOffHandStack())) {
                     releaseSneak();
-                    if (this.toAttempts < 3) {
+                    if (this.toAttempts < MAX_ATTEMPTS) {
                         this.toAttempts++;
-                        queueToSwap();
+                        this.phase = Phase.TO_LOCKED;
                     } else {
                         if (notifications.get()) ClientChat.info("SphereHelper", "Offhand swap keeps failing, giving up");
-                        this.sourceSlotId = -1;
+                        this.sourceInvSlot = -1;
                         this.phase = Phase.IDLE;
                     }
                     return;
@@ -117,28 +113,29 @@ public final class SphereHelper extends Module {
                 // sphere already synced into the offhand, even at zero configured delay.
                 if (this.sneakTicks >= 3 && now - this.phaseAt >= delayMs) {
                     releaseSneak();
-                    if (this.sourceSlotId >= 0) {
+                    if (this.sourceInvSlot >= 0) {
                         this.restoreReadyAt = now + 50L;
-                        this.phase = Phase.RESTORE;
+                        this.phase = Phase.BACK_LOCKED;
                     } else {
                         this.phase = Phase.IDLE;
                     }
                 }
             }
-            case RESTORE -> {
-                if (now >= this.restoreReadyAt) tryQueueBack();
+            case BACK_LOCKED -> {
+                if (now >= this.restoreReadyAt && tickLockedSwap(now)) {
+                    this.phase = Phase.VERIFY_BACK;
+                    this.phaseAt = now + 200L;
+                }
             }
             case VERIFY_BACK -> {
                 if (now >= this.phaseAt) {
-                    // The swap-back callback also fires on cancel/timeout, so trust but verify:
-                    // if the sphere is still in the offhand, swap it back again.
-                    if (isWantedSphere(offhandStack()) && this.backAttempts < 3) {
+                    // Trust but verify: if the sphere is still in the offhand, swap it back again.
+                    if (isWantedSphere(mc.player.getOffHandStack()) && this.backAttempts < MAX_ATTEMPTS) {
                         this.backAttempts++;
-                        this.backQueued = false;
-                        this.phase = Phase.RESTORE;
+                        this.phase = Phase.BACK_LOCKED;
                         this.restoreReadyAt = now;
                     } else {
-                        this.sourceSlotId = -1;
+                        this.sourceInvSlot = -1;
                         this.phase = Phase.IDLE;
                     }
                 }
@@ -148,20 +145,17 @@ public final class SphereHelper extends Module {
 
     private void start(long now) {
         if (ServerActionCoordinator.isCombatBlocked()) return;
-        if (SwapManager.isSwapQueued(SWAP_TO_ID) || SwapManager.isSwapQueued(SWAP_BACK_ID)) return;
-        var player = mc.player;
-        var handler = player.playerScreenHandler;
-        if (!handler.getCursorStack().isEmpty()) return;
-
-        if (isWantedSphere(offhandStack())) {
-            this.sourceSlotId = -1;
+        if (isWantedSphere(mc.player.getOffHandStack())) {
+            this.sourceInvSlot = -1;
             beginSneak(now);
             return;
         }
-
+        // AutoSwap-style: a press made while a screen is open is not remembered (handled by
+        // the caller checking currentScreen), and we only swap with an empty cursor stack.
+        if (!mc.player.playerScreenHandler.getCursorStack().isEmpty()) return;
         int source = -1;
-        for (int i = 9; i < handler.slots.size() - 1; i++) {
-            if (isWantedSphere(handler.getSlot(i).getStack())) {
+        for (int i = 0; i < 36; i++) {
+            if (isWantedSphere(mc.player.getInventory().getStack(i))) {
                 source = i;
                 break;
             }
@@ -170,33 +164,10 @@ public final class SphereHelper extends Module {
             if (notifications.get()) ClientChat.info("SphereHelper", sphere.get() + " sphere not found");
             return;
         }
-        this.sourceSlotId = source;
+        this.sourceInvSlot = source;
         this.toAttempts = 1;
         this.backAttempts = 0;
-        queueToSwap();
-    }
-
-    private void queueToSwap() {
-        int slotId = this.sourceSlotId;
-        if (slotId < 0) {
-            this.phase = Phase.IDLE;
-            return;
-        }
-        this.phase = Phase.SWAPPING_TO;
-        SwapManager.queueSwap(SWAP_TO_ID, 0,
-                () -> clickSwap(slotId), swapSettings(),
-                () -> {
-                    this.phase = Phase.SNEAK;
-                    this.phaseAt = System.currentTimeMillis();
-                    this.sneakTicks = 0;
-                    if (mc.options != null) mc.options.sneakKey.setPressed(true);
-                });
-    }
-
-    private ItemStack offhandStack() {
-        if (mc.player == null) return ItemStack.EMPTY;
-        var handler = mc.player.playerScreenHandler;
-        return handler.slots.isEmpty() ? ItemStack.EMPTY : handler.getSlot(handler.slots.size() - 1).getStack();
+        this.phase = Phase.TO_LOCKED;
     }
 
     private void beginSneak(long now) {
@@ -206,42 +177,69 @@ public final class SphereHelper extends Module {
         mc.options.sneakKey.setPressed(true);
     }
 
-    private void tryQueueBack() {
-        if (this.backQueued || this.sourceSlotId < 0) return;
-        if (mc.currentScreen != null || SwapManager.isSwapQueued(SWAP_TO_ID)) return;
-        int slotId = this.sourceSlotId;
-        this.backQueued = SwapManager.queueSwap(SWAP_BACK_ID, 0,
-                () -> clickSwap(slotId), swapSettings(),
-                () -> {
-                    this.backQueued = false;
-                    this.phase = Phase.VERIFY_BACK;
-                    this.phaseAt = System.currentTimeMillis() + 200L;
-                });
-    }
-
     /**
-     * The ReallyWorld AutoTotem swap settings, verbatim (except closeInventory: the helper
-     * must not close a screen the user opened mid-sequence). The 45ms pre-swap wait after
-     * the movement stop is what makes the server accept the swap instead of rolling it back.
+     * One tick of the AutoSwap legit flow: acquire the server lock, stop movement, wait a
+     * tick for the stop to apply, then swap. Returns true on the tick the swap happened.
      */
-    private SwapSettings swapSettings() {
-        return new SwapSettings()
-                .stopMovement(true)
-                .stopSprint(false)
-                .closeInventory(false)
-                .preStopDelay(0, 0)
-                .waitStopDelay(0, 0)
-                .minimumStopDelay(0)
-                .preSwapDelay(45, 45)
-                .postSwapDelay(0, 0)
-                .resumeDelay(0, 0);
+    private boolean tickLockedSwap(long now) {
+        if (this.lockHeld && !ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+            clearLock();
+            return false;
+        }
+        if (ServerActionCoordinator.isCombatBlocked() && !ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+            return false;
+        }
+        if (!this.lockHeld) {
+            if (!acquireOrRefreshAction(5)) return false;
+            MoveComponent.acquireStop(LOCK_OWNER);
+            this.lockHeld = true;
+            this.lockApplied = false;
+            this.lockStartTime = now;
+            return false;
+        }
+        if (!acquireOrRefreshAction(5)) {
+            clearLock();
+            return false;
+        }
+        if (!this.lockApplied) {
+            this.lockApplied = true;
+            return false;
+        }
+        if (mc.currentScreen != null) {
+            if (now - this.lockStartTime > LOCK_TIMEOUT_MS) clearLock();
+            return false;
+        }
+        performSwap(this.sourceInvSlot);
+        clearLock();
+        return true;
     }
 
-    private void clickSwap(int slotId) {
-        if (mc.player == null || mc.interactionManager == null) return;
-        var handler = mc.player.playerScreenHandler;
-        if (slotId < 0 || slotId >= handler.slots.size()) return;
-        mc.interactionManager.clickSlot(handler.syncId, slotId, OFFHAND_SWAP_BUTTON, SlotActionType.SWAP, mc.player);
+    /** AutoSwap's performSwap: packet swap for hotbar slots, InventoryActionUtil otherwise. */
+    private void performSwap(int invSlot) {
+        if (invSlot < 0 || invSlot > 35) return;
+        if (invSlot < 9) {
+            InventoryActionUtil.swapHotbarWithOffhandPacket(invSlot);
+        } else {
+            InventoryActionUtil.swapWithOffhand(invSlot);
+        }
+    }
+
+    private void clearLock() {
+        if (this.lockHeld) {
+            MoveComponent.releaseStop(LOCK_OWNER);
+            this.lockHeld = false;
+            this.lockApplied = false;
+        }
+        if (ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+            ServerActionCoordinator.release(LOCK_OWNER, 2);
+        }
+    }
+
+    private boolean acquireOrRefreshAction(int leaseTicks) {
+        if (ServerActionCoordinator.isOwnedBy(LOCK_OWNER)) {
+            return ServerActionCoordinator.refresh(LOCK_OWNER, leaseTicks);
+        }
+        return ServerActionCoordinator.tryAcquire(LOCK_OWNER, leaseTicks);
     }
 
     private void releaseSneak() {
