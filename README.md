@@ -56,4 +56,3 @@ Before runClient the task securityCheck runs automatic. It checks integrity of t
 Automatic IRC Party Cloud connections to the developer server and the unchecked Discord DLL/SO files stay disabled by default. The closed protection SDK was not present in the sources. The folder compat/java holds only compile-time annotations and an empty local profile. Original service auth and subscription stay unavailable.
 
 LuaJ is not a sandbox. Resource packs that contain Lua should come only from trusted places.
-```
