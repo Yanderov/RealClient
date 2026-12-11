@@ -24,6 +24,7 @@ import net.minecraft.client.gl.UniformType;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector2f;
@@ -52,7 +53,8 @@ import vesence.utils.other.Mathf;
 @IModule(name = "ImpactNova", description = "Шейдерная накладка на модель после удара", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ImpactNova extends Module {
-    public static final int OUTLINE_MARKER = 0xFFFF00FF;
+    // Source TEXT_17 / TEXT_110 = -65282
+    public static final int OUTLINE_MARKER = 0xFFFF00FE;
 
     private static final RenderPipeline PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
@@ -97,10 +99,11 @@ public final class ImpactNova extends Module {
 
     @EventInit
     public void onAttack(AttackEvent event) {
-        if (!enable || mc.player == null || mc.world == null) return;
+        // Mirrors source onInteract(InteractEvent.POST): no enabled/alive/self filtering
+        // (handler registration is gated by enable in Module.onEnable/onDisable).
         Entity target = event.getTarget();
-        if (target == null || target == mc.player || !target.isAlive()) return;
-        Vec3d hitPos = resolveHitPosition(target);
+        if (target == null) return;
+        Vec3d hitPos = findHitPosition(target);
         Vec3d local = hitPos.subtract(interpolatedPosition(target));
         impacts.removeIf(i -> i.target == target);
         impacts.add(new NovaImpact(target, local, System.currentTimeMillis(), random.nextFloat()));
@@ -143,7 +146,8 @@ public final class ImpactNova extends Module {
         long now = System.currentTimeMillis();
         float lifeSeconds = Math.max(duration.get().floatValue(), 0.1F);
         float tickDelta = mc.getRenderTickCounter().getTickProgress(true);
-        float aspect = (float) Math.max(1, main.textureWidth) / Math.max(1, main.textureHeight);
+        // Source render(var1=maskTarget, var2): aspect from the mask (outline) target size.
+        float aspect = (float) outlineFramebuffer.textureWidth / Math.max(1, outlineFramebuffer.textureHeight);
         List<ImpactNovaParams> params = new ArrayList<>(6);
 
         for (NovaImpact impact : List.copyOf(impacts)) {
@@ -165,7 +169,7 @@ public final class ImpactNova extends Module {
             Std140Builder builder = Std140Builder.onStack(stack, 336)
                     .putVec4(burn, strength.get().floatValue(), params.size(), scale.get().floatValue())
                     .putVec4((tint >> 16 & 255) / 255.0F, (tint >> 8 & 255) / 255.0F, (tint & 255) / 255.0F, 1.0F)
-                    .putVec4(main.textureWidth, main.textureHeight, 0.0F, 0.0F);
+                    .putVec4(outlineFramebuffer.textureWidth, outlineFramebuffer.textureHeight, 0.0F, 0.0F);
             for (int i = 0; i < 6; i++) {
                 ImpactNovaParams p = i < params.size() ? params.get(i) : EMPTY_PARAMS;
                 builder.putVec4(p.centerU, p.centerV, p.blockScale, p.seed);
@@ -240,12 +244,13 @@ public final class ImpactNova extends Module {
         float height = Math.max(entity.getHeight(), 0.2F);
         float width = Math.max(entity.getWidth(), 0.2F);
         Vec3d center = base.add(0.0, height * 0.5, 0.0);
-        Vector2f centerUv = toNormalized(center);
+        // Source: center uses toNormalizedScreen(pos, true) (strict), hit point uses false.
+        Vector2f centerUv = toNormalizedScreen(center, true);
         if (centerUv == null) return null;
-        float blockScale = Math.max(projectOneBlock(center, (float) Math.toDegrees(Math.atan2(
-                entity.getRotationVec(tickDelta).x, entity.getRotationVec(tickDelta).z))), computeScale(base, width, height));
+        // Source: project(center, entity.getYRot(tickDelta)) -> Yarn entity.getYaw(tickDelta).
+        float blockScale = Math.max(projectOneBlock(center, entity.getYaw(tickDelta)), computeScale(base, width, height));
         if (blockScale < 1.0E-5F) return null;
-        Vector2f hitUv = toNormalized(base.add(impact.localHit));
+        Vector2f hitUv = toNormalizedScreen(base.add(impact.localHit), false);
         if (hitUv == null) return null;
         float hitX = (hitUv.x - centerUv.x) * aspect / blockScale;
         float hitY = (hitUv.y - centerUv.y) / blockScale;
@@ -256,7 +261,7 @@ public final class ImpactNova extends Module {
 
     private float projectOneBlock(Vec3d center, float yawDegrees) {
         float rad = (float) Math.toRadians(yawDegrees);
-        Vector2f c = toNormalized(center);
+        Vector2f c = toNormalizedScreen(center, false);
         if (c == null) return 0.0F;
         float best = 0.0F;
         Vec3d[] dirs = {
@@ -265,7 +270,7 @@ public final class ImpactNova extends Module {
                 new Vec3d(-Math.sin(rad), 0, Math.cos(rad))
         };
         for (Vec3d dir : dirs) {
-            Vector2f p = toNormalized(center.add(dir));
+            Vector2f p = toNormalizedScreen(center.add(dir), false);
             if (p != null) best = Math.max(best, (float) Math.hypot(p.x - c.x, p.y - c.y));
         }
         return best;
@@ -279,7 +284,7 @@ public final class ImpactNova extends Module {
         for (float dy : new float[]{0.0F, height}) {
             for (float dx : new float[]{-half, half}) {
                 for (float dz : new float[]{-half, half}) {
-                    Vector2f p = toNormalized(base.add(dx, dy, dz));
+                    Vector2f p = toNormalizedScreen(base.add(dx, dy, dz), false);
                     if (p != null) {
                         minU = Math.min(minU, p.x);
                         minV = Math.min(minV, p.y);
@@ -296,14 +301,20 @@ public final class ImpactNova extends Module {
         return Math.max(su, sv);
     }
 
-    private Vector2f toNormalized(Vec3d worldPos) {
+    /**
+     * Port of Dimasik WorldToScreen.toNormalizedScreen(pos, strict):
+     * u = (ndcX+1)/2, v = (ndcY+1)/2 (bottom-origin), null when behind the camera,
+     * and - only when strict - null when off-screen (|ndcX| > 1 or |ndcY| > 1,
+     * i.e. u/v outside [0,1]). Non-strict calls return off-screen coordinates as-is.
+     * Mathf.worldSpaceToScreenSpace returns GUI px with y top-origin, hence the
+     * u/v reconstruction below; the w <= 0 behind check is replicated with a
+     * camera-forward dot product.
+     */
+    private Vector2f toNormalizedScreen(Vec3d worldPos, boolean strict) {
         if (mc.gameRenderer == null) return null;
         Vec3d camPos = mc.gameRenderer.getCamera().getCameraPos();
-        Vec3d look = mc.player != null ? mc.player.getRotationVec(1.0F) : null;
-        if (look != null) {
-            Vec3d toPos = worldPos.subtract(camPos);
-            if (toPos.dotProduct(look) <= 0.0) return null;
-        }
+        Vec3d look = Vec3d.fromPolar(mc.gameRenderer.getCamera().getPitch(), mc.gameRenderer.getCamera().getYaw());
+        if (worldPos.subtract(camPos).dotProduct(look) <= 0.0) return null;
         Vec3d screen = Mathf.worldSpaceToScreenSpace(worldPos);
         if (screen == null) return null;
         float scaleFactor = (float) Mathf.getScaleFactor();
@@ -311,7 +322,7 @@ public final class ImpactNova extends Module {
         int fbH = Math.max(1, mc.getWindow().getFramebufferHeight());
         float u = (float) (screen.x * scaleFactor) / fbW;
         float v = 1.0F - (float) (screen.y * scaleFactor) / fbH;
-        if (u < -0.5F || u > 1.5F || v < -0.5F || v > 1.5F) return null;
+        if (strict && (u < 0.0F || u > 1.0F || v < 0.0F || v > 1.0F)) return null;
         return new Vector2f(u, v);
     }
 
@@ -326,13 +337,18 @@ public final class ImpactNova extends Module {
         return entity.getLerpedPos(tickDelta);
     }
 
-    private Vec3d resolveHitPosition(Entity target) {
+    private Vec3d findHitPosition(Entity target) {
+        // Source: mc.hitResult EntityHitResult location when it points at the attacked entity.
+        if (mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() == target) {
+            return hit.getPos();
+        }
         Vec3d fallback = target.getBoundingBox().getCenter();
         if (mc.player == null) return fallback;
         Vec3d eyePos = mc.player.getCameraPosVec(1.0F);
         Vec3d lookVec = mc.player.getRotationVec(1.0F);
         Vec3d reachPos = eyePos.add(lookVec.multiply(Math.max(eyePos.distanceTo(fallback) + 1.0, 6.0)));
-        return target.getBoundingBox().raycast(eyePos, reachPos).orElse(fallback);
+        // Source fallback inflates the bbox by TEXT_16 = 0.001 before clipping.
+        return target.getBoundingBox().expand(0.001).raycast(eyePos, reachPos).orElse(fallback);
     }
 
     private float easeOutCubic(float p) {
@@ -346,7 +362,7 @@ public final class ImpactNova extends Module {
 
     private float novaAlpha(float progress) {
         float fadeIn = easeOutCubic4(MathHelper.clamp(progress / 0.16F, 0.0F, 1.0F));
-        float fadeOut = easeOutCubic4(MathHelper.clamp((progress - 0.66F) / 0.34F, 0.0F, 1.0F));
+        float fadeOut = easeOutCubic4(MathHelper.clamp((progress - 0.65999997F) / 0.34F, 0.0F, 1.0F));
         return fadeIn * (1.0F - fadeOut);
     }
 

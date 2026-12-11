@@ -52,6 +52,7 @@ import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.MultiBooleanSetting;
 import vesence.module.api.setting.impl.SliderSetting;
+import vesence.module.impl.combat.newreleon.NEWAntiBot;
 import vesence.renderengine.FrameEntityRenderStateCache;
 import vesence.renderengine.render.Renderer2D;
 import vesence.utils.friends.FriendStorage;
@@ -109,11 +110,11 @@ public final class Chams extends Module {
     private final BooleanSetting hideVanillaShadow = new BooleanSetting("Скрывать ванильную тень", true);
     private final SliderSetting distance = new SliderSetting("Дистанция", 96.0, 8.0, 256.0, 1.0);
     private final BooleanSetting autoColorUnder = new BooleanSetting("Авто цвет под тему", true);
-    private final ModeSetting topAccent = (ModeSetting) new ModeSetting("Верхний акцент", "Theme",
-            "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
+    private final ModeSetting topAccent = (ModeSetting) new ModeSetting("Верхний акцент", "Default",
+            "Default", "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
             .hidden(() -> autoColorUnder.get());
-    private final ModeSetting bottomAccent = (ModeSetting) new ModeSetting("Нижний акцент", "Theme",
-            "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
+    private final ModeSetting bottomAccent = (ModeSetting) new ModeSetting("Нижний акцент", "Default",
+            "Default", "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
             .hidden(() -> autoColorUnder.get());
     private final SliderSetting intensity = new SliderSetting("Интенсивность", 1.35, 0.35, 3.0, 0.05);
     private final SliderSetting opacity = new SliderSetting("Прозрачность", 1.0, 0.25, 1.0, 0.01);
@@ -122,7 +123,7 @@ public final class Chams extends Module {
 
     private final Map<LivingEntity, LivingEntityRenderState> playerStates = new java.util.IdentityHashMap<>();
     private final java.util.Set<LivingEntity> activeEntities = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private final Map<Integer, Long> firstSeenAt = new HashMap<>();
+    private final Map<Integer, ChamsAnimation> animations = new HashMap<>();
     private final List<LivingEntity> frameEntities = new ArrayList<>();
     private final Quaternionf partRotation = new Quaternionf();
 
@@ -133,8 +134,6 @@ public final class Chams extends Module {
     private float frameRefraction;
     private int frameTopColor;
     private int frameBottomColor;
-    private int frameFriendTop;
-    private int frameFriendBottom;
 
     private static GpuTexture snapshotTexture;
     private static GpuTextureView snapshotView;
@@ -155,7 +154,7 @@ public final class Chams extends Module {
         playerStates.clear();
         activeEntities.clear();
         frameEntities.clear();
-        firstSeenAt.clear();
+        animations.clear();
         super.onDisable();
     }
 
@@ -173,7 +172,7 @@ public final class Chams extends Module {
             playerStates.clear();
             activeEntities.clear();
             frameEntities.clear();
-            firstSeenAt.clear();
+            animations.clear();
         }
     }
 
@@ -182,23 +181,25 @@ public final class Chams extends Module {
             playerStates.clear();
             activeEntities.clear();
             frameEntities.clear();
-            firstSeenAt.clear();
+            animations.clear();
             return;
         }
 
         prepareFrameStyle();
         Vec3d camera = event.getCameraPos();
-        double maxDistanceSquared = distance.get() * distance.get();
+        double maxDistance = Math.max(1.0, distance.get());
+        double maxDistanceSquared = maxDistance * maxDistance;
         frameEntities.clear();
         activeEntities.clear();
         for (var entity : mc.world.getEntities()) {
             if (!(entity instanceof LivingEntity living)) continue;
-            if (!affects(living) || living.squaredDistanceTo(camera) > maxDistanceSquared) continue;
+            boolean target = affects(living) && living.squaredDistanceTo(camera) <= maxDistanceSquared;
+            if (!target && !isAnimatingEntity(living.getId())) continue;
             frameEntities.add(living);
             activeEntities.add(living);
         }
         playerStates.keySet().retainAll(activeEntities);
-        firstSeenAt.keySet().retainAll(activeEntities.stream().map(Entity::getId).collect(java.util.stream.Collectors.toSet()));
+        animations.keySet().retainAll(activeEntities.stream().map(Entity::getId).collect(java.util.stream.Collectors.toSet()));
         if (frameEntities.isEmpty()) return;
 
         Framebuffer framebuffer = mc.getFramebuffer();
@@ -251,10 +252,12 @@ public final class Chams extends Module {
             var params = built.getDrawParameters();
             if (params.indexCount() <= 0) return;
 
-            boolean friend = entity instanceof PlayerEntity player && FriendStorage.isFriend(player.getName().getString());
-            int top = friend ? frameFriendTop : frameTopColor;
-            int bottom = friend ? frameFriendBottom : frameBottomColor;
-            float progress = animationProgress(entity.getId());
+            int top = frameTopColor;
+            int bottom = frameBottomColor;
+            double maxDistance = Math.max(1.0, distance.get());
+            boolean target = affects(entity) && entity.squaredDistanceTo(camera) <= maxDistance * maxDistance;
+            float progress = animationProgress(entity.getId(), target);
+            if (progress <= 0.001F) return;
             Vec3d center = entity.getLerpedPos(event.getTickDelta()).add(0.0, entity.getHeight() * 0.5, 0.0);
             float[] entityScreen = projectToFramebuffer(center);
 
@@ -264,12 +267,13 @@ public final class Chams extends Module {
             var sequential = RenderSystem.getSequentialBuffer(params.mode());
             GpuBuffer indexBuffer = sequential.getIndexBuffer(params.indexCount());
             try {
+                // Depth encoding: scene=0 (visible only), through-walls=1 (depth only), hybrid=2 (both).
                 boolean hybrid = frameDepthPass > 1.5F;
                 if (frameDepthPass > 0.5F) {
                     drawPass(device, framebuffer, DEPTH_PIPELINE, vertexBuffer, indexBuffer, params,
-                            top, bottom, camera, hybrid ? 1.0F : 0.0F, entity, progress, entityScreen);
+                            top, bottom, camera, hybrid ? 1.0F : frameDepthPass, entity, progress, entityScreen);
                 }
-                if (frameDepthPass < 1.5F) {
+                if (frameDepthPass < 0.5F || hybrid) {
                     drawPass(device, framebuffer, VISIBLE_PIPELINE, vertexBuffer, indexBuffer, params,
                             top, bottom, camera, 0.0F, entity, progress, entityScreen);
                 }
@@ -289,12 +293,12 @@ public final class Chams extends Module {
         ByteBuffer uniformBytes;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             Std140Builder builder = Std140Builder.onStack(stack, 112)
-                    .putVec4(red(top) / 255.0F, green(top) / 255.0F, blue(top) / 255.0F, alpha(top) / 255.0F)
-                    .putVec4(red(bottom) / 255.0F, green(bottom) / 255.0F, blue(bottom) / 255.0F, alpha(bottom) / 255.0F)
+                    .putVec4(red(top) / 255.0F, green(top) / 255.0F, blue(top) / 255.0F, alpha(top) == 0 ? 1.0F : alpha(top) / 255.0F)
+                    .putVec4(red(bottom) / 255.0F, green(bottom) / 255.0F, blue(bottom) / 255.0F, alpha(bottom) == 0 ? 1.0F : alpha(bottom) / 255.0F)
                     .putVec4((float) camera.x, (float) camera.y, (float) camera.z,
                             (float) (System.nanoTime() - START_NANOS) / 1.0E9F)
                     .putVec4(frameIntensity, frameOpacity, frameRefraction, frameMode)
-                    .putVec4(animation, pass, computeHue(entity.getId()), frameDepthPass == 0 ? 2.0F : frameDepthPass == 1 ? 0.0F : 1.0F)
+                    .putVec4(animation, pass, computeHue(entity), frameDepthPass == 0 ? 0.0F : frameDepthPass == 2 ? 1.0F : 2.0F)
                     .putVec4(framebuffer.textureWidth, framebuffer.textureHeight,
                             1.0F / Math.max(1, framebuffer.textureWidth), 1.0F / Math.max(1, framebuffer.textureHeight))
                     .putVec4(entityScreen[0], entityScreen[1], 0.0F, 0.0F);
@@ -361,15 +365,58 @@ public final class Chams extends Module {
         snapshotHeight = 0;
     }
 
-    private float animationProgress(int entityId) {
-        long now = System.currentTimeMillis();
-        long start = firstSeenAt.computeIfAbsent(entityId, id -> now);
-        float p = Math.min(1.0F, (now - start) / 250.0F);
-        return p;
+    private float animationProgress(int entityId, boolean target) {
+        ChamsAnimation animation = animations.get(entityId);
+        if (animation == null && !target) {
+            return 0.0F;
+        }
+        if (animation == null) {
+            animation = new ChamsAnimation();
+            animation.value = target ? 1.0F : 0.0F;
+            animations.put(entityId, animation);
+        }
+
+        long now = System.nanoTime();
+        float dt = animation.time == 0L ? 0.0F : Math.min((float) (now - animation.time) / 1.0E9F, 0.05F);
+        animation.time = now;
+        float goal = target ? 1.0F : 0.0F;
+        float diff = goal - animation.value;
+        animation.velocity += diff * 42.0F * dt;
+        animation.velocity *= (float) Math.exp(-13.0F * dt);
+        animation.value += animation.velocity * dt;
+        if (animation.value < 0.0F) {
+            animation.value = 0.0F;
+            animation.velocity = 0.0F;
+        } else if (animation.value > 1.12F) {
+            animation.value = 1.12F;
+            animation.velocity *= -0.22F;
+        }
+
+        if (!target && animation.value <= 0.001F) {
+            animations.remove(entityId);
+            return 0.0F;
+        }
+        return animation.value;
     }
 
-    private static float computeHue(int entityId) {
-        int value = entityId;
+    private boolean isAnimatingEntity(int entityId) {
+        ChamsAnimation animation = animations.get(entityId);
+        return animation != null && (animation.value > 0.001F || Math.abs(animation.velocity) > 0.001F);
+    }
+
+    private boolean shouldRender(LivingEntity entity) {
+        if (!affects(entity)) return false;
+        Entity cameraEntity = mc.getCameraEntity();
+        if (cameraEntity == null) return true;
+        double maxDistance = Math.max(1.0, distance.get());
+        return entity.squaredDistanceTo(cameraEntity) <= maxDistance * maxDistance;
+    }
+
+    private static float computeHue(LivingEntity entity) {
+        int value = entity.getId();
+        if (value == Integer.MIN_VALUE) {
+            value = Float.floatToIntBits((float) entity.getX() * 17.0F + (float) entity.getZ() * 31.0F);
+        }
         value ^= value << 13;
         value ^= value >>> 17;
         value ^= value << 5;
@@ -385,7 +432,7 @@ public final class Chams extends Module {
 
     private void prepareFrameStyle() {
         frameMode = mode.is("Войд") ? 1 : mode.is("Обводка") ? 2 : 0;
-        frameDepthPass = depth.is("По сцене") ? 1.0F : depth.is("Сквозь стены") ? 0.0F : 2.0F;
+        frameDepthPass = depth.is("По сцене") ? 0.0F : depth.is("Сквозь стены") ? 1.0F : 2.0F;
         frameIntensity = intensity.get().floatValue();
         frameOpacity = opacity.get().floatValue();
         frameRefraction = refraction.get().floatValue();
@@ -393,22 +440,21 @@ public final class Chams extends Module {
             frameTopColor = Renderer2D.ColorUtil.getClientColor();
             frameBottomColor = Renderer2D.ColorUtil.getClientColor2();
         } else {
-            frameTopColor = accentColor(topAccent.get());
-            frameBottomColor = accentColor(bottomAccent.get());
+            frameTopColor = accentColor(topAccent.get(), Renderer2D.ColorUtil.getClientColor(), 0xFF1ED1FF);
+            frameBottomColor = accentColor(bottomAccent.get(), Renderer2D.ColorUtil.getClientColor2(), 0xFFD12EFF);
         }
-        frameFriendTop = 0xFF64FF64;
-        frameFriendBottom = 0xFF2ECC71;
     }
 
-    private int accentColor(String preset) {
+    private int accentColor(String preset, int themeColor, int defaultColor) {
         return switch (preset) {
+            case "Theme" -> themeColor;
             case "Purple" -> 0xFFA855F7;
             case "Red" -> 0xFFFF4D4D;
             case "Green" -> 0xFF4DFF88;
             case "Blue" -> 0xFF4DA6FF;
             case "Gold" -> 0xFFFFC14D;
             case "Cyan" -> 0xFF4DFFF2;
-            default -> Renderer2D.ColorUtil.getClientColor();
+            default -> defaultColor;
         };
     }
 
@@ -435,9 +481,11 @@ public final class Chams extends Module {
         if (!enable || entity == null || !entity.isAlive()) return false;
         if (entity.isInvisible() && !targets.get("Невидимых")) return false;
         if (entity == mc.player) {
-            return targets.get("Себя") && mc.options.getPerspective() != Perspective.FIRST_PERSON;
+            return targets.get("Себя")
+                    && !(mc.options.getPerspective() == Perspective.FIRST_PERSON && mc.getCameraEntity() == entity);
         }
         if (entity instanceof PlayerEntity player) {
+            if (NEWAntiBot.isBotEntity(player)) return false;
             return FriendStorage.isFriend(player.getName().getString())
                     ? targets.get("Друзей") : targets.get("Игроков");
         }
@@ -450,15 +498,23 @@ public final class Chams extends Module {
 
     /** The prismatic pass replaces the vanilla body shading for affected players. */
     public boolean shouldHideBaseModel(PlayerEntity player) {
-        return affects(player);
+        return player != null && animationProgress(player.getId(), shouldRender(player)) > 0.001F;
     }
 
     public boolean shouldHideItemsAndCape(PlayerEntity player) {
-        return hideArmorAndItems.get() && affects(player);
+        return hideArmorAndItems.get() && player != null
+                && animationProgress(player.getId(), shouldRender(player)) > 0.001F;
     }
 
     public boolean shouldHideShadow(PlayerEntity player) {
-        return hideVanillaShadow.get() && affects(player);
+        return hideVanillaShadow.get() && player != null
+                && animationProgress(player.getId(), shouldRender(player)) > 0.001F;
+    }
+
+    private static final class ChamsAnimation {
+        private float value;
+        private float velocity;
+        private long time;
     }
 
     private static int red(int color) {

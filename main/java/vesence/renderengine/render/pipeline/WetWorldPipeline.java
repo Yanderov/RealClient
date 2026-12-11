@@ -23,18 +23,33 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gl.UniformType;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.attribute.EnvironmentAttributeInterpolator;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * WetWorld ported from Dimasik's Beautiful wet world: single fullscreen pass with the
- * {@code beautiful_wet_world} shader (depth-normal based mask, screen-space reflection
- * marching, sky/sun tint from the 208-byte WetWorld uniform block).
+ * WetWorld ported line-by-line from Dimasik's Beautiful wet world ({@code Beautiful.render}):
+ * single fullscreen pass with the {@code beautiful_wet_world} shader (depth-normal based mask,
+ * screen-space reflection marching, sky/sun tint) driven by the 208-byte WetWorld uniform block:
+ * ViewProj, InvViewProj, CamPosTime, SkyTintRefl, SunDirWet, RippleGloss, DistUp.
+ *
+ * <p>Yarn 1.21.11 equivalents for the Mojang 26.2 probes (verified via javap on the merged jar):
+ * {@code EnvironmentAttributes.SKY_COLOR} -&gt; {@code SKY_COLOR_VISUAL} ({@code Integer}) and
+ * {@code SUN_ANGLE} -&gt; {@code SUN_ANGLE_VISUAL} ({@code Float}, degrees; vanilla multiplies it by
+ * PI/180 exactly like Dimasik), both read through
+ * {@code Camera.getEnvironmentAttributeInterpolator().get(attribute, tickDelta)} — the direct
+ * analogue of 26.2 {@code camera.attributeProbe().getValue(attribute, tickDelta)}.
+ * {@code DimensionType.hasSkyLight()} exists as-is, reached via {@code world.getDimension()}.
+ * The probe-failure fallbacks are kept from the source: sky (0.45, 0.6, 0.9), sun angle 0 degrees.
  */
 @Environment(EnvType.CLIENT)
 public final class WetWorldPipeline implements AutoCloseable {
@@ -57,6 +72,8 @@ public final class WetWorldPipeline implements AutoCloseable {
     );
 
     private static final int UBO_SIZE = 208;
+    /** Dimasik: {@code (float)(Math.PI / 180.0)} — degrees to radians for the sun angle probe. */
+    private static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
 
     private final Matrix4f viewProj = new Matrix4f();
     private final Matrix4f invViewProj = new Matrix4f();
@@ -69,9 +86,17 @@ public final class WetWorldPipeline implements AutoCloseable {
     private int width = -1;
     private int height = -1;
 
+    /**
+     * @param reflection01 {@code otrazhenie / 100} (SkyTintRefl.w)
+     * @param wetness01    {@code countVlagi / 100} (SunDirWet.w)
+     * @param qualitySteps reflection marching steps: 14 (Низкое) / 24 (Среднее) / 40 (Высокое)
+     * @param tickDelta    partial tick, fed to the sky/sun attribute probes like Dimasik's WorldRenderEvent value
+     */
     public void render(MinecraftClient client, Matrix4f projection, Matrix4f view,
-                       float strength, float roughness, boolean wetSurface, float rain) {
+                       float reflection01, float wetness01, float qualitySteps, float tickDelta) {
         if (client == null || client.world == null || client.player == null || projection == null || view == null) return;
+        // Dimasik onWorldRender gate: skip only when BOTH sliders are zero.
+        if (reflection01 <= 0.0F && wetness01 <= 0.0F) return;
         Framebuffer framebuffer = client.getFramebuffer();
         if (framebuffer == null || framebuffer.getColorAttachmentView() == null
                 || framebuffer.getDepthAttachmentView() == null) return;
@@ -79,22 +104,20 @@ public final class WetWorldPipeline implements AutoCloseable {
         int frameHeight = framebuffer.textureHeight;
         if (frameWidth <= 0 || frameHeight <= 0) return;
 
+        Camera camera = client.gameRenderer.getCamera();
+        if (camera == null) return;
+
         ensureInitialized();
         ensureTextures(frameWidth, frameHeight);
 
         viewProj.set(projection).mul(view);
         invViewProj.set(viewProj).invert();
 
-        Vec3d cameraPos = client.gameRenderer.getCamera().getCameraPos();
-        float time = (System.currentTimeMillis() % 3600000L) / 1000.0F;
-        float reflectivity = MathHelper.clamp(strength, 0.0F, 1.0F);
-        float wetness = MathHelper.clamp((wetSurface ? 0.6F : 0.35F) + rain * 0.4F, 0.0F, 1.0F);
-        float ripple = MathHelper.clamp((1.0F - roughness) * 0.35F, 0.0F, 1.0F);
-        // Sun direction from world time (dimasik: SUN_ANGLE attribute probe, (-sin, cos, 0)).
-        float dayFraction = (client.world.getTime() % 24000L) / 24000.0F;
-        float sunAngle = (dayFraction - 0.25F) * (float) (Math.PI * 2.0);
-        float sunX = -MathHelper.sin(sunAngle);
-        float sunY = MathHelper.cos(sunAngle);
+        Vec3d cameraPos = camera.getCameraPos();
+        float time = (float) (System.currentTimeMillis() % 3600000L) / 1000.0F;
+        float[] skyColor = sampleSkyColor(camera, tickDelta);
+        float[] sunVector = getSunVector(camera, tickDelta);
+        boolean hasSkyLight = client.world.getDimension() != null && client.world.getDimension().hasSkyLight();
 
         scratch.clear();
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -102,10 +125,10 @@ public final class WetWorldPipeline implements AutoCloseable {
                     .putMat4f(viewProj)
                     .putMat4f(invViewProj)
                     .putVec4((float) cameraPos.x, (float) cameraPos.y, (float) cameraPos.z, time)
-                    .putVec4(0.45F, 0.6F, 0.9F, reflectivity)
-                    .putVec4(sunX, sunY, 0.0F, wetness)
-                    .putVec4(ripple, 0.45F, 24.0F, 0.35F)
-                    .putVec4(24.0F, wetSurface ? 1.0F : 0.0F, 0.0F, 0.0F)
+                    .putVec4(skyColor[0], skyColor[1], skyColor[2], reflection01)
+                    .putVec4(sunVector[0], sunVector[1], sunVector[2], wetness01)
+                    .putVec4(0.35F, hasSkyLight ? 0.45F : 0.0F, qualitySteps, 0.98F)
+                    .putVec4(24.0F, 1.0F, 0.0F, 0.0F)
                     .get();
             scratch.put(packed);
         }
@@ -116,7 +139,6 @@ public final class WetWorldPipeline implements AutoCloseable {
                 0, 0, 0, 0, 0, frameWidth, frameHeight);
         encoder.writeToBuffer(uniformBuffer.slice(), scratch);
 
-        var linear = RenderSystem.getSamplerCache().get(FilterMode.LINEAR);
         var nearest = RenderSystem.getSamplerCache().get(FilterMode.NEAREST);
         try (RenderPass pass = encoder.createRenderPass(
                 () -> "vesence:beautiful_wet_world", framebuffer.getColorAttachmentView(), OptionalInt.empty())) {
@@ -128,6 +150,47 @@ public final class WetWorldPipeline implements AutoCloseable {
             RenderSystem.bindDefaultUniforms(pass);
             pass.draw(0, 3);
         }
+    }
+
+    /** Dimasik sampleSkyColor: SKY_COLOR probe (Integer/Vector3f/Vector4f), fallback (0.45, 0.6, 0.9). */
+    private float[] sampleSkyColor(Camera camera, float tickDelta) {
+        float[] skyColor = new float[]{0.45F, 0.6F, 0.9F};
+
+        try {
+            EnvironmentAttributeInterpolator probe = camera.getEnvironmentAttributeInterpolator();
+            Object value = probe.get(EnvironmentAttributes.SKY_COLOR_VISUAL, tickDelta);
+            if (value instanceof Integer color) {
+                skyColor[0] = (color >> 16 & 0xFF) / 255.0F;
+                skyColor[1] = (color >> 8 & 0xFF) / 255.0F;
+                skyColor[2] = (color & 0xFF) / 255.0F;
+            } else if (value instanceof Vector3f vector) {
+                skyColor[0] = vector.x;
+                skyColor[1] = vector.y;
+                skyColor[2] = vector.z;
+            } else if (value instanceof Vector4f vector) {
+                skyColor[0] = vector.x;
+                skyColor[1] = vector.y;
+                skyColor[2] = vector.z;
+            }
+        } catch (Throwable ignored) {
+        }
+
+        return skyColor;
+    }
+
+    /** Dimasik getSunVector: (-sin(sunAngleRad), cos(sunAngleRad), 0), sun angle probed in degrees. */
+    private float[] getSunVector(Camera camera, float tickDelta) {
+        float sunAngleDeg = 0.0F;
+
+        try {
+            Float value = camera.getEnvironmentAttributeInterpolator()
+                    .get(EnvironmentAttributes.SUN_ANGLE_VISUAL, tickDelta);
+            if (value != null) sunAngleDeg = value;
+        } catch (Throwable ignored) {
+        }
+
+        float sunAngleRad = sunAngleDeg * DEG_TO_RAD;
+        return new float[]{-MathHelper.sin(sunAngleRad), MathHelper.cos(sunAngleRad), 0.0F};
     }
 
     private void ensureInitialized() {

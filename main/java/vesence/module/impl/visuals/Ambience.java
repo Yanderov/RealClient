@@ -281,14 +281,14 @@ public class Ambience extends Module {
 
     public static BooleanSetting wetWorld = (BooleanSetting) new BooleanSetting("WetWorld / отражения", false)
             .description("Добавляет экранные отражения на горизонтальные поверхности мира");
-    public static ModeSetting wetWorldSurface = (ModeSetting) new ModeSetting(
-            "Поверхность WetWorld", "Мокрый пол", "Мокрый пол", "Полированное"
+    public static SliderSetting wetWorldReflection = (SliderSetting) new SliderSetting(
+            "Отражение", 70.0F, 0.0F, 100.0F, 5.0F, false
     ).hidden(() -> !wetWorld.get());
-    public static SliderSetting wetWorldStrength = (SliderSetting) new SliderSetting(
-            "Сила отражений", 0.75F, 0.0F, 1.0F, 0.05F, false
+    public static SliderSetting wetWorldMoisture = (SliderSetting) new SliderSetting(
+            "Количество влаги", 60.0F, 0.0F, 100.0F, 5.0F, false
     ).hidden(() -> !wetWorld.get());
-    public static SliderSetting wetWorldRoughness = (SliderSetting) new SliderSetting(
-            "Шероховатость", 0.16F, 0.02F, 0.82F, 0.01F, false
+    public static ModeSetting wetWorldQuality = (ModeSetting) new ModeSetting(
+            "Качество влаги", "Среднее", "Низкое", "Среднее", "Высокое"
     ).hidden(() -> !wetWorld.get());
 
     public static BooleanSetting winterSnowfall = (BooleanSetting) new BooleanSetting("Снегопад Phobia", false)
@@ -448,9 +448,9 @@ public class Ambience extends Module {
         list.add(changeSaturation);
         list.add(saturationLevel);
         list.add(wetWorld);
-        list.add(wetWorldSurface);
-        list.add(wetWorldStrength);
-        list.add(wetWorldRoughness);
+        list.add(wetWorldReflection);
+        list.add(wetWorldMoisture);
+        list.add(wetWorldQuality);
         list.add(winterSnowfall);
         list.add(winterFrost);
         list.add(winterFrostAmount);
@@ -983,11 +983,12 @@ public class Ambience extends Module {
         if (camera == null || camera.getSubmersionType() != CameraSubmersionType.NONE) return;
         try {
             if (wetWorldPipeline == null) wetWorldPipeline = new vesence.renderengine.render.pipeline.WetWorldPipeline();
-            float vanillaRain = mc.world.getRainGradient(tickDelta);
-            float rain = MathHelper.clamp(getRainGradient(vanillaRain), 0.0F, 1.0F);
+            float qualitySteps = wetWorldQuality.is("Низкое") ? 14.0F
+                    : wetWorldQuality.is("Высокое") ? 40.0F : 24.0F;
             wetWorldPipeline.render(mc, projectionMatrix, viewMatrix,
-                    wetWorldStrength.get().floatValue(), wetWorldRoughness.get().floatValue(),
-                    wetWorldSurface.is("Мокрый пол"), rain);
+                    wetWorldReflection.get().floatValue() / 100.0F,
+                    wetWorldMoisture.get().floatValue() / 100.0F,
+                    qualitySteps, tickDelta);
         } catch (Exception exception) {
             System.err.println("[RealClient] WetWorld render error: " + exception.getMessage());
         }
