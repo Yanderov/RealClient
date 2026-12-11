@@ -65,7 +65,7 @@ import vesence.utils.friends.FriendStorage;
 @IModule(name = "Chams", description = "Шейдерная заливка и обводка моделей", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Chams extends Module {
-    private static final Identifier SHADER = Identifier.of("vesence", "prismatic_chams");
+    private static final Identifier SHADER = Identifier.of("vesence", "core/prismatic_chams");
 
     private static final RenderPipeline VISIBLE_PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)

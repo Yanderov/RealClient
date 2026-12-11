@@ -89,7 +89,7 @@ public final class HitEffect extends Module {
     private static final Identifier CROSS_TEXTURE = Identifier.of("vesence", "textures/cross/cross.png");
     private static final Identifier BLOOM_TEXTURE = Identifier.of("vesence", "textures/particle/bloom.png");
 
-    private static final Identifier SPHERE_SHADER = Identifier.of("vesence", "hit_sphere");
+    private static final Identifier SPHERE_SHADER = Identifier.of("vesence", "core/hit_sphere");
     private static final RenderPipeline SPHERE_PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
                     .withLocation(Identifier.of("vesence", "pipeline/hit_sphere"))
