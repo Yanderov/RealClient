@@ -324,37 +324,17 @@ public final class CommandSuggestionManager {
    }
 
    private static String localizeSyntax(String syntax) {
-      return syntax
-         .replace("[name]", "[имя]")
-         .replace("[nick]", "[ник]")
-         .replace("[key]", "[клавиша]")
-         .replace("[command]", "[команда]")
-         .replace("[module]", "[модуль]")
-         .replace("[code]", "[код]")
-         .replace("[url]", "[адрес]")
-         .replace("[val]", "[значение]")
-         .replace("<name>", "<имя>")
-         .replace("<nick>", "<ник>")
-         .replace("<key>", "<клавиша>")
-         .replace("<command>", "<команда>")
-         .replace("<module>", "<модуль>")
-         .replace("<code>", "<код>")
-         .replace("<url>", "<адрес>")
-         .replace("<val>", "<значение>");
+      return syntax;
    }
 
    private static String groupLabel(String commandName) {
       return switch (commandName.toLowerCase(Locale.ROOT)) {
-         case "config" -> "КОНФИГ";
-         case "friend" -> "ДРУЗЬЯ";
-         case "party" -> "ПАТИ";
-         case "staff" -> "ПЕРСОНАЛ";
-         case "macro" -> "МАКРОСЫ";
-         case "bind" -> "КЛАВИШИ";
-         case "waypoint" -> "МЕТКИ";
-         case "event" -> "ИВЕНТЫ";
-         case "debug" -> "ОТЛАДКА";
-         case "maxdamage" -> "MAX DAMAGE";
+         case "config" -> "CONFIGS";
+         case "friend" -> "FRIENDS";
+         case "macro" -> "MACROS";
+         case "bind" -> "BINDS";
+         case "waypoint" -> "WAYPOINTS";
+         case "event" -> "EVENTS";
          default -> commandName.toUpperCase(Locale.ROOT);
       };
    }
@@ -379,78 +359,32 @@ public final class CommandSuggestionManager {
 
    private static String optionSyntax(String command, String option, String fallback) {
       return switch (command) {
-         case "staff" -> switch (option) {
-            case "add", "remove" -> "[ник]";
-            default -> "";
-         };
-         case "party" -> switch (option) {
-            case "join" -> "[код]";
-            case "server" -> "[адрес]";
-            case "secret" -> "[значение]";
-            default -> "";
-         };
          case "waypoint" -> switch (option) {
-            case "add" -> "[имя] [x y z]";
-            case "remove" -> "[имя]";
-             case "delete", "event" -> "[название]";
+            case "add" -> "[name] [x y z]";
+            case "remove" -> "[name]";
+             case "delete", "event" -> "[name]";
             default -> "";
          };
-         case "event" -> "remove".equals(option) ? "[название]" : "";
-         case "debug" -> "threshold".equals(option) ? "[мс]" : "";
-         case "maxdamage" -> "set".equals(option) ? "[название]" : "";
+         case "event" -> "remove".equals(option) ? "[name]" : "";
          default -> fallback;
       };
    }
 
    private static String optionDescription(String command, String option, String fallback) {
       return switch (command) {
-         case "staff" -> switch (option) {
-            case "add" -> "Добавить игрока в список персонала";
-            case "remove" -> "Удалить игрока из списка персонала";
-            case "list" -> "Показать список персонала";
-            case "clear" -> "Очистить список персонала";
-            default -> fallback;
-         };
-         case "party" -> switch (option) {
-            case "create" -> "Создать новую пати";
-            case "join" -> "Войти в пати по коду";
-            case "leave" -> "Покинуть текущую пати";
-            case "list" -> "Показать участников пати";
-            case "saved" -> "Показать сохранённые пати";
-            case "code" -> "Показать код текущей пати";
-            case "server" -> "Настроить адрес сервера пати";
-            case "secret" -> "Настроить секретный ключ пати";
-            case "reconnect" -> "Переподключиться к серверу пати";
-            default -> fallback;
-         };
          case "waypoint" -> switch (option) {
-            case "add" -> "Создать новую метку";
-            case "remove" -> "Удалить метку";
-            case "list" -> "Показать все метки";
-            case "clear" -> "Удалить все метки";
-             case "delete", "event" -> "Удалить метку события";
+            case "add" -> "Create a new waypoint";
+            case "remove" -> "Remove a waypoint";
+            case "list" -> "Show all waypoints";
+            case "clear" -> "Remove all waypoints";
+             case "delete", "event" -> "Remove the event waypoint";
             default -> fallback;
          };
          case "event" -> switch (option) {
-            case "remove" -> "Удалить выбранную ивент-метку";
-            case "clear" -> "Удалить текущую ивент-метку";
-            case "clearall" -> "Удалить все ивент-метки";
-            case "list" -> "Показать все ивент-метки";
-            default -> fallback;
-         };
-         case "debug" -> switch (option) {
-            case "status" -> "Показать состояние сторожа зависаний";
-            case "on" -> "Включить сторож зависаний";
-            case "off" -> "Выключить сторож зависаний";
-            case "dump" -> "Записать диагностический дамп";
-            case "file" -> "Открыть файл диагностики";
-            case "threshold" -> "Изменить порог обнаружения зависания";
-            default -> fallback;
-         };
-         case "maxdamage" -> switch (option) {
-            case "set" -> "Установить фильтр по названию предмета или его описанию";
-            case "clear" -> "Сбросить фильтр MaxDamage";
-            case "info" -> "Показать текущий фильтр MaxDamage";
+            case "remove" -> "Remove the selected event waypoint";
+            case "clear" -> "Remove the current event waypoint";
+            case "clearall" -> "Remove all event waypoints";
+            case "list" -> "Show all event waypoints";
             default -> fallback;
          };
          default -> fallback;

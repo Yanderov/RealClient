@@ -160,8 +160,6 @@ public class Vesence implements ClientModInitializer {
         EventManager.register(vesence.module.impl.delta.assistant.DeltaStopHandler.INSTANCE);
         EventManager.register(vesence.module.impl.combat.newreleon.aura.deltacrit.DeltaCritPlayerTickBridge.INSTANCE);
 
-        vesence.utils.party.PartyManager.getInstance().init();
-        EventManager.register(vesence.utils.party.PartyManager.getInstance());
         GuiClient.registerEventHandlers();
         vesence.wui.client.ui.MenuPanel.registerRenderHook();
         vesence.ui.MainScreen.registerEventHandler();

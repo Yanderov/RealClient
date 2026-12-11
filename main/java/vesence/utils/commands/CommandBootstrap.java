@@ -4,8 +4,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import vesence.utils.config.ConfigCommand;
 import vesence.utils.friends.FriendCommand;
-import vesence.utils.party.PartyCommand;
-import vesence.utils.staff.StaffCommand;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Environment(EnvType.CLIENT)
@@ -20,19 +18,14 @@ public final class CommandBootstrap {
          CommandManager manager = CommandManager.getInstance();
          manager.register(ConfigCommand.getInstance());
          manager.register(FriendCommand.getInstance());
-         manager.register(PartyCommand.getInstance());
-         manager.register(StaffCommand.getInstance());
          manager.register(vesence.utils.macro.MacroCommand.getInstance());
          manager.register(vesence.utils.bind.BindCommand.getInstance());
          manager.register(WaypointCommand.getInstance());
-        manager.register(GpsCommand.getInstance());
-          manager.register(DebugCommand.getInstance());
-         manager.register(MaxDamageCommand.getInstance());
+         manager.register(GpsCommand.getInstance());
          manager.register(RealNameCommand.getInstance());
          manager.register(CropFarmerCommand.getInstance());
          manager.register(FakePlayerCommand.getInstance());
          manager.register(InvseeCommand.getInstance());
-         manager.register(StaffDebugCommand.getInstance());
          manager.register(BlockEspCommand.getInstance());
       }
    }

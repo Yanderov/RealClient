@@ -105,7 +105,7 @@ public class NEWAntiBot extends NEWModule {
     }
 
     public boolean isBot(PlayerEntity player) {
-        if (vesence.utils.fakeplayer.FakePlayers.isFakePlayer(player)) {
+        if (vesence.module.impl.visuals.FakePlayer.isFakePlayer(player)) {
             return false;
         }
         return player != null && (BOT_SET.contains(player.getUuid()) || isNameBot(player) || isBotU(player) || hasForeignUuid(player));

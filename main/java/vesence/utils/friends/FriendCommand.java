@@ -43,7 +43,7 @@ public final class FriendCommand implements Command {
 
     @Override
     public String description() {
-        return "Управление списком друзей";
+        return "Manage your friend list";
     }
 
     @Override

@@ -18,7 +18,7 @@ public final class GpsCommand implements Command {
    @Override public String name() { return "Gps"; }
    @Override public List<String> aliases() { return ALIASES; }
    @Override public String usage() { return ".gps <x> <z> | event | info | off"; }
-   @Override public String description() { return "Компасная стрелка к координатам или ближайшему ивенту"; }
+   @Override public String description() { return "Compass arrow to coordinates or the nearest event"; }
 
    @Override
    public void execute(CommandContext ctx, String args) throws CommandException {

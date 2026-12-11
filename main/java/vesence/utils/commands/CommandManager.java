@@ -99,7 +99,14 @@ public final class CommandManager {
                CommandContext context = new CommandContext(match.command(), matchedAlias, message, arguments);
 
                try {
-                  match.command().execute(context, arguments);
+                  String firstToken = arguments.split("\\s+", 2)[0];
+                  if (firstToken.equalsIgnoreCase("help") || firstToken.equals("?")) {
+                     for (String line : match.command().tutorial()) {
+                        context.sendInfo(line);
+                     }
+                  } else {
+                     match.command().execute(context, arguments);
+                  }
                } catch (CommandException var12) {
                   context.sendError(var12.getMessage());
                }

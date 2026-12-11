@@ -34,12 +34,12 @@ public final class CropFarmerCommand implements Command {
 
     @Override
     public String usage() {
-        return ".cropfarmer <pos1|pos2> <me|x y z> | backcommand <команда> | reset";
+        return ".cropfarmer pos1|pos2 <me|coords>|backcommand <command>|reset";
     }
 
     @Override
     public String description() {
-        return "Границы участка и команда возврата для CropFarmer";
+        return "CropFarmer area corners and return command";
     }
 
     @Override

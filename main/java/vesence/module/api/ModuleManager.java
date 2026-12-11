@@ -124,6 +124,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.ChorusESP());
       this.module.add(new vesence.module.impl.visuals.ShaderESP());
       this.module.add(new vesence.module.impl.visuals.Chams());
+      this.module.add(new vesence.module.impl.visuals.FakePlayer());
       this.module.add(new vesence.module.impl.visuals.GhostHit());
       this.module.add(new vesence.module.impl.visuals.ImpactNova());
       this.module.add(new vesence.module.impl.visuals.DeathManager());

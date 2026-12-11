@@ -205,10 +205,6 @@ public abstract class AbstractSubCommandSuggestions implements CommandSuggestion
 
    private static String localizeUsage(String usage) {
       return usage
-         .replace("<nick>", "[ник]")
-         .replace("<key>", "[клавиша]")
-         .replace("<command>", "[команда]")
-         .replace("<module>", "[модуль]")
          .replace('<', '[')
          .replace('>', ']');
    }

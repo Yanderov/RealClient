@@ -62,7 +62,7 @@ public final class ConfigCommand implements Command {
 
    @Override
    public String description() {
-      return "Управление профилями конфигурации клиента";
+      return "Manage client config profiles";
    }
 
    @Override

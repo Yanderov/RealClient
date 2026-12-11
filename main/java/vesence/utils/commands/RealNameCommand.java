@@ -43,12 +43,12 @@ public final class RealNameCommand implements Command {
 
    @Override
    public String usage() {
-      return ".realname <ник>";
+      return ".realname <nick>";
    }
 
    @Override
    public String description() {
-      return "Показывает настоящий ник игрока под фейк-ником";
+      return "Show a player's real nickname behind a fake one";
    }
 
    @Override

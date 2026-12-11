@@ -28,16 +28,15 @@ public final class CommandContext {
 
    public String source() {
       return switch (this.command.name().toLowerCase(java.util.Locale.ROOT)) {
-         case "config" -> "Конфиги";
-         case "friend" -> "Друзья";
-         case "party" -> "Пати";
-         case "staff" -> "Персонал";
-         case "macro" -> "Макросы";
-         case "bind" -> "Бинды";
-         case "waypoint" -> "Метки";
-         case "event" -> "События";
-         case "debug" -> "Диагностика";
-         case "maxdamage" -> "MaxDamage";
+         case "config" -> "Configs";
+         case "friend" -> "Friends";
+         case "macro" -> "Macros";
+         case "bind" -> "Binds";
+         case "waypoint" -> "Waypoints";
+         case "event" -> "Events";
+         case "fakeplayer" -> "FakePlayer";
+         case "blockesp" -> "BlockESP";
+         case "invsee" -> "Invsee";
          default -> "RealClient";
       };
    }

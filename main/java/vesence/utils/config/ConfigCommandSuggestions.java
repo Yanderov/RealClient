@@ -276,7 +276,6 @@ public final class ConfigCommandSuggestions implements CommandSuggestionProvider
 
    private static String localizeUsage(String usage) {
       return usage
-         .replace("<name>", "[название]")
          .replace('<', '[')
          .replace('>', ']');
    }

@@ -43,7 +43,7 @@ public final class BindCommand implements Command {
 
    @Override
    public String description() {
-      return "Управление клавишами модулей";
+      return "Manage module keybinds";
    }
 
    @Override

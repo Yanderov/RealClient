@@ -23,7 +23,6 @@ import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.renderengine.render.Renderer2D;
 import vesence.utils.other.Mathf;
-import vesence.utils.party.PartyManager;
 import vesence.utils.friends.FriendStorage;
 import vesence.utils.notifications.NotificationPreset;
 import vesence.utils.notifications.Notifications;
@@ -60,7 +59,6 @@ public class Metki extends Module {
    public final SliderSetting volume = new SliderSetting("Громкость звука", 100.0, 0.0, 100.0, 1.0);
    public final BooleanSetting sound = new BooleanSetting("Звук", true);
    public final BooleanSetting showCoords = new BooleanSetting("Координаты", true);
-   public final BooleanSetting shareParty = new BooleanSetting("Синхронизация с пати", true);
 
    private boolean wasDown = false;
 
@@ -77,7 +75,7 @@ public class Metki extends Module {
    private String wheelDim = "";
 
    public Metki() {
-      this.addSettings(new Setting[]{key, mode, lifetime, size, maxRange, volume, sound, showCoords, shareParty});
+      this.addSettings(new Setting[]{key, mode, lifetime, size, maxRange, volume, sound, showCoords});
    }
 
    @Override
@@ -177,9 +175,6 @@ public class Metki extends Module {
       String label = TYPES[kind].label;
       String by = mc.getSession() != null ? mc.getSession().getUsername() : "";
       addMarker(label, pos.x, pos.y, pos.z, dim, by, kind, true);
-      if (shareParty.get()) {
-         PartyManager.getInstance().sendMarker(pos.x, pos.y, pos.z, dim, label, kind);
-      }
    }
 
    private void addMarker(String label, double x, double y, double z, String dim, String by, int kind, boolean playSound) {

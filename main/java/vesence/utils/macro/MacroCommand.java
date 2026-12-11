@@ -41,7 +41,7 @@ public final class MacroCommand implements Command {
 
    @Override
    public String description() {
-      return "Управление макросами команд";
+      return "Manage command macros";
    }
 
    @Override

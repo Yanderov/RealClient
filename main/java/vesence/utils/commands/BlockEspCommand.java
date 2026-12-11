@@ -33,12 +33,12 @@ public final class BlockEspCommand implements Command {
 
    @Override
    public String usage() {
-      return ".blockesp add <id> | remove <id> | list | clear — id вида minecraft:chest (namespace можно опустить: просто chest)";
+      return ".blockesp add|remove|list|clear <id>";
    }
 
    @Override
    public String description() {
-      return "Добавить свой блок в подсветку BlockESP (например minecraft:ancient_debris)";
+      return "Add blocks to the BlockESP highlight";
    }
 
    @Override

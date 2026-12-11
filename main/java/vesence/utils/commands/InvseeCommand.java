@@ -30,12 +30,12 @@ public final class InvseeCommand implements Command {
 
    @Override
    public String usage() {
-      return ".invsee <ник игрока>";
+      return ".invsee <nick>";
    }
 
    @Override
    public String description() {
-      return "Запросить инвентарь через второй Minecraft с этим клиентом";
+      return "Request a player's inventory via a second client";
    }
 
    @Override

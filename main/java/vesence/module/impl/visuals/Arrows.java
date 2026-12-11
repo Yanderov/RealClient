@@ -22,8 +22,6 @@ import vesence.module.api.setting.impl.MultiBooleanSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.renderengine.render.Renderer2D;
 import vesence.utils.friends.FriendStorage;
-import vesence.utils.party.PartyManager;
-import vesence.utils.party.PartyMember;
 import vesence.utils.render.ColorUtil;
 import vesence.utils.render.text.FontObject;
 
@@ -70,8 +68,7 @@ public class Arrows extends Module {
 
    public Arrows() {
       this.addSettings(new Setting[] { rendering, colorMode, playerColor, friendColor, itemColor,
-            onlyIfNotVisible, radius, size, glow, distanceFade, showDistance,
-            partyFriends, partyColor, partyNameDistance });
+            onlyIfNotVisible, radius, size, glow, distanceFade, showDistance });
    }
 
    @EventInit
@@ -151,74 +148,6 @@ public class Arrows extends Module {
          }
       }
 
-      renderPartyArrows(render, font, scale, centerX, centerY, cos, sin, camPos, baseRadius);
-   }
-
-   private void renderPartyArrows(Renderer2D render, FontObject font, float scale,
-                                  float centerX, float centerY, double cos, double sin,
-                                  Vec3d camPos, double baseRadius) {
-      if (!partyFriends.get()) {
-         return;
-      }
-      PartyManager party = PartyManager.getInstance();
-      if (!party.isInParty()) {
-         return;
-      }
-      String localDim = mc.world.getRegistryKey().getValue().toString();
-      Vec3d playerPos = mc.player.getEntityPos();
-      int baseColor = partyColor.getRGB();
-      float sizePx = (float) (double) size.get() * scale;
-      float ringRadius = fitRadius((float) baseRadius * scale, sizePx, centerX, centerY, scale);
-
-      for (PartyMember m : party.getOtherMembers()) {
-         if (!m.isPositionFresh(5000L)) {
-            continue;
-         }
-         if (!m.dimension.isEmpty() && !m.dimension.equals(localDim)) {
-            continue;
-         }
-
-         double angle = screenAngle(m.x - camPos.x, m.z - camPos.z, cos, sin);
-         if (!Double.isFinite(angle)) {
-            continue;
-         }
-         double angleRadians = Math.toRadians(angle);
-
-         float angleCos = (float) Math.cos(angleRadians);
-         float angleSin = (float) Math.sin(angleRadians);
-         float x = centerX + ringRadius * angleCos;
-         float y = centerY + ringRadius * angleSin;
-
-         double distanceX = playerPos.x - m.x;
-         double distanceY = playerPos.y - m.y;
-         double distanceZ = playerPos.z - m.z;
-         float distance = (float) Math.sqrt(
-               distanceX * distanceX + distanceY * distanceY + distanceZ * distanceZ);
-         int alpha = applySelectedAlpha(computeAlpha(distance), partyColor);
-         int arrowColor = ColorUtil.replAlpha(baseColor, alpha);
-
-         render.pushTranslation(x, y);
-         render.pushRotation((float) angle + 90.0F);
-         if (glow.get()) {
-            render.drawImage(TRIANGLE, -sizePx * 0.85F, -sizePx * 0.85F, sizePx * 1.7F, sizePx * 1.7F,
-                  ColorUtil.replAlpha(baseColor, Math.round(alpha * 0.28F)));
-            render.drawImage(TRIANGLE, -sizePx * 0.68F, -sizePx * 0.68F, sizePx * 1.36F, sizePx * 1.36F,
-                  ColorUtil.replAlpha(baseColor, Math.round(alpha * 0.42F)));
-         }
-         render.drawImage(TRIANGLE, -sizePx / 2.0F, -sizePx / 2.0F, sizePx, sizePx, arrowColor);
-         render.popTransform();
-         render.popTransform();
-
-         if (partyNameDistance.get()) {
-            String label = m.name + "  " + Math.round(distance) + "m";
-            float textSize = 12.0F * scale;
-            float inset = sizePx + 6.0F * scale;
-            float labelRadius = Math.max(0.0F, ringRadius - inset);
-            float tx = centerX + labelRadius * angleCos;
-            float ty = centerY + labelRadius * angleSin;
-            render.textCenter(font, tx, ty, textSize, label, ColorUtil.replAlpha(0xFFFFFFFF, Math.max(alpha, 160)));
-         }
-      }
    }
 
    private int computeAlpha(float distance) {
@@ -248,10 +177,6 @@ public class Arrows extends Module {
          return false;
       }
 
-      if (partyFriends.get() && PartyManager.getInstance().isInParty()
-            && PartyManager.getInstance().isMember(player.getNameForScoreboard())) {
-         return false;
-      }
       boolean isFriend = FriendStorage.isFriend(player.getNameForScoreboard());
       boolean isNaked = player.getArmor() == 0;
       if (isFriend) {

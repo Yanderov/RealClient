@@ -25,8 +25,8 @@ public final class WaypointCommand implements Command {
    public static WaypointCommand getInstance() { return INSTANCE; }
    @Override public String name() { return "Waypoint"; }
    @Override public List<String> aliases() { return ALIASES; }
-   @Override public String usage() { return ".way <add <name> [x y z|x z]|remove <name>|delete [name]|event [name]|<x> <y> <z>|<x> <z>|list|clear>"; }
-   @Override public String description() { return "Управление метками в мире"; }
+   @Override public String usage() { return ".way add <name> [x y z]|remove <name>|delete [name]|event [name]|list|clear"; }
+   @Override public String description() { return "Manage world waypoints"; }
 
    @Override
    public void execute(CommandContext ctx, String args) throws CommandException {

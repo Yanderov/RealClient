@@ -38,8 +38,8 @@ public abstract class ClientPlayerInteractionManagerMixin {
       cancellable = true
    )
    private void onAttackEntity(PlayerEntity player, Entity target, CallbackInfo ci) {
-      if (vesence.utils.fakeplayer.FakePlayers.isFakePlayer(target)) {
-         vesence.utils.fakeplayer.FakePlayers.handleAttack(player, (vesence.utils.fakeplayer.FakePlayer) target);
+      if (vesence.module.impl.visuals.FakePlayer.isFakePlayer(target)) {
+         vesence.module.impl.visuals.FakePlayer.handleAttack(player, target);
          ci.cancel();
          return;
       }
