@@ -167,7 +167,6 @@ public class ModuleManager {
       this.module.add(new ChatHelper());
       this.module.add(new vesence.module.impl.misc.AutoEvent());
       this.module.add(new vesence.module.impl.misc.AntiServerSwap());
-      this.module.add(new vesence.module.impl.misc.ClickPearl());
       this.module.add(new vesence.module.impl.misc.InventorySort());
       this.module.add(new vesence.module.impl.misc.RWFixer());
             this.module.add(new ItemPickupTracker());
