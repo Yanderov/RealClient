@@ -1,52 +1,59 @@
-# RealClient — локальная Gradle-сборка
+```md
+# RealClient local Gradle build
 
-Minecraft **1.21.11**, Fabric Loader **0.18.4**, Java **21**. Gradle устанавливается автоматически через проверяемый Wrapper.
+Minecraft 1.21.11 Fabric Loader 0.18.4 Java 21. Gradle installs automatic through the verified Wrapper.
 
-## Запуск в Windows / PowerShell
+## Run on Windows / PowerShell
 
 ### IntelliJ IDEA
 
-1. Откройте **корневую папку проекта** (где лежит `settings.gradle`), либо `build.gradle` как проект.
-2. Дождитесь импорта Gradle. Если проект уже открыт, нажмите **Reload All Gradle Projects** в панели Gradle; при отсутствии панели откройте `build.gradle` и выберите **Link Gradle Project**.
-3. В списке конфигураций сверху выберите **Vesence Client** и нажмите **Run** (Shift+F10).
+1. Open the root folder of the project where settings.gradle sits or open build.gradle as the project.
+2. Wait until Gradle finishes the import. If the project is already open press Reload All Gradle Projects in the Gradle panel. If the panel is missing open build.gradle and choose Link Gradle Project.
+3. In the configurations list at the top pick RealClient and press Run (Shift+F10).
 
-Сохранённая конфигурация находится в `.run/Vesence Client.run.xml` и запускает Gradle-задачу `runClient`, включая проверку перед запуском. На этой машине Project SDK и Gradle JVM настроены на зарегистрированный JDK `21` (`C:/Program Files/Java/jdk-21.0.11`). На другой машине укажите свой JDK 21 в **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JVM**. Используйте Gradle Wrapper. Не запускайте `Vesence.java` как обычный Java main: это entrypoint Fabric.
+The saved configuration lives in .run/RealClient.run.xml and starts the Gradle task runClient with a check before launch. On this machine the Project SDK and Gradle JVM point to the registered JDK 21 at C:/Program Files/Java/jdk-21.0.11. On another machine set your own JDK 21 under Settings → Build Execution Deployment → Build Tools → Gradle → Gradle JVM. Always use the Gradle Wrapper. Do not start any main class as a plain Java application. The entry point is Fabric only.
 
-### Терминал
+### Terminal
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.11'
 .\gradlew.bat runClient
 ```
 
-Укажите свой путь к JDK 21, если он отличается. Gradle запускает клиент в папке `run`; настройки этой среды хранятся в `run/vesence`. Первый запуск скачивает Minecraft, библиотеки и ресурсы.
+Put your own path to JDK 21 if it is different. Gradle starts the client inside the run folder. Settings for this environment stay in run/realclient. The first run downloads Minecraft libraries and resources.
 
 ```powershell
-.\gradlew.bat build       # сборка и существующие тесты
+.\gradlew.bat build
 .\gradlew.bat securityCheck
 ```
 
-Готовый мод: `build/libs/vesence-1.0.0-local.jar`. Для установки в обычный Minecraft нужен Fabric 1.21.11 и Fabric API. Baritone, GeckoLib, LuaJ, JNA, MediaPlayerInfo и дополнительные SOCKS-модули Netty вложены в JAR.
+The finished mod is build/libs/realclient-1.0.0-local.jar. To install it into a normal Minecraft instance you need Fabric 1.21.11 plus Fabric API. Baritone GeckoLib LuaJ JNA MediaPlayerInfo and the extra SOCKS Netty modules are already packed inside the JAR.
 
-## Что подключено
+## What is connected
 
-| Зависимость | Назначение |
+| Dependency | Purpose |
 | --- | --- |
-| Fabric API 0.141.6+1.21.11 | События, ресурсы и интеграция Fabric |
-| Baritone API Fabric 1.17.0 | Навигация и автоматизация, уже используемые исходниками |
-| NetherPathfinder 1.6 | Вложенная зависимость Baritone, также подключена к classpath среды разработки |
-| GeckoLib 5.4.5 | Анимации CustomPet |
-| LuaJ 3.0.1 | Скрипты анимации рук |
-| JNA 5.17.0 | Интерфейсы Discord RPC |
-| MediaPlayerInfo 0.1.0 | Музыкальный HUD |
-| Kotlin stdlib 1.9.22 / serialization 1.6.3 | Зависимости музыкального HUD в Windows |
-| Netty proxy / socks 4.2.7.Final | SOCKS-прокси; версия совпадает с Minecraft |
-| Lombok 1.18.42 | Генерация методов при компиляции |
+| Fabric API 0.141.6+1.21.11 | Events resources and Fabric integration |
+| Baritone API Fabric 1.17.0 | Navigation and automation already used by the sources |
+| NetherPathfinder 1.6 | Nested Baritone dependency also on the development classpath |
+| GeckoLib 5.4.5 | CustomPet animations |
+| LuaJ 3.0.1 | Hand animation scripts |
+| JNA 5.17.0 | Discord RPC interfaces |
+| MediaPlayerInfo 0.1.0 | Music HUD |
+| Kotlin stdlib 1.9.22 / serialization 1.6.3 | Music HUD dependencies on Windows |
+| Netty proxy / socks 4.2.7.Final | SOCKS proxy version matches Minecraft |
+| Lombok 1.18.42 | Method generation at compile time |
 
-Официальные источники: [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.17.0), [GeckoLib](https://modrinth.com/mod/geckolib/version/G1BvHQDL), [MediaPlayerInfo](https://github.com/Redstonecrafter0/MediaPlayerInfo), [Fabric](https://docs.fabricmc.net/develop/loom/).
+Official sources:
 
-Перед `runClient` автоматически выполняется `securityCheck`: проверка целостности загруженных JAR и попытка сканирования Windows Defender. При недоступном антивирусе выводится предупреждение; отсутствие вирусов не подтверждается. Подробности в [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+- [Baritone](https://github.com/cabaletta/baritone/releases/tag/v1.17.0)
+- [GeckoLib](https://modrinth.com/mod/geckolib/version/G1BvHQDL)
+- [MediaPlayerInfo](https://github.com/Redstonecrafter0/MediaPlayerInfo)
+- [Fabric](https://docs.fabricmc.net/develop/loom/)
 
-Автоматические подключения IRC/Party/Cloud к серверу разработчиков и непроверенные Discord DLL/SO отключены по умолчанию. Закрытый SDK защиты отсутствовал в исходниках: каталог `compat/java` содержит только аннотации времени компиляции и пустой локальный профиль. Авторизация и подписка оригинального сервиса недоступны.
+Before runClient the task securityCheck runs automatic. It checks integrity of the downloaded JARs and tries a Windows Defender scan. When the antivirus is not available a warning appears. Absence of viruses is never confirmed. More details are in [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
-LuaJ не является песочницей: ресурс-паки с Lua следует брать только из доверенных источников.
+Automatic IRC Party Cloud connections to the developer server and the unchecked Discord DLL/SO files stay disabled by default. The closed protection SDK was not present in the sources. The folder compat/java holds only compile-time annotations and an empty local profile. Original service auth and subscription stay unavailable.
+
+LuaJ is not a sandbox. Resource packs that contain Lua should come only from trusted places.
+```
