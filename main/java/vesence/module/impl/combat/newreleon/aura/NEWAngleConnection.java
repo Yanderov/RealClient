@@ -358,7 +358,6 @@ public class NEWAngleConnection {
 
     public void reset() {
         clear();
-        vesence.module.impl.combat.newreleon.aura.rotations.NEWReallyWorldAngle.resetState();
         fakeAngle = null;
         previousFakeAngle = null;
         fakeBodyYaw = null;

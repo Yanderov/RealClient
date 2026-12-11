@@ -38,7 +38,7 @@ public class WorldRendererMixin {
    @Unique
    private float vesence$chunksAnimationOffset;
 
-   @Inject(method = "drawEntityOutlinesFramebuffer", at = @At("HEAD"), cancellable = true)
+   @Inject(method = "drawEntityOutlinesFramebuffer", at = @At("HEAD"), cancellable = true, require = 0)
    private void vesence$impactNovaOutline(CallbackInfo ci) {
       if (Vesence.get == null || Vesence.get.manager == null) return;
       ImpactNova nova = Vesence.get.manager.get(ImpactNova.class);

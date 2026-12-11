@@ -38,7 +38,7 @@ public final class ClickGuiLayout {
     public static final float BOOLEAN_HEIGHT = 12f;
     public static final float BIND_HEIGHT = 14f;
     public static final float FLOAT_HEIGHT = 22f;
-    public static final float MODE_HEADER_HEIGHT = 12f;
+    public static final float MODE_HEADER_HEIGHT = 15f;
     public static final float OPTION_HEIGHT = 12f;
     /** Label (12) + input box (13) + gap (3): the box fits the 12px font snugly, no dead space. */
     public static final float TEXT_SETTING_HEIGHT = 28f;

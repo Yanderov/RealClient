@@ -128,7 +128,6 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.GhostHit());
       this.module.add(new vesence.module.impl.visuals.ImpactNova());
       this.module.add(new vesence.module.impl.visuals.DeathManager());
-      this.module.add(new vesence.module.impl.visuals.EntityEspModule());
       this.module.add(new Projectile());
       this.module.add(new vesence.module.impl.visuals.Trajectories());
       this.module.add(new ItemPhysic());

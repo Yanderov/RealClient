@@ -63,10 +63,10 @@ public class NEWAttackAura extends NEWModule {
             "Режим",
             "Режим ротации ауры.",
             "Matrix",
-            "Matrix", "ReallyWorld", "Neuro", "RW Neuro", "Smooth"
+            "Matrix", "RW Neuro", "Smooth"
     ));
     public final NEWBooleanSetting wallBypass = register(new NEWBooleanSetting("Бить сквозь стены (RW)",
-            "Цели за блоками и двойной удар. Лучше всего с режимом ReallyWorld.", false));
+            "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
     public final NEWNumberSetting timeOnTick = register(new NEWNumberSetting("Удержание Snap", "Время удержания цели после удара.", 50.0, 1.0, 300.0, 1.0));
     public final NEWNumberSetting speedValue = register(new NEWNumberSetting("Скорость Snap", "Скорость входа и возврата Snap.", 50.0, 15.0, 180.0, 1.0));
     public final NEWNumberSetting legitSpeed = register(new NEWNumberSetting("Скорость Legit", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
@@ -295,7 +295,6 @@ public class NEWAttackAura extends NEWModule {
 
     @Override
     public void onEnable() {
-        vesence.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle.resetState();
         vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle.resetState();
         activationTimeMs = System.currentTimeMillis();
         timestamp = System.nanoTime();
@@ -317,7 +316,6 @@ public class NEWAttackAura extends NEWModule {
 
     @Override
     public void onDisable() {
-        vesence.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle.resetState();
         vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle.resetState();
         activationTimeMs = 0L;
         timestamp = 0L;
@@ -694,8 +692,6 @@ public class NEWAttackAura extends NEWModule {
         }
         return switch (mode.getValue()) {
             case "Matrix" -> new NEWMatrixAngle();
-            case "ReallyWorld" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWReallyWorldAngle();
-            case "Neuro" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle();
             case "RW Neuro" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle();
             case "Smooth" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle();
             default -> new NEWMatrixAngle(); // a mode removed from the list (old config)
@@ -960,7 +956,6 @@ public class NEWAttackAura extends NEWModule {
     }
 
     public void onAuraAttackIssued() {
-        vesence.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle.onAttack();
         autoMaceController.onAttackIssued(MinecraftClient.getInstance().player, target);
     }
 
