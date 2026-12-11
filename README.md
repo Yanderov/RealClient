@@ -1,4 +1,4 @@
-# Vesence — локальная Gradle-сборка
+# RealClient — локальная Gradle-сборка
 
 Minecraft **1.21.11**, Fabric Loader **0.18.4**, Java **21**. Gradle устанавливается автоматически через проверяемый Wrapper.
 
