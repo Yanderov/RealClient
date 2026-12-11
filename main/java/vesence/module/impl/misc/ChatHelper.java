@@ -43,13 +43,6 @@ public final class ChatHelper extends Module {
             .hidden(() -> !auto3Enabled.get());
     private final long[] autoLastSentAt = new long[3];
 
-    /** Swear roots: a word containing one of them gets a trailing "1". */
-    private static final String[] SWEAR_ROOTS = {
-            "хуй", "хуя", "хуе", "хуёв", "пизд", "бляд", "ебал", "еблан", "ебан", "ебуч",
-            "ебл", "ёба", "сука", "пидор", "пидар", "гандон", "мудак", "долбаеб", "долбо",
-            "залуп", "шлюх", "ахуе", "охуе", "нахуй"
-    };
-
     public ChatHelper() {
         prefix.description = "Добавляется в начало каждого отправляемого сообщения";
         suffix.description = "Добавляется в конец каждого отправляемого сообщения";
@@ -140,41 +133,18 @@ public final class ChatHelper extends Module {
         vesence.utils.chat.ClientChat.info("Chat Helper", "/" + command + " -> sent from " + sent + " account(s)");
     }
 
-    private static String bypassSwears(String message) {
-        StringBuilder out = new StringBuilder(message.length() + 8);
-        int i = 0;
-        while (i < message.length()) {
-            char c = message.charAt(i);
-            if (!Character.isLetter(c)) {
-                out.append(c);
-                i++;
-                continue;
-            }
-            int end = i + 1;
-            while (end < message.length() && Character.isLetter(message.charAt(end))) end++;
-            String word = message.substring(i, end);
-            out.append(word);
-            if (isSwear(word)) out.append('1');
-            i = end;
-        }
-        return out.toString();
-    }
-
-    private static boolean isSwear(String word) {
-        String lower = word.toLowerCase(java.util.Locale.ROOT);
-        for (String root : SWEAR_ROOTS) {
-            if (lower.contains(root)) return true;
-        }
-        return false;
-    }
-
     /**
-     * Decorates an outgoing typed message with the configured prefix/suffix. Commands
-     * (starting with "/") and blank messages are left untouched.
+     * Decorates an outgoing typed message with the configured prefix/suffix and Word Bypass.
+     * Commands are never touched: anything starting with "." (client commands) or "/"
+     * (server commands), and blank messages, pass through unchanged. Command detection
+     * happens here, before any Chat Helper processing, so affixes/bypass can never
+     * corrupt a command typed in chat.
      */
     public String applyAffixes(String message) {
-        if (message == null || message.isBlank() || message.startsWith("/")) return message;
-        String body = wordBypass.get() ? bypassSwears(message) : message;
+        if (message == null || message.isBlank()) return message;
+        String trimmed = message.trim();
+        if (trimmed.startsWith(".") || trimmed.startsWith("/")) return message;
+        String body = wordBypass.get() ? vesence.utils.chat.WordBypass.bypass(message) : message;
         String head = prefixEnabled.get() ? prefix.get() : "";
         String tail = suffixEnabled.get() ? suffix.get() : "";
         if (head.isEmpty() && tail.isEmpty()) return body;

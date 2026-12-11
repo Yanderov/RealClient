@@ -33,7 +33,8 @@ public abstract class ChatHelperMixin {
             vesence$repeatCount = 0;
         } else {
             String plain = message.getString();
-            if (helper.antiSpam.get()) {
+            boolean dotCommand = plain.trim().startsWith(".");
+            if (helper.antiSpam.get() && !dotCommand) {
                 if (plain.equals(vesence$lastMessage)) {
                     vesence$repeatCount++;
                     ChatHudAccessor accessor = (ChatHudAccessor) this;
@@ -49,7 +50,7 @@ public abstract class ChatHelperMixin {
                 vesence$repeatCount = 0;
             }
 
-            if (!ClientChat.isClientMessage(message) && helper.highlightFriends.get() && FriendStorage.getFriends().stream().anyMatch(name -> !name.isBlank() && plain.contains(name))) {
+            if (!dotCommand && !ClientChat.isClientMessage(message) && helper.highlightFriends.get() && FriendStorage.getFriends().stream().anyMatch(name -> !name.isBlank() && plain.contains(name))) {
 
                 message = Text.literal(message.getString()).formatted(net.minecraft.util.Formatting.GREEN);
             }

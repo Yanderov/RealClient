@@ -73,6 +73,8 @@ public abstract class ChatScreenMixin extends Screen {
    @ModifyVariable(method = "sendMessage", at = @At("HEAD"), argsOnly = true)
    private String vesence$applyChatAffixes(String message) {
       if (!Vesence.isModInitialized() || Vesence.get == null || Vesence.get.manager == null) return message;
+      // Command detection first: dot/slash commands bypass Chat Helper completely.
+      if (message == null || message.trim().startsWith(".") || message.trim().startsWith("/")) return message;
       ChatHelper helper = Vesence.get.manager.get(ChatHelper.class);
       return helper == null || !helper.enable ? message : helper.applyAffixes(message);
    }

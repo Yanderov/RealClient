@@ -2237,3 +2237,154 @@ WetWorld / отражения	WetWorld / reflections
 Адская резня	Hellish Slaughter
 Смертельный сундук	Deadly Chest
 Эпический	Epic
+Авто цвет под тему	Auto color from theme
+Время жизни	Lifetime
+Убирает отбрасывание от шипов при полёте на элитрах	Removes knockback from thorns while flying on elytra
+Быстрый бросок зелий колесом выбора	Fast potion throw with selection wheel
+Автоматически ставит тотем в оффханд при опасности	Automatically puts a totem in the offhand when in danger
+Убирает задержку при стрельбе из лука	Removes delay when shooting a bow
+Предотвращает визуальные расхождения при свапах	Prevents visual desyncs during swaps
+АвтоЭвент под ReallyWorld	AutoEvent tuned for ReallyWorld
+Автоматически берет в руку лучший инструмент для ломания блока	Automatically holds the best tool for breaking the block
+Кидает пёрл по бинду	Throws a pearl on bind
+Позволяет быстро ломать блоки	Allows breaking blocks quickly
+Мод	Mode
+Скорость по Y	Y speed
+Свободное перемещение в паутине	Free movement in cobwebs
+Позволяет взаимодействовать с объектами сквозь паутину	Allows interacting with objects through cobwebs
+Локально ищет и добывает выбранные руды вокруг игрока	Locally finds and mines selected ores around the player
+Количество влаги	Moisture amount
+Качество влаги	Moisture quality
+Невидимых	Invisible
+Скрывать броню и предметы	Hide armor and items
+Скрывать ванильную тень	Hide vanilla shadow
+Верхний акцент	Top accent
+Нижний акцент	Bottom accent
+Интенсивность	Intensity
+Преломление	Refraction
+Шейдерная заливка и обводка моделей	Shader fill and outline for models
+Метка на месте смерти	Marker at death location
+Жители	Villagers
+Подсвечивает выбранные сущности	Highlights selected entities
+Высота подъёма	Rise height
+Свечение по краям	Edge glow
+Резкость краёв	Edge sharpness
+Кол-во искр	Spark count
+Макс. призраков	Max ghosts
+Радужное свечение	Rainbow glow
+Призрак цели при ударе и тотеме	Target ghost on hit and totem
+Пузырь	Bubble
+Маркер	Marker
+Пропадание	Fade mode
+Альфа	Alpha
+Разлом	Shatter
+Размер маркера	Marker size
+Масштаб-анимация	Scale animation
+Больше эффектов	More effects
+Цвет 2	Color 2
+Длительность сжатия	Squish duration
+Сжигание	Burn
+Масштаб	Scale
+Шейдерная накладка на модель после удара	Shader overlay on the model after a hit
+авто	auto
+автоматически	automatically
+автоэвент	autoevent
+акцент	accent
+альфа	alpha
+берет	holds
+бинду	bind
+блока	block
+больше	more
+броню	armor
+в	in
+ванильную	vanilla
+верхний	top
+взаимодействовать	interact
+визуальные	visual
+влаги	moisture
+во	at
+вокруг	around
+выбора	selection
+выбранные	selected
+для	for
+добывает	mines
+жизни	life
+жители	villagers
+задержку	delay
+зелий	potions
+и	and
+игрока	player
+инструмент	tool
+интенсивность	intensity
+искр	sparks
+ищет	finds
+качество	quality
+кидает	throws
+кол	count
+колесом	wheel
+количество	amount
+краям	edges
+краёв	edges
+локально	locally
+ломания	breaking
+ломать	break
+лука	bow
+лучший	best
+макс	max
+маркер	marker
+маркера	marker
+масштаб	scale
+месте	location
+мод	mode
+моделей	models
+модель	model
+на	on
+накладка	overlay
+невидимых	invisible
+нижний	bottom
+объектами	objects
+от	from
+отбрасывание	knockback
+оффханд	offhand
+паутине	cobwebs
+паутину	cobwebs
+перемещение	movement
+по	on
+под	from
+подсвечивает	highlights
+подъёма	rise
+позволяет	allows
+полёте	flight
+после	after
+предотвращает	prevents
+преломление	refraction
+при	when
+призрак	ghost
+призраков	ghosts
+пропадание	fade
+пузырь	bubble
+пёрл	pearl
+радужное	rainbow
+разлом	shatter
+расхождения	desyncs
+резкость	sharpness
+руку	hand
+свапах	swaps
+свободное	free
+сжатия	squish
+сжигание	burn
+сквозь	through
+скрывать	hide
+смерти	death
+ставит	places
+стрельбе	shooting
+сущности	entities
+тему	theme
+тотеме	totem
+убирает	removes
+удара	hit
+ударе	hit
+шейдерная	shader
+шипов	thorns
+элитрах	elytra
+эффектов	effects

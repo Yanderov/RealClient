@@ -206,6 +206,18 @@ public class CompactGuiRenderSetting {
         r.popClipRect();
     }
 
+    /** Static single-line text truncated with an ellipsis to fit the area (no marquee/clipping surprises). */
+    public static void renderFittedText(Renderer2D r, FontObject font, String text, float textX, float textY, float fontSize, int color, float areaWidth) {
+        String shown = text;
+        if (areaWidth > 4f && r.measureText(font, text, fontSize).width > areaWidth) {
+            while (shown.length() > 1 && r.measureText(font, shown + "…", fontSize).width > areaWidth) {
+                shown = shown.substring(0, shown.length() - 1);
+            }
+            shown = shown + "…";
+        }
+        r.text(font, textX, textY, fontSize, shown, color);
+    }
+
     public static void renderAnimatedScrollingText(Renderer2D r, FontObject font, String key,
                                                    String text, float textX, float textY,
                                                    float fontSize, int color, float areaX,
@@ -582,10 +594,10 @@ public class CompactGuiRenderSetting {
                     : ColorUtil.overCol(
                     ColorUtil.replAlpha(-1, (int)(100 * alpha)),
                     ColorUtil.replAlpha(-1, alpha), anim);
-            renderScrollingText(r, FontRegistry.SU_MEDIUM, scrollKey, Lang.tr(setting.name),
+            renderFittedText(r, FontRegistry.SU_MEDIUM, Lang.tr(setting.name),
                     tsx, ry + 10, 14,
                     settingNameColor,
-                    tsx, taw, LF + 4);
+                    taw);
 
             if (dangerousAutoFly) {
                 float bugSize = 8.0f;
