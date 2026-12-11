@@ -125,6 +125,8 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.ChorusESP());
       this.module.add(new vesence.module.impl.visuals.ShaderESP());
       this.module.add(new vesence.module.impl.visuals.Chams());
+      this.module.add(new vesence.module.impl.visuals.DeathManager());
+      this.module.add(new vesence.module.impl.visuals.EntityEspModule());
       this.module.add(new Projectile());
       this.module.add(new vesence.module.impl.visuals.Trajectories());
       this.module.add(new ItemPhysic());
