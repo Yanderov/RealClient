@@ -113,6 +113,7 @@ public class ModuleManager {
       this.module.add(new AutoTotem());
       this.module.add(new AutoSwap());
       this.module.add(new vesence.module.impl.combat.AutoPotion());
+      this.module.add(new vesence.module.impl.combat.FastBow());
       this.module.add(new vesence.module.impl.combat.AntiThorn());
       this.module.add(new SeeInvisibles());
       this.module.add(new Crosshair());
@@ -156,9 +157,14 @@ public class ModuleManager {
       this.module.add(new NoInteract());
       this.module.add(new NoPush());
       this.module.add(new vesence.module.impl.movement.FreeCam());
+      this.module.add(new vesence.module.impl.movement.NoWeb());
+      this.module.add(new vesence.module.impl.movement.NoWebController());
       this.module.add(new AirStuck());
       this.module.add(new vesence.module.impl.misc.BetterMinecraft());
       this.module.add(new ChatHelper());
+      this.module.add(new vesence.module.impl.misc.AutoEvent());
+      this.module.add(new vesence.module.impl.misc.AntiServerSwap());
+      this.module.add(new vesence.module.impl.misc.ClickPearl());
       this.module.add(new vesence.module.impl.misc.RWFixer());
             this.module.add(new ItemPickupTracker());
       this.module.add(new vesence.module.impl.visuals.Cape());
