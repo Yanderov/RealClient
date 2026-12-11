@@ -139,8 +139,7 @@ public final class Config implements ConfigUpdater {
           dropRemovedModule(modulesObject, "ElytraFlight");
           dropRemovedModule(modulesObject, "ScoreboardHealth");
           dropRemovedModule(modulesObject, "AutoCommand");
-          dropRemovedModule(modulesObject, "SphereHelper");
-          dropRemovedModule(modulesObject, "AutoPotion");
+
          migrateRenamedModule(modulesObject, "Delta - Crosshair", "Crosshair Port");
          migrateRenamedModule(modulesObject, "Delta - No Crouch", "No Crouch");
          migrateRenamedModule(modulesObject, "Delta - Sound Reducer", "Sound Reducer");

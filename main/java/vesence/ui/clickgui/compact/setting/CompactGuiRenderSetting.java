@@ -456,14 +456,15 @@ public class CompactGuiRenderSetting {
                     : Math.max(0f, Math.min(1f, button.hoverAnimation.get()));
 
             int glow = ColorUtil.theme((int) (28 * alpha * hover));
+            // HUD/GUI panel look: dark translucent fill, thin accent outline on hover.
             r.rect(buttonX, buttonY, buttonW, buttonH, 4f,
                     ColorUtil.overCol(
-                            ColorUtil.replAlpha(-1, (int) (7 * alpha)),
-                            ColorUtil.theme((int) (35 * alpha)), hover));
+                            ColorUtil.replAlpha(-16777216, (int) (95 * alpha)),
+                            ColorUtil.theme((int) (55 * alpha)), hover));
             r.rectOutline(buttonX, buttonY, buttonW, buttonH, 4f,
                     ColorUtil.overCol(
-                            ColorUtil.replAlpha(-1, (int) (14 * alpha)),
-                            ColorUtil.theme((int) (105 * alpha)), hover), 0.35f);
+                            ColorUtil.replAlpha(-1, (int) (26 * alpha)),
+                            ColorUtil.theme((int) (170 * alpha)), hover), 0.35f);
             r.textCenter(FontRegistry.SU_MEDIUM, buttonX + buttonW * 0.5f,
                     buttonY + 10.25f, 14f, Lang.tr(button.name),
                     ColorUtil.overCol(

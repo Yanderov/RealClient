@@ -334,16 +334,17 @@ public class GuiRenderSetting {
                     ColorUtil.replAlpha(Renderer2D.ColorUtil.getClientColor(),
                             (int) (28 * mainAlpha * hover)));
          }
+         // HUD/GUI panel look: dark translucent fill, thin accent outline on hover.
          renderer2D.rect(buttonX, buttonY, buttonW, buttonH, 3.5f,
                  ColorUtil.overCol(
-                         ColorUtil.replAlpha(-1, (int) (7 * mainAlpha)),
+                         ColorUtil.replAlpha(-16777216, (int) (95 * mainAlpha)),
                          ColorUtil.replAlpha(Renderer2D.ColorUtil.getClientColor(),
-                                 (int) (35 * mainAlpha)), hover));
+                                 (int) (55 * mainAlpha)), hover));
          renderer2D.rectOutline(buttonX, buttonY, buttonW, buttonH, 3.5f,
                  ColorUtil.overCol(
-                         ColorUtil.replAlpha(-1, (int) (14 * mainAlpha)),
+                         ColorUtil.replAlpha(-1, (int) (26 * mainAlpha)),
                          ColorUtil.replAlpha(Renderer2D.ColorUtil.getClientColor(),
-                                 (int) (105 * mainAlpha)), hover), 0.35f);
+                                 (int) (170 * mainAlpha)), hover), 0.35f);
          renderer2D.textCenter(FontRegistry.SF_MEDIUM,
                  buttonX + buttonW * 0.5f, buttonY + 9.75f, 13f,
                  Lang.tr(buttonSetting.name),

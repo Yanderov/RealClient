@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import vesence.utils.inventory.ContainerTransfer;
-import vesence.utils.inventory.InventorySorter;
 
 @Environment(EnvType.CLIENT)
 @Mixin(HandledScreen.class)
@@ -51,34 +50,17 @@ public abstract class HandledScreenChestButtonsMixin extends Screen {
     @Unique
     private ButtonWidget vesence$inventoryDropButton;
 
-    @Unique
-    private ButtonWidget vesence$inventorySortButton;
-
-    @Unique
-    private ButtonWidget vesence$containerSortButton;
-
-    @Unique
-    private ButtonWidget vesence$containerInventorySortButton;
-
     @Inject(method = "init", at = @At("TAIL"))
     private void vesence$addTransferButtons(CallbackInfo ci) {
         Object self = this;
         if (self instanceof InventoryScreen) {
-            String sortLabel = "\u0421\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c";
-            String dropLabel = "\u0412\u044b\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0432\u0441\u0435";
-            int sortWidth = this.textRenderer.getWidth(sortLabel) + 20;
+            String dropLabel = "Drop all";
             int dropWidth = this.textRenderer.getWidth(dropLabel) + 20;
-            int totalWidth = sortWidth + 4 + dropWidth;
-            int startX = this.width / 2 - totalWidth / 2;
-            this.vesence$inventorySortButton = ButtonWidget
-                    .builder(Text.literal(sortLabel), button -> InventorySorter.sortPlayerInventory())
-                    .dimensions(startX, this.y - 25, sortWidth, 20)
-                    .build();
+            int startX = this.width / 2 - dropWidth / 2;
             this.vesence$inventoryDropButton = ButtonWidget
                     .builder(Text.literal(dropLabel), button -> ContainerTransfer.dropPlayerInventory())
-                    .dimensions(startX + sortWidth + 4, this.y - 25, dropWidth, 20)
+                    .dimensions(startX, this.y - 25, dropWidth, 20)
                     .build();
-            this.addDrawableChild(this.vesence$inventorySortButton);
             this.addDrawableChild(this.vesence$inventoryDropButton);
             return;
         }
@@ -105,20 +87,10 @@ public abstract class HandledScreenChestButtonsMixin extends Screen {
                 .builder(Text.literal("Drop all"), button -> ContainerTransfer.dropAll())
                 .dimensions(buttonX, buttonY + 52, 85, 20)
                 .build();
-        this.vesence$containerSortButton = ButtonWidget
-                .builder(Text.literal("Sort chest"), button -> InventorySorter.sortContainer())
-                .dimensions(buttonX, buttonY + 78, 85, 20)
-                .build();
-        this.vesence$containerInventorySortButton = ButtonWidget
-                .builder(Text.literal("Sort inv."), button -> InventorySorter.sortPlayerInventory())
-                .dimensions(buttonX, buttonY + 104, 85, 20)
-                .build();
 
         this.addDrawableChild(this.vesence$storeButton);
         this.addDrawableChild(this.vesence$takeButton);
         this.addDrawableChild(this.vesence$dropButton);
-        this.addDrawableChild(this.vesence$containerSortButton);
-        this.addDrawableChild(this.vesence$containerInventorySortButton);
     }
 
     @Inject(method = "render", at = @At("HEAD"))
@@ -126,8 +98,6 @@ public abstract class HandledScreenChestButtonsMixin extends Screen {
         if (this.vesence$inventoryDropButton != null) {
             this.vesence$inventoryDropButton.visible = true;
             this.vesence$inventoryDropButton.active = ContainerTransfer.hasPlayerInventoryItems();
-            this.vesence$inventorySortButton.visible = true;
-            this.vesence$inventorySortButton.active = InventorySorter.canSortPlayerInventory();
             return;
         }
 
@@ -142,13 +112,9 @@ public abstract class HandledScreenChestButtonsMixin extends Screen {
         this.vesence$storeButton.visible = !blocked;
         this.vesence$takeButton.visible = !blocked;
         this.vesence$dropButton.visible = !blocked;
-        this.vesence$containerSortButton.visible = !blocked;
-        this.vesence$containerInventorySortButton.visible = !blocked;
 
         this.vesence$storeButton.active = hasPlayerItems;
         this.vesence$takeButton.active = hasContainerItems;
         this.vesence$dropButton.active = hasContainerItems;
-        this.vesence$containerSortButton.active = InventorySorter.canSortContainer();
-        this.vesence$containerInventorySortButton.active = InventorySorter.canSortPlayerInventory();
     }
 }

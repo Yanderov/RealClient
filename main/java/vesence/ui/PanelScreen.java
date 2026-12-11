@@ -239,7 +239,10 @@ public abstract class PanelScreen extends Screen {
     }
 
     protected void button(float x, float y, float w, float h, String label, int mx, int my, Runnable action) {
-        rect(x, y, w, h, 4, hovered(mx, my, x, y, w, h) ? accent(56) : accent(22));
+        boolean hover = hovered(mx, my, x, y, w, h);
+        // HUD/GUI panel look: dark translucent fill, thin accent outline, brightens on hover.
+        rect(x, y, w, h, 4, hover ? argb(12, 12, 18, 215) : argb(8, 8, 12, 180));
+        outline(x, y, w, h, 4, accent(hover ? 190 : 85));
         String shown = fit(label, 7.5F, w - 6);
         text(shown, x + (w - textWidth(shown, 7.5F)) / 2, y + (h - 7.5F) / 2 + 0.5F, 7.5F, WHITE);
         hit(x, y, w, h, action);

@@ -51,8 +51,9 @@ public final class InventorySortScreen extends PanelScreen {
     @Override
     protected void draw(float x, float y, int mx, int my) {
         text("InventorySort", x + 12, y + 11, 10, WHITE);
-        text("Click a slot, then an item below to assign it. Search EN/RU.",
+        text("Click a slot, then an item below. Snapshot saves current inventory. Edits auto-save.",
                 x + 12, y + 27, 7.5F, GRAY);
+        button(x + panelWidth() - 264, y + 8, 80, 16, "Snapshot", mx, my, this.module::snapshotCurrentInventory);
         button(x + panelWidth() - 176, y + 8, 80, 16, "Default", mx, my, this.module::loadDefaultPreset);
         button(x + panelWidth() - 88, y + 8, 76, 16, "Sort", mx, my, () -> {
             close();

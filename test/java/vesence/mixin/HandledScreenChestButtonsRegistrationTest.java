@@ -1,5 +1,6 @@
 package vesence.mixin;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -23,9 +24,10 @@ class HandledScreenChestButtonsRegistrationTest {
                 "main/java/vesence/mixin/HandledScreenChestButtonsMixin.java"));
         for (String action : new String[]{
                 "ContainerTransfer.storeAll()", "ContainerTransfer.takeAll()",
-                "ContainerTransfer.dropAll()", "ContainerTransfer.dropPlayerInventory()",
-                "InventorySorter.sortContainer()", "InventorySorter.sortPlayerInventory()"}) {
+                "ContainerTransfer.dropAll()", "ContainerTransfer.dropPlayerInventory()"}) {
             assertTrue(source.contains(action), "Missing restored action: " + action);
         }
+        // The old sorter buttons were removed on purpose (replaced by the InventorySort module).
+        assertFalse(source.contains("InventorySorter"), "Old sorter must stay deleted");
     }
 }

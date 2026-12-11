@@ -65,7 +65,6 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.misc.InvseeExploit());
       this.module.add(new vesence.module.impl.misc.RegionExploit());
       this.module.add(new vesence.module.impl.player.TapeMouse());
-      this.module.add(new vesence.module.impl.player.InventorySort());
       this.module.add(new vesence.module.impl.visuals.GpsArrow());
       this.module.add(new vesence.module.impl.visuals.CosmeticsModule());
       this.module.add(new vesence.module.impl.visuals.CrystalChams());

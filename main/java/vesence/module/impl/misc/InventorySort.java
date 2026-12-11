@@ -46,7 +46,7 @@ import vesence.utils.swap.InventoryUtils;
  * sorting moves matching stacks into their slots via a temp hotbar slot, paced by the
  * delay setting. Templates are edited in the panel screen and persisted as JSON.
  */
-@IModule(name = "InventorySort", description = "Сортирует инвентарь по выбранному шаблону", category = Category.MISC, bind = -1)
+@IModule(name = "InventorySort", description = "Sorts the inventory into the saved template layout", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class InventorySort extends Module {
 
@@ -62,11 +62,11 @@ public final class InventorySort extends Module {
     public static final int SLOT_COUNT = 41;
     private static final int[] SORT_ORDER = getSortOrder();
 
-    private final SliderSetting delay = new SliderSetting("Задержка", 50.0, 0.0, 250.0, 10.0);
-    private final ButtonSetting openPanel = new ButtonSetting("Открыть панель", () -> {
+    private final SliderSetting delay = new SliderSetting("Delay", 50.0, 0.0, 250.0, 10.0);
+    private final ButtonSetting openPanel = new ButtonSetting("Open panel", () -> {
         if (mc.player != null) mc.setScreen(new InventorySortScreen(this));
     });
-    private final ButtonSetting sortNow = new ButtonSetting("Сортировать", this::startSort);
+    private final ButtonSetting sortNow = new ButtonSetting("Sort now", this::startSort);
 
     private final SortEntry[] entries = new SortEntry[SLOT_COUNT];
     private boolean sorting;
@@ -116,6 +116,20 @@ public final class InventorySort extends Module {
             entries[SORT_ORDER[i]] = preset.get(i);
         }
         saveEntries();
+    }
+
+    /** Captures the current inventory layout (all 41 slots) as the template preset and saves it. */
+    public void snapshotCurrentInventory() {
+        if (mc.player == null) return;
+        java.util.Arrays.fill(entries, null);
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            ItemStack stack = getStackBySlot(slot);
+            if (stack != null && !stack.isEmpty()) {
+                entries[slot] = entryForStack(stack.copyWithCount(1));
+            }
+        }
+        saveEntries();
+        ClientChat.info("InventorySort", "Current inventory saved as preset");
     }
 
     public static List<SortEntry> defaultPreset() {
@@ -250,7 +264,7 @@ public final class InventorySort extends Module {
     public void startSort() {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
         if (!hasItems()) {
-            ClientChat.info("InventorySort", "Сначала расставь предметы в шаблоне");
+            ClientChat.info("InventorySort", "Place items in the template first");
             return;
         }
         storeCarried();
@@ -312,7 +326,7 @@ public final class InventorySort extends Module {
         if (!sortStep()) {
             this.sorting = false;
             storeCarried();
-            ClientChat.info("InventorySort", "Инвентарь отсортирован");
+            ClientChat.info("InventorySort", "Inventory sorted");
         }
     }
 

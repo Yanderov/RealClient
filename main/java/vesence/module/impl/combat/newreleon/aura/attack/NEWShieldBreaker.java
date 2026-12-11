@@ -12,7 +12,6 @@ import net.minecraft.util.Hand;
 import vesence.module.impl.delta.assistant.DeltaInventoryHandler;
 import vesence.module.impl.combat.newreleon.NEWIMinecraft;
 import vesence.module.impl.combat.newreleon.NEWAttackAura;
-import vesence.utils.inventory.InventorySorter;
 import ru.zov.implement.features.modules.combat.killaura.util.SwapUtil;
 
 /**
@@ -117,7 +116,6 @@ public final class NEWShieldBreaker implements NEWIMinecraft {
     private static boolean hasPendingInventoryAction() {
         NEWAttackAura aura = NEWAttackAura.getInstance();
         return !SwapUtil.isIdle()
-                || InventorySorter.isBusy()
                 || !DeltaInventoryHandler.INSTANCE.tasks().isEmpty()
                 || aura != null && aura.isAutoMaceActionPending();
     }
