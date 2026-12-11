@@ -93,7 +93,7 @@ public class ColorUtils {
         }
 
         if (hex.length() != 6) {
-            throw new IllegalArgumentException("Недопустимый формат HEX: " + hex);
+            throw new IllegalArgumentException("Invalid HEX format: " + hex);
         }
 
         int r = Integer.parseInt(hex.substring(0, 2), 16);

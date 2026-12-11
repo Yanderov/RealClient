@@ -856,7 +856,7 @@ public class CompactGuiRender {
             CompactGuiScreen.settingsScroll.setEnabled(false);
             CompactGuiScreen.settingsScroll.reset();
             renderEmptySettingsPanel(renderer, contentX, contentY, contentW, contentH,
-                    "У модуля нет настроек", "Откройте новый модуль");
+                    "This module has no settings", "Open a new module");
             return;
         }
         float totalH = 0f;
@@ -901,7 +901,7 @@ public class CompactGuiRender {
     private static void renderEmptySettingsPanel(Renderer2D renderer, float x, float y,
                                                  float w, float h) {
         renderEmptySettingsPanel(renderer, x, y, w, h,
-                "Ну открой уже что нибудь..", null);
+                "Open something already..", null);
     }
 
     private static void renderEmptySettingsPanel(Renderer2D renderer, float x, float y,
@@ -1340,7 +1340,7 @@ public class CompactGuiRender {
         int idleLabelColor = ColorUtil.overCol(
                 ColorUtil.replAlpha(-1, (int) (65 * alpha)),
                 ColorUtil.replAlpha(-1, (int) (255 * alpha)), enableVal);
-        String bindLabel = mod.binding ? "Ожидаю захвата клавиши" : "Привязка к клавише";
+        String bindLabel = mod.binding ? "Waiting for a key…" : "Key bind";
         Object bindLabelAnimationKey = MODULE_BIND_LABEL_ANIMATION_KEYS.computeIfAbsent(mod, ignored -> new Object());
         renderer.pushClipRect(bindLabelX - 1f, bindY - 2f, bindLabelWidth + 2f, 14f);
         renderer.animatedString(FontRegistry.SU_MEDIUM, bindLabelAnimationKey,

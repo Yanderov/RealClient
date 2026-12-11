@@ -58,12 +58,12 @@ public final class ConfigurationSetupPage {
     public static final float navigationHitboxPaddingX = 4.0f;
     public static final float navigationHitboxPaddingY = 3.0f;
 
-    private static final String BACK_TEXT = "← Вернуться обратно";
-    private static final String CONTINUE_TEXT = "Перейти дальше →";
+    private static final String BACK_TEXT = "← Back";
+    private static final String CONTINUE_TEXT = "Continue →";
 
     private static final Profile[] PROFILES = {
             new Profile("ReallyWorld", firstColumnX, firstRowY, serverIcon("rw.png")),
-            new Profile("Я опытный пользователь", advancedButtonX, advancedButtonY, null)
+            new Profile("Experienced user", advancedButtonX, advancedButtonY, null)
     };
 
     private static final Animation2[] hoverAnimations = createAnimations(PROFILES.length);
@@ -248,12 +248,12 @@ public final class ConfigurationSetupPage {
         AppearanceSetupOverlay.popBodyElement(renderer);
         renderer.rect(centerX - 135 / 2f, factTextY - 14, 135, 1, ColorUtil.replAlpha(-1, 15));
         String[] lines = {
-                "В этот проект вложены не только силы",
-                "и время, но и душа.",
-                "Каждая деталь продумана и выполнена",
-                "с вниманием и заботой, чтобы результат был",
-                "качественным, приносил пользу и",
-                "радовал тех, для кого он создан."
+                "This project holds not only effort",
+                "and time, but a soul too.",
+                "Every detail is thought through",
+                "with care, so the result is",
+                "high quality and useful,",
+                "delighting those it was made for."
         };
         for (int i = 0; i < lines.length; i++) {
             AppearanceSetupOverlay.pushBodyElement(renderer, progress, i + 2);

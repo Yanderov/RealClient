@@ -281,8 +281,8 @@ public class CompactGuiRenderSetting {
         float progress, float alpha) {
         if (progress <= 0.002f) return;
 
-        String warningText = "Риск блокировки";
-        String detailText = " рекомендуется только для HvH";
+        String warningText = "Ban risk";
+        String detailText = " recommended for HvH only";
         float fontSize = 10.3f;
         float bugSize = 7.0f;
         float contentGap = 5.0f;
@@ -747,7 +747,7 @@ public class CompactGuiRenderSetting {
             float ktw = r.measureText(FontRegistry.SU_MEDIUM, kt, 12).width;
 
             float maxBw = (w - PAD * 2) * 0.65f;
-            float targetBw = Math.min(ktw + 7, maxBw);
+            float targetBw = Math.min(Math.max(20f, ktw + 8), maxBw);
             Animation2 widthAnimation = bindWidthAnimations.computeIfAbsent(bs, ignored -> {
                 Animation2 animation = new Animation2();
                 animation.set(targetBw);
@@ -757,7 +757,7 @@ public class CompactGuiRenderSetting {
             if (Math.abs(widthAnimation.getToValue() - targetBw) > 0.01) {
                 widthAnimation.run(targetBw, 0.24, Easings.CUBIC_OUT);
             }
-            float bw = Math.max(7f, widthAnimation.get());
+            float bw = Math.max(20f, targetBw);
             float bx = x + w - bw - 3;
             r.rect(bx, ry + 0.75f, bw, 11, 3.5f, ColorUtil.replAlpha(-1, (int)(3 * alpha)));
             r.rectOutline(bx, ry + 0.75f, bw, 11, 3.5f, ColorUtil.replAlpha(-1, (int)(13 * alpha)), 0.25f);
@@ -771,8 +771,8 @@ public class CompactGuiRenderSetting {
                     bx + bw - 3.5f, ry + 8.75f, 12, kt, bindColor,
                     bx + 1f, ry - 1f, Math.max(1f, bw - 2f), 15f, 8f, "r");
             r.popClipRect();
-            renderScrollingText(r, FontRegistry.SU_MEDIUM, "compact_bind_" + System.identityHashCode(setting), dn, x + PAD, ry + 10.5f, 14,
-                    ColorUtil.replAlpha(-1, (int)(255 * alpha)), x + PAD, bx - x - PAD - 2, 13 + 4);
+            renderFittedText(r, FontRegistry.SU_MEDIUM, dn, x + PAD, ry + 10.5f, 14,
+                    ColorUtil.replAlpha(-1, (int)(255 * alpha)), bx - x - PAD - 2);
             h = 13;
 
         } else if (setting instanceof StringSetting sts) {

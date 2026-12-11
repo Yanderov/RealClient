@@ -383,10 +383,10 @@ public class ClickGuiSettingRenderer {
 
         String bindString = binding ? "..." : state.toEnglish(KeyBoardUtils.getBindName(bindSetting.getKey()));
         float bindTextWidth = issue(12).getWidth(bindString);
-        float bindWidth = bindTextWidth + 10f;
+        float bindWidth = Math.max(22f, bindTextWidth + 9f);
         float bindX = panelX + ClickGuiLayout.SETTING_RIGHT - bindWidth;
-        float bindY = settingY - 2f;
-        float bindH = 13f;
+        float bindY = settingY - 1.5f;
+        float bindH = 12f;
 
         int bindBackgroundColor = ColorUtils.setAlphaColor(
                 ColorUtils.interpolateColor(ColorUtils.darken(colorTheme, 0.15f), colorTheme, progress),
@@ -394,7 +394,7 @@ public class ClickGuiSettingRenderer {
         );
         int bindTextColor = ColorUtils.setAlphaColor(ColorUtils.interpolateColor(ColorUtils.rgb(140, 139, 145), -1, progress), alpha);
 
-        RenderUtils.drawRoundedRect(context.getMatrices(), bindX, bindY, bindWidth, bindH, 3f, bindBackgroundColor);
+        RenderUtils.drawRoundedRect(context.getMatrices(), bindX, bindY, bindWidth, bindH, 3.5f, bindBackgroundColor);
         // Labelling centred on both axes (same -2.3px glyph-centre calibration as action buttons).
         issue(12).drawCenteredString(context.getMatrices(), bindString, bindX + bindWidth * 0.5f,
                 bindY + bindH * 0.5f - 2.3f, bindTextColor);
@@ -442,8 +442,16 @@ public class ClickGuiSettingRenderer {
             return;
         }
 
-        // Long labels are never overlapped or cut: they slide left and back inside their own box.
-        Marquee.draw(font, matrix, text, x, y, maxWidth, color);
+        // Static fit: truncate with an ellipsis instead of marquee-scrolling,
+        // so labels never slide under neighbouring controls.
+        String shown = text;
+        if (font.getWidth(shown) > maxWidth) {
+            while (shown.length() > 1 && font.getWidth(shown + "…") > maxWidth) {
+                shown = shown.substring(0, shown.length() - 1);
+            }
+            shown = shown + "…";
+        }
+        font.draw(matrix, shown, x, y, color);
     }
 
     private int getPrimarySettingColor(int alpha) {

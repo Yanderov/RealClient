@@ -67,7 +67,7 @@ public final class CompletionSetupPage {
     private static final String CAT_GIF_PATH =
             "assets/vesence/textures/gui/2yeopeqamjo91.gif";
     private static final GifTexture CAT_GIF = GifTexture.of(CAT_GIF_PATH, 512);
-    private static final String BACK_TEXT = "← Вернуться обратно";
+    private static final String BACK_TEXT = "← Back";
 
     private static final Animation2 restartHover = new Animation2();
     private static final Animation2 readyHover = new Animation2();
@@ -199,10 +199,10 @@ public final class CompletionSetupPage {
 
         String[] appearanceLines = {
                 "Прозрачность Click GUI: " + oneDecimal(ClickGui.guiAlpha.get()),
-                "Скругление интерфейса: " + oneDecimal(ClickGui.interfaceRounding.get()),
+                "Interface rounding: " + oneDecimal(ClickGui.interfaceRounding.get()),
                 "Размытие HUD / ClickGUI: " + enabled(ClickGui.blur.get())
                         + " / " + enabled(ClickGui.blurGui.get()),
-                "Сила размытия (Быстро): " + oneDecimal(ClickGui.setupBlurStrength.get())
+                "Blur strength (Fast): " + oneDecimal(ClickGui.setupBlurStrength.get())
         };
         for (int i = 0; i < appearanceLines.length; i++) {
             AppearanceSetupOverlay.pushBodyElement(renderer, progress, i + 3);
@@ -250,10 +250,10 @@ public final class CompletionSetupPage {
         rememberAnimation.run(doNotShowAgain ? 1.0 : 0.0, 0.20, Easings.CUBIC_OUT, true);
 
         renderActionButton(renderer, restartButtonX, restartButtonY,
-                restartButtonWidth, restartButtonHeight, "p", "Заново", restartHover.get(), accent,
+                restartButtonWidth, restartButtonHeight, "p", "Restart", restartHover.get(), accent,
                 progress, 0);
         renderActionButton(renderer, readyButtonX, readyButtonY,
-                readyButtonWidth, readyButtonHeight, "i", "Готово", readyHover.get(), accent,
+                readyButtonWidth, readyButtonHeight, "i", "Done", readyHover.get(), accent,
                 progress, 1);
 
         float checked = (float) rememberAnimation.get();
@@ -309,8 +309,8 @@ public final class CompletionSetupPage {
         CAT_GIF.drawHighQuality(renderer, catX, catY, catSize, catSize);
         AppearanceSetupOverlay.popBodyElement(renderer);
 
-        String firstLine = "А мне еще долго ждать,";
-        String secondLine = "пока ты всё здесь настроишь?";
+        String firstLine = "How much longer do I have to wait,";
+        String secondLine = "while you finish setting everything up?";
         int captionColor = ColorUtil.replAlpha(-1, 68);
         AppearanceSetupOverlay.pushBodyElement(renderer, progress, 1);
         renderWaveText(renderer, firstLine, centerX, catCaptionY,
@@ -380,7 +380,7 @@ public final class CompletionSetupPage {
     }
 
     private static String enabled(boolean value) {
-        return value ? "Вкл." : "Выкл.";
+        return value ? "On" : "Off";
     }
 
     private static boolean contains(float mouseX, float mouseY,

@@ -52,9 +52,9 @@ public class KeyBoardUtils implements QClient {
         } else if (key >= MOUSE_BUTTON_OFFSET) {
             int mouseButton = key - MOUSE_BUTTON_OFFSET;
             return switch (mouseButton) {
-                case 0 -> "ЛКМ";
-                case 1 -> "ПКМ";
-                case 2 -> "СКМ";
+                case 0 -> "LMB";
+                case 1 -> "RMB";
+                case 2 -> "MMB";
                 case 3 -> "MOUSE4";
                 case 4 -> "MOUSE5";
                 default -> "MOUSE" + (mouseButton + 1);

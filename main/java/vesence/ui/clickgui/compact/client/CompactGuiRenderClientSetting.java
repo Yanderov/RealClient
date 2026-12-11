@@ -482,7 +482,7 @@ public final class CompactGuiRenderClientSetting {
          }
       }
       String displayValue = firstEnabled == null
-            ? "Не выбрано"
+            ? "Not selected"
             : enabledCount > 1 ? firstEnabled + "  +" + (enabledCount - 1) : firstEnabled;
 
       float optionColW = multiExpandedBoxW(r, mbs, value);

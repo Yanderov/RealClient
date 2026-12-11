@@ -580,12 +580,12 @@ public class MainScreen extends Screen {
 
     private void updateButtonTranslations() {
         if (buttons.size() < 5) return;
-        String lang = settingsWindow.getSelectedLangMode() == 0 ? "ru" : "eng";
-         buttons.get(0).name = lang.equals("ru") ? "Одиночная игра" : "Single Player";
-         buttons.get(1).name = lang.equals("ru") ? "Сетевая игра" : "Multi Player";
-         buttons.get(2).name = lang.equals("ru") ? "Аккаунт менеджер" : "Account Swap";
-        buttons.get(3).name = lang.equals("ru") ? "Настройки" : "Settings";
-        buttons.get(4).name = lang.equals("ru") ? "Выход" : "Quit";
+        // Client UI is always English (this does not affect the game's own language).
+        buttons.get(0).name = "Single Player";
+        buttons.get(1).name = "Multi Player";
+        buttons.get(2).name = "Account Swap";
+        buttons.get(3).name = "Settings";
+        buttons.get(4).name = "Quit";
     }
 
     public static int getGlId(Identifier id) {
@@ -694,11 +694,11 @@ public class MainScreen extends Screen {
 
         java.time.LocalDateTime nowDt = java.time.LocalDateTime.now();
         boolean ruLang = settingsWindow.getSelectedLangMode() == 0;
-        java.util.Locale dateLoc = ruLang ? java.util.Locale.forLanguageTag("ru") : java.util.Locale.ENGLISH;
+        java.util.Locale dateLoc = java.util.Locale.ENGLISH;
         String hhmm = nowDt.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
         String dayName = nowDt.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, dateLoc);
         if (!dayName.isEmpty()) dayName = Character.toUpperCase(dayName.charAt(0)) + dayName.substring(1);
-        String todayLine = (ruLang ? "Сегодня - " : "Today - ") + hhmm + ", " + dayName;
+        String todayLine = "Today - " + hhmm + ", " + dayName;
 
         float titleP = introProgress(0);
         float titleFall = (1f - titleP) * -INTRO_TITLE_DROP;
@@ -1118,10 +1118,10 @@ public class MainScreen extends Screen {
     private void renderMenuDate(Renderer2D renderer, float centerX, float buttonsBottom) {
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         boolean ru = settingsWindow.getSelectedLangMode() == 0;
-        java.util.Locale locale = ru ? java.util.Locale.forLanguageTag("ru") : java.util.Locale.ENGLISH;
+        java.util.Locale locale = java.util.Locale.ENGLISH;
         String day = now.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, locale);
         if (!day.isEmpty()) day = Character.toUpperCase(day.charAt(0)) + day.substring(1);
-        String line = (ru ? "Сегодня - " : "Today - ")
+        String line = "Today - "
                 + now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) + ", " + day;
         float intro = introProgress(12);
         renderer.pushAlpha(intro);

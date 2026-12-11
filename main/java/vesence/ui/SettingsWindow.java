@@ -48,18 +48,13 @@ public class SettingsWindow {
     private static final String[] LANG_MODES = {"RU", "ENG"};
     private static final String SETTINGS_FILE = "menu_settings.json";
     private static final String[] BG_SHADER_PATHS = {"orb_bg", "orb_bg2"};
-    private static final String[] TAB_NAMES_RU = {"Экран", "Звук", "Оформление"};
     private static final String[] TAB_NAMES_EN = {"Display", "Sound", "Appearance"};
     private static final String[] TAB_ICONS = {"f", "j", "c"};
-    private static final String[] TAB_TITLES = {"Экран / Display", "Звук / Sound", "Оформление / Appearance"};
+    private static final String[] TAB_TITLES = {"Display", "Sound", "Appearance"};
     private static final Gson SETTINGS_GSON = new GsonBuilder().setPrettyPrinting().create();
     private static volatile SettingsSnapshot cachedSettings;
 
     private static final SoundCategory[] SOUND_CATS = SoundCategory.values();
-    private static final String[] SOUND_LABELS_RU = {
-            "Общая громкость", "Музыка", "Проигрыватель", "Погода",
-            "Блоки", "Враждебные", "Дружественные", "Игроки", "Окружение", "Голос", "Интерфейс"
-    };
     private static final String[] SOUND_LABELS_EN = {
             "Master Volume", "Music", "Jukebox", "Weather",
             "Blocks", "Hostile", "Friendly", "Players", "Ambient", "Voice", "UI"
@@ -241,7 +236,7 @@ public class SettingsWindow {
         int sideBg = MonoColor.getColor(255, 10);
         renderer.rect(sideX, sideY, sideW, sideH, 5, sideBg);
 
-        String[] tabNames = langState.selectedIndex == 0 ? TAB_NAMES_RU : TAB_NAMES_EN;
+        String[] tabNames = TAB_NAMES_EN;
         float tabYStart = sideY + SIDEBAR_TAB_Y_START;
         float tabH = SIDEBAR_TAB_H;
         float tabStepY = tabH + 9f;
@@ -582,8 +577,8 @@ public class SettingsWindow {
             for (int i = 0; i < SOUND_CATS.length; i++) {
                 float sRowY = rowY + i * SLIDER_ROW_H;
                 if (sRowY + SLIDER_ROW_H > cY + cH) break;
-                String sLabel = langState.selectedIndex == 0 ? SOUND_LABELS_RU[i] : SOUND_LABELS_EN[i];
-                if (i >= SOUND_LABELS_RU.length) sLabel = SOUND_CATS[i].getName();
+                String sLabel = SOUND_LABELS_EN[i];
+                if (i >= SOUND_LABELS_EN.length) sLabel = SOUND_CATS[i].getName();
                 SettingRenderer.renderSlider(renderer, cX, sRowY, cW, sLabel, soundSliderState.volumeCache[i], i,
                         soundSliderState, accentColor, lmx, lmy);
             }

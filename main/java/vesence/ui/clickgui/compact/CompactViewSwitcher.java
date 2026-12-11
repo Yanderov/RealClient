@@ -23,10 +23,10 @@ public final class CompactViewSwitcher {
     private static final float SWITCHER_BEAM_HEIGHT = 25.0f;
     private static final String[] SWITCHER_ICONS = new String[]{"f", "w", "o", "h"};
     private static final String[] SWITCHER_LABELS = new String[]{
-            "Редактор HUD",
-            "Модули",
-            "Редактор темы",
-            "Настройки"};
+            "HUD editor",
+            "Modules",
+            "Theme editor",
+            "Settings"};
     private static final Animation2[] HOVER = createAnimations(SLOTS);
     private static final Animation2[] SELECT = createAnimations(SLOTS);
     private static final Animation2 SELECTION = new Animation2();

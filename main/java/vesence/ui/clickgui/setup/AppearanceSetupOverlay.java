@@ -109,9 +109,9 @@ public final class AppearanceSetupOverlay {
     private static final Animation2 finishTransition = new Animation2();
     private static final float PAGE_TRANSITION_X = 58.0f;
     private static final String[] FOOTER_LABELS = {
-            "1 - Внешний вид",
-            "2 - Конфиг и настройка",
-            "3 - Завершение настройки"
+            "1 - Appearance",
+            "2 - Config and setup",
+            "3 - Finish setup"
     };
 
     private static boolean active;
@@ -593,7 +593,7 @@ public final class AppearanceSetupOverlay {
                 ColorUtil.getColor(255, 255, 255, 18), 0.55f);
         popBodyElement(renderer);
 
-        String title = song.available() ? song.title() : "nyan.mp3 – Этой весной";
+        String title = song.available() ? song.title() : "nyan.mp3 – This spring";
         String artist = song.available() && song.artist() != null && !song.artist().isBlank()
                 ? song.artist() : "";
         pushBodyElement(renderer, progress, 2);
