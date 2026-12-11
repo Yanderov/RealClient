@@ -40,7 +40,7 @@ public class ChamsCapeFeatureRendererMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         Chams chams = Vesence.get.manager.get(Chams.class);
         Attributes attributes = Vesence.get.manager.get(Attributes.class);
-        boolean chamsActive = chams != null && chams.enable && chams.hideItemsAndCape.get();
+        boolean chamsActive = chams != null && chams.enable;
         boolean localBackItems = attributes != null && attributes.enable
                 && client.player != null && state.id == client.player.getId()
                 && attributes.hasBackAttributeEnabled();

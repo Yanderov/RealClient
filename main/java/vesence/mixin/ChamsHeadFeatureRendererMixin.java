@@ -22,7 +22,7 @@ public class ChamsHeadFeatureRendererMixin {
                                             CallbackInfo ci) {
         if (!(state instanceof PlayerEntityRenderState playerState) || Vesence.get == null || Vesence.get.manager == null) return;
         Chams chams = Vesence.get.manager.get(Chams.class);
-        if (chams == null || !chams.enable || !chams.hideItemsAndCape.get()) return;
+        if (chams == null || !chams.enable) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || !(client.world.getEntityById(playerState.id) instanceof PlayerEntity player)) return;
         if (chams.shouldHideItemsAndCape(player)) ci.cancel();

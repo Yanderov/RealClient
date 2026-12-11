@@ -1,134 +1,149 @@
 package vesence.module.impl.visuals;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.vertex.VertexFormat.DrawMode;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntIterator;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import java.awt.Color;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.OptionalDouble;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.gl.UniformType;
+import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
 import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.lwjgl.system.MemoryStack;
 import vesence.access.ILivingEntityRendererAccess;
 import vesence.event.EventInit;
 import vesence.event.render.EventRender3D;
 import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
+import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.MultiBooleanSetting;
 import vesence.module.api.setting.impl.SliderSetting;
-import vesence.renderengine.render.Renderer2D;
 import vesence.renderengine.FrameEntityRenderStateCache;
+import vesence.renderengine.render.Renderer2D;
 import vesence.utils.friends.FriendStorage;
-import vesence.utils.render.ColorUtil;
 
-@IModule(name = "Chams", description = "Чамсы по модели игрока", category = Category.VISUALS, bind = -1)
+/**
+ * Prismatic chams ported from Dimasik's Chams: the player/mob model is drawn with the
+ * prismatic shader (Crystal / Void / Outline-rim modes) in visible and/or depth passes,
+ * sampling a snapshot of the framebuffer taken before the chams pass.
+ */
+@IModule(name = "Chams", description = "Шейдерная заливка и обводка моделей", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Chams extends Module {
-    private static final int FRIEND_FILL = 0x3C55FF55;
-    private static final int FRIEND_OUTLINE = 0xFF64FF64;
-    private static final float MODEL_SCALE = 0.0625F;
-    private static final EquipmentSlot[] ARMOR_SLOTS = {
-            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
-    };
+    private static final Identifier SHADER = Identifier.of("vesence", "prismatic_chams");
 
-    // Depth-tested fill (players behind walls are occluded by the wall itself) and a
-    // no-depth outline drawn as thin quads. DEBUG_LINES needs a line-width attribute the
-    // old code never wrote, which flooded the frame with garbage triangles (black screen).
-    private static final RenderPipeline FILL_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(new RenderPipeline.Snippet[]{RenderPipelines.POSITION_COLOR_SNIPPET})
-                    .withLocation(Identifier.of("vesence", "pipeline/chams_fill2"))
-                    .withVertexFormat(VertexFormats.POSITION_COLOR, DrawMode.QUADS)
-                    .withCull(false).withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-                    .withDepthWrite(false).withBlend(BlendFunction.TRANSLUCENT).build());
-    private static final RenderPipeline OUTLINE_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(new RenderPipeline.Snippet[]{RenderPipelines.POSITION_COLOR_SNIPPET})
-                    .withLocation(Identifier.of("vesence", "pipeline/chams_outline2"))
-                    .withVertexFormat(VertexFormats.POSITION_COLOR, DrawMode.QUADS)
-                    .withCull(false).withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                    .withDepthWrite(false).withBlend(BlendFunction.TRANSLUCENT).build());
-    private static final RenderLayer FILL_LAYER = RenderLayer.of("vesence_chams_fill",
-            RenderSetup.builder(FILL_PIPELINE).expectedBufferSize(65536).translucent().build());
-    private static final RenderLayer OUTLINE_LAYER = RenderLayer.of("vesence_chams_outline",
-            RenderSetup.builder(OUTLINE_PIPELINE).expectedBufferSize(65536).translucent().build());
+    private static final RenderPipeline VISIBLE_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.of("vesence", "pipeline/prismatic_chams_visible"))
+                    .withVertexShader(SHADER)
+                    .withFragmentShader(SHADER)
+                    .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+                    .withUniform("PrismaticChams", UniformType.UNIFORM_BUFFER)
+                    .withSampler("Sampler0")
+                    .withCull(false)
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withBlend(BlendFunction.TRANSLUCENT)
+                    .build());
+    private static final RenderPipeline DEPTH_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.of("vesence", "pipeline/prismatic_chams_depth"))
+                    .withVertexShader(SHADER)
+                    .withFragmentShader(SHADER)
+                    .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+                    .withUniform("PrismaticChams", UniformType.UNIFORM_BUFFER)
+                    .withSampler("Sampler0")
+                    .withCull(false)
+                    .withDepthTestFunction(DepthTestFunction.GREATER_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withBlend(BlendFunction.TRANSLUCENT)
+                    .build());
+
+    private static final long START_NANOS = System.nanoTime();
 
     private BufferAllocator chamsAllocator;
-    private VertexConsumerProvider.Immediate chamsImmediate;
 
-    private final Int2ObjectOpenHashMap<PlayerEntityRenderState> playerStates = new Int2ObjectOpenHashMap<>();
-    private final IntOpenHashSet activePlayerIds = new IntOpenHashSet();
-    private final IntOpenHashSet friendPlayerIds = new IntOpenHashSet();
-    private final List<PlayerEntity> framePlayers = new ArrayList<>();
+    private final MultiBooleanSetting targets = new MultiBooleanSetting("Цели",
+            new BooleanSetting("Игроков", true),
+            new BooleanSetting("Друзей", true),
+            new BooleanSetting("Мобов", true),
+            new BooleanSetting("Себя", false),
+            new BooleanSetting("Невидимых", true));
+    private final ModeSetting mode = new ModeSetting("Режим", "Кристалл", "Кристалл", "Войд", "Обводка");
+    private final ModeSetting depth = new ModeSetting("Глубина", "Гибрид", "Гибрид", "По сцене", "Сквозь стены");
+    private final BooleanSetting hideArmorAndItems = new BooleanSetting("Скрывать броню и предметы", true);
+    private final BooleanSetting hideVanillaShadow = new BooleanSetting("Скрывать ванильную тень", true);
+    private final SliderSetting distance = new SliderSetting("Дистанция", 96.0, 8.0, 256.0, 1.0);
+    private final BooleanSetting autoColorUnder = new BooleanSetting("Авто цвет под тему", true);
+    private final ModeSetting topAccent = (ModeSetting) new ModeSetting("Верхний акцент", "Theme",
+            "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
+            .hidden(() -> autoColorUnder.get());
+    private final ModeSetting bottomAccent = (ModeSetting) new ModeSetting("Нижний акцент", "Theme",
+            "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
+            .hidden(() -> autoColorUnder.get());
+    private final SliderSetting intensity = new SliderSetting("Интенсивность", 1.35, 0.35, 3.0, 0.05);
+    private final SliderSetting opacity = new SliderSetting("Прозрачность", 1.0, 0.25, 1.0, 0.01);
+    private final SliderSetting refraction = (SliderSetting) new SliderSetting("Преломление", 0.72, 0.35, 1.15, 0.01)
+            .hidden(() -> mode.is("Обводка"));
+
+    private final Map<LivingEntity, LivingEntityRenderState> playerStates = new java.util.IdentityHashMap<>();
+    private final java.util.Set<LivingEntity> activeEntities = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final Map<Integer, Long> firstSeenAt = new HashMap<>();
+    private final List<LivingEntity> frameEntities = new ArrayList<>();
     private final Quaternionf partRotation = new Quaternionf();
-    private final float[] hsbScratch = new float[3];
-    private double frameWaveTime;
-    private float frameWaveScale;
-    private float frameWaveDensity;
-    private float frameWaveSpeedX;
-    private float frameWaveSpeedY;
-    private float frameWaveGlow;
-    private int frameFillColor;
-    private int frameOutlineColor;
-    private int frameFriendFillColor;
-    private int frameFriendOutlineColor;
-    private boolean frameWaves;
-    private boolean frameGlow;
-    private boolean frameOnlyOutline;
-    private int frameGlowLayers;
-    private float frameGlowIntensity;
 
-    public final MultiBooleanSetting rendering = new MultiBooleanSetting("Отображать",
-            new BooleanSetting("Игроков", true), new BooleanSetting("Друзей", true), new BooleanSetting("Себя", false));
-    /** Only the outline: no fill, no waves, no glow, no pulse — nothing else. */
-    public final BooleanSetting onlyOutline = new BooleanSetting("Only outline", false);
-    public final BooleanSetting waves = new BooleanSetting("Волны", true)
-            .hidden(() -> onlyOutline.get());
-    public final SliderSetting waveSpeedX = new SliderSetting("Скорость X", 0.22, 0.0, 1.5, 0.01).hidden(() -> !waves.get() || onlyOutline.get());
-    public final SliderSetting waveSpeedY = new SliderSetting("Скорость Y", 0.15, 0.0, 1.5, 0.01).hidden(() -> !waves.get() || onlyOutline.get());
-    public final SliderSetting waveScale = new SliderSetting("Размер волн", 1.35, 0.2, 4.0, 0.05).hidden(() -> !waves.get() || onlyOutline.get());
-    public final SliderSetting waveDensity = new SliderSetting("Плотность волн", 1.15, 0.5, 3.0, 0.05).hidden(() -> !waves.get() || onlyOutline.get());
-    public final SliderSetting waveGlow = new SliderSetting("Сила волн", 1.0, 0.2, 3.0, 0.05).hidden(() -> !waves.get() || onlyOutline.get());
-    public final BooleanSetting glow = new BooleanSetting("Свечение", true)
-            .hidden(() -> onlyOutline.get());
-    public final SliderSetting glowIntensity = new SliderSetting("Сила свечения", 2.0, 1.0, 5.0, 0.1).hidden(() -> !glow.get() || onlyOutline.get());
-    public final SliderSetting glowLayers = new SliderSetting("Слои свечения", 3.0, 1.0, 6.0, 1.0).hidden(() -> !glow.get() || onlyOutline.get());
-    public final BooleanSetting pulse = new BooleanSetting("Пульсация", false)
-            .hidden(() -> onlyOutline.get());
-    public final SliderSetting pulseSpeed = new SliderSetting("Скорость пульсации", 2.0, 0.5, 5.0, 0.1).hidden(() -> !pulse.get() || onlyOutline.get());
-    public final BooleanSetting hideOriginal = new BooleanSetting("Скрыть оригинал", false);
-    public final BooleanSetting hideItemsAndCape = new BooleanSetting("Скрывать предметы и плащ", false);
-    public final BooleanSetting hideNaked = new BooleanSetting("Скрыть голых", false);
-    public final SliderSetting renderDistance = new SliderSetting("Дальность", 256.0, 16.0, 256.0, 1.0);
+    private int frameMode;
+    private float frameDepthPass;
+    private float frameIntensity;
+    private float frameOpacity;
+    private float frameRefraction;
+    private int frameTopColor;
+    private int frameBottomColor;
+    private int frameFriendTop;
+    private int frameFriendBottom;
+
+    private static GpuTexture snapshotTexture;
+    private static GpuTextureView snapshotView;
+    private static int snapshotWidth;
+    private static int snapshotHeight;
 
     public Chams() {
-        addSettings(rendering, onlyOutline, waves, waveSpeedX, waveSpeedY, waveScale, waveDensity, waveGlow, glow,
-                glowIntensity, glowLayers, pulse, pulseSpeed, hideOriginal, hideItemsAndCape, hideNaked, renderDistance);
+        addSettings(new Setting[]{targets, mode, depth, hideArmorAndItems, hideVanillaShadow, distance,
+                autoColorUnder, topAccent, bottomAccent, intensity, opacity, refraction});
     }
 
     @Override
@@ -136,13 +151,12 @@ public final class Chams extends Module {
         if (chamsAllocator != null) {
             chamsAllocator.close();
             chamsAllocator = null;
-            chamsImmediate = null;
         }
-        super.onDisable();
         playerStates.clear();
-        activePlayerIds.clear();
-        friendPlayerIds.clear();
-        framePlayers.clear();
+        activeEntities.clear();
+        frameEntities.clear();
+        firstSeenAt.clear();
+        super.onDisable();
     }
 
     @EventInit
@@ -155,111 +169,253 @@ public final class Chams extends Module {
             if (chamsAllocator != null) {
                 chamsAllocator.close();
                 chamsAllocator = null;
-                chamsImmediate = null;
             }
             playerStates.clear();
-            activePlayerIds.clear();
-            friendPlayerIds.clear();
-            framePlayers.clear();
+            activeEntities.clear();
+            frameEntities.clear();
+            firstSeenAt.clear();
         }
     }
 
     private void renderFrame(EventRender3D event) {
         if (!enable || mc.world == null || mc.player == null) {
             playerStates.clear();
-            activePlayerIds.clear();
-            friendPlayerIds.clear();
-            framePlayers.clear();
+            activeEntities.clear();
+            frameEntities.clear();
+            firstSeenAt.clear();
             return;
         }
 
         prepareFrameStyle();
         Vec3d camera = event.getCameraPos();
-        double maxDistanceSquared = renderDistance.get() * renderDistance.get();
-        framePlayers.clear();
-        activePlayerIds.clear();
-        friendPlayerIds.clear();
-        for (PlayerEntity player : vesence.renderengine.FrameEntityIndex.players(mc.world)) {
-            boolean friend = isFriend(player);
-            if (!affects(player, friend) || player.squaredDistanceTo(camera) > maxDistanceSquared) continue;
-            framePlayers.add(player);
-            activePlayerIds.add(player.getId());
-            if (friend) friendPlayerIds.add(player.getId());
+        double maxDistanceSquared = distance.get() * distance.get();
+        frameEntities.clear();
+        activeEntities.clear();
+        for (var entity : mc.world.getEntities()) {
+            if (!(entity instanceof LivingEntity living)) continue;
+            if (!affects(living) || living.squaredDistanceTo(camera) > maxDistanceSquared) continue;
+            frameEntities.add(living);
+            activeEntities.add(living);
         }
-        IntIterator cachedIds = playerStates.keySet().iterator();
-        while (cachedIds.hasNext()) {
-            if (!activePlayerIds.contains(cachedIds.nextInt())) cachedIds.remove();
-        }
+        playerStates.keySet().retainAll(activeEntities);
+        firstSeenAt.keySet().retainAll(activeEntities.stream().map(Entity::getId).collect(java.util.stream.Collectors.toSet()));
+        if (frameEntities.isEmpty()) return;
+
+        Framebuffer framebuffer = mc.getFramebuffer();
+        if (!ensureSnapshot(framebuffer)) return;
 
         if (chamsAllocator == null) {
             chamsAllocator = new BufferAllocator(262144);
-            chamsImmediate = VertexConsumerProvider.immediate(chamsAllocator);
         }
-        if (!frameOnlyOutline) {
-            VertexConsumer fill = chamsImmediate.getBuffer(FILL_LAYER);
-            for (PlayerEntity player : framePlayers) {
-                renderPlayer(event.getMatrixStack(), event.getTickDelta(), camera, player, fill, true, true);
-            }
+        for (LivingEntity entity : frameEntities) {
+            renderPrismatic(event, camera, entity, framebuffer);
         }
-        VertexConsumer outline = chamsImmediate.getBuffer(OUTLINE_LAYER);
-        for (PlayerEntity player : framePlayers) {
-            renderPlayer(event.getMatrixStack(), event.getTickDelta(), camera, player, outline, false, false);
-        }
-        try {
-            chamsImmediate.draw();
-        } catch (Throwable error) {
-            if (chamsAllocator != null) {
-                chamsAllocator.close();
-                chamsAllocator = null;
-                chamsImmediate = null;
-            }
-            throw error;
-        }
-        framePlayers.clear();
+        frameEntities.clear();
     }
 
-    private void renderPlayer(MatrixStack matrices, float tickDelta, Vec3d camera, PlayerEntity player,
-                              VertexConsumer consumer, boolean filled, boolean updateState) {
-        if (!(player instanceof AbstractClientPlayerEntity clientPlayer)) return;
-        EntityRenderer<?, ?> raw = mc.getEntityRenderDispatcher().getRenderer(player);
-        if (!(raw instanceof PlayerEntityRenderer renderer)) return;
+    private void renderPrismatic(EventRender3D event, Vec3d camera, LivingEntity entity, Framebuffer framebuffer) {
+        EntityRenderer<?, ?> raw = mc.getEntityRenderDispatcher().getRenderer(entity);
+        if (!(raw instanceof LivingEntityRenderer<?, ?, ?> renderer)) return;
 
-        PlayerEntityRenderState state = FrameEntityRenderStateCache.get(
-                player, tickDelta, PlayerEntityRenderState.class);
-        if (state != null) updateState = false;
-        if (state == null) state = playerStates.get(player.getId());
+        LivingEntityRenderState state = FrameEntityRenderStateCache.get(
+                entity, event.getTickDelta(), LivingEntityRenderState.class);
+        boolean updateState = state == null;
+        if (state == null) state = playerStates.get(entity);
         if (state == null) {
-            state = renderer.createRenderState();
-            playerStates.put(player.getId(), state);
+            @SuppressWarnings("unchecked")
+            EntityRenderer<LivingEntity, LivingEntityRenderState> typed = (EntityRenderer<LivingEntity, LivingEntityRenderState>) renderer;
+            state = typed.createRenderState();
+            playerStates.put(entity, state);
             updateState = true;
         }
-        if (updateState) renderer.updateRenderState(clientPlayer, state, tickDelta);
-        PlayerEntityModel model = (PlayerEntityModel) renderer.getModel();
+        if (updateState) {
+            @SuppressWarnings("unchecked")
+            EntityRenderer<LivingEntity, LivingEntityRenderState> typed = (EntityRenderer<LivingEntity, LivingEntityRenderState>) renderer;
+            typed.updateRenderState(entity, state, event.getTickDelta());
+        }
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        EntityModel model = (EntityModel) renderer.getModel();
+        if (model == null) return;
         model.setAngles(state);
 
+        var matrices = event.getMatrixStack();
         matrices.push();
-        setupModelMatrix(matrices, state, renderer, camera, player, tickDelta);
-        boolean friend = friendPlayerIds.contains(player.getId());
-        if (filled) {
-            drawModelBoxes(matrices, model, consumer, 0.0F,
-                    friend ? frameFriendFillColor : frameFillColor, true);
-        } else {
-            int outlineColor = friend ? frameFriendOutlineColor : frameOutlineColor;
-            if (frameGlow) {
-                for (int layer = frameGlowLayers; layer >= 1; layer--) {
-                    float expand = layer * 0.5F * frameGlowIntensity;
-                    drawModelBoxes(matrices, model, consumer, expand, withAlpha(outlineColor,
-                            Math.max(1, Math.round(alpha(outlineColor) * 0.7F / (layer + 1)))), false);
+        setupModelMatrix(matrices, state, renderer, camera, entity, event.getTickDelta());
+
+        BuiltBuffer built = null;
+        try {
+            BufferBuilder builder = new BufferBuilder(chamsAllocator, VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            model.render(matrices, builder, 15728880, 0, 0xFFFFFFFF);
+            built = builder.end();
+            if (built == null) return;
+            var params = built.getDrawParameters();
+            if (params.indexCount() <= 0) return;
+
+            boolean friend = entity instanceof PlayerEntity player && FriendStorage.isFriend(player.getName().getString());
+            int top = friend ? frameFriendTop : frameTopColor;
+            int bottom = friend ? frameFriendBottom : frameBottomColor;
+            float progress = animationProgress(entity.getId());
+            Vec3d center = entity.getLerpedPos(event.getTickDelta()).add(0.0, entity.getHeight() * 0.5, 0.0);
+            float[] entityScreen = projectToFramebuffer(center);
+
+            var device = RenderSystem.getDevice();
+            GpuBuffer vertexBuffer = device.createBuffer(() -> "vesence-prismatic-chams-verts",
+                    GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, built.getBuffer().duplicate());
+            var sequential = RenderSystem.getSequentialBuffer(params.mode());
+            GpuBuffer indexBuffer = sequential.getIndexBuffer(params.indexCount());
+            try {
+                boolean hybrid = frameDepthPass > 1.5F;
+                if (frameDepthPass > 0.5F) {
+                    drawPass(device, framebuffer, DEPTH_PIPELINE, vertexBuffer, indexBuffer, params,
+                            top, bottom, camera, hybrid ? 1.0F : 0.0F, entity, progress, entityScreen);
                 }
+                if (frameDepthPass < 1.5F) {
+                    drawPass(device, framebuffer, VISIBLE_PIPELINE, vertexBuffer, indexBuffer, params,
+                            top, bottom, camera, 0.0F, entity, progress, entityScreen);
+                }
+            } finally {
+                vertexBuffer.close();
             }
-            drawModelBoxes(matrices, model, consumer, 0.0F, outlineColor, false);
+        } finally {
+            matrices.pop();
+            if (built != null) built.close();
         }
-        matrices.pop();
     }
 
-    private void setupModelMatrix(MatrixStack matrices, PlayerEntityRenderState state, PlayerEntityRenderer renderer,
-                                  Vec3d camera, PlayerEntity player, float tickDelta) {
-        Vec3d pos = player.getLerpedPos(tickDelta);
+    private void drawPass(com.mojang.blaze3d.systems.GpuDevice device, Framebuffer framebuffer, RenderPipeline pipeline,
+                          GpuBuffer vertexBuffer, GpuBuffer indexBuffer, BuiltBuffer.DrawParameters params,
+                          int top, int bottom, Vec3d camera, float pass, LivingEntity entity,
+                          float animation, float[] entityScreen) {
+        ByteBuffer uniformBytes;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            Std140Builder builder = Std140Builder.onStack(stack, 112)
+                    .putVec4(red(top) / 255.0F, green(top) / 255.0F, blue(top) / 255.0F, alpha(top) / 255.0F)
+                    .putVec4(red(bottom) / 255.0F, green(bottom) / 255.0F, blue(bottom) / 255.0F, alpha(bottom) / 255.0F)
+                    .putVec4((float) camera.x, (float) camera.y, (float) camera.z,
+                            (float) (System.nanoTime() - START_NANOS) / 1.0E9F)
+                    .putVec4(frameIntensity, frameOpacity, frameRefraction, frameMode)
+                    .putVec4(animation, pass, computeHue(entity.getId()), frameDepthPass == 0 ? 2.0F : frameDepthPass == 1 ? 0.0F : 1.0F)
+                    .putVec4(framebuffer.textureWidth, framebuffer.textureHeight,
+                            1.0F / Math.max(1, framebuffer.textureWidth), 1.0F / Math.max(1, framebuffer.textureHeight))
+                    .putVec4(entityScreen[0], entityScreen[1], 0.0F, 0.0F);
+            uniformBytes = builder.get().duplicate();
+        }
+        GpuBuffer uniformBuffer = device.createBuffer(() -> "vesence-prismatic-chams-uniforms",
+                GpuBuffer.USAGE_UNIFORM, uniformBytes);
+        try {
+            CommandEncoder encoder = device.createCommandEncoder();
+            RenderPass renderPass = encoder.createRenderPass(() -> "prismaticChams",
+                    framebuffer.getColorAttachmentView(), OptionalInt.empty(),
+                    framebuffer.getDepthAttachmentView(), OptionalDouble.empty());
+            try {
+                RenderSystem.bindDefaultUniforms(renderPass);
+                renderPass.setPipeline(pipeline);
+                renderPass.setUniform("PrismaticChams", uniformBuffer.slice());
+                renderPass.bindTexture("Sampler0", snapshotView,
+                        RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
+                renderPass.setVertexBuffer(0, vertexBuffer);
+                renderPass.setIndexBuffer(indexBuffer, sequentialIndexType(params));
+                renderPass.drawIndexed(params.indexCount(), 1, 0, 0);
+            } finally {
+                renderPass.close();
+            }
+        } finally {
+            uniformBuffer.close();
+        }
+    }
+
+    private static com.mojang.blaze3d.vertex.VertexFormat.IndexType sequentialIndexType(BuiltBuffer.DrawParameters params) {
+        return RenderSystem.getSequentialBuffer(params.mode()).getIndexType();
+    }
+
+    private boolean ensureSnapshot(Framebuffer framebuffer) {
+        try {
+            var colorView = framebuffer.getColorAttachmentView();
+            if (colorView == null || colorView.isClosed()) return false;
+            GpuTexture source = colorView.texture();
+            int w = Math.max(1, framebuffer.textureWidth);
+            int h = Math.max(1, framebuffer.textureHeight);
+            if (snapshotTexture == null || snapshotView == null || snapshotTexture.isClosed() || snapshotView.isClosed()
+                    || snapshotWidth != w || snapshotHeight != h || snapshotTexture.getFormat() != source.getFormat()) {
+                closeSnapshot();
+                snapshotTexture = RenderSystem.getDevice().createTexture(
+                        () -> "vesence-prismatic-chams-screen", 5, source.getFormat(), w, h, 1, 1);
+                snapshotView = RenderSystem.getDevice().createTextureView(snapshotTexture);
+                snapshotWidth = w;
+                snapshotHeight = h;
+            }
+            RenderSystem.getDevice().createCommandEncoder()
+                    .copyTextureToTexture(source, snapshotTexture, 0, 0, 0, 0, 0, w, h);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void closeSnapshot() {
+        if (snapshotView != null && !snapshotView.isClosed()) snapshotView.close();
+        if (snapshotTexture != null && !snapshotTexture.isClosed()) snapshotTexture.close();
+        snapshotView = null;
+        snapshotTexture = null;
+        snapshotWidth = 0;
+        snapshotHeight = 0;
+    }
+
+    private float animationProgress(int entityId) {
+        long now = System.currentTimeMillis();
+        long start = firstSeenAt.computeIfAbsent(entityId, id -> now);
+        float p = Math.min(1.0F, (now - start) / 250.0F);
+        return p;
+    }
+
+    private static float computeHue(int entityId) {
+        int value = entityId;
+        value ^= value << 13;
+        value ^= value >>> 17;
+        value ^= value << 5;
+        return (value & 0xFFFF) / 65535.0F;
+    }
+
+    private float[] projectToFramebuffer(Vec3d worldPos) {
+        Vec3d screen = vesence.utils.other.Mathf.worldSpaceToScreenSpace(worldPos);
+        if (screen == null) return new float[]{0.0F, 0.0F};
+        float scale = (float) vesence.utils.other.Mathf.getScaleFactor();
+        return new float[]{(float) screen.x * scale, (float) screen.y * scale};
+    }
+
+    private void prepareFrameStyle() {
+        frameMode = mode.is("Войд") ? 1 : mode.is("Обводка") ? 2 : 0;
+        frameDepthPass = depth.is("По сцене") ? 1.0F : depth.is("Сквозь стены") ? 0.0F : 2.0F;
+        frameIntensity = intensity.get().floatValue();
+        frameOpacity = opacity.get().floatValue();
+        frameRefraction = refraction.get().floatValue();
+        if (autoColorUnder.get()) {
+            frameTopColor = Renderer2D.ColorUtil.getClientColor();
+            frameBottomColor = Renderer2D.ColorUtil.getClientColor2();
+        } else {
+            frameTopColor = accentColor(topAccent.get());
+            frameBottomColor = accentColor(bottomAccent.get());
+        }
+        frameFriendTop = 0xFF64FF64;
+        frameFriendBottom = 0xFF2ECC71;
+    }
+
+    private int accentColor(String preset) {
+        return switch (preset) {
+            case "Purple" -> 0xFFA855F7;
+            case "Red" -> 0xFFFF4D4D;
+            case "Green" -> 0xFF4DFF88;
+            case "Blue" -> 0xFF4DA6FF;
+            case "Gold" -> 0xFFFFC14D;
+            case "Cyan" -> 0xFF4DFFF2;
+            default -> Renderer2D.ColorUtil.getClientColor();
+        };
+    }
+
+    private void setupModelMatrix(MatrixStack matrices, LivingEntityRenderState state,
+                                  LivingEntityRenderer<?, ?, ?> renderer, Vec3d camera,
+                                  LivingEntity entity, float tickDelta) {
+        Vec3d pos = entity.getLerpedPos(tickDelta);
         matrices.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
         if (state.sleepingDirection != null) {
             float eyeOffset = state.standingEyeHeight - 0.1F;
@@ -275,192 +431,49 @@ public final class Chams extends Module {
         matrices.translate(0.0F, -1.501F, 0.0F);
     }
 
-    private void drawModelBoxes(MatrixStack matrices, PlayerEntityModel model, VertexConsumer consumer,
-                                float expand, int color, boolean filled) {
-        ModelPart root = model.getRootPart();
-        drawPart(matrices, root, model.head, consumer, -4, -8, -4, 8, 8, 8, expand, color, filled);
-        drawPart(matrices, root, model.body, consumer, -4, 0, -2, 8, 12, 4, expand, color, filled);
-        drawPart(matrices, root, model.rightArm, consumer, -3, -2, -2, 4, 12, 4, expand, color, filled);
-        drawPart(matrices, root, model.leftArm, consumer, -1, -2, -2, 4, 12, 4, expand, color, filled);
-        drawPart(matrices, root, model.rightLeg, consumer, -2, 0, -2, 4, 12, 4, expand, color, filled);
-        drawPart(matrices, root, model.leftLeg, consumer, -2, 0, -2, 4, 12, 4, expand, color, filled);
-    }
-
-    private void drawPart(MatrixStack stack, ModelPart root, ModelPart part, VertexConsumer out,
-                          float x, float y, float z, float width, float height, float depth,
-                          float expand, int color, boolean filled) {
-        stack.push();
-        applyPartTransform(stack, root);
-        applyPartTransform(stack, part);
-        float e = expand * MODEL_SCALE;
-        float x0 = x * MODEL_SCALE - e, y0 = y * MODEL_SCALE - e, z0 = z * MODEL_SCALE - e;
-        float x1 = (x + width) * MODEL_SCALE + e, y1 = (y + height) * MODEL_SCALE + e, z1 = (z + depth) * MODEL_SCALE + e;
-        Matrix4f matrix = stack.peek().getPositionMatrix();
-        if (filled) drawBoxFaces(out, matrix, x0, y0, z0, x1, y1, z1, color);
-        else drawBoxLines(out, matrix, x0, y0, z0, x1, y1, z1, color);
-        stack.pop();
-    }
-
-    private void drawBoxFaces(VertexConsumer out, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int color) {
-        quad(out, m, x0,y0,z0, x1,y0,z0, x1,y1,z0, x0,y1,z0, color);
-        quad(out, m, x1,y0,z1, x0,y0,z1, x0,y1,z1, x1,y1,z1, color);
-        quad(out, m, x0,y0,z1, x0,y0,z0, x0,y1,z0, x0,y1,z1, color);
-        quad(out, m, x1,y0,z0, x1,y0,z1, x1,y1,z1, x1,y1,z0, color);
-        quad(out, m, x0,y1,z0, x1,y1,z0, x1,y1,z1, x0,y1,z1, color);
-        quad(out, m, x0,y0,z1, x1,y0,z1, x1,y0,z0, x0,y0,z0, color);
-    }
-
-    private static final float OUTLINE_HALF = 0.012F;
-
-    private void drawBoxLines(VertexConsumer out, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int color) {
-        // Edges as thin billboard-free quads (axis-aligned): DEBUG_LINES without a
-        // line-width attribute produced garbage geometry (black screen).
-        float h = OUTLINE_HALF;
-        edge(out, m, x0, y0, z0, x1, y0, z0, h, color);
-        edge(out, m, x1, y0, z0, x1, y0, z1, h, color);
-        edge(out, m, x1, y0, z1, x0, y0, z1, h, color);
-        edge(out, m, x0, y0, z1, x0, y0, z0, h, color);
-        edge(out, m, x0, y1, z0, x1, y1, z0, h, color);
-        edge(out, m, x1, y1, z0, x1, y1, z1, h, color);
-        edge(out, m, x1, y1, z1, x0, y1, z1, h, color);
-        edge(out, m, x0, y1, z1, x0, y1, z0, h, color);
-        edge(out, m, x0, y0, z0, x0, y1, z0, h, color);
-        edge(out, m, x1, y0, z0, x1, y1, z0, h, color);
-        edge(out, m, x1, y0, z1, x1, y1, z1, h, color);
-        edge(out, m, x0, y0, z1, x0, y1, z1, h, color);
-    }
-
-    /** One axis-aligned thin quad along the dominant axis of segment a-b. */
-    private void edge(VertexConsumer out, Matrix4f m, float ax, float ay, float az,
-                      float bx, float by, float bz, float h, int color) {
-        float dx = Math.abs(bx - ax), dy = Math.abs(by - ay), dz = Math.abs(bz - az);
-        if (dx >= dy && dx >= dz) {
-            quad(out, m, ax, ay - h, az - h, bx, by - h, bz - h, bx, by + h, bz + h, ax, ay + h, az + h, color);
-        } else if (dy >= dz) {
-            quad(out, m, ax - h, ay, az - h, bx - h, by, bz - h, bx + h, by, bz + h, ax + h, ay, az + h, color);
-        } else {
-            quad(out, m, ax - h, ay - h, az, bx - h, by - h, bz, bx + h, by + h, bz, ax + h, ay + h, az, color);
+    public boolean affects(LivingEntity entity) {
+        if (!enable || entity == null || !entity.isAlive()) return false;
+        if (entity.isInvisible() && !targets.get("Невидимых")) return false;
+        if (entity == mc.player) {
+            return targets.get("Себя") && mc.options.getPerspective() != Perspective.FIRST_PERSON;
         }
-    }
-
-    private void quad(VertexConsumer out, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2,
-                      float x3, float y3, float z3, float x4, float y4, float z4, int color) {
-        vertex(out,m,x1,y1,z1,color); vertex(out,m,x2,y2,z2,color); vertex(out,m,x3,y3,z3,color); vertex(out,m,x4,y4,z4,color);
-    }
-
-    private void line(VertexConsumer out, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, int color) {
-        vertex(out,m,x1,y1,z1,color); vertex(out,m,x2,y2,z2,color);
-    }
-
-    private void vertex(VertexConsumer out, Matrix4f m, float x, float y, float z, int baseColor) {
-        int rgb = baseColor & 0xFFFFFF;
-        boolean friendColor = rgb == (FRIEND_FILL & 0xFFFFFF)
-                || rgb == (FRIEND_OUTLINE & 0xFFFFFF);
-        int spatialColor = friendColor
-                ? baseColor
-                : ColorUtil.themeAt(
-                        x * 0.31f + y * 0.47f + z * 0.23f,
-                        alpha(baseColor));
-        int color = frameWaves ? waveColor(spatialColor, x, y, z) : spatialColor;
-        out.vertex(m, x, y, z).color(color);
-    }
-
-    private int waveColor(int color, float x, float y, float z) {
-        double phase = (x * frameWaveScale * frameWaveDensity + z * frameWaveDensity
-                + frameWaveTime * frameWaveSpeedX + y * frameWaveScale
-                - frameWaveTime * frameWaveSpeedY) * 7.0;
-        float energy = (float) (0.55 + 0.45 * Math.sin(phase));
-        float brightness = 0.35F + energy * (0.35F + 0.30F * frameWaveGlow);
-        return scaleRgb(color, brightness, 0.45F + energy * 0.55F);
-    }
-
-    private void prepareFrameStyle() {
-        frameWaveTime = System.currentTimeMillis() / 1000.0;
-        // Only outline: no fill pass, no waves, no glow layers, no pulse — just the outline.
-        frameOnlyOutline = onlyOutline.get();
-        frameWaves = !frameOnlyOutline && waves.get();
-        frameWaveScale = waveScale.get().floatValue();
-        frameWaveDensity = waveDensity.get().floatValue();
-        frameWaveSpeedX = waveSpeedX.get().floatValue();
-        frameWaveSpeedY = waveSpeedY.get().floatValue();
-        frameWaveGlow = waveGlow.get().floatValue();
-        frameGlow = !frameOnlyOutline && glow.get();
-        frameGlowLayers = Math.max(1, Math.round(glowLayers.get().floatValue()));
-        frameGlowIntensity = glowIntensity.get().floatValue();
-
-        float pulseMultiplier = 1.0F;
-        if (!frameOnlyOutline && pulse.get()) {
-            float value = (float) ((Math.sin(frameWaveTime * pulseSpeed.get() * Math.PI) + 1.0) * 0.5);
-            pulseMultiplier = 0.65F + 0.35F * value;
+        if (entity instanceof PlayerEntity player) {
+            return FriendStorage.isFriend(player.getName().getString())
+                    ? targets.get("Друзей") : targets.get("Игроков");
         }
-        int clientColor = Renderer2D.ColorUtil.getClientColor();
-        frameFillColor = applyPulse(vivid(clientColor, 1.18F, 1.12F, 130), pulseMultiplier);
-        frameOutlineColor = applyPulse(vivid(clientColor, 1.12F, 1.08F, 255), pulseMultiplier);
-        frameFriendFillColor = applyPulse(FRIEND_FILL, pulseMultiplier);
-        frameFriendOutlineColor = applyPulse(FRIEND_OUTLINE, pulseMultiplier);
-    }
-
-    private static int applyPulse(int color, float multiplier) {
-        return multiplier == 1.0F
-                ? color
-                : withAlpha(color, Math.round(alpha(color) * multiplier));
-    }
-
-    private int vivid(int color, float saturationBoost, float brightnessBoost, int alpha) {
-        float[] hsb = Color.RGBtoHSB(red(color), green(color), blue(color), hsbScratch);
-        int rgb = Color.HSBtoRGB(hsb[0], MathHelper.clamp(hsb[1] * saturationBoost, 0.0F, 1.0F),
-                MathHelper.clamp(Math.max(hsb[2], 0.8F) * brightnessBoost, 0.0F, 1.0F));
-        return (alpha << 24) | (rgb & 0xFFFFFF);
-    }
-
-    private static int scaleRgb(int color, float brightness, float alphaMultiplier) {
-        return (Math.max(0, Math.min(255, Math.round(alpha(color) * alphaMultiplier)) ) << 24)
-                | (Math.max(0, Math.min(255, Math.round(red(color) * brightness))) << 16)
-                | (Math.max(0, Math.min(255, Math.round(green(color) * brightness))) << 8)
-                | Math.max(0, Math.min(255, Math.round(blue(color) * brightness)));
-    }
-
-    private boolean affects(PlayerEntity player, boolean friend) {
-        if (!enable || player == null || !player.isAlive()
-                || (hideNaked.get() && isNaked(player))) {
-            return false;
-        }
-        if (player == mc.player) {
-            // Never draw chams on yourself: in first person the boxes sit on the camera and
-            // (no depth test) flood the whole screen black. Self-chams only in 3rd person.
-            return rendering.settings.get(2).get()
-                    && mc.options.getPerspective() != Perspective.FIRST_PERSON;
-        }
-        return friend ? rendering.settings.get(1).get() : rendering.settings.get(0).get();
+        return targets.get("Мобов");
     }
 
     public boolean affects(PlayerEntity player) {
-        if (!enable || player == null || !player.isAlive() || (hideNaked.get() && isNaked(player))) return false;
-        if (player == mc.player) return rendering.get("Себя") && mc.options.getPerspective() != Perspective.FIRST_PERSON;
-        return isFriend(player) ? rendering.get("Друзей") : rendering.get("Игроков");
+        return affects((LivingEntity) player);
     }
 
-
-    public boolean shouldHideBaseModel(PlayerEntity player) { return hideOriginal.get() && affects(player); }
-    public boolean shouldHideItemsAndCape(PlayerEntity player) { return hideItemsAndCape.get() && affects(player); }
-
-    private static boolean isNaked(PlayerEntity player) {
-        for (EquipmentSlot slot : ARMOR_SLOTS)
-            if (!player.getEquippedStack(slot).isEmpty()) return false;
-        return true;
+    /** The prismatic pass replaces the vanilla body shading for affected players. */
+    public boolean shouldHideBaseModel(PlayerEntity player) {
+        return affects(player);
     }
-    private static boolean isFriend(PlayerEntity player) { return FriendStorage.isFriend(player.getName().getString()); }
-    private static int red(int color) { return color >> 16 & 255; }
-    private static int green(int color) { return color >> 8 & 255; }
-    private static int blue(int color) { return color & 255; }
-    private static int alpha(int color) { return color >>> 24; }
-    private static int withAlpha(int color, int alpha) { return (color & 0xFFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24); }
 
-    private void applyPartTransform(MatrixStack matrices, ModelPart part) {
-        matrices.translate(part.originX * MODEL_SCALE, part.originY * MODEL_SCALE, part.originZ * MODEL_SCALE);
-        if (part.roll != 0.0F || part.yaw != 0.0F || part.pitch != 0.0F)
-            matrices.multiply(partRotation.identity().rotateZYX(part.roll, part.yaw, part.pitch));
-        if (part.xScale != 1.0F || part.yScale != 1.0F || part.zScale != 1.0F)
-            matrices.scale(part.xScale, part.yScale, part.zScale);
+    public boolean shouldHideItemsAndCape(PlayerEntity player) {
+        return hideArmorAndItems.get() && affects(player);
+    }
+
+    public boolean shouldHideShadow(PlayerEntity player) {
+        return hideVanillaShadow.get() && affects(player);
+    }
+
+    private static int red(int color) {
+        return color >> 16 & 255;
+    }
+
+    private static int green(int color) {
+        return color >> 8 & 255;
+    }
+
+    private static int blue(int color) {
+        return color & 255;
+    }
+
+    private static int alpha(int color) {
+        return color >>> 24;
     }
 }

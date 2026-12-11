@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import vesence.module.impl.visuals.HitVisuals;
+import vesence.module.impl.visuals.HitEffect;
 
 @Environment(EnvType.CLIENT)
 @Mixin(ClientWorld.class)
@@ -19,7 +19,7 @@ public class MaceSmashEffectMixin {
     private void vesence$onMaceSmashEffect(net.minecraft.entity.Entity sourceEntity, int eventId,
                                             BlockPos position, int data, CallbackInfo ci) {
         if (eventId == WorldEvents.SMASH_ATTACK) {
-            HitVisuals.onVanillaMaceSmashEffect(position);
+            HitEffect.onVanillaMaceSmashEffect(position);
         }
     }
 }

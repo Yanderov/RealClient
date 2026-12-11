@@ -26,6 +26,7 @@ import vesence.event.render.EventRender3D;
 import vesence.event.render.WorldRenderEvent;
 import vesence.renderengine.providers.GlState;
 import vesence.module.impl.visuals.Ambience;
+import vesence.module.impl.visuals.ImpactNova;
 import vesence.module.impl.visuals.ChunksAnimation;
 import vesence.renderengine.render.Renderer2D;
 
@@ -36,6 +37,18 @@ public class WorldRendererMixin {
    private final MatrixStack vesence$eventMatrixStack = new MatrixStack();
    @Unique
    private float vesence$chunksAnimationOffset;
+
+   @Inject(method = "drawEntityOutlinesFramebuffer", at = @At("HEAD"), cancellable = true)
+   private void vesence$impactNovaOutline(CallbackInfo ci) {
+      if (Vesence.get == null || Vesence.get.manager == null) return;
+      ImpactNova nova = Vesence.get.manager.get(ImpactNova.class);
+      if (nova == null || !nova.enable || !nova.updateNova()) return;
+      net.minecraft.client.gl.Framebuffer outline = ((WorldRendererAccessor) (Object) this)
+              .vesence$getEntityOutlineFramebufferRaw();
+      if (outline == null) return;
+      nova.renderNova(outline);
+      ci.cancel();
+   }
 
    @Inject(method = "render", at = @At("HEAD"))
    private void vesence$chunksAnimationHead(

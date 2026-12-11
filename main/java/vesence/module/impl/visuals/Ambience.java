@@ -26,7 +26,6 @@ import net.minecraft.util.math.MathHelper;
 import vesence.module.impl.visuals.world.CubesEngine;
 import vesence.module.impl.visuals.world.AtmosphericFogController;
 import vesence.module.impl.visuals.world.AtmosphericFogEnvironment;
-import vesence.module.impl.visuals.world.LineGlyphsEngine;
 import vesence.renderengine.render.Renderer2D;
 import vesence.renderengine.render.SkyShaderRenderer;
 import vesence.renderengine.render.pipeline.AtmosphericFogPipeline;
@@ -343,9 +342,7 @@ public class Ambience extends Module {
     ).hidden(() -> !winterSnowfall.get());
 
     private final BooleanSetting cubesEnabled = new BooleanSetting("Кубы", false).description("Добаляет красивые кубы со свечением по миру, и не только кубы");
-    private final BooleanSetting glyphsEnabled = new BooleanSetting("Линии", false).description("Добавляет в мир красивый геометрические линии со свечением");
     private final CubesEngine cubes = new CubesEngine();
-    private final LineGlyphsEngine glyphs = new LineGlyphsEngine();
     private final AtmosphericFogController atmosphericFog = new AtmosphericFogController();
     private final AtmosphericFogEnvironment atmosphericEnvironment = new AtmosphericFogEnvironment();
     private final Vector3f atmosphericLightDirection = new Vector3f();
@@ -475,10 +472,6 @@ public class Ambience extends Module {
         list.add(this.cubesEnabled);
         for (Setting s : this.cubes.settings()) {
             list.add(this.gate(s, this.cubesEnabled));
-        }
-        list.add(this.glyphsEnabled);
-        for (Setting s : this.glyphs.settings()) {
-            list.add(this.gate(s, this.glyphsEnabled));
         }
         return list.toArray(new Setting[0]);
     }
@@ -1097,17 +1090,7 @@ public class Ambience extends Module {
             this.ambienceFrostPipeline = null;
         }
         this.cubes.clear();
-        this.glyphs.clear();
         super.onDisable();
-    }
-
-    @EventInit
-    public void onMotion(EventMotion event) {
-        if (this.glyphsEnabled.get()) {
-            this.glyphs.onMotion();
-        } else {
-            this.glyphs.clear();
-        }
     }
 
     @EventInit
@@ -1126,10 +1109,6 @@ public class Ambience extends Module {
             this.cubes.onRender3D(matrices, camera);
         } else {
             this.cubes.clear();
-        }
-
-        if (this.glyphsEnabled.get()) {
-            this.glyphs.onRender3D(matrices, event.getTickDelta());
         }
     }
 }

@@ -46,7 +46,7 @@ public class ChamsFeatureRendererMixin {
             return;
         }
         Chams chams = Vesence.get.manager.get(Chams.class);
-        if (chams == null || !chams.enable || !chams.hideItemsAndCape.get()) return;
+        if (chams == null || !chams.enable) return;
         if (client.world == null || !(client.world.getEntityById(playerState.id) instanceof PlayerEntity player)) return;
         if (chams.shouldHideItemsAndCape(player)) {
             ci.cancel();

@@ -55,7 +55,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.JumpCircle());
       this.module.add(new vesence.module.impl.visuals.TargetESP());
       this.module.add(new vesence.module.impl.visuals.ChunksAnimation());
-      this.module.add(new vesence.module.impl.visuals.HitVisuals());
+      this.module.add(new vesence.module.impl.visuals.HitEffect());
       this.module.add(new vesence.module.impl.visuals.HitSound());
       this.module.add(new vesence.module.impl.visuals.KillEffect());
       this.module.add(new vesence.module.impl.visuals.CameraClip());
@@ -125,6 +125,8 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.ChorusESP());
       this.module.add(new vesence.module.impl.visuals.ShaderESP());
       this.module.add(new vesence.module.impl.visuals.Chams());
+      this.module.add(new vesence.module.impl.visuals.GhostHit());
+      this.module.add(new vesence.module.impl.visuals.ImpactNova());
       this.module.add(new vesence.module.impl.visuals.DeathManager());
       this.module.add(new vesence.module.impl.visuals.EntityEspModule());
       this.module.add(new Projectile());
