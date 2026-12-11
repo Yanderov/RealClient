@@ -125,6 +125,7 @@ public class Vesence implements ClientModInitializer {
 
         manager = new ModuleManager();
         manager.init();
+        vesence.testbridge.TestBridgeServer.startIfEnabled();
         vesence.utils.debug.BooleanDescriptionHotReload.start(manager);
 
         vesence.hmi.LuaTestHMI.init();
