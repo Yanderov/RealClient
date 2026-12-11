@@ -319,9 +319,9 @@ public class GuiRenderSetting {
          height = ((NoneSetting)setting).get();
       } else if (setting instanceof ButtonSetting buttonSetting) {
          float buttonX = x + 2f;
-         float buttonY = renderY - 1f;
+         float buttonY = renderY - 0.5f;
          float buttonW = Math.max(1f, width - 4f);
-         float buttonH = 14f;
+         float buttonH = 15f;
          boolean hovered = GuiRenderMain.isHovered(mouseX, mouseY,
                  buttonX, buttonY, buttonW, buttonH);
          buttonSetting.hoverAnimation.update();
@@ -346,7 +346,7 @@ public class GuiRenderSetting {
                          ColorUtil.replAlpha(Renderer2D.ColorUtil.getClientColor(),
                                  (int) (170 * mainAlpha)), hover), 0.35f);
          renderer2D.textCenter(FontRegistry.SF_MEDIUM,
-                 buttonX + buttonW * 0.5f, buttonY + 9.75f, 13f,
+                 buttonX + buttonW * 0.5f, buttonY + 10.25f, 13f,
                  Lang.tr(buttonSetting.name),
                  ColorUtil.overCol(
                          ColorUtil.replAlpha(-1, (int) (175 * mainAlpha)),

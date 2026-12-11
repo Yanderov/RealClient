@@ -74,6 +74,13 @@ public final class InventorySort extends Module {
     private int[] pendingSwap;
     private int pendingStep;
 
+    // Watchdog: if the server keeps rejecting clicks (or nothing changes), abort instead of hanging forever.
+    private static final long STUCK_MS = 10_000L;
+    private static final int MAX_STEPS = 1000;
+    private long lastProgressAt;
+    private String lastSignature = "";
+    private int stepsIssued;
+
     public InventorySort() {
         addSettings(new Setting[]{delay, openPanel, sortNow});
         loadEntries();
@@ -137,9 +144,9 @@ public final class InventorySort extends Module {
         add(list, "Тыква", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.PUMPKIN);
         add(list, "Шар", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.BALL);
         add(list, "Хорус", null, new ItemStack(Items.CHORUS_FRUIT), SortCategory.NORMAL);
-        add(list, "Силка", "Зелье силы", createSplashPotion(net.minecraft.potion.Potions.STRENGTH), SortCategory.POTION);
-        add(list, "Скорка", "Зелье скорости", createSplashPotion(net.minecraft.potion.Potions.SWIFTNESS), SortCategory.POTION);
-        add(list, "Огнестойка", "Огнестойкость", createSplashPotion(net.minecraft.potion.Potions.FIRE_RESISTANCE), SortCategory.POTION);
+        add(list, "Силка", null, createSplashPotion(net.minecraft.potion.Potions.STRENGTH), SortCategory.POTION);
+        add(list, "Скорка", null, createSplashPotion(net.minecraft.potion.Potions.SWIFTNESS), SortCategory.POTION);
+        add(list, "Огнестойка", null, createSplashPotion(net.minecraft.potion.Potions.FIRE_RESISTANCE), SortCategory.POTION);
         add(list, "Чарка", null, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), SortCategory.NORMAL);
         add(list, "Золотое яблоко", null, new ItemStack(Items.GOLDEN_APPLE), SortCategory.NORMAL);
         add(list, "Обсидиан", null, new ItemStack(Items.OBSIDIAN), SortCategory.NORMAL);
@@ -271,6 +278,32 @@ public final class InventorySort extends Module {
         this.pendingSwap = null;
         this.sorting = true;
         this.lastStepAt = 0L;
+        this.stepsIssued = 0;
+        this.lastProgressAt = System.currentTimeMillis();
+        this.lastSignature = currentSignature();
+    }
+
+    private void abortSort(String message) {
+        this.sorting = false;
+        this.pendingSwap = null;
+        if (mc.player != null && mc.player.currentScreenHandler == mc.player.playerScreenHandler) {
+            storeCarried();
+        }
+        if (message != null) ClientChat.info("InventorySort", message);
+    }
+
+    private String currentSignature() {
+        StringBuilder sb = new StringBuilder(256);
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            ItemStack stack = getStackBySlot(slot);
+            if (stack != null && !stack.isEmpty()) {
+                sb.append(slot).append(':')
+                        .append(Registries.ITEM.getId(stack.getItem())).append(':')
+                        .append(stack.getCount()).append(':')
+                        .append(stack.getName().getString().hashCode()).append(';');
+            }
+        }
+        return sb.toString();
     }
 
     private boolean hasItems() {
@@ -285,8 +318,7 @@ public final class InventorySort extends Module {
         if (!this.sorting) return;
         if (mc.player == null || mc.world == null || mc.interactionManager == null
                 || mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
-            this.sorting = false;
-            this.pendingSwap = null;
+            abortSort(null);
             return;
         }
         long now = System.currentTimeMillis();
@@ -294,7 +326,20 @@ public final class InventorySort extends Module {
         this.lastStepAt = now;
 
         if (!mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
-            storeCarried();
+            // An item on the cursor invalidates any in-flight rotation; store it and recompute.
+            this.pendingSwap = null;
+            if (!storeCarried()) {
+                abortSort("Inventory full, item left on cursor - sorting stopped");
+            }
+            return;
+        }
+
+        String signature = currentSignature();
+        if (!signature.equals(this.lastSignature)) {
+            this.lastSignature = signature;
+            this.lastProgressAt = now;
+        } else if (now - this.lastProgressAt > STUCK_MS || this.stepsIssued > MAX_STEPS) {
+            abortSort("No progress (server rejects the clicks?) - sorting stopped");
             return;
         }
         if (this.pendingSwap != null) {
@@ -325,6 +370,7 @@ public final class InventorySort extends Module {
         }
         if (!sortStep()) {
             this.sorting = false;
+            this.pendingSwap = null;
             storeCarried();
             ClientChat.info("InventorySort", "Inventory sorted");
         }
@@ -340,6 +386,9 @@ public final class InventorySort extends Module {
             for (int i = 0; i < SLOT_COUNT; i++) {
                 if (i == slot) continue;
                 ItemStack candidate = getStackBySlot(i);
+                // Never steal an item that already lies in its own template slot:
+                // otherwise two slots wanting the same item ping-pong it forever.
+                if (entries[i] != null && matchesEntry(entries[i], candidate)) continue;
                 if (matchesEntry(entry, candidate) && canSortSlot(slot, candidate) && canSortSlot(i, current)) {
                     source = i;
                     break;
@@ -379,11 +428,23 @@ public final class InventorySort extends Module {
     }
 
     private RegistryEntry<StatusEffect> effectForName(String name) {
+        // Short type names are canonical; long legacy names from older presets are accepted too.
         return switch (name) {
-            case "Силка" -> StatusEffects.STRENGTH;
-            case "Скорка" -> StatusEffects.SPEED;
-            case "Огнестойка" -> StatusEffects.FIRE_RESISTANCE;
+            case "Силка", "Зелье силы" -> StatusEffects.STRENGTH;
+            case "Скорка", "Зелье скорости" -> StatusEffects.SPEED;
+            case "Огнестойка", "Огнестойкость" -> StatusEffects.FIRE_RESISTANCE;
             default -> null;
+        };
+    }
+
+    /** Canonical short potion type name for any known legacy/long form. */
+    private static String normalizePotionName(String name, SortCategory kind) {
+        if (kind != SortCategory.POTION || name == null) return name;
+        return switch (name) {
+            case "Зелье силы" -> "Силка";
+            case "Зелье скорости" -> "Скорка";
+            case "Огнестойкость" -> "Огнестойка";
+            default -> name;
         };
     }
 
@@ -398,27 +459,30 @@ public final class InventorySort extends Module {
         return 8;
     }
 
-    private void storeCarried() {
-        if (mc.player == null || mc.interactionManager == null) return;
-        if (mc.player.currentScreenHandler.getCursorStack().isEmpty()) return;
+    /** @return true when the cursor is empty afterwards (nothing carried or just placed). */
+    private boolean storeCarried() {
+        if (mc.player == null || mc.interactionManager == null) return true;
+        if (mc.player.currentScreenHandler.getCursorStack().isEmpty()) return true;
         for (int slot = 9; slot < 36; slot++) {
             if (getStackBySlot(slot).isEmpty()) {
                 mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId,
                         toMenuSlot(slot), 0, SlotActionType.PICKUP, mc.player);
-                return;
+                return true;
             }
         }
         for (int slot = 0; slot < 9; slot++) {
             if (getStackBySlot(slot).isEmpty()) {
                 mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId,
                         toMenuSlot(slot), 0, SlotActionType.PICKUP, mc.player);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /** Single SWAP-action click (button = hotbar index 0-8, or 40 for offhand), like Dimasik's swapSlot. */
     private void swapButton(int syncId, int screenSlot, int button) {
+        this.stepsIssued++;
         mc.interactionManager.clickSlot(syncId, screenSlot, button, SlotActionType.SWAP, mc.player);
     }
 
@@ -528,6 +592,7 @@ public final class InventorySort extends Module {
                         if (object.has("kind")) kind = SortCategory.valueOf(object.get("kind").getAsString());
                     } catch (IllegalArgumentException ignored) {
                     }
+                    name = normalizePotionName(name, kind);
                     entries[slot] = new SortEntry(new ItemStack(Registries.ITEM.get(id)), name, count, kind);
                 }
             }
