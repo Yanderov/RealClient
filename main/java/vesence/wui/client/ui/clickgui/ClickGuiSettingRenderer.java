@@ -303,18 +303,14 @@ public class ClickGuiSettingRenderer {
             animation.update(selected ? 1f : 0f);
             float progress = animation.getValue();
 
-            // Selection dot beside the option: big enough to see at a glance, with a
-            // glow halo (white core on dark themes, dark core on the white theme).
-            int dotCore = isLightColor(colorTheme) ? ColorUtils.rgb(20, 20, 25) : -1;
-            int dotGlow = ColorUtils.setAlphaColor(dotCore, (int) (optAlpha * 0.30f * progress));
-            int dotColor = ColorUtils.setAlphaColor(dotCore,
+            // Selection dot beside the option: plain white, no glow.
+            int dotColor = ColorUtils.setAlphaColor(-1,
                     (int) (optAlpha * (0.35f + 0.65f * progress)));
-            float dotSize = 6.0f * (0.35f + 0.65f * progress);
+            float dotSize = 4.2f * (0.35f + 0.65f * progress);
             int modeTextColor = ColorUtils.interpolateColor(getSecondarySettingColor(optAlpha), getPrimarySettingColor(optAlpha), progress);
 
             Marquee.draw(issue(13), context.getMatrices(), Lang.tr(mode), panelX + ClickGuiLayout.SETTING_LEFT, modeY,
                     (panelX + 90f) - (panelX + ClickGuiLayout.SETTING_LEFT), modeTextColor);
-            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, modeY + 3, dotSize * 2.3f, dotGlow);
             RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, modeY + 3, dotSize, dotColor);
 
             modeY += ClickGuiLayout.OPTION_HEIGHT;
@@ -366,13 +362,10 @@ public class ClickGuiSettingRenderer {
             animation.update(selected ? 1f : 0f);
             float progress = animation.getValue();
 
-            // Selection dot beside the option: big enough to see at a glance, with a
-            // glow halo (white core on dark themes, dark core on the white theme).
-            int dotCore = isLightColor(colorTheme) ? ColorUtils.rgb(20, 20, 25) : -1;
-            int dotGlow = ColorUtils.setAlphaColor(dotCore, (int) (optAlpha * 0.30f * progress));
-            int dotColor = ColorUtils.setAlphaColor(dotCore,
+            // Selection dot beside the option: plain white, no glow.
+            int dotColor = ColorUtils.setAlphaColor(-1,
                     (int) (optAlpha * (0.35f + 0.65f * progress)));
-            float dotSize = 6.0f * (0.35f + 0.65f * progress);
+            float dotSize = 4.2f * (0.35f + 0.65f * progress);
             int listTextColor = ColorUtils.interpolateColor(getSecondarySettingColor(optAlpha), getPrimarySettingColor(optAlpha), progress);
 
             drawStringWithHoverScroll(
@@ -388,7 +381,6 @@ public class ClickGuiSettingRenderer {
                     state,
                     getListKey(listSetting, entry) + "_text"
             );
-            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, listY + 3, dotSize * 2.3f, dotGlow);
             RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, listY + 3, dotSize, dotColor);
 
             listY += ClickGuiLayout.OPTION_HEIGHT;

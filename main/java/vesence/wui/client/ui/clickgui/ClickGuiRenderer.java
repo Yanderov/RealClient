@@ -109,18 +109,6 @@ public class ClickGuiRenderer {
         int nameColor = alpha(ColorUtils.interpolateColor(ColorUtils.rgba(255, 255, 255, 105), -1, enableProgress), alphaMul);
         int bindColor = alpha(ColorUtils.interpolateColor(ColorUtils.rgba(255, 255, 255, 65), ColorUtils.rgba(255, 255, 255, 150), enableProgress), alphaMul);
 
-        // Glowing enable dot before the module name: makes on/off readable at a glance
-        // in every theme (in the black & white theme it stays contrasting via dotCore).
-        if (enableProgress > 0.02f) {
-            float dotX = panelX + ClickGuiLayout.SETTING_LEFT - 5.0f;
-            float dotY = moduleY + 10.0f;
-            int core = GuiSurface.dotCore(colorTheme);
-            int glow = ColorUtils.setAlphaColor(core, Math.round(255f * 0.32f * enableProgress * alphaMul));
-            RenderUtils.drawRoundCircle(context.getMatrices(), dotX, dotY, 13.0f * enableProgress, glow);
-            int coreColored = ColorUtils.setAlphaColor(core, Math.round(255f * enableProgress * alphaMul));
-            RenderUtils.drawRoundCircle(context.getMatrices(), dotX, dotY, 2.6f + 2.2f * enableProgress, coreColored);
-        }
-
         // Name (+ bind) must stay left of the settings dots; a too long name slides instead of overlapping them.
         float rowMax = (panelX + 92f) - (panelX + ClickGuiLayout.SETTING_LEFT);
         float bindWidth = bindText.isEmpty() ? 0f : issue(11).getWidth(bindText);
