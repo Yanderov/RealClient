@@ -11,8 +11,14 @@ import vesence.wui.api.utils.render.RenderUtils;
 final class GuiSurface {
     /** Alphas used by the HUD: header pill 135, row pill 85. */
     static final int PANEL_ALPHA = 135;
-    static final int ROW_ALPHA = 85;
-    static final int ROW_ON_ALPHA = 150;
+    static final int ROW_ALPHA = 60;
+    static final int ROW_ON_ALPHA = 205;
+
+    /** Contrast dot core for the current accent: dark on light themes, white on dark ones. */
+    static int dotCore(int accent) {
+        float l = (accent >> 16 & 255) * 0.299f + (accent >> 8 & 255) * 0.587f + (accent & 255) * 0.114f;
+        return l > 200f ? vesence.wui.api.utils.color.ColorUtils.rgba(18, 18, 22, 255) : -1;
+    }
 
     private GuiSurface() {
     }
