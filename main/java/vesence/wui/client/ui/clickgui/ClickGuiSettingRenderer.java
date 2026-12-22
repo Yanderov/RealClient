@@ -90,12 +90,11 @@ public class ClickGuiSettingRenderer {
         float boxH = ClickGuiLayout.ACTION_BOX_HEIGHT;
         String label = fitText(issue(13), Lang.tr(actionSetting.name()), boxW - 8f);
         boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, boxY, boxW, boxH);
-        // Unified glass button (same recipe as PanelScreen): dark translucent fill with a
-        // thin theme outline that brightens on hover - no flat gradient slab.
-        int fill = ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.85f),
-                Math.round(alpha * (hovered ? 0.92f : 0.78f)));
+        // Glass button exactly like the GUI panels: real blur behind a translucent
+        // tint, thin theme outline that brightens on hover.
+        GuiSurface.panel(context.getMatrices(), boxX, boxY, boxW, boxH, 4f,
+                hovered ? 170 : GuiSurface.PANEL_ALPHA, alpha / 255f, true);
         int outline = ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * (hovered ? 0.85f : 0.35f)));
-        RenderUtils.drawRoundedRect(context.getMatrices(), boxX, boxY, boxW, boxH, 4f, fill);
         RenderUtils.drawRoundedRectOutline(context.getMatrices(), boxX, boxY, boxW, boxH, 4f, 4f, 4f, 4f, 0.6f, outline);
         issue(13).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f,
                 boxY + boxH * 0.5f - 2.5f,

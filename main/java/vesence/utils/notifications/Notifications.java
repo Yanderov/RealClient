@@ -136,7 +136,6 @@ public class Notifications {
         }
         active.add(new Notification(text, preset.icon(), null, false, false,
                 null, null, accent, (long) (lifetimeSeconds * 1000)));
-        vesence.utils.render.utils.ClientSound.playNotification();
     }
 
     public static void addMention() {

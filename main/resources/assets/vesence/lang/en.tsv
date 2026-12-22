@@ -2409,3 +2409,22 @@ WetWorld / отражения	WetWorld / reflections
 войд	void
 скрытый	hidden
 сцене	scene
+Авто-ведро воды	Auto water bucket
+Адрес сайта	Site URL
+Аккаунт (сайт)	Account (website)
+Войти / Регистрация	Login / Register
+Дальность меток (0-без лимита)	Mark range (0 = unlimited)
+Добавить друга	Add friend
+Друг (аккаунт сайта)	Friend (website account)
+Интервал синхронизации (сек)	Sync interval (sec)
+Количество частиц	Particle count
+Пароль (сайт)	Password (website)
+Свои метки с сайта	Own marks from website
+Синхронизация с сайтом	Website sync
+Синхронизировать сейчас	Sync now
+Токен аккаунта	Account token
+Уведомления синхронизации	Sync notifications
+Цвет возможных точек	Potential points color
+Цвет подтверждённой точки	Confirmed point color
+Цвет траектории	Trajectory color
+Цвет частиц	Particle color

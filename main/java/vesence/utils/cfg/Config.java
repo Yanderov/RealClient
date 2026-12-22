@@ -142,7 +142,7 @@ public final class Config implements ConfigUpdater {
                  "FastBow", "ElytraMotion", "AutoPotion", "AutoExplosion", "AutoBrew",
                  "Nuker", "KeyFinder", "Chams", "FakePlayer", "ImpactNova", "AFK Screen",
                  "AntiSpam", "AutoTool", "FastBreak", "ItemHelper", "RwFix", "RWFixer",
-                 "NoWebController", "Better Minecraft", "3D Skin Layers"
+                 "NoWebController", "Better Minecraft", "3D Skin Layers", "SettingSound"
          }) {
             dropRemovedModule(modulesObject, removed);
          }

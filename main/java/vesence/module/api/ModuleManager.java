@@ -68,7 +68,6 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.CosmeticsModule());
       this.module.add(new vesence.module.impl.visuals.CrystalChams());
       this.module.add(new vesence.module.impl.misc.StaffCheckerRW());
-      this.module.add(new vesence.module.impl.misc.SettingSound());
       this.module.add(new vesence.module.impl.misc.AuctionHelper());
       this.module.add(new vesence.module.impl.misc.AutoSell());
             this.module.add(new vesence.module.impl.misc.CrystalOptimizer());

@@ -32,6 +32,7 @@ public class ClickGuiState {
 
     private final Map<Module, Float> dotsRotation = new HashMap<>();
     private final Map<Module, AnimationUtils> moduleOpenAnimation = new HashMap<>();
+    private final Map<Module, AnimationUtils> moduleEnableAnimation = new HashMap<>();
     private final Map<BooleanSetting, AnimationUtils> booleanBackgroundAnimation = new HashMap<>();
     private final Map<BooleanSetting, AnimationUtils> booleanCircleAnimation = new HashMap<>();
     private final Map<FloatSetting, AnimationUtils> sliderAnimation = new HashMap<>();
@@ -269,6 +270,16 @@ public class ClickGuiState {
                 key -> new AnimationUtils(module.isOpen() ? 1f : 0f, 14f, Easings.CUBIC_OUT)
         );
         animation.update(module.isOpen() ? 1f : 0f);
+        return animation.getValue();
+    }
+
+    /** Smooth 0..1 enable transition for a module row (name/pill/dots colours). */
+    public float getEnableProgress(Module module) {
+        AnimationUtils animation = moduleEnableAnimation.computeIfAbsent(
+                module,
+                key -> new AnimationUtils(module.isEnable() ? 1f : 0f, 12f, Easings.CUBIC_OUT)
+        );
+        animation.update(module.isEnable() ? 1f : 0f);
         return animation.getValue();
     }
 

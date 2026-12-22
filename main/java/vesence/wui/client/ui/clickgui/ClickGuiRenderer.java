@@ -95,7 +95,8 @@ public class ClickGuiRenderer {
 
     private Module renderModule(WContext context, int mouseX, int mouseY, float panelX, float moduleY, Module module, float openProgress, float moduleHeight, int colorTheme, float alphaMul, int shadeColor) {
         List<Setting> settings = module.getSettings();
-        renderModuleBackground(context, panelX, moduleY, moduleHeight, module.isEnable(), colorTheme, shadeColor);
+        float enableProgress = state.getEnableProgress(module);
+        renderModuleBackground(context, panelX, moduleY, moduleHeight, enableProgress, colorTheme, shadeColor);
 
         String moduleName = Lang.tr(module.getName());
         String bindText = "";
@@ -105,8 +106,8 @@ public class ClickGuiRenderer {
             bindText = " [" + state.toEnglish(KeyBoardUtils.getBindName(module.getKey())) + "]";
         }
 
-        int nameColor = module.isEnable() ? alpha(-1, alphaMul) : alpha(ColorUtils.rgba(255, 255, 255, 170), alphaMul);
-        int bindColor = module.isEnable() ? alpha(ColorUtils.rgba(255, 255, 255, 150), alphaMul) : alpha(ColorUtils.rgba(255, 255, 255, 100), alphaMul);
+        int nameColor = alpha(ColorUtils.interpolateColor(ColorUtils.rgba(255, 255, 255, 170), -1, enableProgress), alphaMul);
+        int bindColor = alpha(ColorUtils.interpolateColor(ColorUtils.rgba(255, 255, 255, 100), ColorUtils.rgba(255, 255, 255, 150), enableProgress), alphaMul);
 
         // Name (+ bind) must stay left of the settings dots; a too long name slides instead of overlapping them.
         float rowMax = (panelX + 92f) - (panelX + ClickGuiLayout.SETTING_LEFT);
@@ -120,7 +121,7 @@ public class ClickGuiRenderer {
         }
 
         if (settings != null && !settings.isEmpty() && ClickGuiLayout.hasVisibleSettings(settings)) {
-            renderModuleDots(context, panelX, moduleY, module, module.isEnable(), alphaMul);
+            renderModuleDots(context, panelX, moduleY, module, enableProgress, alphaMul);
         }
 
         if (settings != null && !settings.isEmpty()) {
@@ -133,15 +134,17 @@ public class ClickGuiRenderer {
         return null;
     }
 
-    private void renderModuleBackground(WContext context, float panelX, float moduleY, float moduleHeight, boolean enabled, int colorTheme, int shadeColor) {
+    private void renderModuleBackground(WContext context, float panelX, float moduleY, float moduleHeight, float enableProgress, int colorTheme, int shadeColor) {
         // Same pill tint as HUD rows; an enabled module is a denser pill (like a HUD header).
+        // The density follows the enable animation so toggling modules animates smoothly.
+        int pillAlpha = Math.round(GuiSurface.ROW_ALPHA + (GuiSurface.ROW_ON_ALPHA - GuiSurface.ROW_ALPHA) * enableProgress);
         GuiSurface.panel(context.getMatrices(), panelX + ClickGuiLayout.MODULE_PADDING, moduleY - 0.5f,
                 ClickGuiLayout.MODULE_INNER_WIDTH, moduleHeight + 1, 5,
-                enabled ? GuiSurface.ROW_ON_ALPHA : GuiSurface.ROW_ALPHA, alphaMul, false);
+                pillAlpha, alphaMul, false);
     }
 
-    private void renderModuleDots(WContext context, float panelX, float moduleY, Module module, boolean enabled, float alphaMul) {
-        int dotsColor = enabled ? alpha(ColorUtils.rgba(255, 255, 255, 220), alphaMul) : alpha(ColorUtils.rgba(255, 255, 255, 100), alphaMul);
+    private void renderModuleDots(WContext context, float panelX, float moduleY, Module module, float enableProgress, float alphaMul) {
+        int dotsColor = alpha(ColorUtils.interpolateColor(ColorUtils.rgba(255, 255, 255, 100), ColorUtils.rgba(255, 255, 255, 220), enableProgress), alphaMul);
         float dotsX = panelX + 97.5f;
         float baseY = moduleY + 10f;
         float spacing = 2f;

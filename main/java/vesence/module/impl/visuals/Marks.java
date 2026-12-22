@@ -95,7 +95,6 @@ public class Marks extends Module {
    public final BooleanSetting showOwnMarks = new BooleanSetting("Свои метки с сайта", false)
          .description("Показывать также свои серверные метки как постоянные (созданные с другого ПК)");
    public final SliderSetting maxDistance = new SliderSetting("Дальность меток (0-без лимита)", 0.0, 0.0, 512.0, 16.0);
-   public final BooleanSetting syncSounds = new BooleanSetting("Звук новых меток с сайта", false);
    public final BooleanSetting notifySync = new BooleanSetting("Уведомления синхронизации", false);
    public final SliderSetting syncInterval = new SliderSetting("Интервал синхронизации (сек)", 15.0, 5.0, 120.0, 5.0)
          .hidden(() -> !syncEnabled.get());
@@ -122,7 +121,7 @@ public class Marks extends Module {
             serverUrl, accountUser, accountPass, syncEnabled, syncInterval, friendName,
             loginButton, addFriendButton, syncNowButton, accountToken,
             new vesence.module.api.setting.impl.TitleSetting("Отображение"),
-            onlyFriends, showOwnMarks, maxDistance, syncSounds, notifySync});
+            onlyFriends, showOwnMarks, maxDistance, notifySync});
    }
 
    @Override
@@ -441,9 +440,6 @@ public class Marks extends Module {
                }
             }
             MARKERS.removeIf(m -> m.remote && m.remoteId != null && !serverIds.contains(m.remoteId));
-            if (added > 0 && syncSounds.get()) {
-               playPing();
-            }
             if (manual || (added > 0 && notifySync.get())) {
                int count = added;
                mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: синхронизировано (новых: " + count + ")"));
