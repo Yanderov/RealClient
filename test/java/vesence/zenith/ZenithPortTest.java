@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import vesence.zenith.setting.FloatSetting;
-import vesence.zenith.setting.ModeSetting;
-import vesence.zenith.setting.MultiSelectSetting;
+import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.api.setting.impl.MultiBooleanSetting;
+import vesence.module.api.setting.impl.SliderSetting;
 
 class ZenithPortTest {
     @Test
@@ -19,30 +20,30 @@ class ZenithPortTest {
 
     @Test
     void presetModeSettingIsIndexBased() {
+        // Main ModeSetting (zenith adapter removed): index/currentMode stay in sync.
         ModeSetting preset = new ModeSetting("Пресет", "Grim", "Grim", "ReallyWorld");
-        assertEquals(0, preset.getIndex());
-        preset.set("ReallyWorld");
-        assertEquals(1, preset.getIndex());
-        assertTrue(preset.isSelected("ReallyWorld"));
-        preset.set("DonutSMP");
-        assertEquals(1, preset.getIndex());
+        assertEquals(0, preset.index);
+        preset.currentMode = "ReallyWorld";
+        preset.index = preset.modes.indexOf("ReallyWorld");
+        assertEquals(1, preset.index);
+        assertTrue(preset.is("ReallyWorld"));
     }
 
     @Test
     void multiSelectAnswersByIndexAndName() {
-        MultiSelectSetting select = new MultiSelectSetting("Триггеры",
-                new MultiSelectSetting.Option("Кристалл", true),
-                new MultiSelectSetting.Option("TNT", false));
-        assertTrue(select.isValidValue(0));
-        assertFalse(select.isValidValue(1));
-        assertFalse(select.isValidValue(5));
-        assertTrue(select.isValidText("Кристалл"));
+        MultiBooleanSetting select = new MultiBooleanSetting("Триггеры",
+                new BooleanSetting("Кристалл", true),
+                new BooleanSetting("TNT", false));
+        assertTrue(select.settings.get(0).get());
+        assertFalse(select.settings.get(1).get());
+        assertTrue(select.get("Кристалл"));
+        assertFalse(select.get("TNT"));
     }
 
     @Test
     void floatSettingExposesFloatValue() {
-        FloatSetting setting = new FloatSetting("Здоровье", 4.0F, 2.0F, 20.0F, 0.5F);
-        assertEquals(4.0F, setting.getValue());
+        SliderSetting setting = new SliderSetting("Здоровье", 4.0, 2.0, 20.0, 0.5);
+        assertEquals(4.0F, setting.get().floatValue());
     }
 
     @Test

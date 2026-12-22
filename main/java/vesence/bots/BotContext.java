@@ -1,12 +1,19 @@
 package vesence.bots;
 
+import java.util.Optional;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import vesence.utils.rotation.impl.URotations;
 
 /**
  * Temporarily makes one session's world, player, interaction manager and screen the client's current ones, so that
@@ -21,6 +28,7 @@ public final class BotContext {
     private static HitResult crosshair;
     private static Entity targeted;
     private static Screen screen;
+    private static URotations.State savedRotationState;
 
     private BotContext() {
     }
@@ -39,10 +47,56 @@ public final class BotContext {
         mc.interactionManager = session.interaction();
         mc.crosshairTarget = null;
         mc.targetedEntity = null;
-        mc.currentScreen = session.screen();
+        // A background bot has no real screen: installing its stored container screen
+        // made every module bail on its mc.currentScreen == null checks forever.
+        BotManager manager0 = BotManager.peek();
+        mc.currentScreen = (manager0 == null || manager0.isForeground(session)) ? session.screen() : null;
         current = session;
         thread = Thread.currentThread();
+        // Rotation/FreeLook state is global: park the foreground session's aim task and
+        // start this session from its own yaw/pitch, so neither session inherits the
+        // other's rotation target (the bot visibly turned "somewhere" on switch).
+        savedRotationState = URotations.captureState();
+        URotations.resetForSession();
+        computeCrosshair(session.player());
         return true;
+    }
+
+    /**
+     * The renderer only computes the crosshair for the session on screen; background module
+     * code (TapeMouse doAttack, aura raycasts through crosshairTarget) needs this session's
+     * own. Same block/entity search the vanilla GameRenderer does, once per entered tick.
+     */
+    private static void computeCrosshair(ClientPlayerEntity player) {
+        if (player == null || player.getEntityWorld() == null) return;
+        try {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            Vec3d eye = player.getEyePos();
+            Vec3d look = player.getRotationVec(1.0F);
+            double range = player.getBlockInteractionRange();
+            Vec3d end = eye.add(look.multiply(range));
+            BlockHitResult blockHit = player.getEntityWorld().raycast(
+                    new RaycastContext(eye, end, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, player));
+            double best = blockHit.getType() == HitResult.Type.MISS ? range : eye.distanceTo(blockHit.getPos());
+            EntityHitResult entityHit = null;
+            Box search = player.getBoundingBox().stretch(look.multiply(range)).expand(1.0);
+            for (Entity entity : player.getEntityWorld().getEntitiesByClass(Entity.class, search, Entity::canHit)) {
+                if (entity == player) continue;
+                Optional<Vec3d> hit = entity.getBoundingBox().raycast(eye, end);
+                if (hit.isEmpty()) continue;
+                double distance = eye.distanceTo(hit.get());
+                if (distance < best) {
+                    best = distance;
+                    entityHit = new EntityHitResult(entity, hit.get());
+                }
+            }
+            mc.crosshairTarget = entityHit != null ? entityHit : blockHit;
+            mc.targetedEntity = entityHit != null ? entityHit.getEntity() : null;
+        } catch (Throwable ignored) {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            mc.crosshairTarget = null;
+            mc.targetedEntity = null;
+        }
     }
 
     public static void exit(BotSession session) {
@@ -51,7 +105,8 @@ public final class BotContext {
         session.setWorld(mc.world);
         session.setPlayer(mc.player);
         session.setInteraction(mc.interactionManager);
-        session.setScreen(mc.currentScreen);
+        BotManager manager1 = BotManager.peek();
+        if (manager1 == null || manager1.isForeground(session)) session.setScreen(mc.currentScreen);
         if (mc.player != null) session.setHandler(mc.player.networkHandler);
         mc.world = world;
         mc.player = player;
@@ -59,6 +114,8 @@ public final class BotContext {
         mc.crosshairTarget = crosshair;
         mc.targetedEntity = targeted;
         mc.currentScreen = screen;
+        URotations.restoreState(savedRotationState);
+        savedRotationState = null;
         thread = null;
         current = null;
         world = null;
@@ -79,7 +136,9 @@ public final class BotContext {
     /** Client code is running on behalf of a session that is not the one on screen. */
     public static boolean background() {
         BotSession session = current;
-        return session != null && !BotManager.get().isForeground(session);
+        if (session == null) return false;
+        BotManager manager = BotManager.peek();
+        return manager != null && !manager.isForeground(session);
     }
 
     /** True on the thread that has a swapped context: client modules must not react to what happens there. */

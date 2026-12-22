@@ -31,7 +31,6 @@ import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.module.api.setting.impl.ModeSetting;
-import vesence.module.impl.combat.AutoExplosion;
 
 /** CrystalOptimizer ported from Zenith: crystals die on the client the moment they are hit / hit on right click. */
 @IModule(name = "CrystalOptimizer", description = "Мгновенно убирает кристалл у вас после удара", category = Category.MISC, bind = -1)
@@ -79,7 +78,6 @@ public class CrystalOptimizer extends Module {
     public static void onAttack(Entity target) {
         CrystalOptimizer self = instance;
         if (self == null || !self.enable || !(target instanceof EndCrystalEntity crystal)) return;
-        if (AutoExplosion.isProtectedCrystal(crystal)) return;
         if (self.mode.is(FOR_CA)) {
             self.discard(crystal);
         } else if (!crystalAuraActive.getAsBoolean() && mc().isOnThread() && !crystal.isRemoved()) {
@@ -117,7 +115,6 @@ public class CrystalOptimizer extends Module {
             if (entity instanceof EndCrystalEntity crystal
                     && mc.player.distanceTo(crystal) <= 3.0F
                     && looksAt(crystal)
-                    && !AutoExplosion.isProtectedCrystal(crystal)
                     && (!protectValuableDrops.get() || !valuableDropsNear(crystal.getBlockPos()))) {
                 return crystal;
             }

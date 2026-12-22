@@ -1,6 +1,7 @@
 package vesence.module.impl.misc;
 
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
@@ -26,6 +27,7 @@ import vesence.module.impl.misc.autosell.SellPriceScreen;
 import vesence.module.impl.misc.autosell.SellPrices;
 import vesence.utils.chat.ClientChat;
 import vesence.utils.player.MoveUtil;
+import vesence.utils.swap.InventoryUtils;
 
 /**
  * Sells the selected items stack by stack. The price in "/market sell <price>" is per item;
@@ -67,6 +69,54 @@ public final class AutoSell extends Module {
     private int countBefore;
     private boolean confirmClicked;
     private int confirmWait;
+    private boolean handRetried;
+
+    /**
+     * Live phase state belongs to stateOwner; other sessions park theirs in savedStates.
+     * Foreground and background bots tick this module alternately: one shared phase made
+     * the other session overwrite target/hand state every tick, so nothing ever sold.
+     */
+    private Object stateOwner;
+    private final Map<Object, SellSnapshot> savedStates = new IdentityHashMap<>();
+
+    private record SellSnapshot(Phase phase, int waitTicks, int ticks, String targetKey, String targetName,
+                                String targetRuName, String targetIdPath, String targetId, int targetCount,
+                                int handSlot, int returnSlot, int countBefore,
+                                boolean confirmClicked, int confirmWait, boolean handRetried) {
+    }
+
+    private SellSnapshot snapshot() {
+        return new SellSnapshot(this.phase, this.wait, this.ticks, this.targetKey, this.targetName,
+                this.targetRuName, this.targetIdPath, this.targetId, this.targetCount,
+                this.handSlot, this.returnSlot, this.countBefore, this.confirmClicked, this.confirmWait,
+                this.handRetried);
+    }
+
+    private void applySnapshot(SellSnapshot s) {
+        this.phase = s != null ? s.phase() : Phase.IDLE;
+        this.wait = s != null ? s.waitTicks() : 20;
+        this.ticks = s != null ? s.ticks() : 0;
+        this.targetKey = s != null ? s.targetKey() : null;
+        this.targetName = s != null ? s.targetName() : null;
+        this.targetRuName = s != null ? s.targetRuName() : null;
+        this.targetIdPath = s != null ? s.targetIdPath() : null;
+        this.targetId = s != null ? s.targetId() : null;
+        this.targetCount = s != null ? s.targetCount() : 0;
+        this.handSlot = s != null ? s.handSlot() : -1;
+        this.returnSlot = s != null ? s.returnSlot() : -1;
+        this.countBefore = s != null ? s.countBefore() : 0;
+        this.confirmClicked = s != null && s.confirmClicked();
+        this.confirmWait = s != null ? s.confirmWait() : 0;
+        this.handRetried = s != null && s.handRetried();
+    }
+
+    private void swapSessionState() {
+        Object player = mc.player;
+        if (player == null || player == stateOwner) return;
+        if (stateOwner != null) savedStates.put(stateOwner, snapshot());
+        applySnapshot(savedStates.get(player));
+        stateOwner = player;
+    }
 
     public AutoSell() {
         addSettings(new Setting[]{prices, startStop, priceSource, marketStrategy, delay, keepEnchanted});
@@ -75,6 +125,7 @@ public final class AutoSell extends Module {
 
     @Override
     public void onEnable() {
+        swapSessionState();
         startStop.name = "Stop";
         super.onEnable();
         reset();
@@ -87,6 +138,7 @@ public final class AutoSell extends Module {
 
     @Override
     public void onDisable() {
+        swapSessionState();
         startStop.name = "Start";
         restoreSlot();
         reset();
@@ -99,11 +151,13 @@ public final class AutoSell extends Module {
         this.ticks = 0;
         this.targetKey = null;
         this.handSlot = -1;
+        if (this.stateOwner != null) savedStates.put(this.stateOwner, snapshot());
     }
 
     @EventInit
     public void onUpdate(EventUpdate event) {
         if (mc.player == null || mc.getNetworkHandler() == null || mc.interactionManager == null) return;
+        swapSessionState();
 
         switch (this.phase) {
             case IDLE -> {
@@ -149,6 +203,7 @@ public final class AutoSell extends Module {
         this.targetIdPath = id.getPath();
         this.targetId = id.toString();
         this.targetCount = stack.getCount();
+        this.handRetried = false;
 
         if (needsSearch(stack)) {
             this.searchedAt.put(this.targetKey, System.currentTimeMillis());
@@ -164,6 +219,8 @@ public final class AutoSell extends Module {
             select(slot);
             this.handSlot = slot;
         } else {
+            // RW antikits cancel inventory clicks while moving/sprinting: zero the input first.
+            InventoryUtils.standStill();
             mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, selected, SlotActionType.SWAP, mc.player);
             this.handSlot = selected;
         }
@@ -179,6 +236,15 @@ public final class AutoSell extends Module {
             return;
         }
         if (this.ticks > HAND_TIMEOUT) {
+            if (!this.handRetried) {
+                // One rejected swap (antikits/Grim) should not pause the item for 15s:
+                // retry the hand-off once, pause only if it fails again.
+                this.handRetried = true;
+                this.phase = Phase.IDLE;
+                this.wait = 5;
+                this.targetKey = null;
+                return;
+            }
             this.paused.put(this.targetKey, System.currentTimeMillis() + 15_000L);
             this.phase = Phase.IDLE;
             this.wait = 10;
@@ -250,7 +316,9 @@ public final class AutoSell extends Module {
         }
         MarketPrices.Strategy strategy = strategy();
         if (MarketPrices.priceForItem(this.targetName, this.targetRuName, this.targetIdPath, this.targetId, strategy) > 0) {
-            if (mc.currentScreen instanceof HandledScreen<?> screen && isMarketScreen(screen)) {
+            // Close our search GUI whatever its title is: the item stats page may be titled
+            // with the item name, and leaving it open would stall the IDLE loop forever.
+            if (mc.currentScreen instanceof HandledScreen<?> screen && !(screen instanceof InventoryScreen)) {
                 mc.player.closeHandledScreen();
             }
             this.phase = Phase.IDLE;
@@ -292,6 +360,20 @@ public final class AutoSell extends Module {
 
     private int delayTicks() {
         return (int) Math.round(this.delay.get().doubleValue() * 20.0);
+    }
+
+    /** True while at least one selected stack still wants selling (bridge API, e.g. CropFarmer InvSell). */
+    public boolean hasSellableItems() {
+        return mc.player != null && nextSlot() >= 0;
+    }
+
+    /** True while a sell/search/cooldown cycle is running (bridge API, e.g. CropFarmer InvSell). */
+    public boolean isBusy() {
+        if (mc.player != null && mc.player == this.stateOwner) {
+            return this.phase != Phase.IDLE;
+        }
+        SellSnapshot saved = mc.player != null ? this.savedStates.get(mc.player) : null;
+        return saved != null && saved.phase() != Phase.IDLE;
     }
 
     private MarketPrices.Strategy strategy() {

@@ -42,7 +42,6 @@ import vesence.renderengine.render.pipeline.TextBlurPipeline;
 import vesence.renderengine.render.pipeline.ImageBlurPipeline;
 import vesence.renderengine.render.pipeline.LayerBlurPipeline;
 import vesence.renderengine.render.pipeline.BlendModePipeline;
-import vesence.ui.clickgui.GuiScreen;
 import vesence.utils.render.BorderRadius;
 import vesence.utils.render.ColorUtil;
 import vesence.utils.render.text.ColorFormat;
@@ -3689,9 +3688,17 @@ public final class Renderer2D {
          return vesence.module.impl.visuals.ThemeModule.getCurrentTheme();
       }
 
-      /** The HUD always takes its color from the theme picked in the ClickGUI. */
+      /**
+       * Single accent resolver for the whole client: when the ClickGUI color mode is
+       * "Свой"/"Свой градиент" the user's own hues win; otherwise ("Тема") every
+       * consumer follows the Wonderful theme picked in the ClickGUI theme panel.
+       */
       public static boolean isCustomColor() {
-         return true;
+         try {
+            return vesence.module.impl.misc.ClickGui.isCustomColor();
+         } catch (Throwable ignored) {
+            return false;
+         }
       }
 
       private static int customRGB() {
@@ -3701,6 +3708,18 @@ public final class Renderer2D {
       /** Custom theme color: one color, or a moving blend of two for "Свой градиент". phase 0..1 offsets the blend. */
       private static int customAt(float phase) {
          try {
+            if (vesence.module.impl.misc.ClickGui.isCustomGradient()) {
+               int c1 = vesence.module.impl.misc.ClickGui.customColor.getRGBAWithAlpha() | 0xFF000000;
+               int c2 = vesence.module.impl.misc.ClickGui.customColor2.getRGBAWithAlpha() | 0xFF000000;
+               float speed = vesence.module.impl.misc.ClickGui.gradientSpeed.get().floatValue();
+               float t = (phase + (System.currentTimeMillis() / 1000.0F) * 0.08F * speed) % 1.0F;
+               if (t < 0) t += 1.0F;
+               float tri = t < 0.5F ? t * 2.0F : 2.0F - t * 2.0F;
+               return interpolate(c1, c2, tri);
+            }
+            if (vesence.module.impl.misc.ClickGui.isCustomColor()) {
+               return vesence.module.impl.misc.ClickGui.customColor.getRGBAWithAlpha() | 0xFF000000;
+            }
             return vesence.wui.Wonderful.INSTANCE.themeStorage.getThemes().getTheme().color[0] | 0xFF000000;
          } catch (Throwable t) {
             return 0xFFF5F5F5;

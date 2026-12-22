@@ -29,6 +29,22 @@ public abstract class NEWModule extends Module {
     @Override
     public void setState(boolean enabled) {
         if (this.enable == enabled) return;
+        if (Module.PROFILE_SWAP_MODE) {
+            // Profile swap during a background tick: flip registrations only, so subclass
+            // lifecycle resets (target release, attack timing) do not fire every bot tick.
+            this.enable = enabled;
+            try {
+                if (enabled) {
+                    vesence.event.EventManager.register(this);
+                    NEWCombatRuntime.getEventBus().register(this);
+                } else {
+                    NEWCombatRuntime.getEventBus().unregister(this);
+                    vesence.event.EventManager.unregister(this);
+                }
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
         super.setState(enabled);
     }
 

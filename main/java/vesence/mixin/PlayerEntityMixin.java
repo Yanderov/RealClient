@@ -30,19 +30,6 @@ public abstract class PlayerEntityMixin {
       vesence.module.impl.misc.CrystalOptimizer.onAttack(target);
    }
 
-   /** Zenith FastBreak air mode: mining is faster by the configured multiplier. */
-   @Inject(method = { "getBlockBreakingSpeed" }, at = { @At("RETURN") }, cancellable = true)
-   private void vesence$fastBreakAirMultiplier(net.minecraft.block.BlockState state,
-                                               CallbackInfoReturnable<Float> cir) {
-      if (!Vesence.isModInitialized()) return;
-      net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
-      if ((Object) this != client.player || Vesence.get == null || Vesence.get.manager == null) return;
-      vesence.module.impl.misc.FastBreak fastBreak =
-              Vesence.get.manager.get(vesence.module.impl.misc.FastBreak.class);
-      if (fastBreak == null || !fastBreak.airMode()) return;
-      cir.setReturnValue(cir.getReturnValueF() / fastBreak.airMultiplier());
-   }
-
    @Inject(method = { "isPushedByFluids" }, at = { @At("HEAD") }, cancellable = true)
    private void onIsPushedByFluids(CallbackInfoReturnable<Boolean> cir) {
       if (!Vesence.isModInitialized()) return;

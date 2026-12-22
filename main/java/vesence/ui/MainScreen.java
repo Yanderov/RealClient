@@ -110,11 +110,13 @@ public class MainScreen extends Screen {
     private static final float DEV_BLOGS_PANEL_W = 410f;
     private static final float DEV_BLOGS_PANEL_H = 385f;
     private static final float DEV_BLOGS_PANEL_RADIUS = 12f;
-    private static final int MENU_TEXT_GRAY = MonoColor.getColor(190, 193, 200, 225);
-    private static final int MENU_TEXT_WHITE = MonoColor.getColor(255, 255, 255, 255);
+    // Refreshed every frame in renderVesence so the menu follows the GUI theme live.
+    private static int MENU_TEXT_GRAY = MonoColor.getColor(190, 193, 200, 225);
+    private static int MENU_TEXT_WHITE = MonoColor.getColor(255, 255, 255, 255);
     private static final int MENU_SHADOW = MonoColor.getColor(0, 0, 0, 48);
     private static final float BUTTON_RIPPLE_DURATION = 0.58f;
     private long introStartMillis = 0L;
+    private long initMillis = 0L;
 
     private float currentBgZoom = BG_ZOOM_INITIAL;
     private float targetBgZoom = BG_ZOOM_INITIAL;
@@ -399,7 +401,8 @@ public class MainScreen extends Screen {
                         MonoColor.getColor(255, 255, 255, Math.round(34f * alpha)), 1f);
                 return;
             }
-            r.rect(x, y, size, size, size * 0.5f, ColorUtil.getColor(153, 255, 160, Math.round(90f * alpha)));
+            int themeRgb = vesence.renderengine.render.Renderer2D.ColorUtil.getClientColor();
+            r.rect(x, y, size, size, size * 0.5f, ColorUtil.getColor(themeRgb >> 16 & 0xFF, themeRgb >> 8 & 0xFF, themeRgb & 0xFF, Math.round(90f * alpha)));
             String username = MinecraftClient.getInstance().getSession().getUsername();
             String letter = username == null || username.isBlank() ? "V" : username.substring(0, 1).toUpperCase();
             r.textCenter(FontRegistry.OUT_MED, centerX, y + size * 0.5f + 11f, 34f, letter,
@@ -480,6 +483,7 @@ public class MainScreen extends Screen {
 
         openAnim.set(1.0);
         introStartMillis = 0L;
+        initMillis = System.currentTimeMillis();
         openingServerMenu = false;
         serverMenuTransitionQueued = false;
         serverMenuVignetteFrameRendered = false;
@@ -606,7 +610,12 @@ public class MainScreen extends Screen {
         if (renderer == null || mc.getWindow() == null) return;
         ensureMenuMusic();
         this.renderer2D = renderer;
-        if (introStartMillis == 0L && splashFadeStarted(mc)) {
+        MENU_TEXT_GRAY = MonoColor.getColor(190, 193, 200, 225);
+        MENU_TEXT_WHITE = MonoColor.getColor(255, 255, 255, 255);
+        // Start the entrance once the splash faded - but never stay invisible: if the
+        // splash overlay is stuck (e.g. after returning from a world), time out after 3s.
+        if (introStartMillis == 0L && (splashFadeStarted(mc)
+                || (initMillis != 0L && System.currentTimeMillis() - initMillis > 3000L))) {
             introStartMillis = System.currentTimeMillis();
         }
         double[] glfwX = new double[1], glfwY = new double[1];
@@ -711,10 +720,12 @@ public class MainScreen extends Screen {
 
 
 
+        int themeRgb = vesence.renderengine.render.Renderer2D.ColorUtil.getClientColor();
+        String themeCode = ColorFormat.color(themeRgb >> 16 & 0xFF, themeRgb >> 8 & 0xFF, themeRgb & 0xFF);
         renderer.textCenter(FontRegistry.OUT_MED, elementX, elementY + 145, 45,
-                t("Welcome to " + ColorFormat.color(184, 211, 255) +
-                        "RealClient" + ColorFormat.reset(), "Welcome to " + ColorFormat.color(184, 211, 255) +
-                        "RealClient" + ColorFormat.reset()), ColorUtil.multBright(MonoColor.getColor(184, 211, 255, 255), 0.78f));
+                t("Welcome to " + themeCode +
+                        "RealClient" + ColorFormat.reset(), "Welcome to " + themeCode +
+                        "RealClient" + ColorFormat.reset()), ColorUtil.multBright(MonoColor.getColor(themeRgb >> 16 & 0xFF, themeRgb >> 8 & 0xFF, themeRgb & 0xFF, 255), 0.78f));
 
         renderer.popTransform();
         if (false) renderer.textCenter(FontRegistry.OUT_MED, elementX, elementY + 175, 39,

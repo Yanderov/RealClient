@@ -50,7 +50,6 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.HudToggleModule("Notifications", "Notifications"));
       this.module.add(new vesence.module.impl.visuals.HudToggleModule("Scoreboard", "Scoreboard"));
       this.module.add(new vesence.module.impl.visuals.HudToggleModule("Events", "Events"));
-      this.module.add(new vesence.module.impl.visuals.AfkScreen());
       this.module.add(new Arrows());
       this.module.add(new vesence.module.impl.visuals.JumpCircle());
       this.module.add(new vesence.module.impl.visuals.TargetESP());
@@ -68,10 +67,8 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.GpsArrow());
       this.module.add(new vesence.module.impl.visuals.CosmeticsModule());
       this.module.add(new vesence.module.impl.visuals.CrystalChams());
-      this.module.add(new vesence.module.impl.misc.FastBreak());
       this.module.add(new vesence.module.impl.misc.StaffCheckerRW());
       this.module.add(new vesence.module.impl.misc.SettingSound());
-      this.module.add(new vesence.module.impl.misc.ItemHelper());
       this.module.add(new vesence.module.impl.misc.AuctionHelper());
       this.module.add(new vesence.module.impl.misc.AutoSell());
             this.module.add(new vesence.module.impl.misc.CrystalOptimizer());
@@ -80,7 +77,6 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.combat.newreleon.NEWAttackAura());
       this.module.add(new vesence.module.impl.combat.Criticals());
       this.module.add(new vesence.module.impl.combat.CrystalAura());
-      this.module.add(new vesence.module.impl.combat.AutoExplosion());
       this.module.add(new vesence.module.impl.combat.newreleon.NEWTriggerBot());
       this.module.add(new vesence.module.impl.combat.newreleon.NEWAntiBot());
       this.module.add(new vesence.module.impl.combat.ElytraTarget());
@@ -103,7 +99,6 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.misc.EventHelper());
       this.module.add(new AutoEat());
       this.module.add(new vesence.module.impl.player.AutoFish());
-      this.module.add(new vesence.module.impl.player.KeyFinder());
       this.module.add(new AutoArmor());
       this.module.add(new FreeLook());
             this.module.add(new AntiAfk());
@@ -111,28 +106,22 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.Nametags());
       this.module.add(new AutoTotem());
       this.module.add(new AutoSwap());
-      this.module.add(new vesence.module.impl.combat.AutoPotion());
-      this.module.add(new vesence.module.impl.combat.FastBow());
       this.module.add(new vesence.module.impl.combat.AntiThorn());
       this.module.add(new SeeInvisibles());
       this.module.add(new Crosshair());
       this.module.add(new vesence.module.impl.visuals.Animations());
       this.module.add(new vesence.module.impl.visuals.Tracers());
-      this.module.add(new vesence.module.impl.visuals.Metki());
+      this.module.add(new vesence.module.impl.visuals.Marks());
       this.module.add(new ContainerESP());
       this.module.add(new ShulkerViewer());
       this.module.add(new vesence.module.impl.visuals.ChorusESP());
       this.module.add(new vesence.module.impl.visuals.ShaderESP());
-      this.module.add(new vesence.module.impl.visuals.Chams());
-      this.module.add(new vesence.module.impl.visuals.FakePlayer());
       this.module.add(new vesence.module.impl.visuals.GhostHit());
-      this.module.add(new vesence.module.impl.visuals.ImpactNova());
       this.module.add(new vesence.module.impl.visuals.DeathManager());
       this.module.add(new Projectile());
       this.module.add(new vesence.module.impl.visuals.Trajectories());
       this.module.add(new ItemPhysic());
       this.module.add(new FoletSword());
-      this.module.add(new SkinLayers3D());
       this.module.add(new CustomModels());
       this.module.add(new vesence.module.impl.visuals.CustomHand());
       this.module.add(new vesence.module.impl.visuals.ShaderHands());
@@ -145,7 +134,6 @@ public class ModuleManager {
       this.module.add(new ItemScroller());
       this.module.add(new OpenWalls());
       this.module.add(new ItemRelease());
-      this.module.add(new AutoTool());
       this.module.add(new vesence.module.impl.combat.BowSpammer());
       this.module.add(new vesence.module.impl.combat.HeadSwap());
       this.module.add(new vesence.module.impl.combat.WebTrap());
@@ -155,29 +143,23 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.CustomTab());
       this.module.add(new vesence.module.impl.visuals.Beautify());
       this.module.add(new vesence.module.impl.visuals.BlockESP());
-      this.module.add(new vesence.module.impl.movement.ElytraMotion());
             this.module.add(new LockSlot());
       this.module.add(new NoInteract());
       this.module.add(new NoPush());
       this.module.add(new vesence.module.impl.movement.FreeCam());
       this.module.add(new vesence.module.impl.movement.NoWeb());
-      this.module.add(new vesence.module.impl.movement.NoWebController());
       this.module.add(new AirStuck());
-      this.module.add(new vesence.module.impl.misc.BetterMinecraft());
       this.module.add(new ChatHelper());
       this.module.add(new vesence.module.impl.misc.AutoEvent());
       this.module.add(new vesence.module.impl.misc.AntiServerSwap());
       this.module.add(new vesence.module.impl.misc.InventorySort());
-      this.module.add(new vesence.module.impl.misc.RWFixer());
-            this.module.add(new ItemPickupTracker());
+            this.module.add(new ItemTracker());
       this.module.add(new vesence.module.impl.visuals.Cape());
       this.module.add(new vesence.module.impl.visuals.Attributes());
       this.module.add(new vesence.module.impl.player.AutoMine());
-      this.module.add(new vesence.module.impl.player.Nuker());
       this.module.add(new vesence.module.impl.player.ChestCleaner());
       this.module.add(new vesence.module.impl.player.SphereHelper());
       this.module.add(new vesence.module.impl.misc.CropFarmer());
-      this.module.add(new vesence.module.impl.player.AutoBrew());
       this.module.add(new vesence.module.impl.player.Bots());
 
 
@@ -191,22 +173,33 @@ public class ModuleManager {
          nameCache.putIfAbsent(normalizeName(m.name), m);
       }
 
-      vesence.module.impl.visuals.SkinLayers3D skinLayers3D = get(vesence.module.impl.visuals.SkinLayers3D.class);
       vesence.module.impl.visuals.Animations animations = get(vesence.module.impl.visuals.Animations.class);
       vesence.module.impl.visuals.ChunksAnimation chunksAnimation = get(vesence.module.impl.visuals.ChunksAnimation.class);
       vesence.module.impl.visuals.InterpolateF5 cinematicCamera = get(vesence.module.impl.visuals.InterpolateF5.class);
       vesence.module.impl.visuals.CameraClip cameraClip = get(vesence.module.impl.visuals.CameraClip.class);
-      vesence.module.impl.misc.BetterMinecraft betterMinecraft = get(vesence.module.impl.misc.BetterMinecraft.class);
-
-      skinLayers3D.hiddenFromGui = true;
+      // ChunksAnimation was only hidden inside Better Minecraft; with that module
+      // gone it is standalone again. The three transferred helpers (Animations,
+      // Cinematic Camera, Camera Clip) now belong to Beautify.
       animations.hiddenFromGui = true;
-      chunksAnimation.hiddenFromGui = true;
       cinematicCamera.hiddenFromGui = true;
       cameraClip.hiddenFromGui = true;
 
-      betterMinecraft.attachMovedModules(
-              skinLayers3D, animations, chunksAnimation,
-              cinematicCamera, cameraClip);
+      vesence.module.impl.visuals.Beautify beautify = get(vesence.module.impl.visuals.Beautify.class);
+      if (beautify != null) {
+         beautify.attachMovedModules(animations, cinematicCamera, cameraClip);
+      }
+
+      // Cape, Pet and Attributes are no longer standalone modules: their settings are
+      // edited inside the Cosmetics menu, so they stay registered but hidden from the GUI.
+      vesence.module.impl.visuals.Cape capeModule = get(vesence.module.impl.visuals.Cape.class);
+      if (capeModule != null) capeModule.hiddenFromGui = true;
+      vesence.module.impl.visuals.pet.Pet petModule = get(vesence.module.impl.visuals.pet.Pet.class);
+      if (petModule != null) petModule.hiddenFromGui = true;
+      vesence.module.impl.visuals.Attributes attributesModule = get(vesence.module.impl.visuals.Attributes.class);
+      if (attributesModule != null) attributesModule.hiddenFromGui = true;
+      // 3D Swords likewise: no standalone GUI entry, skins are picked in Cosmetics.
+      vesence.module.impl.visuals.FoletSword foletSword = get(vesence.module.impl.visuals.FoletSword.class);
+      if (foletSword != null) foletSword.hiddenFromGui = true;
 
       vesence.module.impl.visuals.FlyingBeetle flyingBeetle = get(vesence.module.impl.visuals.FlyingBeetle.class);
       vesence.module.impl.visuals.Ambience customWorld = get(vesence.module.impl.visuals.Ambience.class);

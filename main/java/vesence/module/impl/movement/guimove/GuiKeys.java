@@ -14,8 +14,6 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.screen.PlayerScreenHandler;
 import vesence.bots.ui.BotsScreen;
-import vesence.ui.clickgui.GuiClient;
-import vesence.ui.clickgui.compact.CompactGuiScreen;
 
 /** Keyboard helpers for GuiMove (the bits of zenith's KeyboardUtil that it needs). */
 public final class GuiKeys {
@@ -61,7 +59,7 @@ public final class GuiKeys {
             || screen instanceof AbstractCommandBlockScreen || screen instanceof StructureBlockScreen) {
          return false;
       }
-      if (screen instanceof GuiClient) return !CompactGuiScreen.searchActive;
+      if (screen instanceof vesence.wui.client.ui.MenuPanel) return false;
       return mc.player.currentScreenHandler instanceof PlayerScreenHandler || screen instanceof CreativeInventoryScreen;
    }
 

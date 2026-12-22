@@ -1846,12 +1846,8 @@ public class TargetESP extends Module {
    }
 
    private boolean shouldRenderAboveChams(LivingEntity target) {
-      if (throughWalls.get()) return true;
-      if (!(target instanceof PlayerEntity player) || Vesence.get == null || Vesence.get.manager == null) {
-         return false;
-      }
-      Chams chams = Vesence.get.manager.get(Chams.class);
-      return chams != null && chams.enable && chams.affects(player);
+      // Chams was removed: only the through-walls setting lifts the ESP above the model.
+      return throughWalls.get();
    }
 
    private RenderLayer overlayLayer(RenderLayer depthLayer, RenderLayer overlayLayer, LivingEntity target) {

@@ -106,10 +106,12 @@ public class ColorUtils {
 
 
     public static int getThemeColor() {
-        if (!Wonderful.INSTANCE.themeStorage.getThemes().getTheme().getName().equals("Rainbow")) {
+        // Single accent source: the central resolver (Тема = Wonderful theme,
+        // Свой/Свой градиент = the user's custom hues from the ClickGUI settings).
+        try {
+            return vesence.renderengine.render.Renderer2D.ColorUtil.getClientColor();
+        } catch (Throwable t) {
             return Wonderful.INSTANCE.themeStorage.getThemes().getTheme().color[0];
-        } else {
-            return getThemeColor(0);
         }
     }
     public static int getThemeColor(int index) {

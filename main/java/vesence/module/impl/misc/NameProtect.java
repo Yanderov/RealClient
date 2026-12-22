@@ -53,26 +53,8 @@ public class NameProtect extends Module {
 
     public BooleanSetting censorChat = new BooleanSetting("Цензура", false);
 
-    public BooleanSetting hideSpheres = new BooleanSetting("Скрывать шары/сферы", false);
-
     public BooleanSetting defaultSkins = new BooleanSetting("Дефолтные скины", false);
 
-    public BooleanSetting hideFrames = new BooleanSetting("Скрывать рамки/баннеры", false);
-
-    public BooleanSetting hideServerWords = new BooleanSetting("Скрывать сервер", false);
-
-    public BooleanSetting scoreboardRedToWhite = new BooleanSetting("Скорборд: красный → белый", false);
-
-    private static final Pattern SERVER_WORD_PATTERN = Pattern.compile(
-        "(?iu)\\b(?:spooky\\s*time|funtime|spookytime|fun\\s*time|sky\\s*wars|skywars"
-        + "|spooky|skyblock|skypvp"
-        + "|(?:spooky|funtime|fun|sky|time)(?=[\\s.\\-#:!,]|\\d|$)"
-        + ")"
-        + "(?:\\.(?:su|net|ru|com|org|gg|fun|club|pro|online))?",
-        Pattern.UNICODE_CHARACTER_CLASS);
-
-    private static final int RED_DARK_RED_RGB_C = 0xFF5555;
-    private static final int RED_DARK_RED_RGB_4 = 0xAA0000;
     private static final int WHITE_RGB = 0xFFFFFF;
 
     private static final String[] CENSORED_COMMANDS = {
@@ -88,8 +70,7 @@ public class NameProtect extends Module {
         instance = this;
         addSettings(new Setting[]{
             this.name, this.hideFriends, this.grief, this.censorChat,
-            this.hideSpheres, this.defaultSkins, this.hideFrames,
-            this.hideServerWords, this.scoreboardRedToWhite
+            this.defaultSkins
         });
     }
 
@@ -139,7 +120,6 @@ public class NameProtect extends Module {
         sig = sig * 31 + (username == null ? 0 : username.hashCode());
         sig = sig * 31 + (this.hideFriends.get() ? 1 : 0);
         sig = sig * 31 + (this.grief.get() ? 1 : 0);
-        sig = sig * 31 + (this.hideServerWords.get() ? 1 : 0);
         if (this.hideFriends.get()) {
             sig = sig * 31 + FriendStorage.getFriends().hashCode();
         }
@@ -276,55 +256,11 @@ public class NameProtect extends Module {
             out = GRIEF_FUNTIME.matcher(out).replaceAll(BRAND);
             out = GRIEF_SPOOKY.matcher(out).replaceAll(BRAND);
         }
-        out = this.patchServerWords(out);
         return out;
-    }
-
-    private String patchServerWords(String text) {
-        if (text == null || text.isEmpty() || !this.hideServerWords.get()) {
-            return text;
-        }
-
-        String stripped = stripColorCodes(text);
-        if (!SERVER_WORD_PATTERN.matcher(stripped).find()) {
-            return text;
-        }
-        String replaced = SERVER_WORD_PATTERN.matcher(stripped).replaceAll(BRAND);
-        replaced = replaced.replaceAll(Pattern.quote(BRAND) + "(?:[\\s\\-]*" + Pattern.quote(BRAND) + ")+", BRAND);
-        return replaced;
-    }
-
-    private static String stripColorCodes(String s) {
-        if (s == null) return "";
-        String out = s.replaceAll("(?i)&#[0-9a-f]{6}", "");
-        out = out.replaceAll("[<{][0-9a-fA-F]{6}[>}]", "");
-        out = out.replaceAll("(?i)[\u00A7&$][0-9a-fk-orx]", "");
-        return out;
-    }
-
-    public String applyServerWords(String text) {
-        return this.patchServerWords(text);
     }
 
     public String patchServerAndGrief(String text) {
         return this.patchGrief(text);
-    }
-
-    public boolean shouldHideSpheres() {
-        return this.enable && this.hideSpheres.get();
-    }
-
-    private static final String[] SPHERE_ITEM_KEYWORDS = {
-        "сфера", "сферу", "сферы", "шар", "orb", "sphere"
-    };
-
-    public boolean isSphereItemName(String displayName) {
-        if (displayName == null || displayName.isEmpty()) return false;
-        String lower = displayName.toLowerCase(Locale.ROOT);
-        for (String kw : SPHERE_ITEM_KEYWORDS) {
-            if (lower.contains(kw)) return true;
-        }
-        return false;
     }
 
     public ItemStack buildHeadReplacement(net.minecraft.entity.player.PlayerEntity holder) {
@@ -351,52 +287,8 @@ public class NameProtect extends Module {
     private static final class HeadStack { ItemStack stack; }
 
     public boolean shouldForceDefaultSkins() {
+        // (kept: default-skin replacement is not one of the removed options)
         return this.enable && this.defaultSkins.get();
-    }
-
-    public boolean shouldHideFrames() {
-        return this.enable && this.hideFrames.get();
-    }
-
-    public boolean shouldScoreboardRedToWhite() {
-        return this.enable && this.scoreboardRedToWhite.get();
-    }
-
-    public int remapScoreboardColor(int argb) {
-        if (!this.shouldScoreboardRedToWhite()) return argb;
-        int rgb = argb & 0xFFFFFF;
-        int alpha = argb & 0xFF000000;
-        if (isRedColor(rgb)) {
-            return alpha | WHITE_RGB;
-        }
-        return argb;
-    }
-
-    public Text recolorRedToWhite(Text text) {
-        if (text == null || !this.shouldScoreboardRedToWhite()) {
-            return text;
-        }
-        return rebuildRedToWhite(text);
-    }
-
-    private static Text rebuildRedToWhite(Text node) {
-        Style style = node.getStyle();
-        TextColor color = style.getColor();
-        if (color != null && isRedColor(color.getRgb() & 0xFFFFFF)) {
-            style = style.withColor(TextColor.fromRgb(WHITE_RGB));
-        }
-        MutableText rebuilt = MutableText.of(node.getContent()).setStyle(style);
-        for (Text sibling : node.getSiblings()) {
-            rebuilt.append(rebuildRedToWhite(sibling));
-        }
-        return rebuilt;
-    }
-
-    private static boolean isRedColor(int rgb) {
-        int r = (rgb >> 16) & 0xFF;
-        int g = (rgb >> 8) & 0xFF;
-        int b = rgb & 0xFF;
-        return r >= 90 && g <= 120 && b <= 120 && (r - g) >= 45 && (r - b) >= 45;
     }
 
     private boolean shouldPatch() {

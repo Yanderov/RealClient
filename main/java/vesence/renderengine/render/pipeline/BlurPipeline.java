@@ -8,7 +8,6 @@ import org.lwjgl.opengl.*;
 import org.lwjgl.system.MemoryUtil;
 import vesence.renderengine.providers.GlState;
 import vesence.renderengine.providers.ShaderProgram;
-import vesence.ui.clickgui.GuiClient;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -68,7 +67,7 @@ public class BlurPipeline {
             int ih = (int)viewH;
 
             MinecraftClient client = MinecraftClient.getInstance();
-            boolean clickGuiPass = GuiClient.needsRenderPass(client);
+            boolean clickGuiPass = client.currentScreen instanceof vesence.wui.client.ui.MenuPanel;
             int clickGuiSource = clickGuiPass ? FrameBlurCache.prepareClickGuiSource() : 0;
             int kawaseTex = clickGuiPass ? 0 : FrameBlurCache.prepareForRadius(radius);
 

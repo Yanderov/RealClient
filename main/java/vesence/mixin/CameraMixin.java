@@ -18,7 +18,6 @@ import vesence.event.EventManager;
 import vesence.event.player.EventRotation;
 import vesence.module.impl.movement.FreecamState;
 import vesence.module.impl.visuals.InterpolateF5;
-import vesence.module.impl.visuals.AfkScreen;
 
 @Environment(EnvType.CLIENT)
 @Mixin({Camera.class})
@@ -69,10 +68,6 @@ public abstract class CameraMixin {
    )
    private void redirectSetRotation(Camera instance, float yaw, float pitch) {
 
-      if (AfkScreen.isAfkActive()) {
-         this.setRotation(AfkScreen.getCameraYaw(), 15.0f);
-         return;
-      }
       if (this.rotationEvent == null
          || this.rotationEvent.getYaw() == this.originalYaw && this.rotationEvent.getPitch() == this.originalPitch) {
          this.setRotation(yaw, pitch);
@@ -87,8 +82,7 @@ public abstract class CameraMixin {
    )
    private void onUpdateReturn(World area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci) {
       this.rotationEvent = null;
-      boolean afkActive = AfkScreen.isAfkActive();
-      if (!afkActive && FreecamState.pos != null) {
+      if (FreecamState.pos != null) {
          Vec3d renderPos = FreecamState.prevPos != null
             ? FreecamState.prevPos.lerp(FreecamState.pos, tickProgress)
             : FreecamState.pos;
@@ -97,7 +91,7 @@ public abstract class CameraMixin {
          this.setRotation(FreecamState.yaw, FreecamState.pitch);
 
          this.thirdPerson = true;
-      } else if (!afkActive && FreecamState.exiting && FreecamState.exitStartPos != null) {
+      } else if (FreecamState.exiting && FreecamState.exitStartPos != null) {
          // dimasik FreeCam exit glide: ease-out cubic from the free camera back to the player camera, 380 ms
          float t = FreecamState.exitProgress();
          float e = FreecamState.easeOutCubic(t);
@@ -107,10 +101,6 @@ public abstract class CameraMixin {
          this.setRotation(FreecamState.exitStartYaw + dyaw * e,
                  net.minecraft.util.math.MathHelper.lerp(e, FreecamState.exitStartPitch, ((net.minecraft.client.render.Camera) (Object) this).getPitch()));
          if (t >= 1.0F) vesence.module.impl.movement.FreeCam.finishExit();
-      }
-      if (afkActive) {
-         this.setRotation(AfkScreen.getCameraYaw(), 15.0f);
-         this.thirdPerson = true;
       }
    }
 

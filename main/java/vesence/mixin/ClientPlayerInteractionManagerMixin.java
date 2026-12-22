@@ -38,11 +38,6 @@ public abstract class ClientPlayerInteractionManagerMixin {
       cancellable = true
    )
    private void onAttackEntity(PlayerEntity player, Entity target, CallbackInfo ci) {
-      if (vesence.module.impl.visuals.FakePlayer.isFakePlayer(target)) {
-         vesence.module.impl.visuals.FakePlayer.handleAttack(player, target);
-         ci.cancel();
-         return;
-      }
       vesence.module.impl.combat.Criticals.onAttackPreStatic(target);
       AttackEvent event = new AttackEvent(target);
       EventManager.call(event);

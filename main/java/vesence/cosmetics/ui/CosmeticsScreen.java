@@ -22,6 +22,7 @@ import vesence.Vesence;
 import vesence.cosmetics.CosmeticItem;
 import vesence.cosmetics.Cosmetics;
 import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.impl.visuals.Attributes;
 import vesence.module.impl.visuals.Cape;
 import vesence.module.impl.visuals.CosmeticsModule;
 import vesence.module.impl.visuals.CustomModels;
@@ -81,12 +82,12 @@ public final class CosmeticsScreen extends PanelScreen {
 
     @Override
     protected float panelWidth() {
-        return 650.0F;
+        return 710.0F;
     }
 
     @Override
     protected float panelHeight() {
-        return 360.0F;
+        return 410.0F;
     }
 
     @Override
@@ -106,9 +107,9 @@ public final class CosmeticsScreen extends PanelScreen {
         this.previewX = this.gridX + gridWidth + 8;
         this.previewY = top;
         this.previewW = x + panelWidth() - 10 - this.previewX;
-        // 20 px more for the size slider above the buttons; the last button used to
-        // stick out below the panel.
-        this.previewH = height - 82;
+        // The preview takes the full height now: no buttons underneath it any more.
+        // The size slider sits inside the preview at the bottom instead.
+        this.previewH = height;
         drawPreview(mx, my);
     }
 
@@ -116,6 +117,13 @@ public final class CosmeticsScreen extends PanelScreen {
     private static boolean slotOccupied(String key) {
         if (Cosmetics.worn(key) != null) return true;
         return switch (key) {
+            case "attributes" -> {
+                Attributes attributes = module(Attributes.class);
+                yield attributes != null && attributes.enable
+                        && (attributes.tail.get() || attributes.ears.get() || attributes.neck.get()
+                        || attributes.nimbus.get() || attributes.wings.get() || attributes.chinaHat.get()
+                        || attributes.naruto.get() || attributes.hasBackAttributeEnabled());
+            }
             case "pet" -> {
                 Pet pet = module(Pet.class);
                 yield pet != null && pet.enable;
@@ -230,19 +238,13 @@ public final class CosmeticsScreen extends PanelScreen {
         CosmeticItem item = Cosmetics.worn(slot);
         String caption = item != null ? item.name : "nothing worn";
         String shownCaption = fit(caption, 7, w - 10);
-        text(shownCaption, x + (w - textWidth(shownCaption, 7)) / 2, y + this.previewH - 12, 7, item != null ? WHITE : DIM);
         float boxX = x + 2;
         float boxY = y + 4;
         float boxW = w - 4;
-        float boxH = this.previewH - 20;
+        float boxH = this.previewH - 44;
         overlay((context, zoom) -> drawPlayer(context, boxX * zoom, boxY * zoom, boxW * zoom, boxH * zoom));
-        float buttonY = y + this.previewH + 4;
-        drawScaleSlider(x, buttonY, w, item, mx, my);
-        button(x, buttonY + 20, w, 17, "Remove in this tab", mx, my, this::clearSlot);
-        button(x, buttonY + 40, w, 17, "Remove all", mx, my, Cosmetics::clearAll);
-        CosmeticsModule module = module(CosmeticsModule.class);
-        String key = this.binding ? "Press a key..." : "Menu key: " + (module == null || module.menuKey.key == -1 ? "none" : module.menuKey.label());
-        button(x, buttonY + 60, w, 17, key, mx, my, () -> this.binding = true);
+        text(shownCaption, x + (w - textWidth(shownCaption, 7)) / 2, y + this.previewH - 40, 7, item != null ? WHITE : DIM);
+        drawScaleSlider(x, y + this.previewH - 21, w, item, mx, my);
     }
 
     /** Size of the model worn in the selected slot; changes apply to that model only. */
@@ -397,7 +399,38 @@ public final class CosmeticsScreen extends PanelScreen {
 
     /** The skins that older modules draw themselves are chosen here too. */
     private static void addModuleTiles(String slot, List<Tile> out) {
-        if (slot.equals("pet")) {
+        if (slot.equals("attributes")) {
+            Attributes attributes = module(Attributes.class);
+            if (attributes == null) return;
+            java.util.function.Supplier<Boolean> anyOn = () -> attributes.tail.get() || attributes.ears.get()
+                    || attributes.neck.get() || attributes.nimbus.get() || attributes.wings.get()
+                    || attributes.chinaHat.get() || attributes.naruto.get()
+                    || attributes.hasBackAttributeEnabled();
+            vesence.module.api.setting.impl.BooleanSetting[] toggles = {
+                    attributes.tail, attributes.ears, attributes.neck, attributes.nimbus,
+                    attributes.wings, attributes.chinaHat, attributes.naruto
+            };
+            for (vesence.module.api.setting.impl.BooleanSetting toggle : toggles) {
+                out.add(moduleTile(toggle.name, () -> attributes.enable && toggle.get(), () -> {
+                    toggle.set(!toggle.get());
+                    if (anyOn.get() && !attributes.enable) attributes.toggle();
+                    if (!anyOn.get() && attributes.enable) attributes.toggle();
+                    if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
+                        vesence.Vesence.get.configManager.autoSave();
+                    }
+                }));
+            }
+            for (vesence.module.api.setting.impl.BooleanSetting back : attributes.backAttributes.settings) {
+                out.add(moduleTile("Back: " + back.name, () -> attributes.enable && back.get(), () -> {
+                    back.set(!back.get());
+                    if (anyOn.get() && !attributes.enable) attributes.toggle();
+                    if (!anyOn.get() && attributes.enable) attributes.toggle();
+                    if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
+                        vesence.Vesence.get.configManager.autoSave();
+                    }
+                }));
+            }
+        } else if (slot.equals("pet")) {
             Pet pet = module(Pet.class);
             if (pet == null) return;
             for (String type : pet.petType.modes) {
@@ -465,8 +498,21 @@ public final class CosmeticsScreen extends PanelScreen {
                             // so clear both slots or the old pack skin keeps hiding the new one.
                             Cosmetics.clear("sword");
                             Cosmetics.clear("spear");
+                            // Only one custom weapon skin at a time: equipping any skin first
+                            // clears every other Folet skin setting, so a regular sword skin
+                            // can never stay selected together with a scythe/trident/throwable.
+                            select(swords.swordSkin, FoletSword.NO_SKIN);
+                            select(swords.scytheSkin, FoletSword.NO_SKIN);
+                            select(swords.tridentSkin, FoletSword.NO_SKIN);
+                            select(swords.throwableSkin, FoletSword.NO_SKIN);
+                            select(swords.spearSkin, FoletSword.NO_SKIN);
+                            select(swords.axeSkin, FoletSword.NO_SKIN);
+                            select(swords.maceSkin, FoletSword.NO_SKIN);
                             select(setting, skin);
                             if (!swords.enable) swords.toggle();
+                            if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
+                                vesence.Vesence.get.configManager.autoSave();
+                            }
                         }
                     }
 

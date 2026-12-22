@@ -32,8 +32,9 @@ import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.utils.swap.InventorySlotResult;
 import vesence.utils.swap.SwapManager;
 import vesence.utils.swap.SwapSettings;
-import vesence.zenith.setting.ModeSetting;
-import vesence.zenith.setting.MultiSelectSetting;
+import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.api.setting.impl.MultiBooleanSetting;
+import vesence.module.api.setting.impl.SliderSetting;
 
 /**
  * AutoTotem — exact logic port of Phobia's AutoTotemModule (same checks, modes,
@@ -54,27 +55,27 @@ public final class AutoTotem extends Module {
     private static final String CHECK_ARMOR = "Не полная броня";
 
     private final BooleanSetting excludeDragon;
-    private final vesence.zenith.setting.FloatSetting tntDistance;
+    private final SliderSetting tntDistance;
     private final BooleanSetting fallCheck;
-    private final vesence.zenith.setting.FloatSetting crystalHealth;
+    private final SliderSetting crystalHealth;
     private boolean hasReplacedEnchanted;
-    private final vesence.zenith.setting.FloatSetting armorBonusHealth;
+    private final SliderSetting armorBonusHealth;
     private final ModeSetting mode = new ModeSetting(
             "Режим", "Быстрый", "Быстрый", "ReallyWorld", "New");
     private int rememberedItemSlot;
     private long lastSwapTime;
     private Deque<ItemStack> itemHistory;
-    private final MultiSelectSetting checks;
+    private final MultiBooleanSetting checks;
     private final BooleanSetting saveTalismans;
     private final BooleanSetting revertItem;
     private boolean awaitingInitialDisplacement;
     private boolean revertAwaitingConfirmation;
-    private final vesence.zenith.setting.FloatSetting healthThreshold = new vesence.zenith.setting.FloatSetting("Порог ХП", 6.0F, 1.0F, 20.0F, 0.5F);
+    private final SliderSetting healthThreshold = new SliderSetting("Порог ХП", 6.0F, 1.0F, 20.0F, 0.5F);
     private volatile boolean placementServerRejected;
-    private final vesence.zenith.setting.FloatSetting crystalDistance;
+    private final SliderSetting crystalDistance;
     private volatile boolean placementAwaitingConfirmation;
     private final BooleanSetting lowHpOverride;
-    private final vesence.zenith.setting.FloatSetting tntMinecartDistance;
+    private final SliderSetting tntMinecartDistance;
     private volatile boolean placementServerConfirmed;
     private long revertConfirmationAt;
     private ItemStack pendingRevertItem;
@@ -83,40 +84,40 @@ public final class AutoTotem extends Module {
     private final BooleanSetting noSwapIfBall;
     private volatile long placementConfirmationDeadline;
     private int totemSlot;
-    private final vesence.zenith.setting.FloatSetting fallHeight;
-    private final vesence.zenith.setting.FloatSetting elytraHealth;
+    private final SliderSetting fallHeight;
+    private final SliderSetting elytraHealth;
 
     public AutoTotem() {
         INSTANCE = this;
-        this.checks = new MultiSelectSetting("Чеки",
-                new MultiSelectSetting.Option("Здоровье на элитрах", true),
-                new MultiSelectSetting.Option("Кристалл", true),
-                new MultiSelectSetting.Option("Золотые сердца", false),
-                new MultiSelectSetting.Option("Динамит", false),
-                new MultiSelectSetting.Option("Вагонетка с динамитом", false),
-                new MultiSelectSetting.Option("Не полная броня", false));
-        this.elytraHealth = new vesence.zenith.setting.FloatSetting("ХП на элитрах", 10.0F, 1.0F, 20.0F, 0.5F)
-                .visible(() -> this.check("Здоровье на элитрах"));
-        this.crystalDistance = new vesence.zenith.setting.FloatSetting("Дистанция кристалла", 6.0F, 1.0F, 12.0F, 0.5F)
-                .visible(() -> this.check("Кристалл"));
+        this.checks = new MultiBooleanSetting("Чеки",
+                new BooleanSetting("Здоровье на элитрах", true),
+                new BooleanSetting("Кристалл", true),
+                new BooleanSetting("Золотые сердца", false),
+                new BooleanSetting("Динамит", false),
+                new BooleanSetting("Вагонетка с динамитом", false),
+                new BooleanSetting("Не полная броня", false));
+        this.elytraHealth = new SliderSetting("ХП на элитрах", 10.0F, 1.0F, 20.0F, 0.5F)
+                .hidden(() -> !(this.check("Здоровье на элитрах")));
+        this.crystalDistance = new SliderSetting("Дистанция кристалла", 6.0F, 1.0F, 12.0F, 0.5F)
+                .hidden(() -> !(this.check("Кристалл")));
         this.noSwapIfBall = new BooleanSetting("Не брать если шар", true)
                 .hidden(() -> !this.check("Кристалл"));
         this.lowHpOverride = new BooleanSetting("Брать если мало ХП", false);
         this.lowHpOverride.hidden(() -> !(this.check("Кристалл") && this.noSwapIfBall.get()));
-        this.crystalHealth = new vesence.zenith.setting.FloatSetting("ХП на кристалл", 4.0F, 1.0F, 20.0F, 0.5F)
-                .visible(() -> this.check("Кристалл") && this.noSwapIfBall.get() && this.lowHpOverride.get());
+        this.crystalHealth = new SliderSetting("ХП на кристалл", 4.0F, 1.0F, 20.0F, 0.5F)
+                .hidden(() -> !(this.check("Кристалл") && this.noSwapIfBall.get() && this.lowHpOverride.get()));
         this.fallCheck = new BooleanSetting("Падение", true);
-        this.fallHeight = new vesence.zenith.setting.FloatSetting("Высота падения", 15.0F, 3.0F, 50.0F, 1.0F)
-                .visible(this.fallCheck::get);
-        this.armorBonusHealth = new vesence.zenith.setting.FloatSetting("Бонус ХП за броню", 2.0F, 0.5F, 10.0F, 0.5F)
-                .visible(() -> this.check("Не полная броня"));
+        this.fallHeight = new SliderSetting("Высота падения", 15.0F, 3.0F, 50.0F, 1.0F)
+                .hidden(() -> !this.fallCheck.get());
+        this.armorBonusHealth = new SliderSetting("Бонус ХП за броню", 2.0F, 0.5F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Не полная броня")));
         this.revertItem = new BooleanSetting("Возвращение предмета", true);
         this.saveTalismans = new BooleanSetting("Сохранение талисманов", true);
         this.excludeDragon = new BooleanSetting("Исключать драконида", true);
-        this.tntDistance = new vesence.zenith.setting.FloatSetting("Дистанция динамита", 5.0F, 1.0F, 10.0F, 0.5F)
-                .visible(() -> this.check("Динамит"));
-        this.tntMinecartDistance = new vesence.zenith.setting.FloatSetting("Дистанция вагонетки", 5.0F, 1.0F, 10.0F, 0.5F)
-                .visible(() -> this.check("Вагонетка с динамитом"));
+        this.tntDistance = new SliderSetting("Дистанция динамита", 5.0F, 1.0F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Динамит")));
+        this.tntMinecartDistance = new SliderSetting("Дистанция вагонетки", 5.0F, 1.0F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Вагонетка с динамитом")));
         this.itemHistory = new ArrayDeque<>();
         this.totemSlot = -1;
         this.rememberedItemSlot = -1;
@@ -230,11 +231,11 @@ public final class AutoTotem extends Module {
     }
 
     private boolean check(String var1) {
-        return this.checks.isValidText(var1);
+        return this.checks.get(var1);
     }
 
     private boolean hasCrystalNearby() {
-        return this.hasEntityNearby(var0 -> var0 instanceof EndCrystalEntity, this.crystalDistance.getValue());
+        return this.hasEntityNearby(var0 -> var0 instanceof EndCrystalEntity, this.crystalDistance.get().floatValue());
     }
 
     private void clearPendingRevertConfirmation() {
@@ -328,7 +329,7 @@ public final class AutoTotem extends Module {
         } else {
             return this.check("Вагонетка с динамитом") && this.hasTntMinecartNearby()
                     ? true
-                    : this.fallCheck.get() && mc.player != null && mc.player.fallDistance >= this.fallHeight.getValue();
+                    : this.fallCheck.get() && mc.player != null && mc.player.fallDistance >= this.fallHeight.get().floatValue();
         }
     }
 
@@ -339,7 +340,7 @@ public final class AutoTotem extends Module {
             return true;
         }
 
-        if (this.check("Здоровье на элитрах") && mc.player.isGliding() && var1 <= this.elytraHealth.getValue()) {
+        if (this.check("Здоровье на элитрах") && mc.player.isGliding() && var1 <= this.elytraHealth.get().floatValue()) {
             return true;
         }
 
@@ -348,9 +349,9 @@ public final class AutoTotem extends Module {
             if (!this.noSwapIfBall.get() || !var3) {
                 return true;
             } else {
-                return this.lowHpOverride.get() ? var1 <= this.crystalHealth.getValue() : false;
+                return this.lowHpOverride.get() ? var1 <= this.crystalHealth.get().floatValue() : false;
             }
-        } else if (this.fallCheck.get() && mc.player.fallDistance >= this.fallHeight.getValue()) {
+        } else if (this.fallCheck.get() && mc.player.fallDistance >= this.fallHeight.get().floatValue()) {
             return true;
         } else {
             return this.check("Динамит") && this.hasTntNearby() ? true : this.check("Вагонетка с динамитом") && this.hasTntMinecartNearby();
@@ -401,7 +402,7 @@ public final class AutoTotem extends Module {
     }
 
     private boolean hasTntMinecartNearby() {
-        return this.hasEntityNearby(var0 -> var0 instanceof TntMinecartEntity, this.tntMinecartDistance.getValue());
+        return this.hasEntityNearby(var0 -> var0 instanceof TntMinecartEntity, this.tntMinecartDistance.get().floatValue());
     }
 
     @Override
@@ -556,11 +557,11 @@ public final class AutoTotem extends Module {
     }
 
     private float getEffectiveThreshold() {
-        float var1 = this.healthThreshold.getValue();
+        float var1 = this.healthThreshold.get().floatValue();
         if (this.check("Не полная броня")) {
             int var2 = this.getArmorPoints();
             if (var2 < 20) {
-                var1 += this.armorBonusHealth.getValue();
+                var1 += this.armorBonusHealth.get().floatValue();
             }
         }
 
@@ -646,13 +647,13 @@ public final class AutoTotem extends Module {
         }
 
         float var3 = this.getEffectiveHealth();
-        float var4 = this.healthThreshold.getValue();
+        float var4 = this.healthThreshold.get().floatValue();
         float var5 = 1.0F;
         return var3 <= var4 + var5 ? false : !this.hasImmediateThreat();
     }
 
     private boolean hasTntNearby() {
-        return this.hasEntityNearby(var0 -> var0 instanceof TntEntity, this.tntDistance.getValue());
+        return this.hasEntityNearby(var0 -> var0 instanceof TntEntity, this.tntDistance.get().floatValue());
     }
 
     private boolean ensurePlayerInventoryHandler() {
@@ -752,7 +753,7 @@ public final class AutoTotem extends Module {
                 || player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) || hasPendingTotemSwap()) {
             return true;
         }
-        return this.getEffectiveHealth() - selfDamage > this.healthThreshold.getValue() || !this.findTotem(true).found();
+        return this.getEffectiveHealth() - selfDamage > this.healthThreshold.get().floatValue() || !this.findTotem(true).found();
     }
 
     public boolean shouldForceCrystalAuraSilentSwap() {

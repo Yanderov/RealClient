@@ -18,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vesence.module.impl.movement.FreecamState;
-import vesence.module.impl.visuals.AfkScreen;
 import vesence.module.impl.visuals.CameraClip;
 import vesence.module.impl.visuals.SmoothCamera;
 
@@ -37,6 +36,9 @@ public abstract class SmoothCameraMixin {
     protected abstract void setPos(Vec3d pos);
 
     @Unique
+    private Entity vesence$smoothFocused;
+
+    @Unique
     private boolean vesence$smoothInitialized;
     @Unique
     private Vec3d vesence$smoothPosition;
@@ -50,9 +52,15 @@ public abstract class SmoothCameraMixin {
         Camera camera = (Camera) (Object) this;
         SmoothCamera module = SmoothCamera.getEnabled();
         MinecraftClient client = MinecraftClient.getInstance();
-        if (module == null || focused == null || AfkScreen.isAfkActive() || FreecamState.pos != null || FreecamState.exiting) {
+        if (module == null || focused == null || FreecamState.pos != null || FreecamState.exiting) {
             this.vesence$resetSmooth();
             return;
+        }
+        // Camera entity changed (bot session switch): the smoothed yaw/pitch/position of the
+        // previous session must not sweep the view across the new session's angles.
+        if (focused != this.vesence$smoothFocused) {
+            this.vesence$smoothFocused = focused;
+            this.vesence$resetSmooth();
         }
         Vec3d cameraPos = camera.getCameraPos();
         float cameraYaw = camera.getYaw();

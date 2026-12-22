@@ -30,6 +30,18 @@ public abstract class ClientPlayerEntityMixin {
       EventManager.call(new EventUpdate());
    }
 
+   @Inject(method = "dropSelectedItem", at = @At("HEAD"), cancellable = true)
+   private void vesence$blockLockedSlotDrop(boolean entireStack, CallbackInfoReturnable<Boolean> cir) {
+      // LockSlot: cancel before vanilla removes the stack from the inventory or sends
+      // the drop packet, so a locked item can never leave - not even on the first press.
+      try {
+         if (vesence.module.impl.player.LockSlot.shouldCancelSelectedDrop()) {
+            cir.setReturnValue(false);
+         }
+      } catch (Throwable ignored) {
+      }
+   }
+
    @Inject(method = "dropSelectedItem", at = @At("HEAD"))
    private void vesence$rememberDroppedShulker(boolean entireStack, CallbackInfoReturnable<Boolean> cir) {
       ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;

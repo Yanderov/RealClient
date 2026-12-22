@@ -13,14 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vesence.event.EventManager;
 import vesence.event.input.MouseUpdateEvent;
 import vesence.event.player.EventLook;
-import vesence.module.impl.visuals.AfkScreen;
 
 @Environment(EnvType.CLIENT)
 @Mixin({Mouse.class})
 public abstract class MouseMixin {
    @Inject(method = {"onCursorPos"}, at = {@At("HEAD")})
    private void vesence$resetAfkOnCursor(long window, double x, double y, CallbackInfo ci) {
-      AfkScreen.handleInput();
    }
 
    @Inject(

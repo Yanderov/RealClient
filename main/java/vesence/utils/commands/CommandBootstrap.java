@@ -24,7 +24,6 @@ public final class CommandBootstrap {
          manager.register(GpsCommand.getInstance());
          manager.register(RealNameCommand.getInstance());
          manager.register(CropFarmerCommand.getInstance());
-         manager.register(FakePlayerCommand.getInstance());
          manager.register(InvseeCommand.getInstance());
          manager.register(BlockEspCommand.getInstance());
       }

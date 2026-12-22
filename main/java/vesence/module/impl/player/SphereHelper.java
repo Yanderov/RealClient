@@ -152,7 +152,10 @@ public final class SphereHelper extends Module {
         }
         // AutoSwap-style: a press made while a screen is open is not remembered (handled by
         // the caller checking currentScreen), and we only swap with an empty cursor stack.
-        if (!mc.player.playerScreenHandler.getCursorStack().isEmpty()) return;
+        if (!mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+            if (notifications.get()) ClientChat.info("SphereHelper", "Cursor is not empty, cannot swap sphere");
+            return;
+        }
         int source = -1;
         for (int i = 0; i < 36; i++) {
             if (isWantedSphere(mc.player.getInventory().getStack(i))) {
@@ -243,7 +246,20 @@ public final class SphereHelper extends Module {
     }
 
     private void releaseSneak() {
-        if (mc.options != null) mc.options.sneakKey.setPressed(false);
+        if (mc.options == null || mc.options.sneakKey == null) return;
+        // Re-sync with the physical key (same pattern as ElytraSwap.restoreSprint):
+        // forcing the key off while the player still holds it would otherwise leave
+        // sneak dead until the next physical press.
+        try {
+            if (mc.getWindow() != null) {
+                int code = net.minecraft.client.util.InputUtil
+                        .fromTranslationKey(mc.options.sneakKey.getBoundKeyTranslationKey()).getCode();
+                mc.options.sneakKey.setPressed(net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), code));
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        mc.options.sneakKey.setPressed(false);
     }
 
     private boolean isWantedSphere(ItemStack stack) {

@@ -47,7 +47,6 @@ import vesence.module.impl.visuals.Animations;
 import vesence.module.impl.visuals.CameraClip;
 import vesence.module.impl.visuals.ChunksAnimation;
 import vesence.module.impl.visuals.InterpolateF5;
-import vesence.module.impl.visuals.SkinLayers3D;
 import vesence.mixin.SliderWidgetAccessor;
 import vesence.mixin.DrawContextAccessor;
 import vesence.mixin.ScissorStackAccessor;
@@ -61,30 +60,23 @@ import vesence.utils.render.text.ColorFormat;
 import vesence.utils.render.text.FontRegistry;
 import vesence.utils.render.text.RichTextUtil;
 
-@IModule(name = "Better Minecraft", description = "Улучшения ванильного интерфейса", category = Category.MISC, bind = -1)
+/**
+ * Vanilla-UI engine formerly owned by the Better Minecraft module. The module was
+ * removed: its features (Camera Clip, Cinematic Camera, Animations, Smooth Scroll,
+ * ChatLetter Animation, Replace Bar, Replace Buttons) now live in Beautify, which
+ * owns the settings; this class keeps only the shared rendering/scroll engine and
+ * the static gates the mixins call.
+ */
 @Environment(EnvType.CLIENT)
-public class BetterMinecraft extends Module {
-   public static final BooleanSetting customButtons = new BooleanSetting("Заменять кнопки", true);
-   public static final BooleanSetting hotBar = new BooleanSetting("Заменить бар ", true);
+public class BetterMinecraft {
    public static final BooleanSetting smoothScroll = new BooleanSetting("Плавный скролл", true);
 
-   private final BooleanSetting chatLetterAnimation = new BooleanSetting("Анимация букв в чате", true);
-   private final SliderSetting animationSpeed = new SliderSetting("Скорость анимации", 180, 150, 300, 1, false)
+   public static final BooleanSetting chatLetterAnimation = new BooleanSetting("Анимация букв в чате", true);
+   public static final SliderSetting animationSpeed = new SliderSetting("Скорость анимации", 180, 150, 300, 1, false)
            .hidden(() -> !chatLetterAnimation.get());
 
-   private final BooleanSetting skinLayers3DEnabled = new BooleanSetting("3D Skin Layer", false);
-   private final BooleanSetting animationsEnabled = new BooleanSetting("Animations", false);
-   private final BooleanSetting chunksAnimationEnabled = new BooleanSetting("Анимация чанков", false);
-   private final BooleanSetting cinematicCameraEnabled = new BooleanSetting("Cinematic Camera", false);
-   private final BooleanSetting cameraClipEnabled = new BooleanSetting("Camera Clip", false);
-
-   private SkinLayers3D skinLayers3D;
-   private Animations animations;
-   private ChunksAnimation chunksAnimation;
-   private InterpolateF5 cinematicCamera;
-   private CameraClip cameraClip;
-
-   public static final ModeSetting valuesDisplayType = new ModeSetting("Тип отображения значений", "Модерн", "Ванила", "Модерн").hidden(() -> !hotBar.get());
+   public static final ModeSetting valuesDisplayType = new ModeSetting("Тип отображения значений", "Модерн", "Ванила", "Модерн")
+           .hidden(() -> !vesence.module.impl.visuals.Beautify.hotbar());
 
    private static final float PANEL_RADIUS = 5;
    private static final float SLOT_RADIUS = 4;
@@ -103,7 +95,6 @@ public class BetterMinecraft extends Module {
    private static final Identifier SATURATION_FULL_TEXTURE =
            Identifier.ofVanilla("hud/food_full");
 
-   private static BetterMinecraft instance;
    private static boolean selectedSlotAnimInitialized;
    private static ItemStack heldItemTooltipStack = ItemStack.EMPTY;
    private static int heldItemTooltipSlot = -1;
@@ -150,7 +141,7 @@ public class BetterMinecraft extends Module {
    }
 
    public static boolean smoothScrollEnabled() {
-      return instance != null && instance.enable && smoothScroll.get();
+      return vesence.module.impl.visuals.Beautify.isOn() && smoothScroll.get();
    }
 
    public static void addScrollDelta(ScrollableWidget widget, double delta, double currentScroll, int maxScroll) {
@@ -224,99 +215,21 @@ public class BetterMinecraft extends Module {
       }
    }
 
-   public BetterMinecraft() {
-      this.addSettings(customButtons, hotBar, valuesDisplayType, smoothScroll,
-              chatLetterAnimation, animationSpeed);
-      instance = this;
-   }
-
-   public void attachMovedModules(SkinLayers3D skinLayers3D, Animations animations,
-                                  ChunksAnimation chunksAnimation, InterpolateF5 cinematicCamera,
-                                  CameraClip cameraClip) {
-      this.skinLayers3D = skinLayers3D;
-      this.animations = animations;
-      this.chunksAnimation = chunksAnimation;
-      this.cinematicCamera = cinematicCamera;
-      this.cameraClip = cameraClip;
-
-      addMovedModuleSettings(this.skinLayers3DEnabled, skinLayers3D);
-      addMovedModuleSettings(this.animationsEnabled, animations);
-      addMovedModuleSettings(this.chunksAnimationEnabled, chunksAnimation);
-      addMovedModuleSettings(this.cinematicCameraEnabled, cinematicCamera);
-      addMovedModuleSettings(this.cameraClipEnabled, cameraClip);
-   }
-
-   private void addMovedModuleSettings(BooleanSetting enabled, Module component) {
-      this.addSetting(enabled);
-      for (Setting<?> setting : component.getSettings()) {
-         Supplier<Boolean> originalHidden = setting.hidden;
-         setting.hidden = () -> !enabled.get() || Boolean.TRUE.equals(originalHidden.get());
-         this.addSetting(setting);
-      }
-   }
-
-   @Override
-   public void onEnable() {
-      super.onEnable();
-      synchronizeMovedModules();
-   }
-
-   @Override
-   public void onDisable() {
-      disableMovedModules();
-      super.onDisable();
-   }
-
-   @EventInit
-   public void onMovedModulesUpdate(EventUpdate event) {
-      synchronizeMovedModules();
-   }
-
-   public void synchronizeMovedModules() {
-      synchronizeMovedModule(this.skinLayers3DEnabled, this.skinLayers3D);
-      synchronizeMovedModule(this.animationsEnabled, this.animations);
-      synchronizeMovedModule(this.chunksAnimationEnabled, this.chunksAnimation);
-      synchronizeMovedModule(this.cinematicCameraEnabled, this.cinematicCamera);
-      synchronizeMovedModule(this.cameraClipEnabled, this.cameraClip);
-   }
-
-   private void synchronizeMovedModule(BooleanSetting enabled, Module component) {
-      if (component == null) return;
-      boolean targetState = this.enable && enabled.get();
-      if (component.enable != targetState) {
-         component.setState(targetState);
-      }
-   }
-
-   private void disableMovedModules() {
-      disableMovedModule(this.skinLayers3D);
-      disableMovedModule(this.animations);
-      disableMovedModule(this.chunksAnimation);
-      disableMovedModule(this.cinematicCamera);
-      disableMovedModule(this.cameraClip);
-   }
-
-   private void disableMovedModule(Module component) {
-      if (component != null && component.enable) {
-         component.setState(false);
-      }
-   }
-
    public static boolean isChatLetterAnimationEnabled() {
       // the per-letter chat animation lagged behind typing; chat input is drawn as plain vanilla text now
       return false;
    }
 
    public static float getChatLetterAnimationSpeed() {
-      return instance == null ? 180.0F : instance.animationSpeed.get().floatValue();
+      return animationSpeed.get().floatValue();
    }
 
    public static boolean customButtonsEnabled() {
-      return (instance != null && instance.enable && customButtons.get()) || vesence.module.impl.visuals.Beautify.buttons();
+      return vesence.module.impl.visuals.Beautify.buttons();
    }
 
    public static boolean customHotBarEnabled() {
-      return (instance != null && instance.enable && hotBar.get()) || vesence.module.impl.visuals.Beautify.hotbar();
+      return vesence.module.impl.visuals.Beautify.hotbar();
    }
 
    private static boolean canRenderHotBar(MinecraftClient client) {

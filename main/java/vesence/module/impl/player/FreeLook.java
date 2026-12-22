@@ -80,6 +80,20 @@ public class FreeLook extends Module {
         }
     }
 
+    /** Drops free-look on an account switch so the previous account's angles cannot take over. */
+    public void resetForSessionSwitch() {
+        boolean wasActive = freeLookActive;
+        freeLookActive = false;
+        wasKeyDown = false;
+        if (mc.player != null) {
+            freeYaw = mc.player.getYaw();
+            freePitch = mc.player.getPitch();
+        }
+        if (wasActive && mc.options != null) {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+        }
+    }
+
     private void activateFreeLook() {
         freeLookActive = true;
         freeYaw = mc.player.getYaw();

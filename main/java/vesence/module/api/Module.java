@@ -361,11 +361,27 @@ public class Module extends Config {
     * enabling rolls back to disabled, disabling always unregisters the event handlers,
     * so the module can never stay "on" (still receiving events) after being switched off.
     */
+   /** While true, setState only flips the flag + event registration (bot profile swaps). */
+   public static volatile boolean PROFILE_SWAP_MODE;
+
    public void setState(boolean enable) {
       if (this.enable == enable) {
          return;
       }
       this.enable = enable;
+      if (PROFILE_SWAP_MODE) {
+         // Background-bot profile swap: lifecycle onEnable/onDisable resets (aura target,
+         // attack timing, ...) must not run 20x/sec just to borrow another session's config.
+         try {
+            if (enable) {
+               EventManager.register(this);
+            } else {
+               EventManager.unregister(this);
+            }
+         } catch (Throwable ignored) {
+         }
+         return;
+      }
       try {
          if (enable) {
             this.onEnable();

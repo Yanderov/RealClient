@@ -680,7 +680,6 @@ public class Hud extends Module {
         if (true) return false; // the player is part of the HUD now, not an overlay over every screen
         if (!vesence.Vesence.isModInitialized() || vesence.Vesence.get == null
                 || vesence.Vesence.get.manager == null) return false;
-        if (AfkScreen.isAfkActive()) return false;
         Hud hud = vesence.Vesence.get.manager.get(Hud.class);
         return hud != null && hud.enable && hud.elements.get("Music");
     }

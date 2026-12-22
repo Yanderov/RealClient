@@ -54,6 +54,7 @@ public final class TestBridgeServer {
             server.createContext("/commands", ex -> respond(ex, 200, onClient(TestBridgeServer::commandsText)));
             server.createContext("/state", ex -> respond(ex, 200, onClient(TestBridgeServer::stateText)));
             server.createContext("/screenshot", ex -> respond(ex, 200, onClient(() -> screenshot(params(ex)))));
+            server.createContext("/giveitem", ex -> respond(ex, 200, onClient(() -> giveItem(params(ex)))));
             server.setExecutor(Executors.newCachedThreadPool(r -> {
                 Thread t = new Thread(r, "vesence-testbridge");
                 t.setDaemon(true);
@@ -143,12 +144,44 @@ public final class TestBridgeServer {
         String name = p.getOrDefault("name", "shot").replaceAll("[^A-Za-z0-9_.-]", "_");
         if (name.isBlank()) name = "shot";
         File dir = new File(mc.runDirectory, "mcp-shots");
-        dir.mkdirs();
-        File file = new File(dir, name.endsWith(".png") ? name : name + ".png");
-        ScreenshotRecorder.saveScreenshot(file, mc.getFramebuffer(), text -> {
+        // ScreenshotRecorder treats the argument as a directory and writes
+        // <dir>/screenshots/<timestamp>.png inside it (passing a .png file failed).
+        File shotsDir = new File(dir, "screenshots");
+        shotsDir.mkdirs();
+        long before = shotsDir.listFiles() == null ? 0 : shotsDir.listFiles().length;
+        ScreenshotRecorder.saveScreenshot(dir, mc.getFramebuffer(), text -> {
         });
-        Thread.sleep(300);
-        return (file.exists() ? "saved " : "missing ") + file.getAbsolutePath();
+        Thread.sleep(800);
+        File[] files = shotsDir.listFiles((d, n) -> n.endsWith(".png"));
+        if (files == null || files.length == 0) return "missing " + shotsDir.getAbsolutePath();
+        java.util.Arrays.sort(files, java.util.Comparator.comparingLong(File::lastModified));
+        File newest = files[files.length - 1];
+        File target = new File(dir, name.endsWith(".png") ? name : name + ".png");
+        try {
+            java.nio.file.Files.copy(newest.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception ignored) {
+            target = newest;
+        }
+        long after = shotsDir.listFiles() == null ? before : shotsDir.listFiles().length;
+        return (after >= before ? "saved " : "missing ") + target.getAbsolutePath();
+    }
+
+    /** Dev-only: put an item into the selected hotbar slot (e.g. item=chorus_fruit). */
+    private static String giveItem(Map<String, String> p) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return "error: no player (not in world)";
+        String id = p.getOrDefault("item", "chorus_fruit");
+        net.minecraft.item.Item item = net.minecraft.registry.Registries.ITEM.get(
+                net.minecraft.util.Identifier.ofVanilla(id.replace("minecraft:", "")));
+        if (item == null || item == net.minecraft.item.Items.AIR) return "error: unknown item " + id;
+        int count = 1;
+        try {
+            count = Math.max(1, Math.min(64, Integer.parseInt(p.getOrDefault("count", "1"))));
+        } catch (NumberFormatException ignored) {
+        }
+        mc.player.getInventory().setStack(mc.player.getInventory().getSelectedSlot(), new net.minecraft.item.ItemStack(item, count));
+        return "ok gave " + id + " x" + count;
     }
 
     private static Module findModule(String name) {

@@ -7,7 +7,7 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import vesence.module.impl.misc.ItemHelper;
+import vesence.utils.inventory.ItemCooldownTracker;
 
 @Environment(EnvType.CLIENT)
 @Mixin(ItemCooldownManager.class)
@@ -15,7 +15,7 @@ public abstract class ItemCooldownManagerMixin {
     @ModifyVariable(method = "set", at = @At("HEAD"), argsOnly = true)
     private int vesence$reduceItemHelperFoodCooldown(int ticks, ItemStack stack) {
         try {
-            return ItemHelper.adjustFoodCooldown(stack, ticks);
+            return ItemCooldownTracker.adjustFoodCooldown(stack, ticks);
         } catch (Throwable ignored) {
             // A class briefly unavailable mid-recompile must not crash on a cooldown packet.
             return ticks;

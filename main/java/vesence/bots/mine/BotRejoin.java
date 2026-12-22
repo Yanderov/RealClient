@@ -136,6 +136,11 @@ public final class BotRejoin {
             }
         }
 
+        // Remember the grief before leaving to the hub: afterwards the sidebar no longer shows it.
+        if (this.number <= 0 && reallyWorld() && this.mode == Mode.GRIEF) {
+            this.number = currentGrief();
+        }
+
         long now = System.currentTimeMillis();
         this.stepAt = now;
         this.startedAt = now;
@@ -645,6 +650,11 @@ public final class BotRejoin {
     private static int currentGrief() {
         String sidebar = sidebar();
         return sidebar.contains("ГРИФ") ? numberAfter(sidebar, '#') : -1;
+    }
+
+    /** The grief number currently shown in the sidebar ("ГРИФ #49"), or -1 when not on one. */
+    public static int detectCurrentGrief() {
+        return currentGrief();
     }
 
     private static boolean inHub() {

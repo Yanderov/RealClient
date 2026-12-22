@@ -6,10 +6,8 @@ public final class ServerActionCoordinator {
     public static final String ELYTRA_SWAP = "ElytraSwap";
     public static final String AUTO_TOTEM = "AutoTotem";
     public static final String AUTO_SWAP = "AutoSwap";
-    public static final String AUTO_TOOL = "AutoTool";
     public static final String INVENTORY_SORT = "InventorySort";
     public static final String MAX_DAMAGE = "MaxDamage";
-    public static final String KEY_FINDER = "KeyFinder";
 
     private static final MinecraftClient mc = MinecraftClient.getInstance();
     private static final ServerActionLockState STATE = new ServerActionLockState();

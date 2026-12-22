@@ -143,11 +143,22 @@ public final class WordBypass {
         return Character.isLetterOrDigit(c) || c == '@' || c == '$' || c == '_';
     }
 
-    /** True when either normalized form hits a profanity root. */
+    /** Prefixes after which a short Russian root still counts as the root itself. */
+    private static final String[] RU_PREFIXES = {
+            "за", "на", "по", "пере", "вы", "до", "из", "у", "от", "под", "про", "рас", "о", "а"
+    };
+
+    /**
+     * True when either normalized form hits a profanity root. Russian roots of four
+     * letters or fewer only match at the start of the word (optionally after a common
+     * prefix like "за-"/"на-"), so clean words that merely contain the letters - such
+     * as "неба" (еба), "команда" (манд) or "когда-нибудь" (ебу) - are never flagged.
+     * Longer roots match anywhere, covering inflections like "хуесос" inside a word.
+     */
     static boolean isProfane(String latin, String cyrillic) {
         if (cyrillic != null) {
             for (String root : RU_ROOTS) {
-                if (cyrillic.contains(root)) {
+                if (matchesRussianRoot(cyrillic, root)) {
                     return true;
                 }
             }
@@ -157,6 +168,21 @@ public final class WordBypass {
                 if (matchesEnglishRoot(latin, root)) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesRussianRoot(String token, String root) {
+        if (root.length() > 4) {
+            return token.contains(root);
+        }
+        if (token.startsWith(root)) {
+            return true;
+        }
+        for (String prefix : RU_PREFIXES) {
+            if (token.startsWith(prefix) && token.substring(prefix.length()).startsWith(root)) {
+                return true;
             }
         }
         return false;

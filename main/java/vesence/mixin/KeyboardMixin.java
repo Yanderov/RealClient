@@ -14,16 +14,13 @@ import vesence.Vesence;
 import vesence.module.impl.player.LockSlot;
 import vesence.module.impl.misc.ClickGui;
 import vesence.module.impl.visuals.CustomModels;
-import vesence.module.impl.visuals.AfkScreen;
 import vesence.ui.MainScreen;
-import vesence.ui.clickgui.GuiClient;
 
 @Mixin(Keyboard.class)
 public class KeyboardMixin {
     @Inject(method = "onKey", at = @At("HEAD"), cancellable = true)
     private void onKey(long window, int action, KeyInput input, CallbackInfo ci) {
-        AfkScreen.handleInput();
-        int key = input.key();
+          int key = input.key();
         vesence.module.api.setting.impl.BindSettings.noteKey(key, action);
         if (action != GLFW.GLFW_PRESS) {
             return;

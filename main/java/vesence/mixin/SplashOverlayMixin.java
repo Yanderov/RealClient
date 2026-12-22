@@ -162,7 +162,7 @@ public abstract class SplashOverlayMixin {
         float titleY = sh * 0.47f;
         float titleSize = 68f * scale;
         String prefix = this.reloading ? "Changing " : "Loading";
-        String brand = this.reloading ? "resource packs" : "";
+        String brand = this.reloading ? "resource packs" : "RealClient";
         float prefixWidth = r.measureText(FontRegistry.MONTSERRAT, prefix, titleSize).width;
         float brandWidth = r.measureText(FontRegistry.MONTSERRAT, brand, titleSize).width;
         float titleX = cx - (prefixWidth + brandWidth) / 2f;
@@ -189,32 +189,7 @@ public abstract class SplashOverlayMixin {
         r.popTransform();
         r.popAlpha();
 
-        float barW = Math.min(sw * 0.56f, sw - 140f * loaderScale);
-        float barH = 13f * loaderScale;
-        float barX = cx - barW / 2f;
-        float barY = sh - 57f * loaderScale;
-        float barRadius = barH / 2f;
-
-        r.pushAlpha(loaderIntro);
-        r.pushTranslation(0f, (1f - loaderIntro) * 16f * loaderScale);
-        r.rect(barX, barY, barW, barH, barRadius,
-                (theme & 0x00FFFFFF) | (28 << 24));
-        r.rectOutline(barX, barY, barW, barH, barRadius,
-                (theme & 0x00FFFFFF) | (80 << 24), 0.6f * loaderScale);
-        float innerInsetX = 6f * loaderScale;
-        float innerInsetY = 3.5f * loaderScale;
-        float fillW = Math.max(0f, (barW - innerInsetX * 2f) * normalizedProgress);
-        if (fillW > 0.01f) {
-            r.shadow(barX + innerInsetX, barY + innerInsetY, fillW,
-                    6f * loaderScale, 3f * loaderScale, 7f * loaderScale, 0f,
-                    (theme & 0x00FFFFFF) | (130 << 24));
-            r.rect(barX + innerInsetX, barY + innerInsetY, fillW,
-                    6f * loaderScale, 3f * loaderScale,
-                    (theme & 0x00FFFFFF) | (248 << 24));
-        }
-
-        r.popTransform();
-        r.popAlpha();
+        // No loading progress bar: the splash keeps only the title and status text.
 
         r.popAlpha();
     }

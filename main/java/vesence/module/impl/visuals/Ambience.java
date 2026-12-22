@@ -595,14 +595,42 @@ public class Ambience extends Module {
         if (mc == null || mc.world == null) return null;
         String worldId;
         if (mc.getCurrentServerEntry() != null && mc.getCurrentServerEntry().address != null) {
-            worldId = "server:" + mc.getCurrentServerEntry().address;
+            worldId = "server:" + normalizeServerAddress(mc.getCurrentServerEntry().address);
         } else if (mc.getServer() != null && mc.getServer().getSaveProperties() != null) {
-            worldId = "singleplayer:" + mc.getServer().getSaveProperties().getLevelName();
+            worldId = "singleplayer:" + mc.getServer().getSaveProperties().getLevelName().trim().toLowerCase(Locale.ROOT);
         } else {
-            worldId = "world:unknown";
+            // Unknown world (no server entry, no integrated server): do not share one
+            // override key across unrelated worlds - per-world skies simply do not apply.
+            return null;
         }
         String dimension = mc.world.getRegistryKey().getValue().toString();
         return (worldId + "|" + dimension).trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Canonical server identity: same host with/without the default port is one world. */
+    private static String normalizeServerAddress(String address) {
+        String normalized = address.trim().toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("http://")) normalized = normalized.substring("http://".length());
+        else if (normalized.startsWith("https://")) normalized = normalized.substring("https://".length());
+        int slash = normalized.indexOf('/');
+        if (slash >= 0) normalized = normalized.substring(0, slash);
+        if (normalized.endsWith(".")) normalized = normalized.substring(0, normalized.length() - 1);
+        if (normalized.endsWith(":25565")) normalized = normalized.substring(0, normalized.length() - ":25565".length());
+        return normalized;
+    }
+
+    /** Drops malformed/legacy override keys and caps the map so it cannot grow without bound. */
+    private static void pruneWorldSkyOverrides() {
+        worldSkyOverrides.entrySet().removeIf(entry -> {
+            String key = entry.getKey();
+            return key == null || !key.contains("|") || key.startsWith("world:unknown|") || !isKnownSkyMode(entry.getValue());
+        });
+        while (worldSkyOverrides.size() > 256) {
+            java.util.Iterator<String> it = worldSkyOverrides.keySet().iterator();
+            if (!it.hasNext()) break;
+            it.next();
+            it.remove();
+        }
     }
 
     private static boolean isKnownSkyMode(String modeName) {
@@ -632,6 +660,7 @@ public class Ambience extends Module {
     @Override
     public JsonObject save() {
         captureCurrentWorldSkySelection();
+        pruneWorldSkyOverrides();
         JsonObject object = super.save();
         JsonObject overrides = new JsonObject();
         for (Map.Entry<String, String> entry : worldSkyOverrides.entrySet()) {
@@ -664,6 +693,7 @@ public class Ambience extends Module {
                 if (isKnownSkyMode(skyMode)) worldSkyOverrides.put(entry.getKey(), skyMode);
             }
         }
+        pruneWorldSkyOverrides();
         syncedWorldKey = null;
         syncedOverrideEnabled = false;
         syncedWorldSkyMode = null;

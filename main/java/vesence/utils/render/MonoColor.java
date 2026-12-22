@@ -11,11 +11,12 @@ public final class MonoColor {
       int l = (r * 299 + g * 587 + b * 114) / 1000;
       int tint;
       try {
-         tint = vesence.wui.Wonderful.INSTANCE.themeStorage.getThemes().getTheme().color[0];
+         tint = vesence.renderengine.render.Renderer2D.ColorUtil.getClientColor();
       } catch (Throwable t) {
          tint = 0xFFE0E0E0;
       }
-      float k = 0.30F;
+      // Bright (near-white) menu colors take the theme much more strongly than greys.
+      float k = l > 200 ? 0.65F : 0.30F;
       float f = l / 255.0F;
       int tr = Math.round(l * (1 - k) + (tint >> 16 & 0xFF) * f * k);
       int tg = Math.round(l * (1 - k) + (tint >> 8 & 0xFF) * f * k);

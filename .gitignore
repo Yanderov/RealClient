@@ -8,3 +8,4 @@ build-compile.log
 build-validation.log
 run-client.log
 bundled-dependencies.log
+*.log

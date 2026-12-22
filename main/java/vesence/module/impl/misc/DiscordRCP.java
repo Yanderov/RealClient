@@ -43,7 +43,7 @@ public class DiscordRCP extends Module {
     private final BooleanSetting launchNotifications = new BooleanSetting(
         "Телеметрия запуска (Discord/ОС)", false);
 
-    private static final String LARGE_IMAGE_URL = "https://raw.githubusercontent.com/Yanderov/lib/main/Letter_R_animation_0472bc07.gif";
+    private static final String LARGE_IMAGE_URL = "https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif"; // animated GIF (the old GitHub URL is dead - 404)
     private static final String LARGE_IMAGE_TOOLTIP = "RealClient?";
     private static final String SMALL_IMAGE_URL = "https://i.pinimg.com/736x/de/b7/20/deb72064841b7e8e29d8737cd3133dbd.jpg";
     private static final String SMALL_IMAGE_TOOLTIP = "rw is cooked";

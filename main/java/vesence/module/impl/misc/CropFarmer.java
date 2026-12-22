@@ -38,6 +38,7 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.RaycastContext;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import vesence.Vesence;
 import vesence.event.EventInit;
 import vesence.event.impl.EventUpdate;
 import vesence.event.player.EventInput;
@@ -70,8 +71,15 @@ public final class CropFarmer extends Module {
             "Возвращение на участок", "/home", "/home", "/clanhome", RETURN_CUSTOM);
     private final BindSettings vybratHranilische = new BindSettings("Выбрать хранилище", -1);
     private final BooleanSetting delitsyaProgressom = new BooleanSetting("Делиться прогрессом", false);
+    private final BooleanSetting invSell = new BooleanSetting("InvSell", false);
+    private AutoSell invSellAutoSell;
+    private boolean invSellPause;
+    private boolean invSellEnabledSell;
+    private int invSellStartTicks;
+    private int invSellCooldownUntil;
     private final SliderSetting sphereCooldown = new SliderSetting("КД шара (сек)", 4.0, 0.0, 30.0, 0.5);
     private long lastSphereUseAt;
+    private int sphereSneakTicks;
     private boolean storageKeyDown;
     private final List<BlockPos> poses3 = new ArrayList<>();
     private final List<BlockPos> poses2 = new ArrayList<>();
@@ -184,7 +192,7 @@ public final class CropFarmer extends Module {
     }
 
     public CropFarmer() {
-        addSettings(kultura, vozvraschenieNaUchastok, vybratHranilische, delitsyaProgressom, sphereCooldown);
+        addSettings(kultura, vozvraschenieNaUchastok, vybratHranilische, delitsyaProgressom, invSell, sphereCooldown);
     }
 
     @EventInit
@@ -211,9 +219,104 @@ public final class CropFarmer extends Module {
         this.storageKeyDown = down;
     }
 
+    /** InvSell bridge: true while farming is paused for an AutoSell session. */
+    private boolean tickInvSellBridge() {
+        if (!this.invSellPause) {
+            if (!this.invSell.get() || this.ticks < this.invSellCooldownUntil
+                    || mc.currentScreen != null || this.vec != null || this.ticks4 >= 0) {
+                return false;
+            }
+            if (!this.inventoryFull()) {
+                return false;
+            }
+            AutoSell sell = this.autoSellModule();
+            if (sell == null) {
+                this.invSellCooldownUntil = this.ticks + 200;
+                ClientChat.info("CropFarmer", "InvSell: AutoSell module not found, continuing without selling");
+                return false;
+            }
+            if (!sell.hasSellableItems() && !sell.isBusy()) {
+                this.invSellCooldownUntil = this.ticks + 200;
+                ClientChat.info("CropFarmer", "InvSell: nothing to sell (AutoSell selection is empty?)");
+                return false;
+            }
+            this.startInvSell(sell);
+            return true;
+        }
+
+        this.run2();
+        AutoSell sell = this.invSellAutoSell;
+        boolean unavailable = sell == null || !sell.enable;
+        boolean done = !unavailable && !sell.hasSellableItems() && !sell.isBusy();
+        boolean timedOut = this.ticks - this.invSellStartTicks > 1200;
+        if (done || unavailable || timedOut) {
+            this.endInvSell(unavailable ? "InvSell: AutoSell unavailable, resuming farming"
+                    : timedOut ? "InvSell: sell timed out, resuming farming"
+                    : "InvSell: inventory sold, resuming farming");
+        }
+        return true;
+    }
+
+    private void startInvSell(AutoSell sell) {
+        this.invSellPause = true;
+        this.invSellAutoSell = sell;
+        this.invSellStartTicks = this.ticks;
+        this.updateUuid();
+        this.run2();
+        this.invSellEnabledSell = !sell.enable;
+        if (this.invSellEnabledSell) {
+            sell.setState(true);
+        }
+        ClientChat.info("CropFarmer", "InvSell: inventory full, selling via AutoSell");
+    }
+
+    private void endInvSell(String message) {
+        if (this.invSellEnabledSell && this.invSellAutoSell != null && this.invSellAutoSell.enable) {
+            this.invSellAutoSell.setState(false);
+        }
+        boolean timedOut = message != null && message.contains("timed out");
+        this.invSellPause = false;
+        this.invSellAutoSell = null;
+        this.invSellEnabledSell = false;
+        this.invSellCooldownUntil = this.ticks + (timedOut ? 600 : 200);
+        if (message != null) {
+            ClientChat.info("CropFarmer", message);
+        }
+    }
+
+    private boolean inventoryFull() {
+        if (mc.player == null) {
+            return false;
+        }
+        for (int i = 0; i < 36; i++) {
+            if (mc.player.getInventory().getStack(i).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private AutoSell autoSellModule() {
+        try {
+            return Vesence.get != null && Vesence.get.manager != null
+                    ? Vesence.get.manager.get(AutoSell.class) : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private void setSprinting() {
         this.ticks++;
+        if (this.sphereSneakTicks > 0) {
+            this.sphereSneakTicks--;
+            if (this.sphereSneakTicks == 0 && mc.options != null) {
+                mc.options.sneakKey.setPressed(false);
+            }
+        }
         this.flag2 = false;
+        if (this.tickInvSellBridge()) {
+            return;
+        }
         if (this.isKeyPressed() && mc.currentScreen == null) {
             this.run2();
         } else {
@@ -398,19 +501,20 @@ public final class CropFarmer extends Module {
 
                                         if (maxValue <= 4.0 && this.ticks - this.ticks5 >= 40) {
                                             this.ticks2 = this.ticks;
-                                            // One sphere swap per cooldown (and never while a swap is
-                                            // already in flight): without this the swap fired every tick
-                                            // and the sphere just bounced between hands.
+                                            // Sphere use (SphereHelper principle): the sphere triggers
+                                            // from the OFFHAND while sneaking, so no swap is needed at
+                                            // all. The old code raw-swapped the sphere into the main
+                                            // hand with a bare clickSlot while moving (server rolled
+                                            // it back) and then never used or sneaked with it.
                                             long nowMs = System.currentTimeMillis();
                                             long cooldownMs = (long) (this.sphereCooldown.get().doubleValue() * 1000.0);
-                                            if (this.selectedSlot < 0
-                                                    && nowMs - this.lastSphereUseAt >= cooldownMs
+                                            if (nowMs - this.lastSphereUseAt >= cooldownMs
                                                     && mc.player.getOffHandStack().isOf(Items.PLAYER_HEAD) && mc.player.currentScreenHandler == mc.player.playerScreenHandler) {
                                                 this.lastSphereUseAt = nowMs;
-                                                this.selectedSlot = mc.player.getInventory().getSelectedSlot();
-                                                this.stack = mc.player.getOffHandStack().copy();
-                                                mc.interactionManager
-                                                    .clickSlot(mc.player.playerScreenHandler.syncId, 45, this.selectedSlot, SlotActionType.SWAP, mc.player);
+                                                if (mc.options != null) {
+                                                    mc.options.sneakKey.setPressed(true);
+                                                }
+                                                this.sphereSneakTicks = 6;
                                             }
                                         } else if (this.ticks - this.value5 < 120 && this.ticks - this.ticks5 < 60) {
                                             this.current(
@@ -495,15 +599,8 @@ public final class CropFarmer extends Module {
 
     private void setPressed() {
         this.ticks2 = -1;
+        this.sphereSneakTicks = 0;
         FarmSlots.setPressed(mc.options.sneakKey);
-        if (this.selectedSlot >= 0
-            && ItemStack.areItemsAndComponentsEqual(mc.player.getInventory().getStack(this.selectedSlot), this.stack)) {
-            if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
-                mc.player.closeHandledScreen();
-            }
-
-            mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, 45, this.selectedSlot, SlotActionType.SWAP, mc.player);
-        }
 
         this.selectedSlot = -1;
         this.stack = ItemStack.EMPTY;
@@ -930,6 +1027,10 @@ public final class CropFarmer extends Module {
         this.value6 = this.ticks3 = this.ticks;
         this.value2 = this.value3 = 0;
         this.value4 = -1;
+        this.invSellPause = false;
+        this.invSellAutoSell = null;
+        this.invSellEnabledSell = false;
+        this.invSellCooldownUntil = 0;
         this.value = this.ticks;
         this.ticks6 = this.ticks;
         if (mc.player != null && this.poses3.isEmpty()) {
@@ -940,6 +1041,10 @@ public final class CropFarmer extends Module {
     @Override
     public void onDisable() {
         super.onDisable();
+        this.sphereSneakTicks = 0;
+        if (mc.options != null) {
+            mc.options.sneakKey.setPressed(false);
+        }
         if (mc.player != null) {
             FarmSlots.setPressed(mc.options.forwardKey);
             FarmSlots.setPressed(mc.options.jumpKey);
@@ -954,5 +1059,8 @@ public final class CropFarmer extends Module {
         this.flag2 = false;
         this.valueByPos2.clear();
         this.value4 = -1;
+        if (this.invSellPause) {
+            this.endInvSell(null);
+        }
     }
 }

@@ -47,6 +47,7 @@ import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.api.setting.impl.HueSetting;
 import vesence.module.api.setting.impl.MultiBooleanSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.utils.friends.FriendStorage;
@@ -68,29 +69,24 @@ public class KillEffect extends Module {
     private static final SoundEvent FRAG_EFFECT_PULSE = SoundEvent.of(Identifier.of("vesence", "frag_effect_pulse"));
     private static final SoundEvent FRAG_EFFECT_SPARKS_COLLISION = SoundEvent.of(Identifier.of("vesence", "frag_effect_sparks_collision"));
 
-    public final ModeSetting mode = new ModeSetting("Режим", "Матрица", "Матрица", "Default", "Молния", "Частицы");
+    // Particles are the only effect (Matrix/Default/Lightning modes were removed).
     public final MultiBooleanSetting effectTargets = new MultiBooleanSetting("Цели эффекта",
             new BooleanSetting("Игроки", true),
             new BooleanSetting("Друзья", true),
             new BooleanSetting("Мобы", true),
             new BooleanSetting("Животные", true));
-    public final BooleanSetting gravity = new BooleanSetting("Гравитация", true).hidden(() -> !this.mode.is("Частицы"));
-    public final SliderSetting speed = new SliderSetting("Скорость", 100.0, 25.0, 200.0, 1.0).hidden(() -> !this.mode.is("Матрица"));
-    public final BooleanSetting screenOverlay = new BooleanSetting("Экранная картинка", true).hidden(() -> !this.mode.is("Матрица"));
-    public final BooleanSetting scanlines = new BooleanSetting("Сканлайны", true).hidden(() -> !this.mode.is("Матрица"));
+    public final BooleanSetting gravity = new BooleanSetting("Гравитация", true);
+    public final HueSetting particleColor = new HueSetting("Цвет частиц", 66.0F, 0.85F, 1.0F);
+    public final SliderSetting particleCount = new SliderSetting("Количество частиц", 194.0, 24.0, 400.0, 2.0);
 
     private boolean animate;
-    private boolean externalMatrixActive;
+    private boolean externalEffectActive;
     private float activeEffectSpeedMultiplier = 1.0f;
     private long effectStartTime;
-    private final List<ScanWave> waves = new CopyOnWriteArrayList<>();
     private final List<FragParticle> fragParticles = new CopyOnWriteArrayList<>();
     private final List<PendingSound> pendingSounds = new ArrayList<>();
-    private vesence.renderengine.render.pipeline.KillEffectScanPipeline scanPipeline;
 
-    private final List<DeathEffect> lightningEffects = new CopyOnWriteArrayList<>();
     private final List<Particle> particles = new CopyOnWriteArrayList<>();
-    private final List<ActiveEffect> defaultEffects = new CopyOnWriteArrayList<>();
 
     private final Map<Entity, Tracked> tracked = new IdentityHashMap<>();
 
@@ -114,16 +110,12 @@ public class KillEffect extends Module {
 
     public KillEffect() {
         INSTANCE = this;
-        this.addSettings(new Setting[]{this.mode, this.effectTargets, this.gravity, this.speed, this.screenOverlay, this.scanlines});
+        this.addSettings(new Setting[]{this.effectTargets, this.gravity, this.particleColor, this.particleCount});
     }
 
     @Override
     public void onDisable() {
         resetState();
-        if (this.scanPipeline != null) {
-            try { this.scanPipeline.close(); } catch (Exception ignored) {}
-            this.scanPipeline = null;
-        }
         if (killEffectAlloc != null) { killEffectAlloc.close(); killEffectAlloc = null; }
         killEffectImmediate = null;
         super.onDisable();
@@ -173,8 +165,7 @@ public class KillEffect extends Module {
     public void onRender3D(EventRender3D event) {
         if (mc.player == null || mc.world == null) return;
 
-        boolean hasGlow = !this.fragParticles.isEmpty() || !this.lightningEffects.isEmpty()
-                || !this.particles.isEmpty() || !this.defaultEffects.isEmpty();
+        boolean hasGlow = !this.fragParticles.isEmpty() || !this.particles.isEmpty();
         if (!hasGlow) return;
 
         MatrixStack ms = event.getMatrixStack();
@@ -194,11 +185,6 @@ public class KillEffect extends Module {
             p.render(buffer, ms, cameraPos, partialTicks);
         }
 
-        for (DeathEffect effect : this.lightningEffects) {
-            effect.render(buffer, ms, cameraPos);
-        }
-        this.lightningEffects.removeIf(DeathEffect::isFinished);
-
         for (Particle particle : this.particles) {
             if (!particle.isDead()) {
                 particle.update();
@@ -207,94 +193,29 @@ public class KillEffect extends Module {
         }
         this.particles.removeIf(Particle::isDead);
 
-        for (ActiveEffect effect : this.defaultEffects) {
-            float progress = (float) (now - effect.startTime) / 1500.0f;
-            if (progress < 1.0f) {
-                renderDefault(buffer, ms, effect, cameraPos, progress, accent);
-            }
-        }
-        this.defaultEffects.removeIf(effect -> now - effect.startTime >= 1500L);
-
         immediate.draw();
-    }
-
-    public void renderScanWaves(org.joml.Matrix4f projection, org.joml.Matrix4f view, Vec3d cameraPos) {
-        if ((!this.enable && !this.externalMatrixActive) || this.waves.isEmpty()) return;
-        if (mc.player == null || mc.world == null) return;
-
-        if (this.scanPipeline == null) {
-            this.scanPipeline = new vesence.renderengine.render.pipeline.KillEffectScanPipeline();
-        }
-
-        int accent = accentColor();
-        try {
-            if (!this.scanPipeline.beginFrame(mc, projection, view)) return;
-            for (ScanWave wave : this.waves) {
-                wave.renderGpu(this.scanPipeline, cameraPos, accent, this.scanlines.get());
-            }
-            this.waves.removeIf(ScanWave::isFinished);
-        } catch (Exception ignored) {
-        }
-    }
-
-    @EventInit
-    public void onRender2D(EventScreen event) {
-        if ((!this.externalMatrixActive && !this.mode.is("Матрица")) || !this.screenOverlay.get()) return;
-        float effectProgress = effectProgress();
-        if (effectProgress <= 0.0f) return;
-        float alphaProgress = effectEnvelope(380L, 1100L);
-        if (alphaProgress <= 0.0f) return;
-
-        float scaleAnimation = quintOut(effectProgress);
-        float scaleProgress = Math.min((scaleAnimation > 0.5f ? 1.0f - scaleAnimation : scaleAnimation) * 4.25f, 1.0f);
-        float width = event.viewportWidth();
-        float height = event.viewportHeight();
-        float extendX = width * 0.5f * (1.0f - scaleProgress);
-        float extendY = height * 0.5f * (1.0f - scaleProgress);
-
-        int baseColor = lighten(accentColor(), 0.22f);
-        int color = ColorUtil.interpolate(baseColor, 0xFFFFFFFF, effectProgress);
-        int alpha = Math.round(80.0f * alphaProgress);
-        int tint = (alpha << 24) | (color & 0x00FFFFFF);
-
-        event.renderer().drawImage(VIGNETTE_TEXTURE, -extendX, -extendY, width + extendX * 2.0f, height + extendY * 2.0f, tint);
     }
 
     private void spawnEffect(Entity entity, Vec3d feet, Vec3d eye, long now) {
         if (!(entity instanceof LivingEntity living) || !matchesEffectTarget(living)) return;
-        int accent = accentColor();
-        switch (this.mode.get()) {
-            case "Молния" -> this.lightningEffects.add(new DeathEffect(feet, accent));
-            case "Частицы" -> this.spawnParticles(living, feet, accent);
-            case "Default" -> this.defaultEffects.add(new ActiveEffect(feet, now));
-            default -> this.spawnMatrix(eye);
-        }
+        this.spawnParticles(living, feet, vesence.module.impl.misc.ClickGui.isCustomColor() ? this.particleColor.getRGBAWithAlpha() : accentColor());
     }
 
-    private void spawnMatrix(Vec3d killPosition) {
-        float effectSpeed = speedMultiplier();
-        restartEffect(effectSpeed);
-        this.waves.add(new ScanWave(killPosition, effectSpeed));
-        spawnBurst(killPosition, 480, 900, 1.9f, 96, 0.012f);
+    /** External particle burst (HitEffect mace-smash hook): same burst the old Matrix mode spawned. */
+    public void triggerParticles(Vec3d effectPosition) {
+        if (effectPosition == null) return;
+        this.externalEffectActive = !this.enable;
+        restartEffect(1.0f);
+        spawnBurst(effectPosition, 480, 900, 1.9f, 96, 0.012f);
         scheduleCharmSounds();
     }
 
-    public void triggerMatrix(Vec3d effectPosition) {
-        if (effectPosition == null) return;
-        this.externalMatrixActive = !this.enable;
-        this.spawnMatrix(effectPosition);
+    public boolean isExternalEffectActive() {
+        return this.externalEffectActive;
     }
 
-    public boolean isExternalMatrixActive() {
-        return this.externalMatrixActive;
-    }
-
-    public boolean isMatrixRenderingActive() {
-        return this.enable || this.externalMatrixActive;
-    }
-
-    public void tickExternalMatrix() {
-        if (!this.externalMatrixActive || this.enable) return;
+    public void tickExternalParticles() {
+        if (!this.externalEffectActive || this.enable) return;
         if (mc.player == null || mc.world == null) {
             resetState();
             return;
@@ -305,14 +226,14 @@ public class KillEffect extends Module {
         if (System.currentTimeMillis() - this.effectStartTime >= effectDurationMs()) {
             this.animate = false;
         }
-        if (!this.animate && this.waves.isEmpty() && this.fragParticles.isEmpty()
+        if (!this.animate && this.fragParticles.isEmpty()
                 && this.pendingSounds.isEmpty()) {
-            this.externalMatrixActive = false;
+            this.externalEffectActive = false;
         }
     }
 
-    public void cancelExternalMatrix() {
-        if (this.externalMatrixActive) {
+    public void cancelExternalEffect() {
+        if (this.externalEffectActive) {
             resetState();
         }
     }
@@ -378,15 +299,12 @@ public class KillEffect extends Module {
 
     private void resetState() {
         this.animate = false;
-        this.externalMatrixActive = false;
+        this.externalEffectActive = false;
         this.activeEffectSpeedMultiplier = speedMultiplier();
         this.pendingSounds.clear();
         this.tracked.clear();
         this.fragParticles.clear();
-        this.waves.clear();
-        this.lightningEffects.clear();
         this.particles.clear();
-        this.defaultEffects.clear();
     }
 
     private int accentColor() {
@@ -396,7 +314,7 @@ public class KillEffect extends Module {
     }
 
     private float speedMultiplier() {
-        return MathHelper.clamp((float) (double) this.speed.get() / 100.0f, 0.25f, 2.0f);
+        return 1.0f;
     }
 
     private long effectDurationMs() {
@@ -449,49 +367,12 @@ public class KillEffect extends Module {
         this.fragParticles.removeIf(FragParticle::isExpired);
     }
 
-    private void renderDefault(VertexConsumer buffer, MatrixStack matrices, ActiveEffect effect, Vec3d cameraPos, float progress, int color) {
-        int r = color >> 16 & 0xFF;
-        int g = color >> 8 & 0xFF;
-        int b = color & 0xFF;
-        float globalAlpha = progress < 0.15f ? progress / 0.15f : (progress > 0.75f ? (1.0f - progress) / 0.25f : 1.0f);
-
-        for (int i = 0; i < 40; i++) {
-            float t = i / 40.0f;
-            float y = t * 4.0f;
-            float radius = MathHelper.sin((float) (Math.PI * t));
-            float sliceAlpha = (1.0f - Math.abs(2.0f * t - 1.0f) * 0.25f) * globalAlpha;
-            Vec3d pos = effect.position.add(0.0, y, 0.0);
-            drawGlow(buffer, matrices, cameraPos, pos, radius * 2.1f, r, g, b, sliceAlpha * 0.22f);
-            drawGlow(buffer, matrices, cameraPos, pos, radius * 1.15f, r, g, b, sliceAlpha * 0.48f);
-            drawGlow(buffer, matrices, cameraPos, pos, radius * 0.55f, r, g, b, sliceAlpha * 0.85f);
-        }
-
-        for (int i = 0; i < 10; i++) {
-            float t = i / 10.0f;
-            float spread = 1.0f - t;
-            float bottomRadius = 3.6f * spread;
-            float bottomAlpha = spread * spread * globalAlpha * 0.38f;
-            Vec3d bPos = effect.position.add(0.0, t * 0.45f, 0.0);
-            drawGlow(buffer, matrices, cameraPos, bPos, bottomRadius, r, g, b, bottomAlpha);
-            drawGlow(buffer, matrices, cameraPos, bPos, bottomRadius * 0.35f, r, g, b, bottomAlpha * 1.7f);
-        }
-    }
-
-    private void drawGlow(VertexConsumer buffer, MatrixStack matrices, Vec3d cameraPos, Vec3d position, float size, int r, int g, int b, float alphaMul) {
-        if (alphaMul <= 0.01f) return;
-        matrices.push();
-        matrices.translate(position.x - cameraPos.x, position.y - cameraPos.y, position.z - cameraPos.z);
-        matrices.multiply(mc.gameRenderer.getCamera().getRotation());
-        appendQuadRGBA(buffer, matrices.peek().getPositionMatrix(), size, r, g, b, alphaMul);
-        matrices.pop();
-    }
-
     private void spawnParticles(LivingEntity entity, Vec3d pos, int color) {
         float width = entity != null ? entity.getWidth() : 0.6f;
         float height = entity != null ? entity.getHeight() : 1.8f;
         float yaw = entity != null ? (float) Math.toRadians(-entity.getYaw() + 90.0f) : 0.0f;
         boolean hasGravity = this.gravity.get();
-        int count = 194;
+        int count = Math.max(8, this.particleCount.get().intValue());
         float hOffset = height - 0.2f;
         float spread = width * 0.4f;
 
@@ -594,77 +475,6 @@ public class KillEffect extends Module {
         buffer.vertex(matrix, half, -half, 0.0f).texture(1.0f, 1.0f).color(r, g, b, a);
     }
 
-    private static final class ScanWave {
-        private final Vec3d center;
-        private final long startedAt = System.currentTimeMillis();
-        private final float growthDuration;
-
-        ScanWave(Vec3d center, float speedMultiplier) {
-            this.center = center;
-            this.growthDuration = Math.max(280.0f, 5600.0f / MathHelper.clamp(speedMultiplier, 0.25f, 2.0f));
-        }
-
-        boolean isFinished() {
-            return (System.currentTimeMillis() - startedAt) >= growthDuration;
-        }
-
-        private float timeProgress(float duration) {
-            return MathHelper.clamp((float) (System.currentTimeMillis() - startedAt) / duration, 0.0f, 1.0f);
-        }
-
-        private static float waveFn(float v) {
-            v = MathHelper.clamp(v, 0.0f, 1.0f);
-            return v > 0.5f ? (1.0f - v) * 2.0f : v * 2.0f;
-        }
-
-        private float viewDistance() {
-            int rd = mc.options.getViewDistance().getValue();
-            return Math.max(96.0f, (rd + 1) * 16.0f);
-        }
-
-        void renderGpu(vesence.renderengine.render.pipeline.KillEffectScanPipeline pipeline,
-                       Vec3d cameraPos, int accent, boolean scanlines) {
-            float vd = viewDistance();
-
-            int outer = lighten(accent, 0.45f);
-            int mid = lighten(accent, 0.18f);
-            int inner = darken(accent, 0.18f);
-            int scanCol = scanlines ? lighten(accent, 0.6f) : 0;
-            int flickOuter = lighten(accent, 0.7f);
-            int flickMid = ColorUtil.interpolate(accent, 0xFFFFFFFF, 0.28f);
-            int flickInner = darken(accent, 0.08f);
-            int flickScan = scanlines ? darken(accent, 0.35f) : 0;
-
-            float baseRadius = 1.0f + (vd - 1.0f) * quintOut(timeProgress(growthDuration));
-            float baseWave = Math.min(waveFn(1.0f - timeProgress(growthDuration)) * 1.75f, 1.0f);
-            pipeline.renderWave(cameraPos, center, baseRadius, baseRadius, 30.0f,
-                    scaleColor(outer, baseWave), scaleColor(mid, baseWave), scaleColor(inner, baseWave), scaleColor(scanCol, baseWave));
-
-            float flickRadius = 1.0f + (vd - 1.0f) * expoInOut(timeProgress(growthDuration * 0.5f));
-            float flickAlphaProg = 1.0f - timeProgress(growthDuration * 0.5f);
-            float flickWave = Math.min(waveFn(flickAlphaProg) * 2.0f, 1.0f);
-            pipeline.renderWave(cameraPos, center, flickRadius, flickRadius / 1.5f, 40.0f,
-                    scaleColor(flickOuter, flickAlphaProg), scaleColor(flickMid, flickWave), scaleColor(flickInner, flickWave), scaleColor(flickScan, flickWave));
-        }
-
-        private static int scaleColor(int color, float factor) {
-            float c = MathHelper.clamp(factor, 0.0f, 1.0f);
-            int r = (int) ((color >> 16 & 0xFF) * c);
-            int g = (int) ((color >> 8 & 0xFF) * c);
-            int b = (int) ((color & 0xFF) * c);
-            int a = (int) (255.0f * c);
-            return (a << 24) | (r << 16) | (g << 8) | b;
-        }
-
-        private static int darken(int color, float amount) {
-            float f = 1.0f - MathHelper.clamp(amount, 0.0f, 1.0f);
-            int r = (int) ((color >> 16 & 0xFF) * f);
-            int g = (int) ((color >> 8 & 0xFF) * f);
-            int b = (int) ((color & 0xFF) * f);
-            int a = color >> 24 & 0xFF;
-            return (a << 24) | (r << 16) | (g << 8) | b;
-        }
-    }
 
     private static final class FragParticle {
         private Vec3d pos;
@@ -723,63 +533,6 @@ public class KillEffect extends Module {
         }
     }
 
-    private static final class DeathEffect {
-        private static final long APPEAR_MS = 700L;
-        private static final long FADE_MS = 1400L;
-        final Vec3d pos;
-        final int color;
-        final long startedAt = System.currentTimeMillis();
-        final List<Vec3d> poses = new ArrayList<>();
-        long fadeStartedAt = -1L;
-
-        DeathEffect(Vec3d pos, int color) {
-            this.pos = pos;
-            this.color = color;
-            Vec3d lastPos = pos;
-            for (int i = 0; i < 200; i++) {
-                lastPos = lastPos.add(
-                        (random.nextFloat() - 0.5f) * 0.5f,
-                        0.25,
-                        (random.nextFloat() - 0.5f) * 0.5f);
-                this.poses.add(lastPos);
-            }
-        }
-
-        boolean isFinished() {
-            return this.fadeStartedAt >= 0L && (System.currentTimeMillis() - this.fadeStartedAt) >= FADE_MS;
-        }
-
-        void render(VertexConsumer buffer, MatrixStack ms, Vec3d cameraPos) {
-            long now = System.currentTimeMillis();
-            float appear = bounceIn(MathHelper.clamp((float) (now - startedAt) / (float) APPEAR_MS, 0.0f, 1.0f));
-            if (appear >= 0.99f && this.fadeStartedAt < 0L) {
-                this.fadeStartedAt = now;
-            }
-            float fade = this.fadeStartedAt < 0L ? 0.0f
-                    : sineInOut(MathHelper.clamp((float) (now - this.fadeStartedAt) / (float) FADE_MS, 0.0f, 1.0f));
-            float finalAlpha = appear * (1.0f - fade);
-            if (finalAlpha <= 0.001f) return;
-
-            int r = this.color >> 16 & 0xFF;
-            int g = this.color >> 8 & 0xFF;
-            int b = this.color & 0xFF;
-            int wr = (r + 255 * 2) / 3;
-            int wg = (g + 255 * 2) / 3;
-            int wb = (b + 255 * 2) / 3;
-
-            for (Vec3d p : this.poses) {
-                float size = (float) (1.0 + 3.0 * (p.y - this.pos.y) / 50.0);
-                ms.push();
-                ms.translate(p.x - cameraPos.x, p.y - cameraPos.y, p.z - cameraPos.z);
-                ms.multiply(mc.gameRenderer.getCamera().getRotation());
-                Matrix4f matrix = ms.peek().getPositionMatrix();
-                appendQuadRGBA(buffer, matrix, size * 2.2f, r, g, b, finalAlpha * 0.4f);
-                appendQuadRGBA(buffer, matrix, size * 1.1f, r, g, b, finalAlpha * 0.8f);
-                appendQuadRGBA(buffer, matrix, size * 0.5f, wr, wg, wb, finalAlpha);
-                ms.pop();
-            }
-        }
-    }
 
     private static final class Particle {
         double x, y, z;
@@ -874,15 +627,6 @@ public class KillEffect extends Module {
         }
     }
 
-    private static final class ActiveEffect {
-        final Vec3d position;
-        final long startTime;
-
-        ActiveEffect(Vec3d position, long startTime) {
-            this.position = position;
-            this.startTime = startTime;
-        }
-    }
 
     private static final class Tracked {
         Vec3d feet;

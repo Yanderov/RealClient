@@ -176,6 +176,7 @@ public class Module implements QClient {
         if (raw instanceof SliderSetting slider) return new FloatSetting(slider);
         if (raw instanceof vesence.module.api.setting.impl.ModeSetting mode) return new ModeSetting(mode);
         if (raw instanceof BindSettings bind) return new BindSetting(bind);
+        if (raw instanceof vesence.module.api.setting.impl.HueSetting hue) return new vesence.wui.client.modules.settings.implement.ColorSetting(hue);
         if (raw instanceof vesence.module.api.setting.impl.ButtonSetting button) return new ActionSetting(button);
         if (raw instanceof StringSetting text) return new TextSetting(text);
         return null;

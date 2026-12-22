@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import vesence.module.impl.misc.SettingSound;
 import vesence.ui.MainScreen;
 
 @Environment(EnvType.CLIENT)
@@ -48,12 +47,6 @@ public abstract class SoundSystemMixin {
     )
     private void vesence$adjustSoundVolume(SoundInstance sound, CallbackInfoReturnable<Float> cir) {
         try {
-            if (sound != null && sound.getId() != null) {
-                cir.setReturnValue(SettingSound.adjustVolume(
-                        sound.getId().getNamespace(),
-                        sound.getId().getPath(),
-                        cir.getReturnValue()));
-            }
             if (MainScreen.shouldMuteVanillaMenuMusic()
                     && sound != null && sound.getCategory() == SoundCategory.MUSIC
                     && !MainScreen.isMenuMusicSound(sound)) {

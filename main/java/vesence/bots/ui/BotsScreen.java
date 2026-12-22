@@ -593,7 +593,7 @@ public final class BotsScreen extends Screen {
         float configRow = y + 63;
         // Opens the bot itself: its config is edited in the ClickGUI while it is on screen
         // (autosave then writes into the bot's own profile instead of the main one).
-        button(x, configRow, half, 16, isMain ? "Config: global" : session.profile() != null ? "Config: own" : "Config: = main",
+        button(x, configRow, half, 16, isMain ? "Config: global" : "Config: " + session.name(),
                 0, !isMain && session.isInWorld(), mx, my, () -> {
                     if (manager.switchTo(session)) {
                         say("Editing " + session.name() + " config", false);
@@ -601,7 +601,7 @@ public final class BotsScreen extends Screen {
                 });
         button(x + half + 5, configRow, half, 16, "Reset bot config", 0, !isMain, mx, my, () -> {
             manager.resetProfile(session);
-            say("Config of " + session.name() + " reset to the main config", false);
+            say("Config of " + session.name() + " reset to empty", false);
         });
     }
 
@@ -643,11 +643,14 @@ public final class BotsScreen extends Screen {
 
     private void button(float x, float y, float w, float h, String label, int color, boolean enabled, int mx, int my, Runnable action) {
         boolean hover = enabled && inside(mx, my, x, y, w, h) && my >= this.clipTop && my <= this.clipBottom;
+        // Unified glass button (PanelScreen recipe): dark translucent fill + thin accent
+        // outline. Explicitly colored buttons keep their tint but get the same outline.
         int fill;
-        if (!enabled) fill = accent(10);
+        if (!enabled) fill = argb(8, 8, 12, 120);
         else if (color != 0) fill = hover ? brighter(color) : color;
-        else fill = accent(hover ? 48 : 22);
+        else fill = hover ? argb(12, 12, 18, 215) : argb(8, 8, 12, 180);
         rect(x, y, w, h, 4, fill);
+        outline(x, y, w, h, 4, enabled ? accent(hover ? 190 : 85) : accent(30));
         float size = h >= 18 ? 8 : 7.5F;
         textCenter(fit(label, size, w - 6), x + w / 2, y + (h - size) / 2 + 0.5F, size, enabled ? WHITE : DIM);
         if (enabled) hit(x, y, w, h, action);

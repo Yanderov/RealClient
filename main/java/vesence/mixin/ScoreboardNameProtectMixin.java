@@ -71,7 +71,6 @@ public abstract class ScoreboardNameProtectMixin {
                 Text name = this.vesence$patchText(Team.decorateName(team, entry.name()), nameProtectActive);
 
                 Text score = entry.formatted(numberFormat);
-                if (nameProtectActive) score = np.recolorRedToWhite(score);
                 int scoreWidth = client.textRenderer.getWidth(score);
                 return new SidebarEntry(name, score, scoreWidth);
             })
@@ -112,7 +111,6 @@ public abstract class ScoreboardNameProtectMixin {
         Text patched = text;
         if (nameProtectActive && np != null) {
             patched = np.patchText(patched);
-            patched = np.recolorRedToWhite(patched);
 
             String patchedString = patched.getString();
             String cleaned = np.patchServerAndGrief(patchedString);

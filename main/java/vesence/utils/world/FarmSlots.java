@@ -168,6 +168,24 @@ public final class FarmSlots {
     }
 
     public static boolean isPhysicallyDown(KeyBinding key) {
+        // A background bot must never read the main account's keyboard: while the main
+        // player walks, CropFarmer would take its manual-override branch and freeze.
+        // Instead, report the bot's own synthetic PlayerInput state.
+        if (vesence.bots.BotContext.background()) {
+            try {
+                if (mc.player == null || mc.player.input == null) return false;
+                net.minecraft.util.PlayerInput input = mc.player.input.playerInput;
+                if (key == mc.options.forwardKey) return input.forward();
+                if (key == mc.options.backKey) return input.backward();
+                if (key == mc.options.leftKey) return input.left();
+                if (key == mc.options.rightKey) return input.right();
+                if (key == mc.options.jumpKey) return input.jump();
+                if (key == mc.options.sneakKey) return input.sneak();
+                if (key == mc.options.sprintKey) return input.sprint();
+            } catch (Throwable ignored) {
+            }
+            return false;
+        }
         InputUtil.Key bound = InputUtil.fromTranslationKey(key.getBoundKeyTranslationKey());
         return bound.getCategory() == InputUtil.Type.MOUSE
                 ? GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), bound.getCode()) == 1

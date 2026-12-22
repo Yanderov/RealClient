@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vesence.module.impl.visuals.AttributesBackItemsFeatureRenderer;
-import vesence.remote.ClickGuiPanelFeatureRenderer;
 
 @Mixin(PlayerEntityRenderer.class)
 public abstract class PlayerEntityRendererAttributesBackItemsMixin {
@@ -21,8 +20,6 @@ public abstract class PlayerEntityRendererAttributesBackItemsMixin {
                 (FeatureRendererContext) (Object) this;
         ((LivingEntityRendererFeatureAccessor) (Object) this)
                 .vesence$addFeature(new AttributesBackItemsFeatureRenderer(renderer, context));
-        ((LivingEntityRendererFeatureAccessor) (Object) this)
-                .vesence$addFeature(new ClickGuiPanelFeatureRenderer(renderer));
         ((LivingEntityRendererFeatureAccessor) (Object) this)
                 .vesence$addFeature(new vesence.cosmetics.CosmeticsFeature(renderer));
     }

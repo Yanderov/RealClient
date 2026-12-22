@@ -29,10 +29,6 @@ public final class SillyCatFeatureRenderer extends FeatureRenderer<PlayerEntityR
         AbstractClientPlayerEntity player = CustomModels.resolvePlayer(state);
         if (player == null) return;
         SillyCatModel.INSTANCE.render(matrices, queue, light, state);
-        Chams chams = Vesence.get != null && Vesence.get.manager != null
-                ? Vesence.get.manager.get(Chams.class) : null;
-        if (chams == null || !chams.shouldHideItemsAndCape(player)) {
-            armorRenderer.render(matrices, queue, light, state);
-        }
+        armorRenderer.render(matrices, queue, light, state);
     }
 }

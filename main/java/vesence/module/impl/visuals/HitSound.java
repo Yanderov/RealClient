@@ -50,6 +50,9 @@ public class HitSound extends Module {
 
     private static java.util.Map<String, SoundEvent> buildExtraSounds() {
         java.util.Map<String, SoundEvent> map = new java.util.LinkedHashMap<>();
+        put(map, "UwU", "hitsounds.uwu");
+        put(map, "Bonk", "hitsounds.bonk");
+        put(map, "Marker", "hitsounds.marker");
         put(map, "Blip", "don_blip");
         put(map, "Blip 2", "don_blip2");
         put(map, "Bodysplat", "don_bodysplat");

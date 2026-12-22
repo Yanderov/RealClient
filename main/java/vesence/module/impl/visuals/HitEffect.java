@@ -253,7 +253,7 @@ public final class HitEffect extends Module {
         bloomImmediate = null;
         if (sphereAllocator != null) { sphereAllocator.close(); sphereAllocator = null; }
         KillEffect killEffect = KillEffect.INSTANCE;
-        if (killEffect != null) killEffect.cancelExternalMatrix();
+        if (killEffect != null) killEffect.cancelExternalEffect();
         super.onDisable();
     }
 
@@ -347,28 +347,20 @@ public final class HitEffect extends Module {
         }
         if (matched == null) return;
         KillEffect killEffect = KillEffect.INSTANCE;
-        if (killEffect != null) killEffect.triggerMatrix(matched.targetEyePosition);
+        if (killEffect != null) killEffect.triggerParticles(matched.targetEyePosition);
     }
 
     @EventInit
-    public void onExternalMatrixUpdate(EventUpdate event) {
+    public void onExternalParticlesUpdate(EventUpdate event) {
         KillEffect killEffect = KillEffect.INSTANCE;
-        if (killEffect != null) killEffect.tickExternalMatrix();
+        if (killEffect != null) killEffect.tickExternalParticles();
     }
 
     @EventInit
-    public void onExternalMatrixRender3D(EventRender3D event) {
+    public void onExternalParticlesRender3D(EventRender3D event) {
         KillEffect killEffect = KillEffect.INSTANCE;
-        if (killEffect != null && killEffect.isExternalMatrixActive()) {
+        if (killEffect != null && killEffect.isExternalEffectActive()) {
             killEffect.onRender3D(event);
-        }
-    }
-
-    @EventInit
-    public void onExternalMatrixRender2D(EventScreen event) {
-        KillEffect killEffect = KillEffect.INSTANCE;
-        if (killEffect != null && killEffect.isExternalMatrixActive()) {
-            killEffect.onRender2D(event);
         }
     }
 

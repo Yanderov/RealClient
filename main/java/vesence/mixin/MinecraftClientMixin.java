@@ -29,7 +29,6 @@ import vesence.event.lifecycle.ClientTickEvent;
 import vesence.ui.MainScreen;
 import vesence.ui.MainScreenHelper;
 import vesence.module.impl.visuals.Hud;
-import vesence.module.impl.visuals.AfkScreen;
 import vesence.renderengine.MainFramebufferBridge;
 import vesence.renderengine.providers.GlState;
 import vesence.renderengine.render.Renderer2D;
@@ -139,7 +138,6 @@ public abstract class MinecraftClientMixin {
       MinecraftClient client = (MinecraftClient) (Object) this;
       vesence.renderengine.FrameEntityRenderStateCache.releaseIfWorldChanged(client.world);
       if (Vesence.isModInitialized()) {
-         AfkScreen.clientTick(client);
          if (!client.isPaused()) {
             ClientPlayerEntity player = client.player;
             ClientWorld world = client.world;
@@ -163,6 +161,27 @@ public abstract class MinecraftClientMixin {
    @Inject(method = { "setScreen" }, at = { @At("HEAD") }, cancellable = true, require = 0, expect = 0)
     private void vesence$redirectTitleScreen(Screen screen, CallbackInfo ci) {
 
+       // Leaving a world ends in ProgressScreen -> setScreen(null); vanilla then installs
+       // a TitleScreen inside setScreen itself, bypassing the TitleScreen branch below.
+       // Intercept that null here (only while out of world) so the custom menu always wins.
+       if (screen == null) {
+          MinecraftClient mc0 = (MinecraftClient) (Object) this;
+          if (mc0.world == null && mc0.player == null && Vesence.isModInitialized()) {
+             if (MainScreenHelper.allowVanillaTitleOnce) {
+                MainScreenHelper.allowVanillaTitleOnce = false;
+                MainScreenHelper.allowVanillaMultiplayerOnce = false;
+                return;
+             }
+             if (MainScreenHelper.bypassOnce) {
+                MainScreenHelper.bypassOnce = false;
+                return;
+             }
+             ci.cancel();
+             mc0.setScreen(new MainScreen());
+          }
+          return;
+       }
+
        if (!(screen instanceof MainScreen)
                && !(screen instanceof vesence.ui.MultiplayerScreen)
                && !(screen instanceof TitleScreen)
@@ -184,6 +203,7 @@ public abstract class MinecraftClientMixin {
          }
          if (MainScreenHelper.allowVanillaTitleOnce) {
             MainScreenHelper.allowVanillaTitleOnce = false;
+            MainScreenHelper.allowVanillaMultiplayerOnce = false;
             return;
          }
          MinecraftClient mc = (MinecraftClient) (Object) this;

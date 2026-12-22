@@ -15,7 +15,6 @@ import vesence.renderengine.providers.GlState;
 import vesence.renderengine.providers.ShaderProgram;
 import vesence.ui.MainScreen;
 import vesence.ui.MultiplayerScreen;
-import vesence.ui.clickgui.GuiClient;
 
 import java.nio.ByteBuffer;
 
@@ -267,7 +266,7 @@ public final class FrameBlurCache {
          MinecraftClient client = MinecraftClient.getInstance();
          if (client == null) return;
 
-         if (GuiClient.needsRenderPass(client)) {
+         if (client.currentScreen instanceof vesence.wui.client.ui.MenuPanel) {
             prepareClickGuiSource();
          } else {
             captureSourceCopy();

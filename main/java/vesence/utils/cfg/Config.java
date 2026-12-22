@@ -77,18 +77,6 @@ public final class Config implements ConfigUpdater {
 
       jsonObject.add("DraggablePositions", draggablePositions);
       jsonObject.add("InterfacePositions", vesence.wui.api.storages.implement.DragStorage.snapshot());
-      JsonObject compactNavigation = new JsonObject();
-      JsonArray mainOrder = new JsonArray();
-      for (String id : vesence.ui.clickgui.compact.CompactGuiScreen.getMainCategoryOrderIds()) {
-         mainOrder.add(id);
-      }
-      JsonArray utilityOrder = new JsonArray();
-      for (String id : vesence.ui.clickgui.compact.CompactGuiScreen.getUtilityTabOrderIds()) {
-         utilityOrder.add(id);
-      }
-      compactNavigation.add("MainOrder", mainOrder);
-      compactNavigation.add("UtilityOrder", utilityOrder);
-      jsonObject.add("CompactNavigation", compactNavigation);
       return jsonObject;
    }
 
@@ -147,6 +135,17 @@ public final class Config implements ConfigUpdater {
          migrateRenamedModule(modulesObject, "Delta - Wind Hop", "Wind Hop");
          migrateRenamedModule(modulesObject, "Delta Server Binds", "Server Binds");
          migrateRenamedHudElement(modulesObject, "Delta Server Binds", "Server Binds");
+         migrateRenamedModule(modulesObject, "Item Pickup Tracker", "Item Tracker");
+         migrateRenamedModule(modulesObject, "Metki", "Marks");
+         // Removed modules: drop their saved state so old configs stay clean and never crash.
+         for (String removed : new String[]{
+                 "FastBow", "ElytraMotion", "AutoPotion", "AutoExplosion", "AutoBrew",
+                 "Nuker", "KeyFinder", "Chams", "FakePlayer", "ImpactNova", "AFK Screen",
+                 "AntiSpam", "AutoTool", "FastBreak", "ItemHelper", "RwFix", "RWFixer",
+                 "NoWebController", "Better Minecraft", "3D Skin Layers"
+         }) {
+            dropRemovedModule(modulesObject, removed);
+         }
          int enabledCount = 0;
 
          for (Module module : Vesence.get.manager.module) {
@@ -171,10 +170,10 @@ public final class Config implements ConfigUpdater {
             if (module.hiddenFromGui && module.defaultEnabled && !module.enable) module.setState(true);
          }
 
-         vesence.module.impl.misc.BetterMinecraft betterMinecraft =
-                 Vesence.get.manager.get(vesence.module.impl.misc.BetterMinecraft.class);
-         if (betterMinecraft != null) {
-            betterMinecraft.synchronizeMovedModules();
+         vesence.module.impl.visuals.Beautify beautify =
+                 Vesence.get.manager.get(vesence.module.impl.visuals.Beautify.class);
+         if (beautify != null) {
+            beautify.synchronizeMovedModules();
          }
 
          vesence.module.impl.visuals.Ambience customWorld =
@@ -205,12 +204,6 @@ public final class Config implements ConfigUpdater {
          vesence.wui.api.storages.implement.DragStorage.applyConfig(object.getAsJsonObject("InterfacePositions"));
       }
 
-      if (object.has("CompactNavigation") && object.get("CompactNavigation").isJsonObject()) {
-         JsonObject compactNavigation = object.getAsJsonObject("CompactNavigation");
-         List<String> mainOrder = readStringArray(compactNavigation, "MainOrder");
-         List<String> utilityOrder = readStringArray(compactNavigation, "UtilityOrder");
-         vesence.ui.clickgui.compact.CompactGuiScreen.loadNavigationOrder(mainOrder, utilityOrder);
-      }
    }
 
    /** Bring the previous port's accidental health defaults back to Phobia's original thresholds. */

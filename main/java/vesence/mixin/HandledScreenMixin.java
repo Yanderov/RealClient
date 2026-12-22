@@ -20,7 +20,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import vesence.event.EventManager;
 import vesence.event.impl.HandledScreenEvent;
-import vesence.module.impl.misc.ItemHelper;
 import vesence.module.impl.misc.ItemScroller;
 
 @Environment(EnvType.CLIENT)
@@ -90,8 +89,4 @@ public abstract class HandledScreenMixin {
         return true;
     }
 
-    @Inject(method = "drawSlot", at = @At("HEAD"))
-    private void vesence$renderItemHelperHighlight(DrawContext context, Slot slot, int x, int y, CallbackInfo ci) {
-        ItemHelper.renderContainerHighlight(context, slot, this.x, this.y);
-    }
 }

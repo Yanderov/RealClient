@@ -21,8 +21,6 @@ import vesence.event.render.EventScreen;
 import vesence.event.render.EventScreenPre;
 import vesence.module.impl.misc.BetterMinecraft;
 import vesence.module.impl.visuals.NoRender;
-import vesence.module.impl.visuals.AfkScreen;
-import vesence.module.impl.misc.ItemHelper;
 import vesence.renderengine.MainFramebufferBridge;
 import vesence.renderengine.providers.GlState;
 import vesence.renderengine.render.Renderer2D;
@@ -89,7 +87,6 @@ public abstract class InGameHudMixin {
 
    @Inject(method = "renderHotbar", at = @At("RETURN"))
    private void vesence$renderItemHelperHotbarHighlights(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
-      ItemHelper.renderHotbarHighlights(context);
    }
 
    @Inject(method = "renderStatusBars", at = @At("HEAD"))
@@ -281,7 +278,6 @@ public abstract class InGameHudMixin {
                         try {
                            EventManager.call(new EventScreen(client, renderer, FontRegistry.SF_MEDIUM, width, height, context));
                         } finally {
-                           AfkScreen.renderOverlay(renderer, width, height);
                         }
                      } finally {
                         renderer.end();

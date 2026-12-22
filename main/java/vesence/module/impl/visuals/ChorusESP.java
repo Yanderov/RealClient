@@ -36,8 +36,10 @@ import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
 import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.HueSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.renderengine.render.Renderer2D;
+import vesence.utils.render.ColorUtil;
 
 @IModule(name = "Chorus ESP", description = "Показывает, куда телепортирует хорус", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -45,8 +47,12 @@ public class ChorusESP extends Module {
 
    private static final int MAX_DESCENT = 40;
 
+   // Confirmed destinations use GREEN only after the teleport actually happened;
+   // potential destinations are drawn in the (customizable) potential color.
    private static final int GREEN = 0xFF37FF74;
 
+   public final HueSetting potentialColor = new HueSetting("Цвет возможных точек", 80.0F, 0.85F, 1.0F);
+   public final HueSetting confirmedColor = new HueSetting("Цвет подтверждённой точки", 35.0F, 0.9F, 1.0F);
    public final BooleanSetting fill = new BooleanSetting("Заливка", true);
    public final BooleanSetting outline = new BooleanSetting("Обводка", true);
    public final BooleanSetting beam = new BooleanSetting("Луч к цели", true);
@@ -89,10 +95,11 @@ public class ChorusESP extends Module {
    private volatile long pendingSinceMs = 0L;
    private volatile Vec3d prePos = null;
    private BlockPos confirmedSpot = null;
+   private boolean renderErrorLogged = false;
    private long confirmedUntilMs = 0L;
 
    public ChorusESP() {
-      addSettings(fill, outline, beam, holdTime);
+      addSettings(potentialColor, confirmedColor, fill, outline, beam, holdTime);
    }
 
    @Override
@@ -161,7 +168,10 @@ public class ChorusESP extends Module {
 
          render(event, fieldActive, confirmedActive, now);
       } catch (Exception ex) {
-         this.zoneCells.clear();
+         if (!this.renderErrorLogged) {
+            this.renderErrorLogged = true;
+            System.err.println("[ChorusESP] render failed: " + ex);
+         }
       }
    }
 
@@ -293,7 +303,8 @@ public class ChorusESP extends Module {
       }
       Immediate immediate = this.immediate;
 
-      int theme = setAlpha(Renderer2D.ColorUtil.getClientColor(), 255);
+      int potential = setAlpha(ColorUtil.themed(this.potentialColor), 255);
+      int confirmed = setAlpha(this.confirmedColor.getRGBAWithAlpha(), 255);
       float pulse = (float) ((Math.sin(now / 1000.0 * Math.PI * 2.0 * 0.6) + 1.0) * 0.5);
 
       try {
@@ -305,7 +316,7 @@ public class ChorusESP extends Module {
             for (BlockPos cell : this.zoneCells) {
                if (confirmedActive && cell.equals(this.confirmedSpot)) continue;
                boolean best = !confirmedActive && cell.equals(this.predictedBest);
-               int color = best ? GREEN : theme;
+               int color = potential;
                int fillAlpha = best ? (int) (150 + 55 * pulse) : (int) (75 + 30 * pulse);
                int lineAlpha = best ? 255 : 180;
                if (quads != null) {
@@ -315,7 +326,7 @@ public class ChorusESP extends Module {
                   outlineBox(lines, matrix, cell, cam, setAlpha(color, lineAlpha));
                }
                if (lines != null && this.beam.get() && best) {
-                  drawBeam(lines, matrix, cell, cam, GREEN, pulse);
+                  drawBeam(lines, matrix, cell, cam, potential, pulse);
                }
             }
          }
@@ -323,13 +334,13 @@ public class ChorusESP extends Module {
          if (confirmedActive) {
             int fillAlpha = (int) (165 + 60 * pulse);
             if (quads != null) {
-               fillBox(quads, matrix, this.confirmedSpot, cam, setAlpha(GREEN, fillAlpha));
+               fillBox(quads, matrix, this.confirmedSpot, cam, setAlpha(confirmed, fillAlpha));
             }
             if (lines != null && this.outline.get()) {
-               outlineBox(lines, matrix, this.confirmedSpot, cam, setAlpha(GREEN, 255));
+               outlineBox(lines, matrix, this.confirmedSpot, cam, setAlpha(confirmed, 255));
             }
             if (lines != null && this.beam.get()) {
-               drawBeam(lines, matrix, this.confirmedSpot, cam, GREEN, pulse);
+               drawBeam(lines, matrix, this.confirmedSpot, cam, confirmed, pulse);
             }
          }
 

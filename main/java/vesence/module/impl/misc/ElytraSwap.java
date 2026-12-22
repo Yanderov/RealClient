@@ -1,4 +1,5 @@
 package vesence.module.impl.misc;
+import vesence.utils.inventory.ItemCooldownTracker;
 
 import java.util.Map;
 import java.util.Set;
@@ -10,6 +11,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.Enchantments;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.boss.BossBar;
 import net.minecraft.item.ItemStack;
@@ -33,8 +35,10 @@ import vesence.module.api.Module;
 import vesence.module.api.setting.impl.BindSettings;
 import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.utils.combat.ServerActionCoordinator;
+import vesence.utils.player.InventoryActionUtil;
 import vesence.utils.player.ServerAssistUseGuard;
 import vesence.utils.rotation.impl.MoveComponent;
+import vesence.utils.swap.InventoryUtils;
 
 @IModule(name = "ElytraSwap", description = "Свап элитр и фейерверк по бинду", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -62,6 +66,14 @@ public class ElytraSwap extends Module {
    private int fwPrevSelected = -1;
    private boolean fwLockHeld;
    private boolean fwLockApplied;
+   // Phased chestplate/elytra swap: one inventory click per tick under the server lock.
+   // 0 = idle (bypassTicks may still be settling), 1 = target -> temp hotbar,
+   // 2 = chest <-> temp hotbar, 3 = temp hotbar -> target slot (restore).
+   private int swapPhase;
+   private int swapTargetSlot = -1;
+   private int swapTempHotbar = -1;
+   private boolean swapDirectHotbar;
+   private boolean swapClicked;
    private int bypassTicks;
    private int swapCooldown;
    private boolean sprintStopped;
@@ -95,15 +107,12 @@ public class ElytraSwap extends Module {
       this.fwInvSlot = -1;
       this.fwHotbarSlot = -1;
       this.releaseFireworkLock();
-      this.bypassTicks = 0;
+      this.resetSwapPhases();
       this.swapCooldown = 0;
       this.wasElytraPressed = false;
       this.wasFireworkPressed = false;
-      this.restoreSprint();
-      if (this.moveBlocked) {
-         MoveComponent.releaseStop(MOVEMENT_OWNER);
-         this.moveBlocked = false;
-      }
+      // Releases the movement stop + server lock and clears bypassTicks too.
+      this.endBypassCleanup();
    }
 
    @EventInit
@@ -118,52 +127,35 @@ public class ElytraSwap extends Module {
          this.swapCooldown--;
       }
 
-      if (this.bypassTicks > 0) {
-         if (!ServerActionCoordinator.refresh(ServerActionCoordinator.ELYTRA_SWAP, 4)) {
-            this.endBypassCleanup();
-            return;
-         }
-         if (this.bypassgrim.get()) {
-            MoveComponent.acquireStop(MOVEMENT_OWNER);
-            this.moveBlocked = true;
-         }
-         mc.player.setSprinting(false);
-         this.bypassTicks--;
-         if (this.bypassTicks == 1) {
-            this.performSwap();
-         }
-         if (this.bypassTicks == 0) {
-            this.endBypassCleanup();
-         }
+      if (this.bypassTicks > 0 || this.swapPhase > 0) {
+         this.tickSwapPhases();
       } else {
          if (this.swapElytraQueued && this.swapCooldown <= 0) {
             if (!this.canPerformInventorySwap()) return;
+            // Eating/drinking/bow charge in progress: an inventory click now cancels the
+            // use on the server (the food never finishes) and desyncs the held stack.
+            // Keep the swap queued and retry once the use ends.
+            if (mc.player.isUsingItem()) return;
             if (ServerActionCoordinator.isCombatBlocked()
                   && !ServerActionCoordinator.isOwnedBy(ServerActionCoordinator.ELYTRA_SWAP)) {
                return;
             }
+            if (!ServerActionCoordinator.tryAcquire(ServerActionCoordinator.ELYTRA_SWAP, 6)) return;
             if (this.bypassgrim.get()) {
-               if (!ServerActionCoordinator.tryAcquire(ServerActionCoordinator.ELYTRA_SWAP, 5)) return;
                this.disableSprint();
                MoveComponent.acquireStop(MOVEMENT_OWNER);
                this.moveBlocked = true;
-               this.bypassTicks = 3;
-               this.swapCooldown = 1;
+               this.bypassTicks = 2;
             } else {
-               if (!ServerActionCoordinator.tryAcquire(ServerActionCoordinator.ELYTRA_SWAP, 3)) return;
-               try {
-                  this.performSwap();
-               } finally {
-                  ServerActionCoordinator.release(ServerActionCoordinator.ELYTRA_SWAP, 2);
-               }
-               this.swapCooldown = 1;
+               this.bypassTicks = 1;
             }
 
             this.swapElytraQueued = false;
          }
 
          if (this.useFirework) {
-            if (mc.player.isGliding() || mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+            if (!mc.player.isUsingItem()
+                  && (mc.player.isGliding() || mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))) {
                if (this.fwPhase == 0 && !this.startFirework()) {
                   this.sendError("No fireworks!");
                }
@@ -221,7 +213,14 @@ public class ElytraSwap extends Module {
             && mc.player.currentScreenHandler.syncId == 0;
    }
 
-   private void performSwap() {
+   /**
+    * Picks the item to wear and arms the phased swap. For an item in the main inventory the
+    * clicks are spread over three ticks (target -> temp hotbar -> chest -> restore) instead of
+    * firing all three in one tick through hotbar slot 0: the single-tick chain was rolled back
+    * by the server (same failure the firework path below already had to be split for), and using
+    * slot 0 as the buffer shuffled whatever the player held there, eating included.
+    */
+   private boolean beginSwapPhases() {
       int slotElytra = this.findBestElytraSlot();
       int chestSlot = this.findBestChestplateSlot();
       boolean wearingElytra = mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
@@ -233,34 +232,113 @@ public class ElytraSwap extends Module {
          needChestplate = true;
       }
 
-      if (needChestplate) {
-         if (chestSlot == -1) {
-            this.sendError("No chestplate!");
-            this.endBypassCleanup();
-            return;
-         }
-         this.doSwap(chestSlot);
-      } else {
-         if (slotElytra == -1) {
-            this.sendError("No elytra!");
-            this.endBypassCleanup();
-            return;
-         }
-         this.doSwap(slotElytra);
+      int slot = needChestplate ? chestSlot : slotElytra;
+      if (slot == -1) {
+         this.sendError(needChestplate ? "No chestplate!" : "No elytra!");
+         return false;
       }
 
-      mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(0));
+      this.swapTargetSlot = slot;
+      this.swapClicked = false;
+      if (slot >= 0 && slot < 9) {
+         this.swapDirectHotbar = true;
+         this.swapTempHotbar = slot;
+         this.swapPhase = 2;
+      } else {
+         this.swapDirectHotbar = false;
+         this.swapTempHotbar = InventoryActionUtil.findBestTemporaryHotbarSlot();
+         if (this.swapTempHotbar < 0) {
+            this.swapTempHotbar = mc.player.getInventory().getSelectedSlot();
+         }
+         this.swapPhase = 1;
+      }
+      return true;
    }
 
-   private void doSwap(int slot) {
-      this.syncInventoryWalk();
-      if (slot >= 0 && slot < 9) {
-         mc.interactionManager.clickSlot(0, 6, slot, SlotActionType.SWAP, mc.player);
-      } else {
-         mc.interactionManager.clickSlot(0, slot, 0, SlotActionType.SWAP, mc.player);
-         mc.interactionManager.clickSlot(0, 6, 0, SlotActionType.SWAP, mc.player);
-         mc.interactionManager.clickSlot(0, slot, 0, SlotActionType.SWAP, mc.player);
+   private void tickSwapPhases() {
+      if (!ServerActionCoordinator.refresh(ServerActionCoordinator.ELYTRA_SWAP, 6)) {
+         this.abortSwapPhases();
+         return;
       }
+      if (!this.canPerformInventorySwap()) {
+         this.abortSwapPhases();
+         return;
+      }
+      if (this.bypassgrim.get()) {
+         MoveComponent.acquireStop(MOVEMENT_OWNER);
+         this.moveBlocked = true;
+      }
+      mc.player.setSprinting(false);
+
+      if (this.bypassTicks > 0) {
+         this.bypassTicks--;
+         if (this.bypassTicks == 0 && !this.beginSwapPhases()) {
+            this.abortSwapPhases();
+         }
+         return;
+      }
+
+      switch (this.swapPhase) {
+         case 1 -> {
+            if (mc.player.isUsingItem()) {
+               this.abortSwapPhases();
+               return;
+            }
+            this.syncInventoryWalk();
+            mc.interactionManager.clickSlot(0, this.swapTargetSlot, this.swapTempHotbar, SlotActionType.SWAP, mc.player);
+            this.swapClicked = true;
+            this.swapPhase = 2;
+         }
+         case 2 -> {
+            if (!this.swapClicked && mc.player.isUsingItem()) {
+               this.abortSwapPhases();
+               return;
+            }
+            this.syncInventoryWalk();
+            mc.interactionManager.clickSlot(0, 6, this.swapTempHotbar, SlotActionType.SWAP, mc.player);
+            this.swapClicked = true;
+            if (this.swapDirectHotbar) {
+               this.finishSwapPhases();
+            } else {
+               this.swapPhase = 3;
+            }
+         }
+         case 3 -> {
+            this.syncInventoryWalk();
+            mc.interactionManager.clickSlot(0, this.swapTargetSlot, this.swapTempHotbar, SlotActionType.SWAP, mc.player);
+            this.finishSwapPhases();
+         }
+         default -> this.abortSwapPhases();
+      }
+   }
+
+   private void finishSwapPhases() {
+      if (mc.currentScreen == null && mc.getNetworkHandler() != null) {
+         mc.getNetworkHandler().sendPacket(new CloseHandledScreenC2SPacket(0));
+      }
+      this.resetSwapPhases();
+      this.swapCooldown = 1;
+      this.endBypassCleanup();
+   }
+
+   private void abortSwapPhases() {
+      // Mid-chain abort (item already in the temp hotbar slot): swap it back so the chest
+      // slot and the temp hotbar slot end up as they were. Phase 3 abort only completes the
+      // temp-slot restore; the chest slot already holds the new item either way.
+      if (this.swapClicked && !this.swapDirectHotbar && this.swapPhase >= 2 && this.canPerformInventorySwap()) {
+         this.syncInventoryWalk();
+         mc.interactionManager.clickSlot(0, this.swapTargetSlot, this.swapTempHotbar, SlotActionType.SWAP, mc.player);
+      }
+      this.resetSwapPhases();
+      this.endBypassCleanup();
+   }
+
+   private void resetSwapPhases() {
+      this.swapPhase = 0;
+      this.swapTargetSlot = -1;
+      this.swapTempHotbar = -1;
+      this.swapDirectHotbar = false;
+      this.swapClicked = false;
    }
 
    private boolean hasBossBar() {
@@ -275,7 +353,11 @@ public class ElytraSwap extends Module {
    }
 
    private void syncInventoryWalk() {
-
+      // ReallyWorld-style antikits cancel inventory clicks while the player is moving or
+      // sprinting; tell the server about the stopped input right before each click.
+      if (this.syncInventoryWalk.get()) {
+         InventoryUtils.standStill();
+      }
    }
 
    private void disableSprint() {
@@ -340,6 +422,7 @@ public class ElytraSwap extends Module {
             // Acquire the lock + movement stop, wait a tick for the stop to apply, equip.
             if (this.fwLockHeld && !ServerActionCoordinator.isOwnedBy(ServerActionCoordinator.ELYTRA_SWAP)) {
                this.releaseFireworkLock();
+               this.fwPhase = 0;
                return;
             }
             if (!this.fwLockHeld) {
@@ -358,7 +441,13 @@ public class ElytraSwap extends Module {
                this.fwLockApplied = true;
                return;
             }
-            if (mc.currentScreen != null) return;
+            if (mc.currentScreen != null) {
+               // Opening a screen must not hold the lock + movement stop forever (the lease
+               // was refreshed every tick while waiting). Abort; nothing is equipped yet.
+               this.releaseFireworkLock();
+               this.fwPhase = 0;
+               return;
+            }
             if (this.fwHotbarSlot >= 0) {
                vesence.utils.swap.InventoryUtils.selectSlot(this.fwHotbarSlot);
             } else {
@@ -422,7 +511,7 @@ public class ElytraSwap extends Module {
    private boolean isUsableFirework(ItemStack stack) {
       return stack != null && stack.isOf(Items.FIREWORK_ROCKET)
             && !mc.player.getItemCooldownManager().isCoolingDown(stack)
-            && !ItemHelper.isServerCooldownActive(stack);
+            && !ItemCooldownTracker.isServerCooldownActive(stack);
    }
 
    private boolean interactFirework(Hand hand) {
@@ -436,6 +525,15 @@ public class ElytraSwap extends Module {
    private void restoreSprint() {
       if (!this.sprintStopped) return;
       this.sprintStopped = false;
+      // disableSprint() forced the sprint binding off; re-sync it with the physical key so a
+      // still-held sprint key works again instead of staying dead until re-pressed.
+      try {
+         if (mc.options != null && mc.options.sprintKey != null && mc.getWindow() != null) {
+            int code = InputUtil.fromTranslationKey(mc.options.sprintKey.getBoundKeyTranslationKey()).getCode();
+            mc.options.sprintKey.setPressed(InputUtil.isKeyPressed(mc.getWindow(), code));
+         }
+      } catch (Throwable ignored) {
+      }
    }
 
    private void endBypassCleanup() {

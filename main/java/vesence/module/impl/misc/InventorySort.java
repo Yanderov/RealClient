@@ -13,7 +13,9 @@ import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.component.type.EquippableComponent;
+import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffect;
@@ -377,21 +379,39 @@ public final class InventorySort extends Module {
     }
 
     private boolean sortStep() {
+        if (equipBestArmorStep()) return true;
         for (int slot = 0; slot < SLOT_COUNT; slot++) {
             SortEntry entry = entries[slot];
             if (entry == null) continue;
             ItemStack current = getStackBySlot(slot);
-            if (matchesEntry(entry, current)) continue;
+            if (matchesEntry(entry, current, slot)) continue;
             int source = -1;
-            for (int i = 0; i < SLOT_COUNT; i++) {
-                if (i == slot) continue;
-                ItemStack candidate = getStackBySlot(i);
-                // Never steal an item that already lies in its own template slot:
-                // otherwise two slots wanting the same item ping-pong it forever.
-                if (entries[i] != null && matchesEntry(entries[i], candidate)) continue;
-                if (matchesEntry(entry, candidate) && canSortSlot(slot, candidate) && canSortSlot(i, current)) {
-                    source = i;
-                    break;
+            if (equipmentSlotOf(slot) != null) {
+                // Armor slot: pick the best piece (tier + protection + enchantments),
+                // identified by its equippable component, never by its display name.
+                double bestScore = Double.NEGATIVE_INFINITY;
+                for (int i = 0; i < SLOT_COUNT; i++) {
+                    if (i == slot) continue;
+                    ItemStack candidate = getStackBySlot(i);
+                    if (entries[i] != null && matchesEntry(entries[i], candidate, i)) continue;
+                    if (!matchesEntry(entry, candidate, slot) || !canSortSlot(slot, candidate) || !canSortSlot(i, current)) continue;
+                    double score = armorScore(candidate);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        source = i;
+                    }
+                }
+            } else {
+                for (int i = 0; i < SLOT_COUNT; i++) {
+                    if (i == slot) continue;
+                    ItemStack candidate = getStackBySlot(i);
+                    // Never steal an item that already lies in its own template slot:
+                    // otherwise two slots wanting the same item ping-pong it forever.
+                    if (entries[i] != null && matchesEntry(entries[i], candidate, i)) continue;
+                    if (matchesEntry(entry, candidate, slot) && canSortSlot(slot, candidate) && canSortSlot(i, current)) {
+                        source = i;
+                        break;
+                    }
                 }
             }
             if (source < 0) continue;
@@ -417,7 +437,17 @@ public final class InventorySort extends Module {
     }
 
     private boolean matchesEntry(SortEntry entry, ItemStack stack) {
+        return matchesEntry(entry, stack, -1);
+    }
+
+    private boolean matchesEntry(SortEntry entry, ItemStack stack, int slot) {
         if (entry == null || stack == null || stack.isEmpty()) return false;
+        EquipmentSlot equipment = equipmentSlotOf(slot);
+        if (equipment != null) {
+            // Armor slots match by the item's actual equippable slot, so renamed or
+            // differently-tiered pieces (diamond vs netherite) are never confused.
+            return isArmorForSlot(stack, equipment);
+        }
         return switch (entry.kind()) {
             case NORMAL -> stack.isOf(entry.stack().getItem());
             case BALL -> stack.isOf(Items.PLAYER_HEAD) && !isJackHead(stack);
@@ -425,6 +455,95 @@ public final class InventorySort extends Module {
             case POTION -> hasPotionEffect(stack, effectForName(entry.name()));
             case FUNTIME -> ItemStack.areItemsAndComponentsEqual(stack, entry.stack());
         };
+    }
+
+    /** True when the stack can actually be worn in the given equipment slot. */
+    static boolean isArmorForSlot(ItemStack stack, EquipmentSlot equipment) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (equipment == EquipmentSlot.HEAD && stack.isOf(Items.PLAYER_HEAD)) return true;
+        EquippableComponent equippable = stack.get(DataComponentTypes.EQUIPPABLE);
+        return equippable != null && equippable.slot() == equipment;
+    }
+
+    /**
+     * How good an armor piece is, from its real properties only: material tier from the
+     * item id, plus the armor attribute value and total enchantment levels. Custom
+     * display names are deliberately ignored.
+     */
+    static double armorScore(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return -1.0;
+        String path = Registries.ITEM.getId(stack.getItem()).getPath();
+        double score;
+        if (path.contains("netherite")) score = 40.0;
+        else if (path.contains("diamond")) score = 30.0;
+        else if (path.contains("iron")) score = 20.0;
+        else if (path.contains("turtle")) score = 18.0;
+        else if (path.contains("chainmail")) score = 15.0;
+        else if (path.contains("copper")) score = 12.0;
+        else if (path.contains("golden")) score = 10.0;
+        else if (path.contains("elytra")) score = 25.0;
+        else if (path.contains("leather")) score = 5.0;
+        else score = 8.0;
+        AttributeModifiersComponent modifiers = stack.getOrDefault(
+                DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT);
+        for (var modifier : modifiers.modifiers()) {
+            String id = modifier.modifier().id().toString();
+            if (id.contains("armor") && !id.contains("toughness")) {
+                score += modifier.modifier().value() * 2.0;
+            } else if (id.contains("toughness")) {
+                score += modifier.modifier().value() * 3.0;
+            }
+        }
+        ItemEnchantmentsComponent enchantments = stack.getOrDefault(
+                DataComponentTypes.ENCHANTMENTS, ItemEnchantmentsComponent.DEFAULT);
+        int levels = 0;
+        for (var e : enchantments.getEnchantments()) {
+            levels += enchantments.getLevel(e);
+        }
+        return score + levels * 1.5;
+    }
+
+    /**
+     * Equips the best available piece into every armor slot whose current piece is
+     * worse (or empty), regardless of whether the template has an entry there.
+     * Returns true when a swap was issued.
+     */
+    private boolean equipBestArmorStep() {
+        int[] armorSlots = {39, 38, 37, 36};
+        for (int slot : armorSlots) {
+            EquipmentSlot equipment = equipmentSlotOf(slot);
+            ItemStack current = getStackBySlot(slot);
+            double currentScore = isArmorForSlot(current, equipment) ? armorScore(current) : -1.0;
+            int bestSource = -1;
+            double bestScore = currentScore;
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                if (i == slot || equipmentSlotOf(i) != null) continue;
+                ItemStack candidate = getStackBySlot(i);
+                if (!isArmorForSlot(candidate, equipment)) continue;
+                // Never steal a piece that already lies in its own template armor slot.
+                if (entries[i] != null && matchesEntry(entries[i], candidate, i)) continue;
+                double score = armorScore(candidate);
+                if (score > bestScore + 0.001) {
+                    bestScore = score;
+                    bestSource = i;
+                }
+            }
+            if (bestSource < 0) continue;
+            int syncId = mc.player.currentScreenHandler.syncId;
+            if (bestSource < 9) {
+                swapButton(syncId, toMenuSlot(slot), bestSource);
+                return true;
+            }
+            if (bestSource == 40) {
+                swapButton(syncId, toMenuSlot(slot), 40);
+                return true;
+            }
+            int temp = findEmptySlot(slot, bestSource);
+            if (temp < 0) continue;
+            this.pendingSwap = new int[]{slot, bestSource, 0, temp, current.isEmpty() ? 1 : 0};
+            return true;
+        }
+        return false;
     }
 
     private RegistryEntry<StatusEffect> effectForName(String name) {

@@ -6,7 +6,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.util.Hand;
-import vesence.module.impl.misc.ItemHelper;
+import vesence.utils.inventory.ItemCooldownTracker;
 import vesence.utils.swap.InventoryUtils;
 
 /**
@@ -32,7 +32,7 @@ public final class CombatItemUse {
     private static boolean usable(MinecraftClient client, ItemStack stack) {
         return stack != null && stack.isOf(Items.FIREWORK_ROCKET)
             && !client.player.getItemCooldownManager().isCoolingDown(stack)
-            && !ItemHelper.isServerCooldownActive(stack);
+            && !ItemCooldownTracker.isServerCooldownActive(stack);
     }
 
     public static void use() {

@@ -21,7 +21,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import vesence.Vesence;
 import vesence.module.impl.visuals.Nametags;
 import vesence.module.impl.visuals.SeeInvisibles;
-import vesence.module.impl.visuals.Chams;
 import vesence.module.impl.visuals.HitEffect;
 
 @Mixin(LivingEntityRenderer.class)
@@ -33,13 +32,6 @@ public class LivingEntityRendererMixin {
     private void vesence$captureHitAnimationEntity(LivingEntity entity, LivingEntityRenderState state,
                                                     float tickDelta, CallbackInfo ci) {
         vesence$stateEntityIds.put(state, entity.getId());
-        if (Vesence.get != null && Vesence.get.manager != null) {
-            vesence.module.impl.visuals.ImpactNova nova =
-                    Vesence.get.manager.get(vesence.module.impl.visuals.ImpactNova.class);
-            if (nova != null && nova.isImpacted(entity)) {
-                state.outlineColor = vesence.module.impl.visuals.ImpactNova.OUTLINE_MARKER;
-            }
-        }
     }
 
     @Inject(method = "scale", at = @At("TAIL"))
@@ -84,17 +76,4 @@ public class LivingEntityRendererMixin {
         }
     }
 
-    @Inject(method = "getRenderLayer", at = @At("HEAD"), cancellable = true)
-    private void vesence$hideOriginalChamsModel(LivingEntityRenderState state, boolean showBody,
-                                                  boolean translucent, boolean showOutline,
-                                                  CallbackInfoReturnable<RenderLayer> cir) {
-        if (!(state instanceof PlayerEntityRenderState playerState)) return;
-        if (Vesence.get == null || Vesence.get.manager == null) return;
-        Chams chams = Vesence.get.manager.get(Chams.class);
-        if (chams == null || !chams.enable) return;
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null
-                || !(client.world.getEntityById(playerState.id) instanceof PlayerEntity player)) return;
-        if (chams.shouldHideBaseModel(player)) cir.setReturnValue(null);
-    }
 }

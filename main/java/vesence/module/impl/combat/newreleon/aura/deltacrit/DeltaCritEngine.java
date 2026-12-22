@@ -39,7 +39,6 @@ import vesence.module.impl.combat.newreleon.aura.NEWAngleConnection;
 import vesence.module.impl.delta.assistant.DeltaInventoryHandler;
 import vesence.module.impl.delta.assistant.DeltaStopHandler;
 import vesence.module.impl.delta.assistant.DeltaUseableHandler;
-import vesence.ui.clickgui.GuiClient;
 import vesence.event.player.EventInput;
 import vesence.utils.chat.ClientChat;
 import vesence.utils.friends.FriendStorage;
@@ -386,7 +385,7 @@ public final class DeltaCritEngine {
         if (!aura.deltaBlockContainers.getValue() || MC.currentScreen == null) {
             return false;
         }
-        return !(MC.currentScreen instanceof GuiClient);
+        return !(MC.currentScreen instanceof vesence.wui.client.ui.MenuPanel);
     }
 
     private Optional<LivingEntity> search(boolean allowBehindWalls) {

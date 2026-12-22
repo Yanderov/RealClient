@@ -11,10 +11,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -29,6 +32,7 @@ import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import vesence.Vesence;
+import vesence.bots.mine.BotRejoin;
 import vesence.mixin.BotMinecraftAccessor;
 import vesence.module.api.Module;
 import vesence.utils.config.VesencePaths;
@@ -46,10 +50,26 @@ public final class BotManager {
     private final Map<String, Long> reconnects = new HashMap<>();
     private boolean ticking;
     private boolean applyingProfile;
+    /** Last JSON actually applied per module: unchanged modules are not reloaded every bot tick. */
+    private final Map<String, JsonElement> appliedModuleJson = new HashMap<>();
+    private JsonElement appliedHudJson;
     /** True only inside switchTo: autosave must not snapshot the half-switched state. */
     private boolean switching;
     private int maxBots = 5;
     private boolean relayChat;
+    /** AntiSpam per-bot state: pending reconnect time, captured grief number, rejoin driver. */
+    private final Map<String, Long> antiSpamReconnectAt = new HashMap<>();
+    private final Map<String, Long> antiSpamPendingRejoin = new HashMap<>();
+    private final Map<String, Long> antiSpamCooldownUntil = new HashMap<>();
+    private final Map<String, Integer> antiSpamGrief = new HashMap<>();
+    private final Map<String, BotRejoin> antiSpamRejoins = new HashMap<>();
+    /** Crutch: freeze bot-session rotations right after switching to it (see startRotationFreeze). */
+    private BotSession rotationFreezeSession;
+    private long rotationFreezeDeadlineMs;
+    private long rotationFreezeLastMoveMs;
+    private float freezeYaw;
+    private float freezePitch;
+    private boolean rotationManualHold;
 
     private BotManager() {
         this.main.setState(BotState.CONNECTED);
@@ -104,6 +124,8 @@ public final class BotManager {
         session.setPassword(password == null ? "" : password);
         session.setAutoReconnect(autoReconnect);
         this.bots.put(name, session);
+        session.setConfigFile(assignConfigFileName(session));
+        initBotProfile(session, null);
         save();
         session.connect(session.ip());
         return true;
@@ -121,6 +143,7 @@ public final class BotManager {
         this.reconnects.remove(session.name());
         session.disconnect();
         this.bots.remove(session.name());
+        deleteBotConfigFile(session);
         save();
         return true;
     }
@@ -243,7 +266,35 @@ public final class BotManager {
             mc.player.input = new Input();
         }
         this.foreground = session == this.main ? null : session;
+        // Camera state is global and must never leak across accounts: a freecam or
+        // free-look left running on the previous account teleports this camera to
+        // foreign coordinates/angles ("camera flies away on bot switch").
+        vesence.module.impl.movement.FreecamState.pos = null;
+        vesence.module.impl.movement.FreecamState.prevPos = null;
+        vesence.module.impl.movement.FreecamState.exiting = false;
+        vesence.module.impl.movement.FreecamState.exitStartPos = null;
+        try {
+            vesence.module.impl.player.FreeLook freeLook =
+                    Vesence.get.manager.get(vesence.module.impl.player.FreeLook.class);
+            if (freeLook != null) freeLook.resetForSessionSwitch();
+        } catch (Throwable ignored) {
+        }
         show(session);
+        // Mouse movement accumulated while BotsScreen was open would dump into the
+        // first locked frame and spin this account's camera wildly. Drop it.
+        try {
+            vesence.mixin.MouseAccessor mouseAccessor = (vesence.mixin.MouseAccessor) (Object) mc.mouse;
+            mouseAccessor.setCursorDeltaX(0.0);
+            mouseAccessor.setCursorDeltaY(0.0);
+        } catch (Throwable ignored) {
+        }
+        // Rotation/FreeLook state is per-account: never carry the previous session's aim
+        // target (or free-look angles) into the one being opened.
+        vesence.utils.rotation.impl.URotations.resetForSession();
+        // Screens (BotsScreen included) stake attackCooldown=10000 in vanilla tick/lockCursor;
+        // a session switch must not inherit that multi-minute attack block.
+        mc.attackCooldown = 0;
+        startRotationFreeze(session);
         if (restoreTarget) {
             withModuleSoundsSuppressed(() -> applyProfile(session));
         } else {
@@ -306,13 +357,13 @@ public final class BotManager {
         JsonObject foregroundProfile = snapshotCurrent();
         boolean restore = session.profile() != null;
         if (restore) {
-            withModuleSoundsSuppressed(() -> applyProfile(session));
+            withModuleSoundsSuppressed(() -> applyProfile(session, true));
         }
         try {
             tick.run();
         } finally {
             captureProfile(session);
-            withModuleSoundsSuppressed(() -> applyProfileEntries(view(), foregroundProfile));
+            withModuleSoundsSuppressed(() -> applyProfileEntries(view(), foregroundProfile, true));
         }
     }
 
@@ -324,21 +375,11 @@ public final class BotManager {
      */
     public void resetProfile(BotSession session) {
         if (session == null || session == this.main) return;
-        JsonObject mainProfile = this.main.profile();
-        if (mainProfile == null && view() == this.main) {
-            mainProfile = snapshotCurrent();
-        }
-        if (mainProfile != null) {
-            session.setProfile(mainProfile.deepCopy());
-        } else if (view() == session) {
-            // No main profile captured yet and the bot is on screen: reset to everything off.
-            withModuleSoundsSuppressed(this::disableAllModules);
-            session.setProfile(snapshotCurrent());
-        } else {
-            session.setProfile(null);
-        }
+        if (session.configFile() == null) session.setConfigFile(assignConfigFileName(session));
+        // Reset means the same completely empty profile a brand-new bot gets.
+        session.setProfile(new JsonObject());
         save();
-        if (view() == session && session.profile() != null) {
+        if (view() == session) {
             withModuleSoundsSuppressed(() -> applyProfileEntries(session, session.profile()));
         }
     }
@@ -392,28 +433,61 @@ public final class BotManager {
     }
 
     private void applyProfile(BotSession session) {
+        applyProfile(session, false);
+    }
+
+    private void applyProfile(BotSession session, boolean swapMode) {
         JsonObject profile = session.profile();
         if (profile == null || Vesence.get == null || Vesence.get.manager == null) return;
         this.applyingProfile = true;
         try {
-            applyProfileEntries(session, profile);
+            applyProfileEntries(session, profile, swapMode);
         } finally {
             this.applyingProfile = false;
         }
     }
 
     private void applyProfileEntries(BotSession session, JsonObject profile) {
+        applyProfileEntries(session, profile, false);
+    }
+
+    private void applyProfileEntries(BotSession session, JsonObject profile, boolean swapMode) {
+        boolean previousSwap = Module.PROFILE_SWAP_MODE;
+        Module.PROFILE_SWAP_MODE = swapMode;
+        try {
+            applyProfileEntriesBody(session, profile);
+        } finally {
+            Module.PROFILE_SWAP_MODE = previousSwap;
+        }
+    }
+
+    private void applyProfileEntriesBody(BotSession session, JsonObject profile) {
+        boolean anyChanged = false;
         for (Module module : Vesence.get.manager.getModules()) {
             if (module instanceof vesence.module.impl.player.Bots) continue;
             JsonElement saved = profile.get(module.name);
-            if (saved == null || !saved.isJsonObject()) {
+            boolean hasEntry = saved != null && saved.isJsonObject();
+            JsonElement last = this.appliedModuleJson.get(module.name);
+            boolean unchanged = this.appliedModuleJson.containsKey(module.name)
+                    && (hasEntry ? saved.equals(last) : last == null);
+            if (unchanged) continue;
+            anyChanged = true;
+            if (!hasEntry) {
                 // A profile saved by an older build has no entry for a new module.
                 module.setState(module.defaultEnabled);
+                for (vesence.module.api.setting.Setting<?> setting : module.getSettings()) {
+                    if (setting instanceof vesence.module.api.setting.impl.SliderSetting slider) {
+                        slider.current = slider.defaultValue;
+                    }
+                }
+                this.appliedModuleJson.put(module.name, null);
                 continue;
             }
+            boolean loaded = true;
             try {
                 module.load(saved.getAsJsonObject());
             } catch (RuntimeException error) {
+                loaded = false;
                 System.err.println("[Bots] failed to load profile of " + module.name + ": " + error);
             }
             // A profile is authoritative: save() only writes "enable" when the module was ON,
@@ -424,20 +498,25 @@ public final class BotManager {
             boolean enabled = saved.getAsJsonObject().has("enable")
                     && saved.getAsJsonObject().get("enable").getAsBoolean();
             if (module.enable != enabled) module.setState(enabled);
+            if (loaded) this.appliedModuleJson.put(module.name, saved.deepCopy());
         }
-        try {
-            vesence.wonderful.runtime.WonderfulRuntime.getInstance().enforceConflictsNow();
-        } catch (Throwable ignored) {
+        if (anyChanged) {
+            try {
+                vesence.wonderful.runtime.WonderfulRuntime.getInstance().enforceConflictsNow();
+            } catch (Throwable ignored) {
+            }
         }
         // Restore this session's HUD layout (positions + element settings).
         try {
-            if (profile.has("__hudLayout") && profile.get("__hudLayout").isJsonObject()) {
+            JsonElement hud = profile.has("__hudLayout") ? profile.get("__hudLayout") : null;
+            if (hud != null && hud.isJsonObject() && !hud.equals(this.appliedHudJson)) {
                 Map<String, JsonObject> states = new HashMap<>();
                 for (Map.Entry<String, JsonElement> entry
                         : profile.getAsJsonObject("__hudLayout").entrySet()) {
                     if (entry.getValue().isJsonObject()) states.put(entry.getKey(), entry.getValue().getAsJsonObject());
                 }
                 vesence.utils.cfg.DraggableManager.getInstance().loadElementStates(states);
+                this.appliedHudJson = hud.deepCopy();
             }
         } catch (Throwable error) {
             System.err.println("[Bots] failed to restore HUD layout: " + error);
@@ -528,6 +607,10 @@ public final class BotManager {
         String plain = message.getString();
         session.addChat(plain);
         autoLogin(session, plain);
+        if (plain.toLowerCase(Locale.ROOT).replaceAll("§.", "").contains("не спамь")) {
+            // Deferred: chat can arrive inside the session context (batcher apply).
+            MinecraftClient.getInstance().send(() -> triggerAntiSpam(session));
+        }
         if (this.relayChat && isBackground(session) && session != this.main) {
             MutableText line = prefix(session).copy().append(message);
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -569,6 +652,7 @@ public final class BotManager {
         try {
             long now = System.currentTimeMillis();
             markMain();
+            tickRotationFreeze(now);
             runReconnects(now);
             if (this.foreground != null && !this.foreground.isConnected()) {
                 BotSession lost = this.foreground;
@@ -593,9 +677,22 @@ public final class BotManager {
             for (BotSession session : new ArrayList<>(this.bots.values())) {
                 if (session != view) session.tick();
                 runPending(session, now);
+                tickAntiSpamBot(session, now);
             }
             if (this.foreground != null) this.main.tick();
             BotAutoMiners.tick(this);
+            // Background ticks drive the shared KeyBindings (AutoEat/AutoMine helpers):
+            // resync them to the physical keyboard so a bot's attack/use never leaks
+            // into the foreground account's vanilla input later this same tick.
+            try {
+                for (net.minecraft.client.option.KeyBinding key : new net.minecraft.client.option.KeyBinding[]{
+                        mc.options.attackKey, mc.options.useKey, mc.options.jumpKey, mc.options.sneakKey,
+                        mc.options.sprintKey, mc.options.forwardKey, mc.options.backKey,
+                        mc.options.leftKey, mc.options.rightKey}) {
+                    vesence.utils.world.FarmSlots.setPressed(key);
+                }
+            } catch (Throwable ignored) {
+            }
         } finally {
             this.ticking = false;
         }
@@ -637,6 +734,249 @@ public final class BotManager {
         this.relayChat = relayChat;
     }
 
+    // ---- per-bot config files (botconfig<N>.json in the configs folder) ----
+
+    private static final Pattern BOT_CONFIG_NAME = Pattern.compile("botconfig\\d+\\.json");
+    private static final Pattern BOT_NICK_CONFIG_NAME = Pattern.compile("bots/[^/]+/botconfig\\.json");
+
+    static boolean isBotConfigFileName(String name) {
+        return name != null && (BOT_CONFIG_NAME.matcher(name).matches()
+                || BOT_NICK_CONFIG_NAME.matcher(name).matches());
+    }
+
+    /** Per-bot config lives in its own folder named after the bot: bots/<nickname>/botconfig.json */
+    private String assignConfigFileName(BotSession session) {
+        String nick = session == null ? "bot" : session.name().replaceAll("[^A-Za-z0-9_.-]", "_");
+        if (nick.isBlank()) nick = "bot";
+        return "bots/" + nick + "/botconfig.json";
+    }
+
+    /** Moves a legacy botconfig<N>.json profile into the bot's own nickname folder. */
+    private void migrateLegacyBotConfig(BotSession session) {
+        String current = session.configFile();
+        if (current == null || !BOT_CONFIG_NAME.matcher(current).matches()) return;
+        String target = assignConfigFileName(session);
+        if (target.equals(current)) return;
+        try {
+            File from = botConfigPath(current);
+            File to = botConfigPath(target);
+            if (from.isFile() && !to.exists()) {
+                if (to.getParentFile() != null) to.getParentFile().mkdirs();
+                java.nio.file.Files.move(from.toPath(), to.toPath());
+            }
+            session.setConfigFile(target);
+        } catch (Exception error) {
+            System.err.println("[Bots] failed to migrate bot config " + current + ": " + error);
+        }
+    }
+
+    private File botConfigPath(String configFile) {
+        return new File(VesencePaths.cheatConfigsDirectory(), configFile);
+    }
+
+    /**
+     * Gives the session a profile from its own config file, a legacy embedded profile, or a
+     * snapshot of what is on screen right now (first visit: the account then diverges).
+     */
+    private void initBotProfile(BotSession session, JsonObject legacy) {
+        if (session.configFile() == null) session.setConfigFile(assignConfigFileName(session));
+        migrateLegacyBotConfig(session);
+        JsonObject fromFile = loadBotProfileFromFile(session.configFile());
+        if (fromFile != null) {
+            session.setProfile(fromFile);
+            return;
+        }
+        if (legacy != null) {
+            session.setProfile(legacy);
+            writeBotProfileFile(session);
+            return;
+        }
+        // Brand-new bot: a completely empty config. Every module starts off (except
+        // the hidden service modules' defaults) with default slider values, in the
+        // bot's own bots/<nickname>/ folder - nothing is copied from the main account.
+        session.setProfile(new JsonObject());
+        writeBotProfileFile(session);
+    }
+
+    private JsonObject loadBotProfileFromFile(String configFile) {
+        if (!isBotConfigFileName(configFile)) return null;
+        try {
+            File file = botConfigPath(configFile);
+            if (!file.isFile()) return null;
+            JsonObject root = JsonParser.parseString(
+                    Files.readString(file.toPath(), StandardCharsets.UTF_8)).getAsJsonObject();
+            if (root.has("Features") && root.get("Features").isJsonObject()) {
+                return root.getAsJsonObject("Features").deepCopy();
+            }
+            return root.deepCopy();
+        } catch (Exception error) {
+            System.err.println("[Bots] failed to load bot config " + configFile + ": " + error);
+            return null;
+        }
+    }
+
+    private void writeBotProfileFile(BotSession session) {
+        if (session.configFile() == null || session.profile() == null) return;
+        try {
+            JsonObject root = new JsonObject();
+            root.add("Features", session.profile().deepCopy());
+            File file = botConfigPath(session.configFile());
+            if (file.getParentFile() != null) file.getParentFile().mkdirs();
+            Files.writeString(file.toPath(), root.toString(), StandardCharsets.UTF_8);
+        } catch (Exception error) {
+            System.err.println("[Bots] failed to save bot config " + session.configFile() + ": " + error);
+        }
+    }
+
+    private void deleteBotConfigFile(BotSession session) {
+        if (!isBotConfigFileName(session.configFile())) return;
+        try {
+            Files.deleteIfExists(botConfigPath(session.configFile()).toPath());
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---- AntiSpam: remember the grief, reconnect, rejoin it through the compass ----
+
+    /**
+     * Crutch for the switched-to bot snapping its head to the previous session's aim:
+     * freeze foreground rotation writers (URotations + NEWAngleConnection) until the user
+     * moves the mouse (manual takeover — freeze then holds while this session stays on
+     * screen) or 2s pass with no mouse input (automation resumes for watching the bot farm).
+     * Background sessions are never frozen.
+     */
+    private void startRotationFreeze(BotSession session) {
+        if (session == null || session == this.main || session.player() == null) {
+            clearRotationFreeze();
+            return;
+        }
+        this.rotationFreezeSession = session;
+        this.rotationManualHold = false;
+        this.rotationFreezeDeadlineMs = System.currentTimeMillis() + 2000L;
+        this.rotationFreezeLastMoveMs = System.currentTimeMillis();
+        this.freezeYaw = session.player().getYaw();
+        this.freezePitch = session.player().getPitch();
+        vesence.utils.rotation.impl.URotations.rotationFrozen = true;
+    }
+
+    private void clearRotationFreeze() {
+        this.rotationFreezeSession = null;
+        this.rotationManualHold = false;
+        vesence.utils.rotation.impl.URotations.rotationFrozen = false;
+    }
+
+    private void tickRotationFreeze(long now) {
+        BotSession session = this.rotationFreezeSession;
+        if (session == null) return;
+        if (view() != session) {
+            clearRotationFreeze();
+            return;
+        }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return;
+        float dYaw = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw() - this.freezeYaw));
+        float dPitch = Math.abs(mc.player.getPitch() - this.freezePitch);
+        if (dYaw > 0.01F || dPitch > 0.01F) {
+            // While frozen only the mouse can move the view: the user took over manually.
+            this.rotationManualHold = true;
+            this.rotationFreezeLastMoveMs = now;
+            this.freezeYaw = mc.player.getYaw();
+            this.freezePitch = mc.player.getPitch();
+        } else if (!this.rotationManualHold && now >= this.rotationFreezeDeadlineMs) {
+            clearRotationFreeze();
+        } else if (this.rotationManualHold && now - this.rotationFreezeLastMoveMs > 2000L) {
+            // Manual hold expires: a one-time snap (e.g. from an unfrozen writer right
+            // after the switch) must not disable the freeze for the whole session.
+            clearRotationFreeze();
+        }
+    }
+
+    private boolean antiSpamEnabledFor(BotSession session) {
+        if (session == null || session == this.main) return false;
+        JsonObject profile = session.profile();
+        if (profile == null) return false;
+        JsonElement entry = profile.get("AntiSpam");
+        return entry != null && entry.isJsonObject()
+                && entry.getAsJsonObject().has("enable")
+                && entry.getAsJsonObject().get("enable").getAsBoolean();
+    }
+
+    /** Grief/delay values live in the bot's own AntiSpam profile entry (the module itself is gone). */
+    private int antiSpamProfileInt(BotSession session, String key, int fallback) {
+        try {
+            JsonObject profile = session == null ? null : session.profile();
+            if (profile == null || !profile.has("AntiSpam")) return fallback;
+            JsonObject entry = profile.getAsJsonObject("AntiSpam");
+            if (!entry.has("Settings")) return fallback;
+            JsonObject settings = entry.getAsJsonObject("Settings");
+            return settings.has(key) ? (int) Math.round(settings.get(key).getAsDouble()) : fallback;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private long antiSpamProfileDelayMs(BotSession session) {
+        try {
+            JsonObject profile = session == null ? null : session.profile();
+            if (profile == null || !profile.has("AntiSpam")) return 2000L;
+            JsonObject entry = profile.getAsJsonObject("AntiSpam");
+            if (!entry.has("Settings")) return 2000L;
+            JsonObject settings = entry.getAsJsonObject("Settings");
+            String key = "Задержка реконнекта (сек)";
+            return settings.has(key) ? Math.round(settings.get(key).getAsDouble() * 1000.0) : 2000L;
+        } catch (Throwable ignored) {
+            return 2000L;
+        }
+    }
+
+    /** Server said "не спамь": capture the grief before leaving, reconnect, then rejoin it. */
+    public void triggerAntiSpam(BotSession session) {
+        if (session == null || session == this.main || !antiSpamEnabledFor(session)) return;
+        String key = session.name();
+        long now = System.currentTimeMillis();
+        if (now < this.antiSpamCooldownUntil.getOrDefault(key, 0L)
+                || this.antiSpamReconnectAt.containsKey(key)
+                || this.antiSpamPendingRejoin.containsKey(key)) {
+            return;
+        }
+        int[] grief = {-1};
+        run(session, () -> grief[0] = BotRejoin.detectCurrentGrief());
+        if (grief[0] <= 0) {
+            grief[0] = antiSpamProfileInt(session, "Номер грифа", 49);
+        }
+        this.antiSpamGrief.put(key, grief[0]);
+        long delayMs = antiSpamProfileDelayMs(session);
+        notice("§7[AntiSpam] §f" + key + " §7— reconnecting to grief #" + grief[0] + "…");
+        disconnect(session);
+        this.antiSpamReconnectAt.put(key, now + delayMs);
+    }
+
+    private void tickAntiSpamBot(BotSession session, long now) {
+        String key = session.name();
+        Long at = this.antiSpamReconnectAt.get(key);
+        if (at != null) {
+            if (now < at) return;
+            this.antiSpamReconnectAt.remove(key);
+            if (!session.isConnected() && session.ip() != null) {
+                if (session.state() == BotState.ERROR) session.setState(BotState.DISCONNECTED);
+                session.connect(session.ip());
+            }
+            this.antiSpamPendingRejoin.put(key, now);
+            return;
+        }
+        if (!this.antiSpamPendingRejoin.containsKey(key) || !session.isInWorld()) return;
+        BotRejoin rejoin = this.antiSpamRejoins.computeIfAbsent(key, ignored -> new BotRejoin());
+        int grief = this.antiSpamGrief.getOrDefault(key, -1);
+        run(session, () -> {
+            if (!rejoin.active()) rejoin.start(grief > 0 ? grief : null);
+            rejoin.tick();
+        });
+        if (!rejoin.active()) {
+            this.antiSpamPendingRejoin.remove(key);
+            this.antiSpamCooldownUntil.put(key, now + 10_000L);
+        }
+    }
+
     private static File file() {
         return new File(VesencePaths.dataDirectory(), "bot_accounts.json");
     }
@@ -649,7 +989,8 @@ public final class BotManager {
             json.addProperty("ip", session.ip() == null ? "" : session.ip());
             json.addProperty("password", session.password() == null ? "" : session.password());
             json.addProperty("autoReconnect", session.autoReconnect());
-            if (session.profile() != null) json.add("profile", session.profile().deepCopy());
+            if (session.configFile() != null) json.addProperty("configFile", session.configFile());
+            writeBotProfileFile(session);
             array.add(json);
         }
         try {
@@ -674,10 +1015,15 @@ public final class BotManager {
                 session.setIp(json.has("ip") ? json.get("ip").getAsString() : "");
                 session.setPassword(json.has("password") ? json.get("password").getAsString() : "");
                 session.setAutoReconnect(json.has("autoReconnect") && json.get("autoReconnect").getAsBoolean());
-                if (json.has("profile") && json.get("profile").isJsonObject()) {
-                    session.setProfile(json.getAsJsonObject("profile").deepCopy());
+                String configFile = json.has("configFile") && json.get("configFile").isJsonPrimitive()
+                        ? json.get("configFile").getAsString() : null;
+                if (isBotConfigFileName(configFile)) {
+                    session.setConfigFile(configFile);
                 }
+                JsonObject legacy = json.has("profile") && json.get("profile").isJsonObject()
+                        ? json.get("profile").getAsJsonObject().deepCopy() : null;
                 this.bots.put(name, session);
+                initBotProfile(session, legacy);
             }
         } catch (Exception error) {
             System.err.println("[Bots] failed to load saved bots: " + error);

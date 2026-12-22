@@ -350,5 +350,55 @@
     "sounds": [
       "vesence:hit_sounds/don_strikesf5"
     ]
+  },
+  "module.enable": {
+    "sounds": [
+      "vesence:module/module_enable"
+    ]
+  },
+  "module.disable": {
+    "sounds": [
+      "vesence:module/module_disable"
+    ]
+  },
+  "notification": {
+    "sounds": [
+      "vesence:notifications/notification"
+    ]
+  },
+  "hitsounds.uwu": {
+    "sounds": [
+      "vesence:hitsounds/uwu"
+    ]
+  },
+  "hitsounds.bonk": {
+    "sounds": [
+      "vesence:hitsounds/bonk"
+    ]
+  },
+  "hitsounds.marker": {
+    "sounds": [
+      "vesence:hitsounds/marker"
+    ]
+  },
+  "hitsounds.moan_1": {
+    "sounds": [
+      "vesence:hitsounds/moan_1"
+    ]
+  },
+  "hitsounds.moan_2": {
+    "sounds": [
+      "vesence:hitsounds/moan_2"
+    ]
+  },
+  "hitsounds.moan_3": {
+    "sounds": [
+      "vesence:hitsounds/moan_3"
+    ]
+  },
+  "hitsounds.moan_4": {
+    "sounds": [
+      "vesence:hitsounds/moan_4"
+    ]
   }
 }

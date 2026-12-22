@@ -26,7 +26,6 @@ import vesence.event.render.EventRender3D;
 import vesence.event.render.WorldRenderEvent;
 import vesence.renderengine.providers.GlState;
 import vesence.module.impl.visuals.Ambience;
-import vesence.module.impl.visuals.ImpactNova;
 import vesence.module.impl.visuals.ChunksAnimation;
 import vesence.renderengine.render.Renderer2D;
 
@@ -37,18 +36,6 @@ public class WorldRendererMixin {
    private final MatrixStack vesence$eventMatrixStack = new MatrixStack();
    @Unique
    private float vesence$chunksAnimationOffset;
-
-   @Inject(method = "drawEntityOutlinesFramebuffer", at = @At("HEAD"), cancellable = true, require = 0)
-   private void vesence$impactNovaOutline(CallbackInfo ci) {
-      if (Vesence.get == null || Vesence.get.manager == null) return;
-      ImpactNova nova = Vesence.get.manager.get(ImpactNova.class);
-      if (nova == null || !nova.enable || !nova.updateNova()) return;
-      net.minecraft.client.gl.Framebuffer outline = ((WorldRendererAccessor) (Object) this)
-              .vesence$getEntityOutlineFramebufferRaw();
-      if (outline == null) return;
-      nova.renderNova(outline);
-      ci.cancel();
-   }
 
    @Inject(method = "render", at = @At("HEAD"))
    private void vesence$chunksAnimationHead(
@@ -101,14 +88,6 @@ public class WorldRendererMixin {
       vesence$chunksAnimationOffset = 0.0F;
       if (anim != null && animationOffset != 0.0F) {
          positionMatrix.translate(0.0F, -animationOffset, 0.0F);
-      }
-
-      try {
-         vesence.module.impl.visuals.KillEffect killEffect = vesence.module.impl.visuals.KillEffect.INSTANCE;
-         if (killEffect != null && killEffect.isMatrixRenderingActive() && camera != null) {
-            killEffect.renderScanWaves(basicProjectionMatrix, positionMatrix, camera.getCameraPos());
-         }
-      } catch (Exception ignored) {
       }
 
       try {
@@ -180,12 +159,14 @@ public class WorldRendererMixin {
       if (Vesence.get == null || Vesence.get.manager == null) {
          return false;
       }
-      vesence.module.impl.visuals.Chams chams =
-              Vesence.get.manager.get(vesence.module.impl.visuals.Chams.class);
-      if (chams != null && chams.enable) {
+      vesence.module.impl.misc.RWHelper rwHelper =
+              Vesence.get.manager.get(vesence.module.impl.misc.RWHelper.class);
+      if (rwHelper != null && rwHelper.enable) {
          return true;
       }
-      return false;
+      vesence.module.impl.visuals.Ambience ambience =
+              Vesence.get.manager.get(vesence.module.impl.visuals.Ambience.class);
+      return ambience != null && ambience.enable;
    }
 
 }

@@ -241,7 +241,7 @@ public final class FoletSword extends Module {
     public final BindSettings resetItemBind = new BindSettings("Сбросить предмет", -1);
     public final BindSettings resetAllBind = new BindSettings("Сбросить все привязки", -1);
     public final ModeSetting weaponType = new ModeSetting("Тип оружия", WeaponType.SWORD.title, TYPE_NAMES);
-    public final ModeSetting swordSkin = skinSetting(WeaponType.SWORD, SWORD_SKINS, SWORD_SKINS[0]);
+    public final ModeSetting swordSkin = skinSetting(WeaponType.SWORD, SWORD_SKINS, NO_SKIN);
     public final ModeSetting tridentSkin = skinSetting(WeaponType.TRIDENT, TRIDENT_SKINS, NO_SKIN);
     public final ModeSetting maceSkin = skinSetting(WeaponType.MACE, MACE_SKINS, NO_SKIN);
     public final ModeSetting axeSkin = skinSetting(WeaponType.AXE, AXE_SKINS, NO_SKIN);

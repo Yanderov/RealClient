@@ -60,6 +60,8 @@ public final class BotSession {
      * the same JSON a config file uses. Two sessions never share the object.
      */
     private JsonObject profile;
+    /** This bot's own config file (botconfig<N>.json in the configs folder); null until assigned. */
+    private String configFile;
 
     BotSession(String name) {
         this.name = name;
@@ -71,6 +73,14 @@ public final class BotSession {
 
     public void setProfile(JsonObject profile) {
         this.profile = profile;
+    }
+
+    public String configFile() {
+        return this.configFile;
+    }
+
+    void setConfigFile(String configFile) {
+        this.configFile = configFile;
     }
 
     void connect(String address) {

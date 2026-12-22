@@ -45,6 +45,13 @@ public final class ClickGuiLayout {
     public static final float TEXT_BOX_HEIGHT = 13f;
     public static final float ACTION_SETTING_HEIGHT = 19f;
     public static final float ACTION_BOX_HEIGHT = 15f;
+    /** Color picker: header row + collapsible panel (SV palette, hue bar, alpha bar). */
+    public static final float COLOR_HEADER_HEIGHT = 14f;
+    public static final float COLOR_PALETTE_HEIGHT = 30f;
+    public static final float COLOR_BAR_HEIGHT = 5f;
+    public static final float COLOR_PANEL_GAP = 4f;
+    public static final float COLOR_PANEL_HEIGHT = COLOR_PALETTE_HEIGHT + COLOR_PANEL_GAP
+            + COLOR_BAR_HEIGHT + 3f + COLOR_BAR_HEIGHT;
     public static final float CLICKABLE_WIDTH = 89f;
     public static final int SEARCH_MAX_CHARS = 24;
     public static final float SEARCH_WIDTH = 75f;
@@ -146,6 +153,10 @@ public final class ClickGuiLayout {
         return MODE_HEADER_HEIGHT + modeSetting.getMods().size() * OPTION_HEIGHT * expansion(modeSetting);
     }
 
+    public static float calculateColorSettingHeight(vesence.wui.client.modules.settings.implement.ColorSetting colorSetting) {
+        return COLOR_HEADER_HEIGHT + COLOR_PANEL_HEIGHT * expansion(colorSetting);
+    }
+
     public static float calculateListSettingHeight(ListSetting listSetting) {
         int visibleCount = 0;
         for (BooleanSetting entry : listSetting.getSettings()) {
@@ -184,6 +195,8 @@ public final class ClickGuiLayout {
                 height += calculateListSettingHeight(listSetting);
             } else if (setting instanceof vesence.wui.client.modules.settings.implement.ActionSetting) {
                 height += ACTION_SETTING_HEIGHT;
+            } else if (setting instanceof vesence.wui.client.modules.settings.implement.ColorSetting colorSetting) {
+                height += calculateColorSettingHeight(colorSetting);
             }
         }
 

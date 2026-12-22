@@ -103,7 +103,22 @@ public final class AutoMine extends Module {
     private final BooleanSetting copper = new BooleanSetting("Медь", false);
     private final MultiBooleanSetting ores = new MultiBooleanSetting("Руды",
             diamond, netherite, gold, iron, redstone, emerald, lapis, coal, copper);
-    private final SliderSetting searchRadius = new SliderSetting("Радиус поиска", 24.0, 6.0, 48.0, 2.0);
+    private final SliderSetting searchRadius = new SliderSetting("Радиус поиска", 24.0, 6.0, 96.0, 2.0);
+
+    // Incremental ore scan state: a full box scan at the maximum radius is millions of
+    // block lookups, so hasNearbyOre() advances a cursor by a fixed budget each tick
+    // instead of scanning the whole volume in one frame.
+    private static final int SCAN_BUDGET_PER_TICK = 30000;
+    private static final long SCAN_FOUND_TTL_MS = 600L;
+    private BlockPos scanCenter;
+    private int scanRadius = -1;
+    private int scanX;
+    private int scanY;
+    private int scanZ;
+    private boolean scanActive;
+    private boolean scanFound;
+    private long scanFoundAt;
+    private long scanFinishedAt;
     public static final int VALUE_600 = 600;
     private int ticks;
     private AutoMine.MineTarget point;
@@ -759,14 +774,67 @@ public final class AutoMine extends Module {
     }
 
     private boolean hasNearbyOre() {
-        if (mc.player == null || mc.world == null) return false;
+        if (mc.player == null || mc.world == null) {
+            this.scanActive = false;
+            this.scanFound = false;
+            return false;
+        }
         BlockPos center = mc.player.getBlockPos();
         int radius = (int) Math.ceil(searchRadius.get().doubleValue());
-        for (BlockPos pos : BlockPos.iterate(center.add(-radius, -radius / 2, -radius),
-                center.add(radius, radius / 2, radius))) {
-            if (isOre(mc.world.getBlockState(pos))) return true;
+        long now = System.currentTimeMillis();
+
+        boolean restart = this.scanRadius != radius
+                || this.scanCenter == null
+                || Math.abs(center.getX() - this.scanCenter.getX()) > 2
+                || Math.abs(center.getY() - this.scanCenter.getY()) > 2
+                || Math.abs(center.getZ() - this.scanCenter.getZ()) > 2
+                || (this.scanFound && now - this.scanFoundAt > SCAN_FOUND_TTL_MS)
+                || (!this.scanActive && !this.scanFound
+                        && (this.scanFinishedAt == 0L || now - this.scanFinishedAt > 1000L));
+        if (restart) {
+            this.scanCenter = center.toImmutable();
+            this.scanRadius = radius;
+            this.scanX = -radius;
+            this.scanY = -radius / 2;
+            this.scanZ = -radius;
+            this.scanActive = true;
+            this.scanFound = false;
+            this.scanFinishedAt = 0L;
         }
-        return false;
+        if (this.scanFound) {
+            return true;
+        }
+
+        int budget = SCAN_BUDGET_PER_TICK;
+        int r = this.scanRadius;
+        int ry = r / 2;
+        BlockPos origin = this.scanCenter;
+        while (budget-- > 0) {
+            BlockPos pos = new BlockPos(origin.getX() + this.scanX, origin.getY() + this.scanY, origin.getZ() + this.scanZ);
+            if (isOre(mc.world.getBlockState(pos))) {
+                this.scanFound = true;
+                this.scanFoundAt = now;
+                this.scanActive = false;
+                return true;
+            }
+            if (++this.scanX > r) {
+                this.scanX = -r;
+                if (++this.scanZ > r) {
+                    this.scanZ = -r;
+                    if (++this.scanY > ry) {
+                        // Whole box scanned, nothing found: keep the negative result for
+                        // a second before rescanning (see the restart condition above).
+                        this.scanActive = false;
+                        this.scanFinishedAt = now;
+                        this.scanCenter = center.toImmutable();
+                        return false;
+                    }
+                }
+            }
+        }
+        // Scan still in progress this tick: report the last known state (ore may be
+        // announced on a later tick once the cursor reaches it).
+        return this.scanFound;
     }
 
     private static boolean isValidBlock(Block block) {

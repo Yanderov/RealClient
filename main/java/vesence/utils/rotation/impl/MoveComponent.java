@@ -2,6 +2,7 @@ package vesence.utils.rotation.impl;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.util.InputUtil;
 import vesence.event.EventInit;
 import vesence.event.player.EventInput;
 import vesence.utils.rotation.Component;
@@ -19,6 +20,7 @@ public class MoveComponent extends Component {
     public static boolean stop = false;
     private static final Map<String, Integer> timedStops = new HashMap<>();
     private static final Set<String> ownedStops = new HashSet<>();
+    private boolean wasStopped;
 
     public static void acquireStop(String owner) {
         if (owner != null && !owner.isBlank()) {
@@ -48,8 +50,26 @@ public class MoveComponent extends Component {
         return stop || !timedStops.isEmpty() || !ownedStops.isEmpty();
     }
 
+    /** Re-syncs the sprint binding with the physical key after a stop forced it off. */
+    private void restoreSprintKeyFromPhysical() {
+        try {
+            if (mc.options == null || mc.options.sprintKey == null || mc.getWindow() == null) return;
+            int code = InputUtil.fromTranslationKey(mc.options.sprintKey.getBoundKeyTranslationKey()).getCode();
+            mc.options.sprintKey.setPressed(InputUtil.isKeyPressed(mc.getWindow(), code));
+        } catch (Throwable ignored) {
+        }
+    }
+
     @EventInit
     public void onEvent(EventInput event) {
+        if (!isStopped()) {
+            if (this.wasStopped) {
+                this.wasStopped = false;
+                this.restoreSprintKeyFromPhysical();
+            }
+            return;
+        }
+        this.wasStopped = true;
         if (isStopped()) {
             event.setStrafe(0.0F);
             event.setForward(0.0F);

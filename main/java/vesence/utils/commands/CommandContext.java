@@ -34,7 +34,6 @@ public final class CommandContext {
          case "bind" -> "Binds";
          case "waypoint" -> "Waypoints";
          case "event" -> "Events";
-         case "fakeplayer" -> "FakePlayer";
          case "blockesp" -> "BlockESP";
          case "invsee" -> "Invsee";
          default -> "RealClient";

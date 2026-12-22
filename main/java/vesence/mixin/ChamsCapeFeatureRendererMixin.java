@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vesence.Vesence;
 import vesence.module.impl.visuals.Attributes;
-import vesence.module.impl.visuals.Chams;
 import vesence.module.impl.visuals.CustomModels;
 import vesence.module.impl.visuals.Cape;
 import vesence.module.impl.visuals.ShaderESP;
@@ -38,9 +37,7 @@ public class ChamsCapeFeatureRendererMixin {
             return;
         }
         MinecraftClient client = MinecraftClient.getInstance();
-        Chams chams = Vesence.get.manager.get(Chams.class);
         Attributes attributes = Vesence.get.manager.get(Attributes.class);
-        boolean chamsActive = chams != null && chams.enable;
         boolean localBackItems = attributes != null && attributes.enable
                 && client.player != null && state.id == client.player.getId()
                 && attributes.hasBackAttributeEnabled();
@@ -49,10 +46,6 @@ public class ChamsCapeFeatureRendererMixin {
             return;
         }
         if (client.world == null || !(client.world.getEntityById(state.id) instanceof PlayerEntity player)) return;
-        if (chamsActive && chams.shouldHideItemsAndCape(player)) {
-            ci.cancel();
-            return;
-        }
 
         Cape cape = Vesence.get.manager.get(Cape.class);
         if (cape != null && cape.enable && player instanceof AbstractClientPlayerEntity clientPlayer

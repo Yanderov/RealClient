@@ -51,6 +51,7 @@ import vesence.module.api.IModule;
 import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.HueSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 import vesence.renderengine.FrameEntityIndex;
 import vesence.renderengine.render.Renderer2D;
@@ -84,6 +85,24 @@ public class Projectile extends Module {
                .texture("Sampler0", BLOOM_TEXTURE)
                .build());
 
+   // Continuous trajectory lines (replacing the old per-sample bloom dots).
+   private static final RenderPipeline LINE_PIPELINE = RenderPipelines.register(
+         RenderPipeline.builder(new Snippet[]{RenderPipelines.POSITION_COLOR_SNIPPET})
+               .withLocation(Identifier.of("vesence", "projectile_line"))
+               .withVertexFormat(VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES)
+               .withCull(false)
+               .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+               .withDepthWrite(false)
+               .withBlend(BlendFunction.TRANSLUCENT)
+               .build());
+   private static final RenderLayer LINE_LAYER = RenderLayer.of(
+         "projectile_line",
+         RenderSetup.builder(LINE_PIPELINE)
+               .expectedBufferSize(262144)
+               .translucent()
+               .build());
+
+   private final HueSetting trajectoryColor = new HueSetting("Цвет траектории", 66.0F, 0.85F, 1.0F);
    private final SliderSetting size = new SliderSetting("Размер", 1.2F, 0.6F, 2.4F, 0.1F, false);
    private final BooleanSetting glow = new BooleanSetting("Свечение", true);
    private final SliderSetting thickness = new SliderSetting("Толщина", 1.0F, 0.3F, 3.0F, 0.1F, false);
@@ -116,7 +135,7 @@ public class Projectile extends Module {
    private Immediate immediate;
 
    public Projectile() {
-      this.addSettings(new Setting[]{this.size, this.glow, this.thickness,
+      this.addSettings(new Setting[]{this.trajectoryColor, this.size, this.glow, this.thickness,
             this.pearls, this.arrows, this.tridents, this.items});
    }
 
@@ -168,47 +187,39 @@ public class Projectile extends Module {
                   impact.set(endPos, seconds, this.iconFor(entity, type), entity.getId());
                   impactPoints.add(impact);
                }
-               if (buffer == null) {
-                  buffer = immediate.getBuffer(BLOOM_LAYER);
+               // Continuous segmented line along the whole trajectory, fading with distance.
+               VertexConsumer lines = immediate.getBuffer(LINE_LAYER);
+               int baseColor = ColorUtil.themed(this.trajectoryColor);
+               int baseR = (baseColor >> 16) & 0xFF;
+               int baseG = (baseColor >> 8) & 0xFF;
+               int baseB = baseColor & 0xFF;
+               int baseA = (baseColor >> 24) & 0xFF;
+               int segments = points.size() - 1;
+               for (int i = 0; i < segments; i++) {
+                  Vec3d startPos = points.get(i);
+                  Vec3d endPos2 = points.get(i + 1);
+                  float f0 = segments <= 1 ? 0.0F : i / (float) segments;
+                  float f1 = segments <= 1 ? 1.0F : (i + 1) / (float) segments;
+                  int a0 = Math.round(baseA * (1.0F - 0.75F * f0));
+                  int a1 = Math.round(baseA * (1.0F - 0.75F * f1));
+                  lines.vertex(worldMatrix, (float) startPos.x, (float) startPos.y, (float) startPos.z)
+                        .color(baseR / 255.0F, baseG / 255.0F, baseB / 255.0F, a0 / 255.0F);
+                  lines.vertex(worldMatrix, (float) endPos2.x, (float) endPos2.y, (float) endPos2.z)
+                        .color(baseR / 255.0F, baseG / 255.0F, baseB / 255.0F, a1 / 255.0F);
                }
 
-               for (int i = 0; i < points.size() - 1; i++) {
-                  Vec3d start = points.get(i);
-                  Vec3d end = points.get(i + 1);
-
-                  int samples = Math.max(2, Math.min(16,
-                        (int) Math.ceil(start.distanceTo(end) / Math.max(quadSize * 0.85F, 0.07F))));
-                  for (int j = 0; j < samples; j++) {
-                     double delta = j / (double) samples;
-                     float gradientPosition = (float) ((i + delta) / Math.max(1.0, points.size() - 1.0));
-                     int theme = ColorUtil.themeAt(gradientPosition, 255);
-                     int outerColor = ColorUtil.replAlpha(theme, 92);
-                     int coreColor = brighten(theme, 0.58F, 210);
-                     int outerR = (outerColor >> 16) & 0xFF;
-                     int outerG = (outerColor >> 8) & 0xFF;
-                     int outerB = outerColor & 0xFF;
-                     int outerA = (outerColor >> 24) & 0xFF;
-                     int coreR = (coreColor >> 16) & 0xFF;
-                     int coreG = (coreColor >> 8) & 0xFF;
-                     int coreB = coreColor & 0xFF;
-                     int coreA = (coreColor >> 24) & 0xFF;
-
-                     billboardMatrix.set(worldMatrix)
-                           .translate(
-                                 (float) MathHelper.lerp(delta, start.x, end.x),
-                                 (float) MathHelper.lerp(delta, start.y, end.y),
-                                 (float) MathHelper.lerp(delta, start.z, end.z))
-                           .rotate(cameraRotation);
-                     if (glow.get()) {
-                        addBloomQuad(buffer, billboardMatrix,
-                              -quadSize, -quadSize, quadSize * 2.0F, quadSize * 2.0F,
-                              outerR, outerG, outerB, outerA);
-                     }
-                     float coreSize = quadSize * 0.42F;
-                     addBloomQuad(buffer, billboardMatrix,
-                           -coreSize, -coreSize, coreSize * 2.0F, coreSize * 2.0F,
-                           coreR, coreG, coreB, coreA);
+               // One soft bloom at the landing point instead of hundreds of dots along the path.
+               if (glow.get()) {
+                  if (buffer == null) {
+                     buffer = immediate.getBuffer(BLOOM_LAYER);
                   }
+                  float glowSize = visualScale * 0.35F * thickness.get().floatValue();
+                  billboardMatrix.set(worldMatrix)
+                        .translate((float) endPos.x, (float) endPos.y, (float) endPos.z)
+                        .rotate(cameraRotation);
+                  addBloomQuad(buffer, billboardMatrix,
+                        -glowSize, -glowSize, glowSize * 2.0F, glowSize * 2.0F,
+                        baseR, baseG, baseB, Math.round(baseA * 0.75F));
                }
             }
          } finally {

@@ -858,8 +858,25 @@ public class AccountSwitcherWindow {
         if (nick == null || nick.isEmpty()) return;
         try {
             MinecraftClient mc = MinecraftClient.getInstance();
+            // A bot on screen keeps owning mc.player: put the main account back first,
+            // otherwise every action keeps going to that bot after the switch.
+            try {
+                vesence.bots.BotManager botManager = vesence.bots.BotManager.peek();
+                if (botManager != null && botManager.hasNonMainForeground()) botManager.switchToMain();
+            } catch (Throwable ignored) {
+            }
             Session session = new Session(nick, UUID.randomUUID(), "", java.util.Optional.empty(), java.util.Optional.empty());
             ((MinecraftClientAccessor) mc).setSession(session);
+            // The live connection still belongs to the previous account: eating/using
+            // items would act on it while the client shows the new name. Disconnect
+            // so the next login uses the new session (same when a bot was foreground).
+            if (mc.player != null && mc.world != null) {
+                try {
+                    vesence.utils.chat.ClientChat.info("Account", "Аккаунт сменён: переподключись к серверу новым аккаунтом");
+                } catch (Throwable ignored2) {
+                }
+                mc.disconnectWithProgressScreen(true);
+            }
             if (playSound) {
                 SoundUtil.playUi("accountswitch", 0.8F, 120L);
             }

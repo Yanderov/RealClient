@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import vesence.event.EventManager;
 import vesence.event.input.MouseScrollEvent;
-import vesence.module.impl.visuals.AfkScreen;
 import vesence.module.impl.visuals.Hud;
 
 @Environment(EnvType.CLIENT)
@@ -22,7 +21,6 @@ public class MouseScrollMixin {
       cancellable = true
    )
    private void handleMenuMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
-      AfkScreen.handleInput();
       double[] cursorX = new double[1];
       double[] cursorY = new double[1];
       GLFW.glfwGetCursorPos(window, cursorX, cursorY);

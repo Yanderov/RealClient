@@ -37,6 +37,11 @@ public class ClickGuiState {
     private final Map<FloatSetting, AnimationUtils> sliderAnimation = new HashMap<>();
     private final Map<FloatSetting, Double> sliderDragMouseX = new HashMap<>();
     private final Map<FloatSetting, Double> sliderDragRemainder = new HashMap<>();
+    // Color picker drag: which setting/part is being dragged and where its panel started.
+    private vesence.wui.client.modules.settings.implement.ColorSetting draggingColorSetting;
+    private int draggingColorPart;
+    private float draggingColorPanelX;
+    private float draggingColorSettingY;
     private final Map<String, AnimationUtils> modeAnimation = new HashMap<>();
     private final Map<String, AnimationUtils> listAnimation = new HashMap<>();
     private final Map<String, AnimationUtils> bindAnimation = new HashMap<>();
@@ -190,6 +195,41 @@ public class ClickGuiState {
         float value = setting.get() + wholeSteps * increment;
         value = Math.round(value / increment) * increment;
         return Math.max(setting.getMin(), Math.min(setting.getMax(), value));
+    }
+
+    public void beginColorDrag(vesence.wui.client.modules.settings.implement.ColorSetting setting, int part, float panelX, float settingY) {
+        this.draggingColorSetting = setting;
+        this.draggingColorPart = part;
+        this.draggingColorPanelX = panelX;
+        this.draggingColorSettingY = settingY;
+    }
+
+    public void endColorDrag() {
+        this.draggingColorSetting = null;
+    }
+
+    /** Applies the current mouse position to the dragged color part; called every frame while dragging. */
+    public void updateColorDrag(vesence.wui.client.modules.settings.implement.ColorSetting setting, double mouseX, double mouseY) {
+        if (this.draggingColorSetting != setting) return;
+        float x = this.draggingColorPanelX + ClickGuiLayout.SETTING_LEFT;
+        float w = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
+        float paletteY = this.draggingColorSettingY + ClickGuiLayout.COLOR_HEADER_HEIGHT;
+        float hueY = paletteY + ClickGuiLayout.COLOR_PALETTE_HEIGHT + ClickGuiLayout.COLOR_PANEL_GAP;
+        float alphaY = hueY + ClickGuiLayout.COLOR_BAR_HEIGHT + 3f;
+        float fx = (float) mouseX;
+        float fy = (float) mouseY;
+        if (this.draggingColorPart == 0) {
+            setting.setSaturation((fx - x) / w);
+            setting.setBrightness(1f - (fy - paletteY) / ClickGuiLayout.COLOR_PALETTE_HEIGHT);
+        } else if (this.draggingColorPart == 1) {
+            setting.setHue((fx - x) / w);
+        } else {
+            setting.setAlphaValue((fx - x) / w);
+        }
+        // Persist like the legacy hue editor does on every change.
+        if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
+            vesence.Vesence.get.configManager.autoSave();
+        }
     }
 
     public float getScroll(Module.ModuleCategory category) {

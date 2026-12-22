@@ -36,7 +36,17 @@ public final class MarketPrices {
         AVG
     }
 
-    record Listing(String name, String idPath, long price) {
+    /** Where a price came from: a lot listing, or the stats lines of the market item page. */
+    enum Kind {
+        LOT,
+        MIN,
+        AVG
+    }
+
+    record Listing(String name, String idPath, long price, Kind kind) {
+        Listing(String name, String idPath, long price) {
+            this(name, idPath, price, Kind.LOT);
+        }
     }
 
     private static final Pattern NAME_PRICE = Pattern.compile("^(.+?)\\s*(?:—|-|:|•|x\\d+)?\\s*(\\d[\\d\\s'_,.]*)\\s*(?:\\$|руб|монет|coins|бакс).*$");
@@ -103,15 +113,7 @@ public final class MarketPrices {
                 ItemStack stack = slot.getStack();
                 if (stack.isEmpty()) continue;
                 if (hasMarketMarker(stack)) markerSeen = true;
-                long total = extractPrice(stack);
-                if (total > 0) {
-                    // Stats lore ("Минимальная цена: 60") is already per item; a lot lore
-                    // price is for the whole stack, and AutoSell sends the per-item price.
-                    long perItem = hasStatsLore(stack) ? total
-                            : Math.max(1L, total / Math.max(1, stack.getCount()));
-                    String idPath = Registries.ITEM.getId(stack.getItem()).getPath();
-                    found.add(new Listing(stack.getName().getString(), idPath, perItem));
-                }
+                found.addAll(listingsOf(stack));
             }
             if (!titleMatch && !markerSeen) return;
             if (!found.isEmpty()) {
@@ -120,21 +122,44 @@ public final class MarketPrices {
             }
         }
 
-        private long extractPrice(ItemStack stack) {
-            // Market search stats screen: "Минимальная цена: 60" is the per-item minimum and
-            // "Средняя цена: 249" follows it — AuctionHelper's max-of-price-lines would take
-            // the average, so the minimum line wins when present.
-            for (net.minecraft.text.Text line : loreLines(stack)) {
-                String normalized = normalizeName(line.getString());
-                if (normalized.contains("минимальная цена") || normalized.contains("минимальная стоимость")
-                        || normalized.contains("min price")) {
-                    Long min = firstAmount(line.getString());
-                    if (min != null && min > 0) return min;
+        /**
+         * Prices of one market slot. The item stats page carries per-item stats lore
+         * ("Минимальная цена: 250" / "Средняя цена: 404" next to a "68,496"-style count line
+         * that must never be read as a price): both lines become kind-tagged listings so the
+         * Cheapest/Average strategies each get their own number. Plain lot lore prices are
+         * for the whole stack and are divided down to per-item, like AuctionHelper on /ah.
+         */
+        private List<Listing> listingsOf(ItemStack stack) {
+            String idPath = Registries.ITEM.getId(stack.getItem()).getPath();
+            String name = stack.getName().getString();
+            List<Listing> out = new ArrayList<>();
+            if (hasStatsLore(stack)) {
+                for (net.minecraft.text.Text line : loreLines(stack)) {
+                    String text = line.getString();
+                    String normalized = normalizeName(text);
+                    Kind kind = null;
+                    if (normalized.contains("минимальная цена") || normalized.contains("минимальная стоимость")
+                            || normalized.contains("min price")) {
+                        kind = Kind.MIN;
+                    } else if (normalized.contains("средняя цена") || normalized.contains("средняя стоимость")
+                            || normalized.contains("avg price") || normalized.contains("average price")) {
+                        kind = Kind.AVG;
+                    }
+                    if (kind != null) {
+                        Long amount = amountAfterLabel(text);
+                        if (amount != null && amount > 0) {
+                            out.add(new Listing(name, idPath, amount, kind));
+                        }
+                    }
                 }
+                return out;
             }
-            // Otherwise the same lore parsing AuctionHelper uses on /ah: price lines
-            // (цена/стоимость/монет/$ , k/m suffixes) plus the shared listing-price fallback.
-            return vesence.module.impl.misc.AuctionHelper.extractPrice(stack);
+            long total = vesence.module.impl.misc.AuctionHelper.extractPrice(stack);
+            if (total > 0) {
+                long perItem = Math.max(1L, total / Math.max(1, stack.getCount()));
+                out.add(new Listing(name, idPath, perItem, Kind.LOT));
+            }
+            return out;
         }
 
         private boolean hasStatsLore(ItemStack stack) {
@@ -167,12 +192,6 @@ public final class MarketPrices {
             return lore == null ? java.util.List.of() : lore.lines();
         }
 
-        private Long firstAmount(String line) {
-            Matcher m = ANY_NUMBER.matcher(line.replaceAll("§.", ""));
-            if (m.find()) return parsePaid(m.group(1));
-            Matcher digits = Pattern.compile("(\\d[\\d\\s\\u00A0'_,.]*)").matcher(line.replaceAll("§.", ""));
-            return digits.find() ? parsePaid(digits.group(1)) : null;
-        }
     }
 
     /** Parses one chat line into (name, price) listings; empty when it is not a price line. */
@@ -182,6 +201,22 @@ public final class MarketPrices {
         if (clean.isEmpty()) return List.of();
 
         List<Listing> out = new ArrayList<>();
+        // Stats lines printed in chat ("Минимальная цена: 250" / "Средняя цена: 404"):
+        // tag them by kind so the Average strategy does not average min+avg together.
+        String lowered = clean.toLowerCase(Locale.ROOT);
+        Kind statsKind = null;
+        if (lowered.contains("минимальная цена") || lowered.contains("минимальная стоимость")) {
+            statsKind = Kind.MIN;
+        } else if (lowered.contains("средняя цена") || lowered.contains("средняя стоимость")) {
+            statsKind = Kind.AVG;
+        }
+        if (statsKind != null) {
+            Long amount = amountAfterLabel(clean);
+            if (amount != null && amount > 0) {
+                out.add(new Listing(latestQuery, null, amount, statsKind));
+                return out;
+            }
+        }
         Matcher named = NAME_PRICE.matcher(clean);
         if (named.matches()) {
             String name = named.group(1).trim().replaceAll("[\\s\\-•:]+$", "");
@@ -270,7 +305,44 @@ public final class MarketPrices {
 
     /** Cheapest / average / undercut price over all latest listings, or -1 when nothing parsed yet. */
     public static long priceFor(Strategy strategy) {
-        return computeStrategy(prices(), strategy);
+        return selectPrice(latest, strategy);
+    }
+
+    /**
+     * First amount after the label colon of a stats line ("Минимальная цена: 1 250" -&gt; 1250).
+     * Thousand separators (space, NBSP, comma, dot, apostrophe) are stripped by parsePaid.
+     */
+    static Long amountAfterLabel(String line) {
+        if (line == null) return null;
+        String clean = line.replaceAll("§.", "");
+        int colon = clean.indexOf(':');
+        String tail = colon >= 0 ? clean.substring(colon + 1) : clean;
+        Matcher digits = AMOUNT.matcher(tail);
+        return digits.find() ? parsePaid(digits.group(1)) : null;
+    }
+
+    private static final Pattern AMOUNT = Pattern.compile("(\\d[\\d\\s\\u00A0'_,.]*)");
+
+    /**
+     * Picks the sell price for a strategy: stats AVG lines feed only the Average strategy
+     * (the "Средняя цена" number itself), MIN/LOT prices feed Cheapest and Undercut.
+     */
+    static long selectPrice(List<Listing> listings, Strategy strategy) {
+        if (listings == null || listings.isEmpty()) return -1L;
+        List<Long> base = new ArrayList<>();
+        List<Long> avgKind = new ArrayList<>();
+        for (Listing listing : listings) {
+            if (listing.price() <= 0) continue;
+            if (listing.kind() == Kind.AVG) {
+                avgKind.add(listing.price());
+            } else {
+                base.add(listing.price());
+            }
+        }
+        if (strategy == Strategy.AVG && !avgKind.isEmpty()) {
+            return computeStrategy(avgKind, Strategy.AVG);
+        }
+        return computeStrategy(base, strategy);
     }
 
     /** Cheapest / average / undercut price of the listings that belong to this exact item, or -1. */
@@ -292,7 +364,7 @@ public final class MarketPrices {
         String wantedPath = normalizeName(idPath);
         String wantedId = normalizeName(idString);
         String query = normalizeName(latestQuery);
-        List<Long> candidates = new ArrayList<>();
+        List<Listing> candidates = new ArrayList<>();
         for (Listing listing : all) {
             String name = normalizeName(listing.name());
             boolean match = name.equals(wantedName)
@@ -302,9 +374,9 @@ public final class MarketPrices {
                     || (listing.idPath() != null && normalizeName(listing.idPath()).equals(wantedPath))
                     || (name.equals(query) && (query.equals(wantedName) || query.equals(wantedRu)
                             || query.equals(wantedPath) || query.equals(wantedId)));
-            if (match) candidates.add(listing.price());
+            if (match) candidates.add(listing);
         }
-        return computeStrategy(candidates, strategy);
+        return selectPrice(candidates, strategy);
     }
 
     /**

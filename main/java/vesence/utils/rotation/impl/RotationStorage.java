@@ -117,6 +117,7 @@ public class RotationStorage extends Component {
 
     @EventInit
     public void onEventTick(EventUpdate event) {
+        if (URotations.frozenForForeground()) return;
         if (currentTask().equals(RotationTask.AIM) && idleTicks() > currentTimeout()) {
             currentTask(RotationTask.RESET);
         }
@@ -130,6 +131,7 @@ public class RotationStorage extends Component {
     public static void update(Rotation target, float yawSpeed, float pitchSpeed, float yawReturnSpeed, float pitchReturnSpeed, int timeout, int priority, boolean clientRotation) {
         final RotationStorage instance = RotationStorage.instance;
         if (mc.player == null) return;
+        if (URotations.frozenForForeground()) return;
         if (instance.currentPriority() > priority) {
             return;
         }

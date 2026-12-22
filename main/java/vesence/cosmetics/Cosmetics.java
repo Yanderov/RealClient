@@ -31,7 +31,8 @@ public final class Cosmetics {
                 {"legs", "Legs"}, {"neck", "Necklaces"}, {"watch", "Watches"}, {"aura", "Aura"}, {"cape", "Capes"},
                 {"pet", "Pets"}, {"character", "Characters"}, {"sword", "Swords"}, {"axe", "Axes"}, {"mace", "Maces"},
                 {"spear", "Spears"}, {"bow", "Bows"}, {"crossbow", "Crossbows"}, {"totem", "Totems"},
-                {"gapple", "Golden Apples"}, {"egapple", "Enchanted Apples"}, {"crystal", "Crystals"}, {"anchor", "Anchors"}};
+                {"gapple", "Golden Apples"}, {"egapple", "Enchanted Apples"}, {"crystal", "Crystals"}, {"anchor", "Anchors"},
+                {"attributes", "Attributes"}};
         for (String[] slot : slots) SLOTS.put(slot[0], slot[1]);
     }
 

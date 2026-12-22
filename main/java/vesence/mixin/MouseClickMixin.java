@@ -14,7 +14,6 @@ import vesence.Vesence;
 import vesence.event.EventManager;
 import vesence.event.input.CursorLockEvent;
 import vesence.event.input.MouseButtonEvent;
-import vesence.module.impl.visuals.AfkScreen;
 
 @Environment(EnvType.CLIENT)
 @Mixin({Mouse.class})
@@ -25,7 +24,6 @@ public class MouseClickMixin {
       cancellable = true
    )
    private void handleMenuMouseClick(long window, MouseInput input, int action, CallbackInfo ci) {
-      AfkScreen.handleInput();
       vesence.module.api.setting.impl.BindSettings.noteMouse(input.button(), action);
       double[] xPos = new double[1];
       double[] yPos = new double[1];

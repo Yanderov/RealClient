@@ -42,17 +42,82 @@ public final class Beautify extends Module {
             new vesence.module.api.setting.impl.BindSettings("Окно истории чата", -1);
     private boolean historyKeyDown;
 
+    // Transferred from the removed Better Minecraft module: smooth scroll, chat letter
+    // animation and the hotbar value display type. Replace Bar / Replace Buttons are
+    // the HOTBAR / BUTTONS elements above (single source of truth, no duplicates).
+    private static final BooleanSetting ANIMATIONS_ENABLED = new BooleanSetting("Animations", false);
+    private static final BooleanSetting CINEMATIC_CAMERA_ENABLED = new BooleanSetting("Cinematic Camera", false);
+    private static final BooleanSetting CAMERA_CLIP_ENABLED = new BooleanSetting("Camera Clip", false);
+    private Animations animationsModule;
+    private InterpolateF5 cinematicCameraModule;
+    private CameraClip cameraClipModule;
+
     public Beautify() {
         instance = this;
         this.defaultEnabled = true;
         addSettings(new Setting[]{elements, animations, CUSTOM_FONT,
                 CustomChat.opacity, CustomChat.inputField, CHAT_TYPING_SOUND, HISTORY_KEY,
-                CustomTab.showPing, CustomTab.showHeads});
+                CustomTab.showPing, CustomTab.showHeads,
+                vesence.module.impl.misc.BetterMinecraft.smoothScroll,
+                vesence.module.impl.misc.BetterMinecraft.chatLetterAnimation,
+                vesence.module.impl.misc.BetterMinecraft.animationSpeed,
+                vesence.module.impl.misc.BetterMinecraft.valuesDisplayType});
     }
 
     private static boolean on() {
         Beautify module = instance;
         return module != null && module.enable;
+    }
+
+    /** Whether Beautify itself is switched on (used by the transferred engine gates). */
+    public static boolean isOn() {
+        return on();
+    }
+
+    /** Attaches the three moved helper modules (Camera Clip, Cinematic Camera, Animations). */
+    public void attachMovedModules(Animations animations, InterpolateF5 cinematicCamera, CameraClip cameraClip) {
+        this.animationsModule = animations;
+        this.cinematicCameraModule = cinematicCamera;
+        this.cameraClipModule = cameraClip;
+        addMovedModuleSettings(ANIMATIONS_ENABLED, animations);
+        addMovedModuleSettings(CINEMATIC_CAMERA_ENABLED, cinematicCamera);
+        addMovedModuleSettings(CAMERA_CLIP_ENABLED, cameraClip);
+    }
+
+    private void addMovedModuleSettings(BooleanSetting enabled, Module component) {
+        if (component == null) return;
+        this.addSetting(enabled);
+        for (Setting<?> setting : component.getSettings()) {
+            java.util.function.Supplier<Boolean> originalHidden = setting.hidden;
+            setting.hidden = () -> !enabled.get() || Boolean.TRUE.equals(originalHidden.get());
+            this.addSetting(setting);
+        }
+    }
+
+    public void synchronizeMovedModules() {
+        synchronizeMovedModule(ANIMATIONS_ENABLED, this.animationsModule);
+        synchronizeMovedModule(CINEMATIC_CAMERA_ENABLED, this.cinematicCameraModule);
+        synchronizeMovedModule(CAMERA_CLIP_ENABLED, this.cameraClipModule);
+    }
+
+    private void synchronizeMovedModule(BooleanSetting enabled, Module component) {
+        if (component == null) return;
+        boolean targetState = this.enable && enabled.get();
+        if (component.enable != targetState) {
+            component.setState(targetState);
+        }
+    }
+
+    private void disableMovedModules() {
+        disableMovedModule(this.animationsModule);
+        disableMovedModule(this.cinematicCameraModule);
+        disableMovedModule(this.cameraClipModule);
+    }
+
+    private void disableMovedModule(Module component) {
+        if (component != null && component.enable) {
+            component.setState(false);
+        }
     }
 
     public static boolean chat() { return on() && CHAT.get(); }
@@ -62,6 +127,12 @@ public final class Beautify extends Module {
     public static boolean hotbar() { return on() && HOTBAR.get(); }
 
     public static boolean chatTypingSound() { return on() && CHAT_TYPING_SOUND.get(); }
+
+    @Override
+    public void onDisable() {
+        disableMovedModules();
+        super.onDisable();
+    }
 
     @Override
     public void onEnable() {
@@ -92,6 +163,7 @@ public final class Beautify extends Module {
     @vesence.event.EventInit
     public void onUpdate(vesence.event.impl.EventUpdate event) {
         enableHelpers();
+        synchronizeMovedModules();
         boolean down = mc.currentScreen == null && HISTORY_KEY.isPressed();
         if (down && !historyKeyDown) mc.setScreen(new vesence.ui.ChatHistoryScreen());
         historyKeyDown = down;

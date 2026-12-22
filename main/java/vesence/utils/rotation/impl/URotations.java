@@ -23,6 +23,17 @@ public class URotations extends Component {
    public static Rotation targetRotation;
    private static boolean deltaModeOneOwner;
 
+   /**
+    * Crutch for bot session switches: while true, foreground rotation writers are paused
+    * so a bot does not snap its head to the previous session's aim target on switch.
+    * Background sessions are never frozen (see {@link #frozenForForeground()}).
+    */
+   public static volatile boolean rotationFrozen;
+
+   public static boolean frozenForForeground() {
+      return rotationFrozen && !vesence.bots.BotContext.background();
+   }
+
    public static boolean isRotating() {
       return !currentTask.equals(RotationTask.IDLE);
    }
@@ -57,6 +68,7 @@ public class URotations extends Component {
    public static void update(
            Rotation target, float yawSpeed, float pitchSpeed, float yawReturnSpeed, float pitchReturnSpeed, int timeout,
            int priority, boolean clientRotation) {
+      if (frozenForForeground()) return;
       if (currentPriority <= priority) {
          deltaModeOneOwner = false;
          if (currentTask.equals(RotationTask.IDLE) && !clientRotation) {
@@ -81,6 +93,7 @@ public class URotations extends Component {
 
    /** Delta RotationProcessor initial AIM turn, including its exact sensitivity quantizer. */
    public static void updateDeltaModeOne(Rotation target, int priority) {
+      if (frozenForForeground()) return;
       if (mc.player == null || currentPriority > priority) return;
       if (currentTask.equals(RotationTask.IDLE)) {
          FreeLookUtil.freeYaw = mc.player.getYaw();
@@ -115,6 +128,7 @@ public class URotations extends Component {
 
    /** Completes donor mode-1 RESET in the same age-10 global tick. */
    public static void finishDeltaModeOne() {
+      if (frozenForForeground()) return;
       if (!deltaModeOneOwner || mc.player == null) return;
       Rotation target = new Rotation(FreeLookUtil.freeYaw, FreeLookUtil.freePitch);
       Rotation current = new Rotation(mc.player);
@@ -160,6 +174,7 @@ public class URotations extends Component {
            int priority,
            float yawReturnSpeed,
            float pitchReturnSpeed) {
+      if (frozenForForeground()) return;
       if (mc.player == null || currentPriority > priority) return;
       deltaModeOneOwner = false;
       if (currentTask.equals(RotationTask.IDLE)) {
@@ -190,6 +205,9 @@ public class URotations extends Component {
    }
 
    static boolean updateRotation(Rotation targetRotation, float yawSpeed, float pitchSpeed) {
+      if (frozenForForeground()) {
+         return false;
+      }
       if (mc.player == null) {
          return false;
       } else {
@@ -220,6 +238,49 @@ public class URotations extends Component {
       currentPriority = 0;
       deltaModeOneOwner = false;
       FreeLookUtil.active = false;
+   }
+
+   /** Snapshot of the whole rotation state (bot sessions swap it in/out per tick). */
+   public record State(RotationTask task, float yawSpeed, float pitchSpeed, float yawReturnSpeed,
+                       float pitchReturnSpeed, int priority, int timeout, int idleTicks,
+                       Rotation target, boolean deltaOwner, float freeYaw, float freePitch, boolean freeActive) {
+   }
+
+   public static State captureState() {
+      return new State(currentTask, currentYawSpeed, currentPitchSpeed, currentYawReturnSpeed,
+              currentPitchReturnSpeed, currentPriority, currentTimeout, idleTicks,
+              targetRotation, deltaModeOneOwner, FreeLookUtil.freeYaw, FreeLookUtil.freePitch, FreeLookUtil.active);
+   }
+
+   public static void restoreState(State state) {
+      if (state == null) return;
+      currentTask = state.task();
+      currentYawSpeed = state.yawSpeed();
+      currentPitchSpeed = state.pitchSpeed();
+      currentYawReturnSpeed = state.yawReturnSpeed();
+      currentPitchReturnSpeed = state.pitchReturnSpeed();
+      currentPriority = state.priority();
+      currentTimeout = state.timeout();
+      idleTicks = state.idleTicks();
+      targetRotation = state.target();
+      deltaModeOneOwner = state.deltaOwner();
+      FreeLookUtil.freeYaw = state.freeYaw();
+      FreeLookUtil.freePitch = state.freePitch();
+      FreeLookUtil.active = state.freeActive();
+   }
+
+   /** Hard reset for a session switch: keep this player's own yaw/pitch, drop any aim task. */
+   public static void resetForSession() {
+      currentTask = RotationTask.IDLE;
+      currentPriority = 0;
+      deltaModeOneOwner = false;
+      targetRotation = null;
+      idleTicks = 0;
+      FreeLookUtil.active = false;
+      if (mc.player != null) {
+         FreeLookUtil.freeYaw = mc.player.getYaw();
+         FreeLookUtil.freePitch = mc.player.getPitch();
+      }
    }
 
    @Environment(EnvType.CLIENT)

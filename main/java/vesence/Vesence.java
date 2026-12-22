@@ -35,7 +35,6 @@ import vesence.utils.render.animation.util.AnimationSystem;
 import vesence.utils.render.ResourceManager;
 import vesence.utils.render.text.FontRegistry;
 import vesence.utils.render.ttf.TtfStartupPreloader;
-import vesence.ui.clickgui.GuiClient;
 import vesence.utils.render.math.animation.anim2.Animation;
 import vesence.utils.render.math.animation.anim.util.Animation2;
 import vesence.utils.render.math.animation.anim2.Easing;
@@ -161,7 +160,6 @@ public class Vesence implements ClientModInitializer {
         EventManager.register(vesence.module.impl.delta.assistant.DeltaStopHandler.INSTANCE);
         EventManager.register(vesence.module.impl.combat.newreleon.aura.deltacrit.DeltaCritPlayerTickBridge.INSTANCE);
 
-        GuiClient.registerEventHandlers();
         vesence.wui.client.ui.MenuPanel.registerRenderHook();
         vesence.ui.MainScreen.registerEventHandler();
         EventManager.register(this);
@@ -196,7 +194,6 @@ public class Vesence implements ClientModInitializer {
         }
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            vesence.remote.ClickGuiPresenceService.getInstance().announceClosed();
             if (configManager != null) {
                 configManager.flushAutoSave();
             }
@@ -237,7 +234,6 @@ public class Vesence implements ClientModInitializer {
     @Exclude
     public static void invalidateGlContext() {
         System.out.println("[RealClient] OpenGL context lost - invalidating all cached GL resources");
-        vesence.remote.RemoteClickGuiWorldRenderer.getInstance().reset();
         vesence.renderengine.MainFramebufferBridge.reset();
         vesence.renderengine.render.TorusReflectionRenderer.reset();
         if (backend != null) {
@@ -273,12 +269,8 @@ public class Vesence implements ClientModInitializer {
                 vesence.renderengine.render.Renderer2D.nextBlurEpoch();
                 AnimationSystem.getInstance().tickOnceForFrame(renderFrameId);
                 ensureRendererInitialized();
-                if (renderer2D != null
-                        && !(client.currentScreen instanceof vesence.ui.clickgui.GuiClient)) {
-                    vesence.remote.RemoteClickGuiWorldRenderer.getInstance()
-                            .renderPending(client, renderer2D);
-                }
-                if (!vesence.ui.clickgui.GuiClient.needsRenderPass(client)) {
+                // RenderEvent fires only while the live ClickGUI (wui MenuPanel) is open.
+                if (!(client.currentScreen instanceof vesence.wui.client.ui.MenuPanel)) {
                     return;
                 }
 
@@ -331,8 +323,6 @@ public class Vesence implements ClientModInitializer {
 
     @EventInit
     public void onWorldChange(EventChangeWorld event) {
-        vesence.remote.ClickGuiPresenceService.getInstance().announceClosed();
-        vesence.remote.RemoteClickGuiWorldRenderer.getInstance().reset();
         if (configManager != null) {
             configManager.autoSave();
             System.out.println("[RealClient] Config auto-saved on world change");

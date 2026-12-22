@@ -32,6 +32,21 @@ public final class ColorUtil {
    public static int themeAt(float position, int alpha) {
       return Renderer2D.ColorUtil.getClientGradientColor(position, alpha);
    }
+
+   /**
+    * Per-module color resolution: in "Тема" mode every color feature follows the
+    * GUI-selected theme; only in "Свой"/"Свой градиент" mode does the module's own
+    * HueSetting win. Null own falls back to the theme.
+    */
+   public static int themed(vesence.module.api.setting.impl.HueSetting own) {
+      try {
+         if (own != null && vesence.module.impl.misc.ClickGui.isCustomColor()) {
+            return own.getRGBAWithAlpha();
+         }
+      } catch (Throwable ignored) {
+      }
+      return Renderer2D.ColorUtil.getClientColor();
+   }
    public static int reAlphaInt(int color, int alpha) {
       return MathHelper.clamp(alpha, 0, 255) << 24 | color & 16777215;
    }

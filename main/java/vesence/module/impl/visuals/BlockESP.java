@@ -296,7 +296,7 @@ public class BlockESP extends Module {
     /** Color for a wanted block, or -1. */
     private int blockColor(net.minecraft.block.BlockState state) {
         net.minecraft.block.Block block = state.getBlock();
-        if (!CUSTOM_BLOCKS.isEmpty() && CUSTOM_BLOCKS.contains(block)) return CUSTOM_COLOR;
+        if (!CUSTOM_BLOCKS.isEmpty() && CUSTOM_BLOCKS.contains(block)) return vesence.module.impl.misc.ClickGui.isCustomColor() ? CUSTOM_COLOR : (vesence.renderengine.render.Renderer2D.ColorUtil.getClientColor() | 0xFF000000);
         if (diamond.get() && (block == net.minecraft.block.Blocks.DIAMOND_ORE || block == net.minecraft.block.Blocks.DEEPSLATE_DIAMOND_ORE)) return 0xFF5DE8F0;
         if (debris.get() && block == net.minecraft.block.Blocks.ANCIENT_DEBRIS) return 0xFFB07A5A;
         if (emerald.get() && (block == net.minecraft.block.Blocks.EMERALD_ORE || block == net.minecraft.block.Blocks.DEEPSLATE_EMERALD_ORE)) return 0xFF3BE07A;

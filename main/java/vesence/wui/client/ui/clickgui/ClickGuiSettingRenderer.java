@@ -16,6 +16,7 @@ import vesence.wui.client.modules.settings.Setting;
 import vesence.wui.client.modules.settings.implement.ActionSetting;
 import vesence.wui.client.modules.settings.implement.BindSetting;
 import vesence.wui.client.modules.settings.implement.BooleanSetting;
+import vesence.wui.client.modules.settings.implement.ColorSetting;
 import vesence.wui.client.modules.settings.implement.FloatSetting;
 import vesence.wui.client.modules.settings.implement.ListSetting;
 import vesence.wui.client.modules.settings.implement.ModeSetting;
@@ -69,6 +70,9 @@ public class ClickGuiSettingRenderer {
             } else if (setting instanceof ActionSetting actionSetting) {
                 renderActionSetting(context, panelX, settingY, alpha, colorTheme, mouseX, mouseY, actionSetting, state);
                 settingYoffset += ClickGuiLayout.ACTION_SETTING_HEIGHT;
+            } else if (setting instanceof ColorSetting colorSetting) {
+                renderColorSetting(context, panelX, settingY, alpha, colorTheme, mouseX, mouseY, colorSetting, state);
+                settingYoffset += ClickGuiLayout.calculateColorSettingHeight(colorSetting);
             }
         }
 
@@ -86,13 +90,13 @@ public class ClickGuiSettingRenderer {
         float boxH = ClickGuiLayout.ACTION_BOX_HEIGHT;
         String label = fitText(issue(13), Lang.tr(actionSetting.name()), boxW - 8f);
         boolean hovered = HoveringUtils.isHovered(mouseX, mouseY, boxX, boxY, boxW, boxH);
-        // Gradient fill with a faint theme outline instead of a flat dark slab.
-        int topColor = ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * (hovered ? 0.85f : 0.5f)));
-        int bottomColor = ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.3f),
-                Math.round(alpha * (hovered ? 0.65f : 0.38f)));
-        RenderUtils.drawRoundedRect(context.getMatrices(), boxX - 0.7f, boxY - 0.7f, boxW + 1.4f, boxH + 1.4f, 4.5f,
-                ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * (hovered ? 0.5f : 0.22f))));
-        RenderUtils.drawGradientRect(context.getMatrices(), boxX, boxY, boxW, boxH, 4f, topColor, bottomColor);
+        // Unified glass button (same recipe as PanelScreen): dark translucent fill with a
+        // thin theme outline that brightens on hover - no flat gradient slab.
+        int fill = ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.85f),
+                Math.round(alpha * (hovered ? 0.92f : 0.78f)));
+        int outline = ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * (hovered ? 0.85f : 0.35f)));
+        RenderUtils.drawRoundedRect(context.getMatrices(), boxX, boxY, boxW, boxH, 4f, fill);
+        RenderUtils.drawRoundedRectOutline(context.getMatrices(), boxX, boxY, boxW, boxH, 4f, 4f, 4f, 4f, 0.6f, outline);
         issue(13).drawCenteredString(context.getMatrices(), label, boxX + boxW * 0.5f,
                 boxY + boxH * 0.5f - 2.5f,
                 ColorUtils.setAlphaColor(-1, alpha));
@@ -119,8 +123,11 @@ public class ClickGuiSettingRenderer {
         float backgroundProgress = backgroundAnimation.getValue();
         float circleProgress = circleAnimation.getValue();
 
-        int offColor = ColorUtils.darken(colorTheme, 0.05f);
-        int onColor = colorTheme;
+        boolean lightTheme = isLightColor(colorTheme);
+        // White theme: disabled = black track with a white knob, enabled = white track
+        // with a black knob. Other themes keep the theme-coloured track with a white knob.
+        int offColor = lightTheme ? ColorUtils.rgb(16, 17, 22) : ColorUtils.darken(colorTheme, 0.05f);
+        int onColor = lightTheme ? ColorUtils.rgb(245, 245, 248) : colorTheme;
 
         int r = (int) ((offColor >> 16 & 255) + ((onColor >> 16 & 255) - (offColor >> 16 & 255)) * backgroundProgress);
         int g = (int) ((offColor >> 8 & 255) + ((onColor >> 8 & 255) - (offColor >> 8 & 255)) * backgroundProgress);
@@ -154,7 +161,10 @@ public class ClickGuiSettingRenderer {
         );
 
         float circleX = panelX + 89.5f + (circleProgress * 6.2f);
-        RenderUtils.drawRoundCircle(context.getMatrices(), circleX + 0.5f, settingY + 2.5f, 7, ColorUtils.rgba(255, 255, 255, alpha));
+        int knobColor = lightTheme
+                ? ColorUtils.interpolateColor(ColorUtils.rgba(255, 255, 255, alpha), ColorUtils.rgba(18, 18, 22, alpha), circleProgress)
+                : ColorUtils.rgba(255, 255, 255, alpha);
+        RenderUtils.drawRoundCircle(context.getMatrices(), circleX + 0.5f, settingY + 2.5f, 7, knobColor);
     }
 
     private void renderFloatSetting(WContext context, float panelX, float settingY, int alpha, int colorTheme, double mouseX, double mouseY, FloatSetting floatSetting, ClickGuiState state) {
@@ -294,13 +304,15 @@ public class ClickGuiSettingRenderer {
             animation.update(selected ? 1f : 0f);
             float progress = animation.getValue();
 
-            int outerColor = ColorUtils.setAlphaColor(colorTheme, (int) (optAlpha * (0.3f + 0.7f * progress)));
-            int innerColor = selected ? ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.4f), optAlpha) : ColorUtils.rgba(255, 255, 255, optAlpha);
+            // Selection is a small elegant dot beside the option (animated in with
+            // progress), not a filled circle. Dark dot on the white theme for contrast.
+            int dotColor = ColorUtils.setAlphaColor(isLightColor(colorTheme) ? ColorUtils.rgb(20, 20, 25) : colorTheme,
+                    (int) (optAlpha * (0.2f + 0.8f * progress)));
+            int modeTextColor = ColorUtils.interpolateColor(getSecondarySettingColor(optAlpha), getPrimarySettingColor(optAlpha), progress);
 
             Marquee.draw(issue(13), context.getMatrices(), Lang.tr(mode), panelX + ClickGuiLayout.SETTING_LEFT, modeY,
-                    (panelX + 90f) - (panelX + ClickGuiLayout.SETTING_LEFT), getSecondarySettingColor(optAlpha));
-            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, modeY + 3, 9f, outerColor);
-            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, modeY + 3, (6f - (progress * 2f)) + 3f, innerColor);
+                    (panelX + 90f) - (panelX + ClickGuiLayout.SETTING_LEFT), modeTextColor);
+            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, modeY + 3, 3.2f * (0.3f + 0.7f * progress), dotColor);
 
             modeY += ClickGuiLayout.OPTION_HEIGHT;
         }
@@ -351,8 +363,9 @@ public class ClickGuiSettingRenderer {
             animation.update(selected ? 1f : 0f);
             float progress = animation.getValue();
 
-            int outerColor = ColorUtils.setAlphaColor(colorTheme, (int) (optAlpha * (0.3f + 0.7f * progress)));
-            int innerColor = selected ? ColorUtils.setAlphaColor(ColorUtils.darken(colorTheme, 0.4f), optAlpha) : ColorUtils.rgba(255, 255, 255, optAlpha);
+            int dotColor = ColorUtils.setAlphaColor(isLightColor(colorTheme) ? ColorUtils.rgb(20, 20, 25) : colorTheme,
+                    (int) (optAlpha * (0.2f + 0.8f * progress)));
+            int listTextColor = ColorUtils.interpolateColor(getSecondarySettingColor(optAlpha), getPrimarySettingColor(optAlpha), progress);
 
             drawStringWithHoverScroll(
                     issue(13),
@@ -361,17 +374,108 @@ public class ClickGuiSettingRenderer {
                     panelX + ClickGuiLayout.SETTING_LEFT,
                     listY,
                     (panelX + 83f) - (panelX + ClickGuiLayout.SETTING_LEFT),
-                    getSecondarySettingColor(optAlpha),
+                    listTextColor,
                     mouseX,
                     mouseY,
                     state,
                     getListKey(listSetting, entry) + "_text"
             );
-            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, listY + 3, 9, outerColor);
-            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, listY + 3, (6f - (progress * 2f)) + 3f, innerColor);
+            RenderUtils.drawRoundCircle(context.getMatrices(), panelX + 96, listY + 3, 3.2f * (0.3f + 0.7f * progress), dotColor);
 
             listY += ClickGuiLayout.OPTION_HEIGHT;
         }
+        ScissorUtils.pop();
+    }
+
+    /** True for near-white theme colors (the white / Black & White themes). */
+    static boolean isLightColor(int color) {
+        int r = (color >> 16) & 255;
+        int g = (color >> 8) & 255;
+        int b = color & 255;
+        return (r * 0.299f + g * 0.587f + b * 0.114f) > 200f;
+    }
+
+    private void renderColorSetting(WContext context, float panelX, float settingY, int alpha, int colorTheme, double mouseX, double mouseY, ColorSetting colorSetting, ClickGuiState state) {
+        state.updateColorDrag(colorSetting, mouseX, mouseY);
+        float rowW = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
+        float boxX = panelX + ClickGuiLayout.SETTING_LEFT;
+        float swatchW = 20f;
+        float swatchH = 9f;
+        float swatchX = panelX + ClickGuiLayout.SETTING_RIGHT - swatchW;
+        float swatchY = settingY - 1f;
+
+        drawStringWithHoverScroll(
+                issue(12),
+                context.getMatrices(),
+                Lang.tr(colorSetting.name()),
+                boxX,
+                settingY + 1,
+                swatchX - 4f - boxX,
+                getPrimarySettingColor(alpha),
+                mouseX,
+                mouseY,
+                state,
+                getSettingTextKey(colorSetting)
+        );
+
+        int argb = colorSetting.getColorRgb();
+        int preview = ColorUtils.rgba((argb >> 16) & 255, (argb >> 8) & 255, argb & 255,
+                Math.round(alpha * colorSetting.getAlphaValue()));
+        RenderUtils.drawRoundedRect(context.getMatrices(), swatchX, swatchY, swatchW, swatchH, 3f, preview);
+        RenderUtils.drawRoundedRectOutline(context.getMatrices(), swatchX, swatchY, swatchW, swatchH, 3f, 3f, 3f, 3f, 0.6f,
+                ColorUtils.setAlphaColor(colorTheme, Math.round(alpha * 0.6f)));
+
+        float openProgress = ClickGuiLayout.expansion(colorSetting);
+        if (openProgress <= 0.01f) {
+            return;
+        }
+        int panelAlpha = (int) (alpha * openProgress);
+        float paletteX = boxX;
+        float paletteW = rowW;
+        float paletteY = settingY + ClickGuiLayout.COLOR_HEADER_HEIGHT;
+        float paletteH = ClickGuiLayout.COLOR_PALETTE_HEIGHT * openProgress;
+        float hue = colorSetting.getHue();
+        int hueRgb = java.awt.Color.getHSBColor(hue, 1f, 1f).getRGB();
+        int hueOpaque = ColorUtils.rgba((hueRgb >> 16) & 255, (hueRgb >> 8) & 255, hueRgb & 255, panelAlpha);
+        int whiteOpaque = ColorUtils.rgba(255, 255, 255, panelAlpha);
+        int blackTransparent = ColorUtils.rgba(0, 0, 0, 0);
+        int blackOpaque = ColorUtils.rgba(0, 0, 0, panelAlpha);
+
+        ScissorUtils.push();
+        ScissorUtils.setFromComponentCoordinates(panelX + ClickGuiLayout.MODULE_PADDING, settingY - 2,
+                ClickGuiLayout.MODULE_INNER_WIDTH, ClickGuiLayout.calculateColorSettingHeight(colorSetting));
+        // Saturation/brightness palette: white -> hue horizontally, transparent -> black vertically.
+        RenderUtils.drawGradientRect(context.getMatrices(), paletteX, paletteY, paletteW, paletteH, 3f, whiteOpaque, hueOpaque, true);
+        RenderUtils.drawGradientRect(context.getMatrices(), paletteX, paletteY, paletteW, paletteH, 3f,
+                blackTransparent, blackTransparent, blackOpaque, blackOpaque);
+        float cursorX = paletteX + colorSetting.getSaturation() * paletteW;
+        float cursorY = paletteY + (1f - colorSetting.getBrightness()) * paletteH;
+        RenderUtils.drawRoundCircle(context.getMatrices(), cursorX, cursorY, 4.5f, ColorUtils.rgba(255, 255, 255, panelAlpha));
+        RenderUtils.drawRoundCircle(context.getMatrices(), cursorX, cursorY, 3f, preview);
+
+        float hueY = paletteY + ClickGuiLayout.COLOR_PALETTE_HEIGHT * openProgress + ClickGuiLayout.COLOR_PANEL_GAP;
+        float barH = ClickGuiLayout.COLOR_BAR_HEIGHT;
+        // Hue bar: six spectrum segments.
+        float segW = paletteW / 6f;
+        for (int i = 0; i < 6; i++) {
+            int c0 = java.awt.Color.getHSBColor(i / 6f, 1f, 1f).getRGB();
+            int c1 = java.awt.Color.getHSBColor((i + 1) / 6f, 1f, 1f).getRGB();
+            RenderUtils.drawGradientRect(context.getMatrices(), paletteX + i * segW, hueY, segW + 0.5f, barH, 1f,
+                    ColorUtils.rgba((c0 >> 16) & 255, (c0 >> 8) & 255, c0 & 255, panelAlpha),
+                    ColorUtils.rgba((c1 >> 16) & 255, (c1 >> 8) & 255, c1 & 255, panelAlpha), true);
+        }
+        float hueCursorX = paletteX + hue * paletteW;
+        RenderUtils.drawRoundCircle(context.getMatrices(), hueCursorX, hueY + barH / 2f, 5f, ColorUtils.rgba(255, 255, 255, panelAlpha));
+        RenderUtils.drawRoundCircle(context.getMatrices(), hueCursorX, hueY + barH / 2f, 3f, preview);
+
+        // Alpha bar: transparent -> full color.
+        float alphaY = hueY + barH + 3f;
+        int full = ColorUtils.rgba((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, panelAlpha);
+        int transparent = ColorUtils.rgba((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, 0);
+        RenderUtils.drawGradientRect(context.getMatrices(), paletteX, alphaY, paletteW, barH, 1f, transparent, full, true);
+        float alphaCursorX = paletteX + colorSetting.getAlphaValue() * paletteW;
+        RenderUtils.drawRoundCircle(context.getMatrices(), alphaCursorX, alphaY + barH / 2f, 5f, ColorUtils.rgba(255, 255, 255, panelAlpha));
+        RenderUtils.drawRoundCircle(context.getMatrices(), alphaCursorX, alphaY + barH / 2f, 3f, preview);
         ScissorUtils.pop();
     }
 

@@ -11,4 +11,10 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface MouseAccessor {
    @Accessor("cursorLocked")
    boolean getCursorLocked();
+
+   @Accessor("cursorDeltaX")
+   void setCursorDeltaX(double value);
+
+   @Accessor("cursorDeltaY")
+   void setCursorDeltaY(double value);
 }

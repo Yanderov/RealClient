@@ -29,8 +29,6 @@ public class ClickGui extends Module {
             "Кастом", "Лёгкий", "Баланс", "Атмосфера");
     public static final SliderSetting interfaceRounding = new SliderSetting("Скругление интерфейса", 0.3, 0.0, 1.0, 0.05);
     public static final SliderSetting setupBlurStrength = new SliderSetting("Сила размытия (0.0–0.3)", 0.3, 0.0, 0.3, 0.01);
-    public static final ModeSetting clientColor = new ModeSetting("Цвет клиента", "Лаванда",
-            "Лаванда", "Синий", "Красный", "Зелёный", "Розовый", "Белый");
 
     public static final ModeSetting hudVariation = new ModeSetting(
             "Стиль HUD", "Удобный", "Удобный", "Простой", "Классический");
@@ -135,7 +133,7 @@ public class ClickGui extends Module {
     public ClickGui() {
         this.hiddenFromGui = true;
         this.addSettings(
-            appearancePreset, setupBlurStrength, clientColor,
+            appearancePreset, setupBlurStrength,
             hudEditorTitle, hudGrid, hudGridDensity, hudGuides, hudGuideStyle, hudGuideOpacity,
             hudGuideClientColor, hudGuideColor, hudCenterSnap, hudEdgeSnap,
             hudElementSnap, hudSnapStrength, hudCoords, hudEditHints,

@@ -11,6 +11,7 @@ import vesence.wui.client.modules.Module;
 import vesence.wui.client.modules.settings.Setting;
 import vesence.wui.client.modules.settings.implement.BindSetting;
 import vesence.wui.client.modules.settings.implement.BooleanSetting;
+import vesence.wui.client.modules.settings.implement.ColorSetting;
 import vesence.wui.client.modules.settings.implement.FloatSetting;
 import vesence.wui.client.modules.settings.implement.ListSetting;
 import vesence.wui.client.modules.settings.implement.ModeSetting;
@@ -109,6 +110,7 @@ public class ClickGuiInputHandler implements QClient {
     }
 
     public boolean mouseReleased(int button) {
+        state.endColorDrag();
         state.stopSearchSelection();
         if (button == 0) {
             for (Module module : state.getAllModules()) {
@@ -365,6 +367,33 @@ public class ClickGuiInputHandler implements QClient {
                     return true;
                 }
                 settingYoffset += ClickGuiLayout.BIND_HEIGHT;
+            } else if (setting instanceof ColorSetting colorSetting) {
+                float colorW = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
+                float paletteY = settingY + ClickGuiLayout.COLOR_HEADER_HEIGHT;
+                float hueY = paletteY + ClickGuiLayout.COLOR_PALETTE_HEIGHT + ClickGuiLayout.COLOR_PANEL_GAP;
+                float alphaY = hueY + ClickGuiLayout.COLOR_BAR_HEIGHT + 3f;
+                if (button == 0 && HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, settingY - 2, colorW, ClickGuiLayout.COLOR_HEADER_HEIGHT + 2)) {
+                    ClickGuiLayout.toggleExpanded(colorSetting);
+                    vesence.utils.render.utils.SoundUtil.playUi("typing", 0.25F, 40L);
+                    return true;
+                }
+                if (button == 0 && ClickGuiLayout.isExpanded(colorSetting)) {
+                    int part = -1;
+                    if (HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, paletteY - 2, colorW, ClickGuiLayout.COLOR_PALETTE_HEIGHT + 4)) {
+                        part = 0;
+                    } else if (HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, hueY - 2, colorW, ClickGuiLayout.COLOR_BAR_HEIGHT + 4)) {
+                        part = 1;
+                    } else if (HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, alphaY - 2, colorW, ClickGuiLayout.COLOR_BAR_HEIGHT + 4)) {
+                        part = 2;
+                    }
+                    if (part >= 0) {
+                        state.beginColorDrag(colorSetting, part, panelX, settingY);
+                        state.updateColorDrag(colorSetting, mouseX, mouseY);
+                        vesence.utils.render.utils.SoundUtil.playUi("slider", 0.12F, 45L);
+                        return true;
+                    }
+                }
+                settingYoffset += ClickGuiLayout.calculateColorSettingHeight(colorSetting);
             } else if (setting instanceof vesence.wui.client.modules.settings.implement.ActionSetting actionSetting) {
                 float actionW = ClickGuiLayout.SETTING_RIGHT - ClickGuiLayout.SETTING_LEFT;
                 if (button == 0 && HoveringUtils.isHovered(mouseX, mouseY, panelX + ClickGuiLayout.SETTING_LEFT, settingY - 1f,

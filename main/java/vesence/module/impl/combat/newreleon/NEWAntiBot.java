@@ -28,10 +28,15 @@ public class NEWAntiBot extends NEWModule {
 
     private final Set<UUID> suspectSet = new HashSet<>();
 
+    // The mode itself stays (ReallyWorld filtering below is built around it), but it
+    // is locked: there is exactly one option and nothing to configure, so the setting
+    // is hidden from every GUI and cannot be clicked/right-clicked at all.
     @SuppressWarnings("unused")
     private final vesence.module.impl.combat.newreleon.setting.NEWModeSetting mode = register(
             new vesence.module.impl.combat.newreleon.setting.NEWModeSetting(
-                    "Режим", "Режим фильтрации ботов.", "ReallyWorld", "ReallyWorld"));
+                    "Режим", "Режим фильтрации ботов.", "ReallyWorld", "ReallyWorld"))
+            .visibleWhen(() -> false);
+
 
     public NEWAntiBot() {
         super("AntiBot", "Фильтрует поддельные серверные сущности.", Category.COMBAT);
@@ -105,9 +110,6 @@ public class NEWAntiBot extends NEWModule {
     }
 
     public boolean isBot(PlayerEntity player) {
-        if (vesence.module.impl.visuals.FakePlayer.isFakePlayer(player)) {
-            return false;
-        }
         return player != null && (BOT_SET.contains(player.getUuid()) || isNameBot(player) || isBotU(player) || hasForeignUuid(player));
     }
 
