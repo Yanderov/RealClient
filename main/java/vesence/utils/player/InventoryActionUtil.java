@@ -190,18 +190,14 @@ public final class InventoryActionUtil implements IMinecraft {
       }
    }
 
+   /**
+    * Swaps a hotbar slot with the offhand. This used to send only the
+    * SWAP_ITEM_WITH_OFFHAND packet: client stacks stayed unchanged until the
+    * server sync arrived, so per-tick callers (AutoTotem, CrystalAura) kept
+    * re-sending the swap every tick and ping-ponged the offhand. A real
+    * clickSlot SWAP updates client state immediately and converges.
+    */
    public static void swapHotbarWithOffhandPacket(int hotbarSlot) {
-      if (mc.player != null && mc.player.networkHandler != null) {
-         int previous = mc.player.getInventory().getSelectedSlot();
-         selectSlot(hotbarSlot);
-         mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket(
-                 net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-                 net.minecraft.util.math.BlockPos.ORIGIN, net.minecraft.util.math.Direction.DOWN));
-         if (hotbarSlot >= 0 && hotbarSlot <= 8) {
-             selectSlot(hotbarSlot);
-         } else {
-             selectSlot(previous);
-         }
-      }
+      swapWithOffhand(hotbarSlot);
    }
 }

@@ -12,6 +12,7 @@ import net.minecraft.util.Hand;
 import vesence.module.impl.delta.assistant.DeltaInventoryHandler;
 import vesence.module.impl.combat.newreleon.NEWIMinecraft;
 import vesence.module.impl.combat.newreleon.NEWAttackAura;
+import vesence.utils.swap.InventoryUtils;
 import ru.zov.implement.features.modules.combat.killaura.util.SwapUtil;
 
 /**
@@ -105,12 +106,10 @@ public final class NEWShieldBreaker implements NEWIMinecraft {
             ClientPlayerEntity player,
             int inventorySlot,
             int hotbarSlot) {
-        client.interactionManager.clickSlot(
-                player.playerScreenHandler.syncId,
-                inventorySlot,
-                hotbarSlot,
-                SlotActionType.SWAP,
-                player);
+        // Go through InventoryUtils.click: it sends the standStill zero-input/stop-sprint
+        // first. ReallyWorld's anticheat cancels inventory clicks made while moving,
+        // so a raw clickSlot here silently never swapped the axe in.
+        InventoryUtils.click(inventorySlot, hotbarSlot, SlotActionType.SWAP);
     }
 
     private static boolean hasPendingInventoryAction() {

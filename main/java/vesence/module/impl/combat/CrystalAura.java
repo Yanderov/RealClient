@@ -22,8 +22,8 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import vesence.event.EventInit;
 import vesence.event.impl.EventPacket;
-import vesence.event.impl.EventUpdate;
 import vesence.event.player.EventInput;
+import vesence.event.player.EventPreMotion;
 import vesence.event.render.EventRender3D;
 import vesence.module.api.Category;
 import vesence.module.api.IModule;
@@ -93,7 +93,8 @@ public final class CrystalAura extends Module {
     }
 
     private double getEffectiveDistance() {
-        return distanceMode.is("Grim") ? 3.6 : customDistance.get().doubleValue();
+        // ExoWare reads the slider through intValue() — kept faithful.
+        return distanceMode.is("Grim") ? 3.6 : customDistance.get().intValue();
     }
 
     public boolean check() {
@@ -144,12 +145,17 @@ public final class CrystalAura extends Module {
     }
 
     @EventInit
-    public void onUpdate(EventUpdate event) {
+    public void onPreMotion(EventPreMotion event) {
+        // ExoWare runs the whole logic (offhand move + place/break) on EventMotion,
+        // i.e. at sendMovementPackets HEAD where aimAt also sets this packet's yaw/pitch.
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
         if (offHandCrystal.get()) {
             float currentHp = mc.player.getHealth();
             float minHp = AutoTotem.INSTANCE != null ? AutoTotem.INSTANCE.hp.get().floatValue() : 4.5F;
-            if (currentHp > minHp) {
+            // Never steal the offhand while AutoTotem is protecting: the two modules
+            // would swap crystal<->totem every tick against each other.
+            boolean totemProtecting = AutoTotem.INSTANCE != null && AutoTotem.INSTANCE.isProtectingNow();
+            if (currentHp > minHp && !totemProtecting) {
                 moveCrystalToOffhand();
             }
         }
@@ -160,11 +166,7 @@ public final class CrystalAura extends Module {
         if (mc.player.getOffHandStack().isOf(Items.END_CRYSTAL)) return;
         for (int i = 0; i < 36; i++) {
             if (!mc.player.getInventory().getStack(i).isOf(Items.END_CRYSTAL)) continue;
-            if (i < 9) {
-                InventoryActionUtil.swapHotbarWithOffhandPacket(i);
-            } else {
-                InventoryActionUtil.swapWithOffhand(i);
-            }
+            InventoryActionUtil.swapWithOffhand(i);
             return;
         }
     }

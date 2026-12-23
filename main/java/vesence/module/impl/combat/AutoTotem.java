@@ -152,11 +152,10 @@ public final class AutoTotem extends Module {
 
     private void swapToOffhand(int inventorySlot) {
         if (inventorySlot < 0 || inventorySlot > 35) return;
-        if (inventorySlot < 9) {
-            InventoryActionUtil.swapHotbarWithOffhandPacket(inventorySlot);
-        } else {
-            InventoryActionUtil.swapWithOffhand(inventorySlot);
-        }
+        // Real clickSlot SWAP for every slot (hotbar included): updates client
+        // stacks immediately, so the per-tick condition check converges instead
+        // of re-swapping every tick until the server syncs.
+        InventoryActionUtil.swapWithOffhand(inventorySlot);
         this.lastSwapAt = System.currentTimeMillis();
     }
 
