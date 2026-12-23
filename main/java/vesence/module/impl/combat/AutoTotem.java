@@ -1,11 +1,10 @@
 package vesence.module.impl.combat;
 
-import java.util.HashSet;
-import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.effect.StatusEffects;
@@ -15,7 +14,9 @@ import net.minecraft.entity.vehicle.TntMinecartEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.PlayerHeadItem;
+import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import vesence.event.EventInit;
+import vesence.event.impl.EventPacket;
 import vesence.event.impl.EventUpdate;
 import vesence.module.api.Category;
 import vesence.module.api.IModule;
@@ -64,7 +65,6 @@ public final class AutoTotem extends Module {
 
     private int item = -1;
     private long lastSwapAt;
-    private final Set<Integer> knownEntityIds = new HashSet<>();
 
     public AutoTotem() {
         INSTANCE = this;
@@ -86,13 +86,29 @@ public final class AutoTotem extends Module {
 
     private void reload() {
         this.item = -1;
-        this.knownEntityIds.clear();
+    }
+
+    /** Spawn reaction (ExoWare's EventEntitySpawn): a fresh crystal/minecart near us forces the totem. */
+    @EventInit
+    public void onPacket(EventPacket event) {
+        if (!event.isReceive() || mc.player == null || mc.world == null) return;
+        if (!(event.getPacket() instanceof EntitySpawnS2CPacket packet)) return;
+        EntityType<?> type = packet.getEntityType();
+        boolean crystal = mode.get("Кристалл") && type == EntityType.END_CRYSTAL;
+        boolean minecart = mode.get("Вагонетка") && type == EntityType.TNT_MINECART;
+        if (!crystal && !minecart) return;
+        double dx = packet.getX() - mc.player.getX();
+        double dy = packet.getY() - mc.player.getY();
+        double dz = packet.getZ() - mc.player.getZ();
+        double limit = crystal ? crystalDistance.get().floatValue() : minecartDistance.get().floatValue();
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) <= limit) {
+            forceTotem();
+        }
     }
 
     @EventInit
     public void onUpdate(EventUpdate event) {
         if (mc.player == null || mc.world == null) return;
-        checkSpawns();
 
         int slot = getTotemSlot();
         ItemStack offhand = mc.player.getOffHandStack();
@@ -120,24 +136,6 @@ public final class AutoTotem extends Module {
                 item = -1;
             }
         }
-    }
-
-    /** Spawn reaction (ExoWare's EventEntitySpawn): a fresh crystal/minecart near us forces the totem. */
-    private void checkSpawns() {
-        Set<Integer> present = new HashSet<>();
-        for (Entity entity : mc.world.getEntities()) {
-            present.add(entity.getId());
-            if (knownEntityIds.contains(entity.getId())) continue;
-            if (mode.get("Кристалл") && entity instanceof EndCrystalEntity
-                    && entity.distanceTo(mc.player) <= crystalDistance.get().floatValue()) {
-                forceTotem();
-            } else if (mode.get("Вагонетка") && entity instanceof TntMinecartEntity
-                    && entity.distanceTo(mc.player) <= minecartDistance.get().floatValue()) {
-                forceTotem();
-            }
-        }
-        knownEntityIds.retainAll(present);
-        knownEntityIds.addAll(present);
     }
 
     private void forceTotem() {

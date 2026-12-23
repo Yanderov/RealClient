@@ -2517,3 +2517,7 @@ Target players to elytra!	Target players to elytra!
 Путешественник	Traveler
 Ведьма	Witch
 Задержка между блоками как в оригинале: случайно 1-3 тика	Delay between blocks like the original: random 1-3 ticks
+Бросает заряд ветра под себя по бинду	Throws a wind charge under your feet on bind
+Бинд перла	Pearl bind
+Задержка (мс)	Delay (ms)
+Заряд ветра и перл по взгляду по бинду	Wind charge + pearl to where you look on bind

@@ -151,6 +151,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.movement.NoWeb());
       this.module.add(new vesence.module.impl.movement.ElytraMotion());
       this.module.add(new vesence.module.impl.movement.ElytraTarget2());
+      this.module.add(new vesence.module.impl.movement.PearlCatch());
       this.module.add(new AirStuck());
       this.module.add(new ChatHelper());
       this.module.add(new vesence.module.impl.misc.AutoEvent());
@@ -161,6 +162,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.visuals.Attributes());
       this.module.add(new vesence.module.impl.player.AutoTool());
       this.module.add(new vesence.module.impl.player.AutoMine());
+      this.module.add(new vesence.module.impl.player.WindCharge());
       this.module.add(new vesence.module.impl.player.ChestCleaner());
       this.module.add(new vesence.module.impl.player.SphereHelper());
       this.module.add(new vesence.module.impl.misc.CropFarmer());
