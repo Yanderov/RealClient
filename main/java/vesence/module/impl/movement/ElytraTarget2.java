@@ -244,16 +244,9 @@ public final class ElytraTarget2 extends Module {
                 rotationPhase = 0;
             }
 
-            // nextPhase is triggered by the aura's own attack (see NEWStrikeManager),
-            // exactly like ExoWare's AttackAura.attackTarget — not by target hurtTime.
-            LivingEntity target = currentAuraTarget();
-            if (target != null) {
-                if (mode.is("Продвинутый")) {
-                    overtakingElytra(target, false);
-                } else {
-                    targetDefault(target, false);
-                }
-            }
+            // Rotation is driven by the aura itself (handleRotation below, consulted
+            // from NEWAttackAura like ExoWare's handleElytraRotation) — this update
+            // only maintains fakeLags/firework/resolver/phase state, as in the original.
         }
     }
 
@@ -268,6 +261,25 @@ public final class ElytraTarget2 extends Module {
                     vesence.renderengine.render.Renderer2D.ColorUtil.getClientColor() | 0x60000000);
         }
         ZWorldRender.flush(event);
+    }
+
+    /**
+     * ExoWare AttackAura.handleElytraRotation equivalent: the aura asks this module
+     * to drive the rotation for its target; returns true when it took over.
+     */
+    public boolean handleRotation(LivingEntity t) {
+        if (!enable || mc.player == null || !mc.player.isGliding() || t == null) return false;
+        if (mode.is("Продвинутый")) {
+            overtakingElytra(t, false);
+        } else {
+            targetDefault(t, false);
+        }
+        return true;
+    }
+
+    public static boolean rotate(LivingEntity t) {
+        ElytraTarget2 module = INSTANCE;
+        return module != null && module.handleRotation(t);
     }
 
     private LivingEntity currentAuraTarget() {

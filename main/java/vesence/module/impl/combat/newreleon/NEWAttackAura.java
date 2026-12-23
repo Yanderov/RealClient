@@ -539,7 +539,8 @@ public class NEWAttackAura extends NEWModule {
             target = updateTarget();
             if (target != null) {
                 autoMaceController.prepareForDive(client.player, target);
-                if (!(client.player.isGliding() && ElytraTarget.rotate(target, false))) {
+                if (!(client.player.isGliding() && (ElytraTarget.rotate(target, false)
+                        || vesence.module.impl.movement.ElytraTarget2.rotate(target)))) {
                     rotateToTarget(getConfig());
                 }
                 lastTarget = target;

@@ -6,7 +6,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Vec3d;
 import vesence.event.EventInit;
 import vesence.event.impl.EventUpdate;
-import vesence.event.player.EventMotion;
+import vesence.event.player.EventPreMotion;
 import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
@@ -49,14 +49,14 @@ public final class ElytraMotion extends Module {
     }
 
     @EventInit
-    public void onMotion(EventMotion motion) {
+    public void onPreMotion(EventPreMotion event) {
+        // Fired at sendMovementPackets HEAD, like ExoWare's EventMotion: the snapback
+        // lands after this tick's movement, so the packet goes out exactly at the
+        // frozen spot instead of drifting with this tick's input.
         if (mc.player == null || vesence.bots.BotContext.background()) return;
         if (this.shouldFreeze) {
             mc.player.setPosition(this.freezePosition);
             mc.player.setVelocity(Vec3d.ZERO);
-            motion.setPosX(this.freezePosition.x);
-            motion.setPosY(this.freezePosition.y);
-            motion.setPosZ(this.freezePosition.z);
         }
     }
 

@@ -83,7 +83,10 @@ public abstract class ClientPlayerEntityMixin {
    /** CrystalAura acts right before the movement packet (SantaClient order). */
    @Inject(method = { "sendMovementPackets" }, at = { @At("HEAD") })
    private void vesence$preMotion(CallbackInfo ci) {
-      if (!vesence.bots.BotContext.swappedOnThisThread()) vesence.module.impl.combat.CrystalAura.onPreMotion();
+      if (!vesence.bots.BotContext.swappedOnThisThread()) {
+         vesence.module.impl.combat.CrystalAura.onPreMotion();
+         EventManager.call(new vesence.event.player.EventPreMotion());
+      }
    }
 
    /** Fired after the movement packet of this tick left. */
