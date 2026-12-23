@@ -1,8 +1,14 @@
 package vesence.module.impl.visuals.elements;
 
-import dev.redstones.mediaplayerinfo.IMediaSession;
-import dev.redstones.mediaplayerinfo.MediaInfo;
-import dev.redstones.mediaplayerinfo.MediaPlayerInfo;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
@@ -14,7 +20,10 @@ import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -38,7 +47,15 @@ public final class MusicHudData {
     private static ScheduledFuture<?> pollingTask;
 
     private static volatile Snapshot snapshot = Snapshot.EMPTY;
-    private static volatile IMediaSession activeSession;
+    private static final Object PROBE_LOCK = new Object();
+    private static final ExecutorService PROBE_READER = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "RealClient-MediaProbe-Reader");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static Process probeProcess;
+    private static BufferedReader probeOut;
+    private static PrintWriter probeIn;
     private static volatile String requestedArtworkTrackKey = "";
 
     private static Identifier artwork;
@@ -91,7 +108,7 @@ public final class MusicHudData {
                 pollingTask.cancel(false);
                 pollingTask = null;
             }
-            activeSession = null;
+            stopProbe();
             requestedArtworkTrackKey = "";
             snapshot = Snapshot.EMPTY;
             PENDING_ARTWORK.set(null);
@@ -108,53 +125,158 @@ public final class MusicHudData {
     }
 
     private static void refresh() {
-        List<IMediaSession> sessions = MediaPlayerInfo.Instance.getMediaSessions();
-        MediaInfo active = null;
-        IMediaSession selectedSession = null;
-
-        if (sessions != null) {
-            for (IMediaSession session : sessions) {
-                MediaInfo candidate;
-                try {
-                    candidate = session.getMedia();
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                if (candidate == null || candidate.getTitle() == null || candidate.getTitle().isBlank()) continue;
-                if (active == null || candidate.getPlaying()) {
-                    active = candidate;
-                    selectedSession = session;
-                }
-                if (candidate.getPlaying()) break;
-            }
-        }
-
-        if (active == null) {
+        String response = probeRequest("POLL");
+        if (response == null || response.equals("EMPTY") || response.startsWith("ERR")) {
             publishEmpty();
             return;
         }
-
-        activeSession = selectedSession;
-
-        String title = safeText(active.getTitle());
-        String artist = safeText(active.getArtist());
-
-        long duration = secondsToMillis(active.getDuration());
+        JsonObject json;
+        try {
+            json = JsonParser.parseString(response).getAsJsonObject();
+        } catch (Throwable ignored) {
+            publishEmpty();
+            return;
+        }
+        String title = safeText(json.has("title") ? json.get("title").getAsString() : "");
+        String artist = safeText(json.has("artist") ? json.get("artist").getAsString() : "");
+        if (title.isBlank()) {
+            publishEmpty();
+            return;
+        }
+        boolean playing = json.has("playing") && json.get("playing").getAsBoolean();
+        long duration = secondsToMillis(json.has("duration") ? json.get("duration").getAsLong() : 0L);
         long position = Math.min(duration > 0L ? duration : Long.MAX_VALUE,
-                secondsToMillis(active.getPosition()));
+                secondsToMillis(json.has("position") ? json.get("position").getAsLong() : 0L));
         long sampledAt = System.currentTimeMillis();
         String trackKey = title + '\u0000' + artist + '\u0000' + duration;
         if (!trackKey.equals(requestedArtworkTrackKey)) {
             requestedArtworkTrackKey = trackKey;
-            byte[] png = active.getArtworkPng();
+            byte[] png = probeArtwork();
             PENDING_ARTWORK.set(new PendingArtwork(trackKey, png, png == null ? 0 : Arrays.hashCode(png)));
         }
-        snapshot = new Snapshot(title, artist, position, duration, active.getPlaying(), null,
+        snapshot = new Snapshot(title, artist, position, duration, playing, null,
                 DEFAULT_ACCENT, sampledAt, trackKey);
     }
 
+    private static byte[] probeArtwork() {
+        Path tmp = null;
+        try {
+            tmp = Files.createTempFile("realclient-artwork-", ".png");
+            String response = probeRequest("ART " + tmp.toAbsolutePath());
+            if (response == null || !response.startsWith("OK")) return null;
+            return Files.readAllBytes(tmp);
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (tmp != null) {
+                try {
+                    Files.deleteIfExists(tmp);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /** Sends one command to the probe subprocess and reads one response line (5s timeout). */
+    private static String probeRequest(String command) {
+        synchronized (PROBE_LOCK) {
+            if (!ensureProbeLocked()) return null;
+            try {
+                probeIn.println(command);
+                probeIn.flush();
+                Future<String> reading = PROBE_READER.submit(() -> probeOut.readLine());
+                String line = reading.get(5L, TimeUnit.SECONDS);
+                if (line == null) {
+                    stopProbeLocked();
+                    return null;
+                }
+                return line.trim();
+            } catch (Throwable ignored) {
+                stopProbeLocked();
+                return null;
+            }
+        }
+    }
+
+    private static boolean ensureProbeLocked() {
+        if (probeProcess != null && probeProcess.isAlive() && probeIn != null && probeOut != null) return true;
+        stopProbeLocked();
+        try {
+            String javaBin = System.getProperty("java.home") + "/bin/java";
+            String classpath = probeClasspath();
+            ProcessBuilder builder = new ProcessBuilder(javaBin, "-cp", classpath,
+                    "vesence.module.impl.visuals.elements.MediaProbeMain");
+            builder.redirectError(ProcessBuilder.Redirect.DISCARD);
+            probeProcess = builder.start();
+            probeIn = new PrintWriter(new OutputStreamWriter(probeProcess.getOutputStream(), StandardCharsets.UTF_8), true);
+            probeOut = new BufferedReader(new InputStreamReader(probeProcess.getInputStream(), StandardCharsets.UTF_8));
+            return true;
+        } catch (Throwable ignored) {
+            stopProbeLocked();
+            return false;
+        }
+    }
+
+    private static String probeClasspath() {
+        StringBuilder cp = new StringBuilder();
+        try {
+            Path code = Path.of(MusicHudData.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            cp.append(code.toAbsolutePath());
+            // MediaPlayerInfo + JNA ship as nested jars inside our mod jar; a plain
+            // java -cp child process cannot see nested jars, so extract them once.
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(code.toFile())) {
+                Path outDir = Path.of(System.getProperty("java.io.tmpdir", "."), "realclient-probe-libs");
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    java.util.zip.ZipEntry entry = entries.nextElement();
+                    String name = entry.getName();
+                    if (!name.startsWith("META-INF/jars/") || entry.isDirectory()) continue;
+                    String file = name.substring("META-INF/jars/".length());
+                    if (!file.contains("media-player-info") && !file.contains("jna")) continue;
+                    Path target = outDir.resolve(file);
+                    if (!Files.isRegularFile(target) || Files.size(target) != entry.getSize()) {
+                        Files.createDirectories(outDir);
+                        try (java.io.InputStream in = zip.getInputStream(entry)) {
+                            Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    }
+                    cp.append(java.io.File.pathSeparator).append(target.toAbsolutePath());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String existing = System.getProperty("java.class.path", "");
+        if (!existing.isBlank()) {
+            if (cp.length() > 0) cp.append(java.io.File.pathSeparator);
+            cp.append(existing);
+        }
+        return cp.toString();
+    }
+
+    private static void stopProbeLocked() {
+        try {
+            if (probeIn != null) {
+                probeIn.println("QUIT");
+                probeIn.flush();
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (probeProcess != null) probeProcess.destroy();
+        } catch (Throwable ignored) {
+        }
+        probeProcess = null;
+        probeIn = null;
+        probeOut = null;
+    }
+
+    private static void stopProbe() {
+        synchronized (PROBE_LOCK) {
+            stopProbeLocked();
+        }
+    }
+
     private static void publishEmpty() {
-        activeSession = null;
         requestedArtworkTrackKey = "";
         snapshot = Snapshot.EMPTY;
         PENDING_ARTWORK.set(PendingArtwork.CLEAR);
@@ -176,17 +298,8 @@ public final class MusicHudData {
         if (!pollingEnabled) return;
         startPolling();
         POLLER.execute(() -> {
-            IMediaSession session = activeSession;
-            if (session == null) return;
-            try {
-                switch (control) {
-                    case PREVIOUS -> session.previous();
-                    case PLAY_PAUSE -> session.playPause();
-                    case NEXT -> session.next();
-                }
-                refreshSafely();
-            } catch (Throwable ignored) {
-            }
+            probeRequest("CTRL " + control.name());
+            refreshSafely();
         });
     }
 
