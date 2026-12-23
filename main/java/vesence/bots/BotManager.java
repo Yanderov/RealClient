@@ -35,6 +35,17 @@ import vesence.Vesence;
 import vesence.bots.mine.BotRejoin;
 import vesence.mixin.BotMinecraftAccessor;
 import vesence.module.api.Module;
+import vesence.module.api.setting.Setting;
+import vesence.module.api.setting.impl.BindSettings;
+import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.HueSetting;
+import vesence.module.api.setting.impl.ListSetting;
+import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.api.setting.impl.MultiBooleanSetting;
+import vesence.module.api.setting.impl.RangeSliderSetting;
+import vesence.module.api.setting.impl.SliderSetting;
+import vesence.module.api.setting.impl.StringSetting;
+import vesence.module.api.setting.impl.ThemeSetting;
 import vesence.utils.config.VesencePaths;
 
 /** All sessions of the running game: the main account plus up to "Макс. ботов" bots. */
@@ -52,6 +63,9 @@ public final class BotManager {
     private boolean applyingProfile;
     /** Last JSON actually applied per module: unchanged modules are not reloaded every bot tick. */
     private final Map<String, JsonElement> appliedModuleJson = new HashMap<>();
+    /** Per-module snapshot cache: save() JSON is rebuilt only when a cheap fingerprint changes. */
+    private final Map<String, Long> snapshotFingerprints = new HashMap<>();
+    private final Map<String, JsonObject> snapshotCache = new HashMap<>();
     private JsonElement appliedHudJson;
     /** True only inside switchTo: autosave must not snapshot the half-switched state. */
     private boolean switching;
@@ -328,6 +342,45 @@ public final class BotManager {
         return instance;
     }
 
+    /** Cheap allocation-free fingerprint of everything save() would write for a module. */
+    private static long fingerprintModule(Module module) {
+        long h = module.enable ? 1L : 0L;
+        h = h * 31L + module.bind;
+        for (Setting<?> setting : module.getSettings()) {
+            if (setting instanceof BooleanSetting bool) {
+                h = h * 31L + (bool.get() ? 1L : 0L);
+            } else if (setting instanceof ModeSetting mode) {
+                h = h * 31L + (mode.currentMode == null ? 0L : mode.currentMode.hashCode());
+                for (String favorite : mode.getFavoriteModes()) {
+                    h = h * 31L + (favorite == null ? 0L : favorite.hashCode());
+                }
+            } else if (setting instanceof SliderSetting slider) {
+                h = h * 31L + Double.doubleToLongBits(slider.current);
+            } else if (setting instanceof RangeSliderSetting range) {
+                h = h * 31L + Double.doubleToLongBits(range.valueFrom);
+                h = h * 31L + Double.doubleToLongBits(range.valueTo);
+            } else if (setting instanceof BindSettings bind) {
+                h = h * 31L + bind.key;
+            } else if (setting instanceof StringSetting text) {
+                h = h * 31L + (text.input == null ? 0L : text.input.hashCode());
+            } else if (setting instanceof HueSetting hue) {
+                h = h * 31L + Float.floatToIntBits(hue.current);
+                h = h * 31L + Float.floatToIntBits(hue.saturation);
+                h = h * 31L + Float.floatToIntBits(hue.brightness);
+                h = h * 31L + Float.floatToIntBits(hue.alpha);
+            } else if (setting instanceof MultiBooleanSetting multi) {
+                for (BooleanSetting sub : multi.settings) {
+                    h = h * 31L + (sub.get() ? 1L : 0L);
+                }
+            } else if (setting instanceof ListSetting list) {
+                h = h * 31L + list.selected.hashCode();
+            } else if (setting instanceof ThemeSetting theme) {
+                h = h * 31L + (theme.get() == null ? 0L : theme.get().name().hashCode());
+            }
+        }
+        return h;
+    }
+
     /** Snapshot of every module's enabled state and settings, as a config file's "Features" object. */
     private JsonObject snapshotCurrent() {
         JsonObject profile = new JsonObject();
@@ -335,7 +388,15 @@ public final class BotManager {
         for (Module module : Vesence.get.manager.getModules()) {
             if (module instanceof vesence.module.impl.player.Bots) continue; // manager settings stay global
             try {
-                profile.add(module.name, module.save());
+                long fingerprint = fingerprintModule(module);
+                Long cached = this.snapshotFingerprints.get(module.name);
+                JsonObject entry = cached != null && cached == fingerprint ? this.snapshotCache.get(module.name) : null;
+                if (entry == null) {
+                    entry = module.save();
+                    this.snapshotFingerprints.put(module.name, fingerprint);
+                    this.snapshotCache.put(module.name, entry);
+                }
+                profile.add(module.name, entry);
             } catch (RuntimeException error) {
                 System.err.println("[Bots] failed to save profile of " + module.name + ": " + error);
             }
@@ -525,7 +586,7 @@ public final class BotManager {
             boolean enabled = saved.getAsJsonObject().has("enable")
                     && saved.getAsJsonObject().get("enable").getAsBoolean();
             if (module.enable != enabled) module.setState(enabled);
-            if (loaded) this.appliedModuleJson.put(module.name, saved.deepCopy());
+            if (loaded) this.appliedModuleJson.put(module.name, saved);
         }
         if (anyChanged) {
             try {
