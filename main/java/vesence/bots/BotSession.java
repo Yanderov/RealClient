@@ -61,6 +61,8 @@ public final class BotSession {
      * the same JSON a config file uses. Two sessions never share the object.
      */
     private JsonObject profile;
+    /** This session's own boss bars (the live HUD map is swapped in/out per tick). */
+    private java.util.Map<java.util.UUID, net.minecraft.entity.boss.BossBar> bossBars = new java.util.HashMap<>();
     /** This bot's own config file (botconfig<N>.json in the configs folder); null until assigned. */
     private String configFile;
 
@@ -83,6 +85,14 @@ public final class BotSession {
 
     public void setProfile(JsonObject profile) {
         this.profile = profile;
+    }
+
+    java.util.Map<java.util.UUID, net.minecraft.entity.boss.BossBar> bossBars() {
+        return this.bossBars;
+    }
+
+    void setBossBars(java.util.Map<java.util.UUID, net.minecraft.entity.boss.BossBar> bossBars) {
+        this.bossBars = bossBars;
     }
 
     public String configFile() {

@@ -31,8 +31,13 @@ public class BossBarHudMixin {
    private void onHandlePacket(BossBarS2CPacket packet, CallbackInfo ci) {
       BossBarS2CPacketAccessor accessor = (BossBarS2CPacketAccessor) (Object) packet;
       UUID id = accessor.getUuid();
-      if (id != null && !this.bossBars.containsKey(id) && !this.bossBars.isEmpty()) {
+      // ReallyWorld re-ADDs the same boss under a fresh UUID. Move the existing bar to
+      // the new id instead of aliasing it: aliasing added an entry per ADD and the
+      // renderer drew the same bar again and again (bars multiplied without bound).
+      if (id != null && "ADD".equals(String.valueOf(accessor.getAction()))
+            && !this.bossBars.containsKey(id) && !this.bossBars.isEmpty()) {
          BossBar existing = this.bossBars.values().iterator().next();
+         this.bossBars.values().removeIf(bar -> bar == existing);
          this.bossBars.put(id, existing);
       }
    }

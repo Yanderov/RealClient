@@ -9,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface BossBarS2CPacketAccessor {
    @Accessor("uuid")
    UUID getUuid();
+
+   @Accessor("action")
+   Object getAction();
 }

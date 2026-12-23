@@ -1,12 +1,16 @@
 package vesence.bots;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.boss.BossBar;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -31,6 +35,7 @@ public final class BotContext {
     private static Screen screen;
     private static URotations.State savedRotationState;
     private static NEWAngleConnection.State savedConnectionState;
+    private static Map<UUID, BossBar> savedBossBars;
 
     private BotContext() {
     }
@@ -67,8 +72,35 @@ public final class BotContext {
         // start the bot from a clean connection; restore on exit.
         savedConnectionState = NEWAngleConnection.INSTANCE.captureState();
         NEWAngleConnection.INSTANCE.reset();
+        swapBossBarsIn(session);
         computeCrosshair(session.player());
         return true;
+    }
+
+    /** The HUD boss-bar map is global: park the foreground session's bars and install this session's. */
+    private static void swapBossBarsIn(BotSession session) {
+        try {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.inGameHud == null) return;
+            Map<UUID, BossBar> live = ((vesence.mixin.BossBarHudAccessor) (Object) mc.inGameHud.getBossBarHud()).getBossBars();
+            savedBossBars = new HashMap<>(live);
+            live.clear();
+            live.putAll(session.bossBars());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void swapBossBarsOut(BotSession session) {
+        try {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.inGameHud == null) return;
+            Map<UUID, BossBar> live = ((vesence.mixin.BossBarHudAccessor) (Object) mc.inGameHud.getBossBarHud()).getBossBars();
+            session.setBossBars(new HashMap<>(live));
+            live.clear();
+            if (savedBossBars != null) live.putAll(savedBossBars);
+        } catch (Throwable ignored) {
+        }
+        savedBossBars = null;
     }
 
     /**
@@ -127,6 +159,7 @@ public final class BotContext {
         savedRotationState = null;
         NEWAngleConnection.INSTANCE.restoreState(savedConnectionState);
         savedConnectionState = null;
+        swapBossBarsOut(session);
         thread = null;
         current = null;
         world = null;
