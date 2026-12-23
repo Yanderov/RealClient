@@ -562,12 +562,18 @@ public final class ElytraTarget2 extends Module {
         return lastDefensive;
     }
 
+    /** Last aim angles handed to the aura this tick (its attack raycast uses them). */
+    public float lastAimYaw;
+    public float lastAimPitch;
+
     private void setRotationTo(Vec3d aim) {
         double dx = aim.x - mc.player.getX();
         double dy = aim.y - (mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()));
         double dz = aim.z - mc.player.getZ();
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+        lastAimYaw = yaw;
+        lastAimPitch = pitch;
         SilentRotation.use(this);
         SilentRotation.setRotation(yaw, pitch);
     }

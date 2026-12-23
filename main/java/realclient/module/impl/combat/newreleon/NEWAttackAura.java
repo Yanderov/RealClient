@@ -74,6 +74,11 @@ public class NEWAttackAura extends NEWModule {
     private final NEWRotateConstructor cachedSnapAngle =
             new realclient.module.impl.combat.newreleon.aura.rotations.NEWSnapAngle(() -> this.snapSpeed.getValue());
 
+    // Angle ElytraTarget2 drove this tick; the aura's attack config must use it
+    // (ExoWare: the shared ROTATION state is the single source for raycast + packet).
+    private NEWAngle elytraHandledAngle;
+    private LivingEntity elytraHandledTarget;
+
     public final NEWModeSetting mode = register(new NEWModeSetting(
             "Режим",
             "Режим ротации ауры.",
@@ -576,12 +581,25 @@ public class NEWAttackAura extends NEWModule {
             target = updateTarget();
             if (target != null) {
                 autoMaceController.prepareForDive(client.player, target);
-                if (!(client.player.isGliding() && (ElytraTarget.rotate(target, false)
-                        || realclient.module.impl.movement.ElytraTarget2.rotate(target)))) {
+                elytraHandledAngle = null;
+                elytraHandledTarget = null;
+                boolean handled = client.player.isGliding() && ElytraTarget.rotate(target, false);
+                if (!handled && client.player.isGliding()
+                        && realclient.module.impl.movement.ElytraTarget2.rotate(target)) {
+                    handled = true;
+                    var ely2 = realclient.module.impl.movement.ElytraTarget2.INSTANCE;
+                    if (ely2 != null) {
+                        elytraHandledTarget = target;
+                        elytraHandledAngle = new NEWAngle(ely2.lastAimYaw, ely2.lastAimPitch);
+                    }
+                }
+                if (!handled) {
                     rotateToTarget(getConfig());
                 }
                 lastTarget = target;
             } else {
+                elytraHandledAngle = null;
+                elytraHandledTarget = null;
                 autoMaceController.requestRestore(client.player, 0);
                 if (lastTarget != null) {
                     lastTarget = null;
@@ -612,6 +630,10 @@ public class NEWAttackAura extends NEWModule {
                 && client.player.isGliding()
                 && ElytraTarget.active() != null) {
             return (float) ElytraTarget.searchRange(attackRange.getFloat() + lookRange.getFloat(), null);
+        }
+        var ely2Search = realclient.module.impl.movement.ElytraTarget2.INSTANCE;
+        if (client.player != null && client.player.isGliding() && ely2Search != null && ely2Search.enable) {
+            return 40.0F; // ExoWare elytra target-acquisition range (Радиус на элитрах)
         }
         if (mode.is("Legit")) {
             return attackRange.getFloat() + 0.4F;
@@ -709,6 +731,11 @@ public class NEWAttackAura extends NEWModule {
             if (predictedMacePitch.isPresent()) {
                 angle = new NEWAngle(angle.getYaw(), predictedMacePitch.get());
             }
+        }
+        // ElytraTarget2 drove the rotation this tick: its angles are the ones going
+        // out in the packet, so the attack raycast must use the same angles.
+        if (elytraHandledAngle != null && elytraHandledTarget == target) {
+            angle = elytraHandledAngle;
         }
 
         boolean bothGliding = client.player.isGliding() && target.isGliding();
