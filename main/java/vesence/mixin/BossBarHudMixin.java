@@ -31,14 +31,25 @@ public class BossBarHudMixin {
    private void onHandlePacket(BossBarS2CPacket packet, CallbackInfo ci) {
       BossBarS2CPacketAccessor accessor = (BossBarS2CPacketAccessor) (Object) packet;
       UUID id = accessor.getUuid();
-      // ReallyWorld re-ADDs the same boss under a fresh UUID. Move the existing bar to
-      // the new id instead of aliasing it: aliasing added an entry per ADD and the
-      // renderer drew the same bar again and again (bars multiplied without bound).
-      if (id != null && "ADD".equals(String.valueOf(accessor.getAction()))
-            && !this.bossBars.containsKey(id) && !this.bossBars.isEmpty()) {
-         BossBar existing = this.bossBars.values().iterator().next();
-         this.bossBars.values().removeIf(bar -> bar == existing);
-         this.bossBars.put(id, existing);
-      }
+      if (id == null || this.bossBars.containsKey(id) || this.bossBars.isEmpty()) return;
+      // ReallyWorld re-ADDs the same boss under a fresh UUID. Detect ADD + name via the
+      // packet Consumer (the Action enum is package-private, no accessor for it), and
+      // MOVE the existing bar to the new id instead of aliasing it: aliasing added an
+      // entry per ADD and the renderer drew the same bar again and again.
+      boolean[] isAdd = {false};
+      net.minecraft.text.Text[] packetName = {null};
+      packet.accept(new BossBarS2CPacket.Consumer() {
+         @Override
+         public void add(UUID uuid, net.minecraft.text.Text name, float percent,
+               BossBar.Color color, BossBar.Style style, boolean darkenSky, boolean dragonMusic, boolean thickenFog) {
+            isAdd[0] = true;
+            packetName[0] = name;
+         }
+      });
+      if (!isAdd[0] || packetName[0] == null) return;
+      BossBar existing = this.bossBars.values().iterator().next();
+      if (!packetName[0].getString().equals(existing.getName().getString())) return;
+      this.bossBars.values().removeIf(bar -> bar == existing);
+      this.bossBars.put(id, existing);
    }
 }
