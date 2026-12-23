@@ -137,7 +137,7 @@ public class ModuleManager {
       this.module.add(new ItemRelease());
       this.module.add(new vesence.module.impl.combat.BowSpammer());
       this.module.add(new vesence.module.impl.combat.HeadSwap());
-      this.module.add(new vesence.module.impl.combat.WebTrap());
+      this.module.add(new vesence.module.impl.combat.AutoTrap());
             this.module.add(new vesence.module.impl.combat.ArrowSwap());
       this.module.add(new vesence.module.impl.misc.DropCoords());
       this.module.add(new vesence.module.impl.visuals.CustomChat());

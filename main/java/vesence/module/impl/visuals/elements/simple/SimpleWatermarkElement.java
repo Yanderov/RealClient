@@ -95,8 +95,7 @@ public final class SimpleWatermarkElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло");
-    }
+        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || vesence.module.impl.misc.ClickGui.isGlassStyle();}
 
     @Override
     public void render(Renderer2D renderer, FontObject font, int screenWidth, int screenHeight, DrawContext context) {

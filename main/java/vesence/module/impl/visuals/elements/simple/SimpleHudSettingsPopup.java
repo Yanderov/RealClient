@@ -207,6 +207,8 @@ public final class SimpleHudSettingsPopup {
 
     private static List<Object> settings(HudElement owner) {
         List<Object> result = new ArrayList<>();
+        // Every element gets its scale here even if it never registered one explicitly.
+        addVisible(result, List.of(owner.scaleSetting));
         addVisible(result, owner.popupSettings);
         addVisible(result, owner.settings);
         addVisible(result, owner.modeSettings);

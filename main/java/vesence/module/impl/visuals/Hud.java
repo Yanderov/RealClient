@@ -136,29 +136,18 @@ public class Hud extends Module {
         });
     }
 
-    /** The whole interface is configured here: HUD look, editor and every element's own settings (picked from a list). */
+    /**
+     * Interface module settings stay minimal: style + blur/glass + panel look.
+     * Editor options (grid, guides, snaps) live in the ClickGui module, and every
+     * element's own settings open from the right-click popup in the chat editor
+     * (T -> right-click an element), so nothing per-element is listed here.
+     * Element settings persist via DraggableManager element states, not module settings.
+     */
     private void addInterfaceSettings() {
         this.addSettings(
+                ClickGui.interfaceStyle,
                 ClickGui.hudVariation, ClickGui.blur, ClickGui.blurStrengthHud, ClickGui.hudAlpha,
-                ClickGui.hudShadow, ClickGui.hudShadowBlur, ClickGui.hudShadowSpread, ClickGui.hudShadowOpacity,
-                ClickGui.hudEditorTitle, ClickGui.hudGrid, ClickGui.hudGridDensity, ClickGui.hudGuides,
-                ClickGui.hudGuideStyle, ClickGui.hudGuideOpacity, ClickGui.hudGuideClientColor, ClickGui.hudGuideColor,
-                ClickGui.hudCoords, ClickGui.hudCenterSnap, ClickGui.hudEdgeSnap, ClickGui.hudElementSnap,
-                ClickGui.hudSnapStrength, ClickGui.hudEditHints);
-
-        String[] names = simpleElements.stream().map(element -> element.name).toArray(String[]::new);
-        ModeSetting picker = new ModeSetting("Настроить элемент", names[0], names);
-        this.addSetting(picker);
-        for (HudElement element : simpleElements) {
-            java.util.List<vesence.module.api.setting.Setting<?>> own = new ArrayList<>();
-            own.add(element.scaleSetting);
-            own.addAll(element.settings);
-            for (vesence.module.api.setting.Setting<?> setting : own) {
-                java.util.function.Supplier<Boolean> previous = setting.hidden;
-                setting.hidden = () -> !picker.is(element.name) || previous.get();
-                this.addSetting(setting);
-            }
-        }
+                ClickGui.hudShadow, ClickGui.hudShadowBlur, ClickGui.hudShadowSpread, ClickGui.hudShadowOpacity);
     }
 
     private void initializeSimpleScale() {
@@ -469,13 +458,6 @@ public class Hud extends Module {
                     break;
                 }
             }
-        }
-
-        if (isChatOpen && rightJustPressed && hovered != null && !consumedClick) {
-            hovered.resetPosition();
-            lastInteracted = hovered;
-            vesence.utils.render.utils.SoundUtil.playUi("typing", 0.4f, 60L);
-            autoSaveConfig();
         }
 
         if (isChatOpen) {

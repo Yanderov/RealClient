@@ -71,7 +71,10 @@ public abstract class HudElement {
         float rounding = 9f;
 
         drawHudShadow(renderer, x, y, w, h, rounding, alpha);
-        if (ClickGui.blur.get()) {
+        if (ClickGui.isGlassStyle()) {
+            renderer.glass(x, y, w, h, rounding, new java.awt.Color(255, 255, 255, 10),
+                    alpha, 65f, 2f, 1.0f, 0.2f, 35f, true);
+        } else if (ClickGui.blur.get()) {
             renderer.blur(x, y, w, h, ClickGui.blurStrengthHud.get().floatValue(), rounding, alpha);
         }
         renderer.rect(x, y, w, h, rounding, panelColor);
@@ -259,7 +262,16 @@ public abstract class HudElement {
 
     /** Whether editor overlays should use the same liquid-glass surface as this HUD element. */
     public boolean usesLiquidGlass() {
-        return false;
+        return ClickGui.isGlassStyle();
+    }
+
+    private vesence.module.impl.visuals.elements.simple.SimpleHudSettingsPopup editorPopup;
+
+    private vesence.module.impl.visuals.elements.simple.SimpleHudSettingsPopup editorPopup() {
+        if (editorPopup == null) {
+            editorPopup = new vesence.module.impl.visuals.elements.simple.SimpleHudSettingsPopup();
+        }
+        return editorPopup;
     }
 
     /** Smoothly cross-fades an element's blur background and liquid glass. */
@@ -351,23 +363,35 @@ public abstract class HudElement {
     public boolean onEditorMousePress(double mouseX, double mouseY, int button,
                                       Renderer2D renderer, FontObject font,
                                       int screenWidth, int screenHeight) {
-        return false;
+        // Default for every element without its own overlay: right-click in the
+        // chat editor opens the shared settings popup with all element settings.
+        return editorPopup().onMousePress(this, mouseX, mouseY, button,
+                renderer, font, screenWidth, screenHeight);
     }
 
     public void updateEditorOverlay(double mouseX, double mouseY, boolean leftDown,
                                     int screenWidth, int screenHeight) {
+        if (editorPopup != null) {
+            editorPopup.update(mouseX, mouseY, leftDown, screenWidth, screenHeight, this);
+        }
     }
 
     public void renderEditorOverlay(Renderer2D renderer, FontObject font,
                                     int screenWidth, int screenHeight,
                                     DrawContext drawContext, double mouseX, double mouseY) {
+        if (editorPopup != null) {
+            editorPopup.render(renderer, this);
+        }
     }
 
     public boolean hasEditorOverlay() {
-        return false;
+        return editorPopup != null && editorPopup.hasOverlay();
     }
 
     public void closeEditorOverlay() {
+        if (editorPopup != null) {
+            editorPopup.close();
+        }
     }
 
     protected void renderBackground(Renderer2D renderer, float x, float y, float w, float h, float rounding) {
