@@ -33,7 +33,8 @@ import vesence.module.impl.combat.newreleon.aura.deltacrit.DeltaMaceUtil;
 import vesence.module.impl.combat.newreleon.aura.context.NEWAutoRegressionContext;
 import vesence.module.impl.combat.newreleon.aura.impl.NEWLinearConstructor;
 import vesence.module.impl.combat.newreleon.aura.impl.NEWRotateConstructor;
-import vesence.module.impl.combat.newreleon.aura.rotations.NEWMatrixAngle;
+import vesence.module.impl.combat.newreleon.aura.rotations.NEWGrimAngle;
+import vesence.module.impl.combat.newreleon.aura.rotations.NEWNoiseAngle;
 import vesence.module.impl.combat.newreleon.aura.target.NEWMultiPoint;
 import vesence.module.impl.combat.newreleon.aura.target.NEWTargetFinder;
 import vesence.module.impl.combat.newreleon.aura.util.NEWTaskPriority;
@@ -62,8 +63,8 @@ public class NEWAttackAura extends NEWModule {
     public final NEWModeSetting mode = register(new NEWModeSetting(
             "Режим",
             "Режим ротации ауры.",
-            "Matrix",
-            "Matrix", "RW Neuro", "Smooth"
+            "Grim",
+            "Grim", "RW Neuro", "Smooth", "Noise"
     ));
     public final NEWBooleanSetting wallBypass = register(new NEWBooleanSetting("Бить сквозь стены (RW)",
             "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
@@ -214,7 +215,7 @@ public class NEWAttackAura extends NEWModule {
     public void load(JsonObject object) {
         super.load(object);
         if (mode.is("RW bypass")) {
-            setMode(mode, "Matrix");
+            setMode(mode, "Grim");
         }
         if (object == null || !object.has("Settings")
                 || !object.get("Settings").isJsonObject()) return;
@@ -693,10 +694,11 @@ public class NEWAttackAura extends NEWModule {
             return new NEWLinearConstructor();
         }
         return switch (mode.getValue()) {
-            case "Matrix" -> new NEWMatrixAngle();
+            case "Grim" -> new NEWGrimAngle();
+            case "Noise" -> new NEWNoiseAngle();
             case "RW Neuro" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle();
             case "Smooth" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle();
-            default -> new NEWMatrixAngle(); // a mode removed from the list (old config)
+            default -> new NEWGrimAngle(); // a mode removed from the list (old config, e.g. Matrix)
         };
     }
 
@@ -976,13 +978,6 @@ public class NEWAttackAura extends NEWModule {
     }
     private void finishRotationOnRelease(MinecraftClient client) {
         NEWAngleConnection controller = NEWAngleConnection.INSTANCE;
-
-        if (mode.is("Matrix") && client != null && client.player != null && controller.getCurrentAngle() != null) {
-            // Do not copy the aura's last rotation onto the player: the camera must stay
-            // where the player was looking before the aura was turned off.
-            controller.restoreVanillaLook();
-            return;
-        }
 
         controller.startReturning();
     }
