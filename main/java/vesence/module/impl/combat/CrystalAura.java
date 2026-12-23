@@ -1,26 +1,28 @@
 package vesence.module.impl.combat;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.BlockState;
+import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.decoration.EndCrystalEntity;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Util;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -30,763 +32,1347 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import vesence.event.EventInit;
+import vesence.event.impl.EventPacket;
 import vesence.event.player.EventInput;
+import vesence.event.player.EventPreMotion;
 import vesence.event.render.EventRender3D;
+import vesence.event.render.EventScreen;
 import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
 import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.module.api.setting.impl.ModeSetting;
+import vesence.module.api.setting.impl.MultiBooleanSetting;
 import vesence.module.api.setting.impl.SliderSetting;
-import vesence.module.impl.combat.newreleon.aura.NEWAngle;
-import vesence.module.impl.combat.newreleon.aura.NEWAngleConfig;
-import vesence.module.impl.combat.newreleon.aura.NEWAngleConnection;
 import vesence.module.impl.combat.newreleon.aura.NEWTargetFollow;
-import vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle;
-import vesence.module.impl.combat.newreleon.aura.util.NEWTaskPriority;
+import vesence.utils.chat.ClientChat;
 import vesence.utils.friends.FriendStorage;
+import vesence.utils.player.InventoryActionUtil;
+import vesence.utils.phobia.PhobiaRotation;
+import vesence.utils.swap.InventoryUtils;
 import vesence.zenith.ZWorldRender;
-import vesence.zenith.event.ZClientTickEvent;
 
 /**
- * SantaClient CrystalAura. Every tick one action is chosen by score: explode a crystal (+30), place a crystal
- * (+19), place obsidian under the enemy (+13) or mine a block open (+7, "Делать подкоп"); the action is done
- * right before the movement packet. "Donut" mode never mines.
+ * CrystalAura ported from ExoWare (decompiled): global-best crystal placement
+ * around players in aggro range with 2-tick gravity prediction, 27-sample
+ * exposure damage and armor/resistance scaling; city-block mining, auto
+ * obsidian placement, packet/normal slot swaps and break modes, offhand
+ * crystal management gated by AutoTotem HP, region-block detection, spawn
+ * instant-break with CPS tracking. Rotation is a direct silent set.
  */
-@IModule(name = "CrystalAura", description = "Автоматически ставит и взрывает кристаллы", category = Category.COMBAT, bind = -1)
+@IModule(name = "CrystalAura", description = "Ебашит кристаллами всех вокруг", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class CrystalAura extends Module {
-    public static CrystalAura INSTANCE;
 
-    private enum Kind {AWAITING, EXPLOSION, PLACE_CRYSTAL, PLACE_OBSIDIAN, BREAK}
+    private final MultiBooleanSetting options = new MultiBooleanSetting("Настройки",
+            new BooleanSetting("Не взрывать себя", true),
+            new BooleanSetting("Коррекция движения", true),
+            new BooleanSetting("Проверять наведение", false),
+            new BooleanSetting("Подсветка блока", false));
+    private final ModeSetting rangeMode = new ModeSetting("Радиус", "Grim", "Свой", "Grim");
+    private final SliderSetting customRange = new SliderSetting("Дистанция", 3.8, 1.5, 6.0, 0.1)
+            .hidden(() -> !rangeMode.is("Свой"));
+    private final SliderSetting attackDelay = new SliderSetting("Задержка", 50.0, 0.0, 1000.0, 1.0);
+    private final BooleanSetting useOffhandCrystals = new BooleanSetting("Брать кристалл в левую руку", false);
+    private final BooleanSetting onlyWhileTargetAirborne = new BooleanSetting("Только если игрок в прыжке", true);
+    private final BooleanSetting regionProtectionCheck = new BooleanSetting("Проверка региона", true)
+            .description("Для гриферских серверов");
+    private final BooleanSetting placeObsidian = new BooleanSetting("Устанавливать обсидиан", false);
+    private final BooleanSetting breakObstacles = new BooleanSetting("Ломать блоки", false);
+    private final BooleanSetting pauseWhileUsingItem = new BooleanSetting("Не использовать если ешь", true);
+    private final SliderSetting blockActionDelay = new SliderSetting("Задержка блоков", 50.0, 0.0, 500.0, 1.0);
+    private final ModeSetting swapMode = new ModeSetting("Свап", "Обычный", "Обычный", "Пакетный");
+    private final ModeSetting breakMode = new ModeSetting("Ломание", "Пакетное", "Пакетное", "Обычное");
+    private final SliderSetting targetRange = new SliderSetting("Радиус агра", 10.0, 1.0, 30.0, 1.0);
+    private final BooleanSetting showPlacementCps = new BooleanSetting("Показывать CPS на блоке", true)
+            .hidden(() -> !options.get("Подсветка блока"));
 
-    private enum Blocker {NONE, ITEM, PLAYER}
+    private BlockPos targetCrystalBase;
+    public EndCrystalEntity closestCrystal;
+    private Vec3d rotationTarget;
+    private BlockPos cityBlockToMine;
 
-    private record Plan(BlockPos pos, Direction side, double score, Kind kind, Entity entity) {
-        static Plan none(Kind kind) {
-            return new Plan(null, null, 0.0, kind, null);
-        }
+    private long attackTimerAt;
+    private long placementTimerAt;
+    private float rotateYaw;
+    private float rotatePitch;
+    private boolean rotationOwned;
+    private boolean correctionActive;
+    private int attackOriginalSlot = -1;
+    private boolean attackSlotSwapped;
+    private int placementOriginalSlot = -1;
+
+    private boolean regionPlacementBlocked;
+    private Vec3d regionBlockPosition;
+    private static final double REGION_BLOCK_RADIUS = 12.0;
+
+    private int trackedCrystalId = -1;
+    private int trackedCrystalSinceTick;
+    private int instantBreakCrystalId = -1;
+
+    private BlockPos pendingObsidianPos;
+    private BlockHitResult pendingObsidianHit;
+    private Vec3d pendingObsidianHitVec;
+    private int pendingObsidianSlot = -1;
+
+    private BlockPos expectedCrystalPosition;
+    private boolean awaitingCrystalSpawn;
+    private final List<Long> recentCrystalPlacements = new ArrayList<>();
+    private final Map<Integer, Float> verticalVelocity = new HashMap<>();
+
+    private BlockPos miningTarget;
+    private int miningToolSlot = -1;
+    private boolean miningStarted;
+    private long miningStartedAt;
+    private long miningBreakTimeMs;
+    private int miningOriginalSlot = -1;
+    private long lastNoToolWarnAt;
+
+    private record PlacementCandidate(BlockPos pos, double score) {
     }
 
-    private record Flash(BlockPos pos, float r, float g, float b, long time) {
+    private record CityCandidate(BlockPos crystalBase, BlockPos blockToMine, double score) {
     }
 
-    private record DamageKey(Vec3d pos, int player, BlockPos block, int kind) {
+    /** Legacy hook from ClientPlayerEntityMixin (pre-motion action point). */
+    public static void onPreMotion() {
     }
-
-    private record Candidate(PlayerEntity player, double angle) {
-    }
-
-    private final ModeSetting mode = new ModeSetting("Режим", "Default", "Default", "Donut");
-    private final ModeSetting rotation = new ModeSetting("Ротация", "ReallyWorld",
-            "ReallyWorld", "Плавная", "Vanilla", "Без ротации");
-    private final SliderSetting rotationSpeed = (SliderSetting) new SliderSetting("Скорость ротации", 0.5, 0.1, 1.0, 0.05)
-            .hidden(() -> !this.rotation.is("Плавная"));
-    private final BooleanSetting tunnel = (BooleanSetting) new BooleanSetting("Делать подкоп", true)
-            .hidden(() -> !this.mode.is("Default"));
-    private final SliderSetting delay = new SliderSetting("Задержка (ms)", 0.0, 0.0, 500.0, 10.0);
-    private final BooleanSetting antiSuicide = new BooleanSetting("Анти-самоубийство", true);
-    private final SliderSetting maxSelfDamage = new SliderSetting("Макс. самоурон", 12.0, 0.0, 36.0, 0.5);
-    private final SliderSetting minBreakDamage = new SliderSetting("Мин. урон взрыва", 1.0, 0.0, 36.0, 0.5);
-    private final BooleanSetting antiPhantom = new BooleanSetting("Анти-фантом", true);
-    private final BooleanSetting render = new BooleanSetting("Рендер", true);
-
-    private final NEWSmoothAngle smooth = new NEWSmoothAngle();
-    private final ConcurrentLinkedQueue<Flash> flashes = new ConcurrentLinkedQueue<>();
-    private final Map<DamageKey, Float> damageCache = new HashMap<>();
-    private final Map<BlockPos, Long> recentPlaced = new ConcurrentHashMap<>();
-    private final Map<Integer, Long> attacked = new ConcurrentHashMap<>();
-    private final Map<BlockPos, Long> attackedPos = new ConcurrentHashMap<>();
-
-    private int holdTicks;
-    private int previousSlot = -1;
-    private long lastAttack;
-    private Plan plan;
-    private int planTicks;
-    private boolean acting;
-    private boolean rotating;
-    private boolean smoothStarted;
-    private float smoothYaw;
-    private float smoothPitch;
-    private float noiseYaw;
-    private float noisePitch;
-    private boolean hasSilent;
-    private float silentYaw;
-    private float silentPitch;
 
     public CrystalAura() {
-        INSTANCE = this;
         vesence.module.impl.misc.CrystalOptimizer.crystalAuraActive = () -> enable;
-        addSettings(new Setting[]{mode, rotation, rotationSpeed, tunnel, delay, antiSuicide, maxSelfDamage, minBreakDamage, antiPhantom, render});
+        addSettings(rangeMode, options, customRange, attackDelay, blockActionDelay,
+                useOffhandCrystals, onlyWhileTargetAirborne, regionProtectionCheck,
+                placeObsidian, breakObstacles, pauseWhileUsingItem, breakMode, swapMode,
+                targetRange, showPlacementCps);
+    }
+
+    private double getCrystalRange() {
+        return rangeMode.is("Grim") ? 4.1 : customRange.get().doubleValue();
+    }
+
+    public boolean check() {
+        return shouldCorrectMovement();
+    }
+
+    public boolean shouldCorrectMovement() {
+        return options.get("Коррекция движения") && enable && rotationOwned;
+    }
+
+    public boolean hasRotationTarget() {
+        return targetCrystalBase != null || closestCrystal != null;
+    }
+
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        releaseRotation();
+        restoreAttackSlot();
+        clearTracked();
+        clearPendingObsidian();
+        placementOriginalSlot = -1;
+        verticalVelocity.clear();
+        recentCrystalPlacements.clear();
+        awaitingCrystalSpawn = false;
     }
 
     @Override
     public void onDisable() {
-        holdTicks = 0;
-        drop();
-        flashes.clear();
-        recentPlaced.clear();
-        attacked.clear();
-        attackedPos.clear();
-        damageCache.clear();
-        if (previousSlot != -1 && mc.player != null) {
-            mc.player.getInventory().setSelectedSlot(previousSlot);
-            syncSlot();
-        }
-        previousSlot = -1;
+        resetState();
         super.onDisable();
     }
 
-    private void drop() {
-        plan = null;
-        planTicks = 0;
-        smoothStarted = false;
-        hasSilent = false;
-        noiseYaw = noisePitch = 0.0F;
-        acting = false;
-        if (rotating) {
-            rotating = false;
-            NEWAngleConnection.INSTANCE.startReturning();
-        }
+    public void resetState() {
+        releaseRotation();
+        restoreAttackSlot();
+        restorePlacementSlot();
+        targetCrystalBase = null;
+        closestCrystal = null;
+        rotationTarget = null;
+        clearTracked();
+        clearPendingObsidian();
+        resetMiningState();
+        placementTimerAt = System.currentTimeMillis();
+        regionPlacementBlocked = false;
+        regionBlockPosition = null;
+        verticalVelocity.clear();
+        recentCrystalPlacements.clear();
     }
 
-    private void syncSlot() {
-        if (mc.player != null && mc.interactionManager != null) mc.interactionManager.syncSelectedSlot();
-    }
-
-    // ------------------------------------------------------------------ planning
+    // ------------------------------------------------------------------ events
 
     @EventInit
-    public void onTick(ZClientTickEvent event) {
-        ClientPlayerEntity player = mc.player;
-        if (player == null || mc.world == null || mc.interactionManager == null) {
-            drop();
+    public void onPacket(EventPacket event) {
+        if (!event.isReceive() || mc.player == null || mc.world == null) return;
+        var packet = event.getPacket();
+        if (regionProtectionCheck.get() && packet instanceof GameMessageS2CPacket msg) {
+            if (msg.content().getString().contains("can't place that block here")) {
+                regionPlacementBlocked = true;
+                regionBlockPosition = mc.player.getEntityPos();
+            }
             return;
         }
-        acting = false;
-        damageCache.clear();
-        if (player.isUsingItem()) return;
-        long now = System.currentTimeMillis();
-        attacked.entrySet().removeIf(entry -> now - entry.getValue() > 1500L);
-        attackedPos.entrySet().removeIf(entry -> now - entry.getValue() > 700L);
-        recentPlaced.entrySet().removeIf(entry -> now - entry.getValue() > 400L);
-        if (holdTicks > 0) holdTicks--;
-        if (holdTicks == 0 && previousSlot != -1) {
-            player.getInventory().setSelectedSlot(previousSlot);
-            syncSlot();
-            previousSlot = -1;
-        }
-
-        PlayerEntity target = pickTarget(player);
-        if (target == null || !hasItem(player, Items.END_CRYSTAL)) {
-            drop();
-            return;
-        }
-        List<Entity> entities = mc.world.getEntitiesByClass(Entity.class, player.getBoundingBox().expand(16.0),
-                entity -> entity.isAlive() && !entity.isSpectator());
-        for (Entity entity : entities) {
-            if (entity instanceof EndCrystalEntity crystal && !crystal.isRemoved()) {
-                recentPlaced.remove(crystal.getBlockPos().down());
-                recentPlaced.remove(crystal.getBlockPos());
+        if (packet instanceof EntitySpawnS2CPacket spawn
+                && spawn.getEntityType() == net.minecraft.entity.EntityType.END_CRYSTAL) {
+            BlockPos crystalPos = BlockPos.ofFloored(spawn.getX(), spawn.getY(), spawn.getZ());
+            if (awaitingCrystalSpawn && expectedCrystalPosition != null
+                    && crystalPos.equals(expectedCrystalPosition)) {
+                awaitingCrystalSpawn = false;
+                recentCrystalPlacements.add(System.currentTimeMillis());
+            }
+            Vec3d origin = new Vec3d(spawn.getX(), spawn.getY(), spawn.getZ());
+            double range = getCrystalRange();
+            if (mc.player.getEntityPos().squaredDistanceTo(origin) <= range * range
+                    && !isUnsafeCrystalPos(crystalPos.down())
+                    && hasTargetInRange()) {
+                instantBreakCrystalId = spawn.getEntityId();
             }
         }
+    }
 
-        Plan explode = planExplosion(target, player, entities);
-        Plan obsidian = !hasItem(player, Items.OBSIDIAN) ? Plan.none(Kind.PLACE_OBSIDIAN) : planObsidian(target, player, entities);
-        Plan crystal = planCrystal(target, player, entities);
-        Plan best = explode;
-        if (crystal.score() > best.score()) best = crystal;
-        if (obsidian.score() > best.score()) best = obsidian;
-        if (mode.is("Default") && tunnel.get()) {
-            Plan mine = planMine(target, player, entities);
-            if (mine.score() > best.score()) best = mine;
-        }
-        if (obsidian.kind() == Kind.AWAITING) best = obsidian;
-
-        boolean keep = false;
-        if (plan != null && planTicks < 8) {
-            if (plan.kind() == Kind.EXPLOSION) {
-                keep = plan.entity() instanceof EndCrystalEntity current && current.isAlive() && !current.isRemoved()
-                        && !attacked.containsKey(current.getId())
-                        && !(antiPhantom.get() && recentlyAttackedPos(current.getBlockPos()))
-                        && player.getEyePos().squaredDistanceTo(closestPoint(current)) <= 9.0;
-            } else if (plan.kind() == Kind.PLACE_CRYSTAL) {
-                BlockPos pos = plan.pos();
-                keep = pos != null && isBase(pos) && mc.world.getBlockState(pos.up()).isAir() && !occupied(entities, pos.up());
-            }
-        }
-        if (keep) {
-            planTicks++;
-        } else {
-            planTicks = 0;
-            plan = best;
-        }
-
-        if (plan == null || plan.kind() == Kind.AWAITING || plan.score() == 0.0) {
-            drop();
+    @EventInit
+    public void onPreMotion(EventPreMotion event) {
+        if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
+        manageOffhand();
+        if (pauseWhileUsingItem.get() && mc.player.isUsingItem()
+                && !mc.player.getMainHandStack().isOf(Items.SHIELD)) {
+            releaseRotation();
+            correctionActive = false;
+            restoreAttackSlot();
+            clearTracked();
+            clearPendingObsidian();
+            restorePlacementSlot();
             return;
         }
-        acting = true;
-        Vec3d aim = null;
-        if (plan.kind() == Kind.EXPLOSION) {
-            Entity entity = plan.entity();
-            if (entity != null && entity.isAlive() && !entity.isRemoved()) {
-                aim = plan.pos() != null && plan.side() != null ? facePoint(plan.pos(), plan.side()) : closestPoint(entity);
-            }
-        } else if (plan.pos() != null && plan.side() != null) {
-            aim = facePoint(plan.pos(), plan.side());
-        }
-        if (aim != null) rotate(anglesTo(aim, player));
-    }
-
-    private PlayerEntity pickTarget(ClientPlayerEntity self) {
-        List<Candidate> candidates = new ArrayList<>();
-        Vec3d eyes = self.getEyePos();
-        Vec3d look = direction(self.getYaw(), self.getPitch());
-        for (PlayerEntity other : mc.world.getPlayers()) {
-            if (other == self || !other.isAlive() || other.isSpectator() || other.isCreative()
-                    || FriendStorage.isFriend(other.getName().getString())) continue;
-            Vec3d closest = clamp(other.getBoundingBox(), eyes);
-            if (eyes.distanceTo(closest) > 8.0) continue;
-            float[] angles = anglesTo(closest, self);
-            double dot = MathHelper.clamp(look.dotProduct(direction(angles[0], angles[1])), -1.0, 1.0);
-            candidates.add(new Candidate(other, Math.toDegrees(Math.acos(dot))));
-        }
-        candidates.sort(Comparator.comparingDouble(Candidate::angle));
-        return candidates.isEmpty() ? null : candidates.get(0).player();
-    }
-
-    private Plan planExplosion(PlayerEntity target, ClientPlayerEntity self, List<Entity> entities) {
-        EndCrystalEntity best = null;
-        BlockPos bestPos = null;
-        Direction bestSide = null;
-        double bestScore = 0.0;
-        for (Entity entity : entities) {
-            if (!(entity instanceof EndCrystalEntity crystal) || !crystal.isAlive() || crystal.isRemoved()
-                    || attacked.containsKey(crystal.getId())) continue;
-            if (self.getEyePos().squaredDistanceTo(closestPoint(crystal)) > 9.0) continue;
-            if (antiPhantom.get() && (recentlyAttackedPos(crystal.getBlockPos()) || crystal.age < 2)) continue;
-            Vec3d center = Vec3d.ofCenter(crystal.getBlockPos());
-            double damage = damage(center, target);
-            double score = damage + 30.0;
-            if (score <= bestScore || damage < minBreakDamage.get().doubleValue()) continue;
-            if (selfTooDangerous(damage(center, self), self)) continue;
-            BlockPos below = crystal.getBlockPos().down();
-            float[] angles = anglesTo(facePoint(below, Direction.UP), self);
-            BlockHitResult hit = blockHit(angles, below, 4.5);
-            boolean throughBlock = hit != null && hit.getSide() == Direction.UP
-                    && rayHits(angles, 3.0, crystal.getBoundingBox());
-            bestScore = score;
-            best = crystal;
-            bestPos = throughBlock ? below : null;
-            bestSide = throughBlock ? Direction.UP : null;
-        }
-        return best != null ? new Plan(bestPos, bestSide, bestScore, Kind.EXPLOSION, best) : Plan.none(Kind.EXPLOSION);
-    }
-
-    private Plan planObsidian(PlayerEntity target, ClientPlayerEntity self, List<Entity> entities) {
-        BlockPos bestPos = null;
-        Direction bestSide = null;
-        double bestScore = 0.0;
-        BlockPos origin = self.getBlockPos();
-        BlockPos.Mutable cursor = new BlockPos.Mutable();
-        for (int x = -5; x <= 5; x++) {
-            for (int y = -5; y <= 5; y++) {
-                for (int z = -5; z <= 5; z++) {
-                    cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                    if (!solid(cursor)) continue;
-                    boolean usable = false;
-                    for (Direction side : Direction.values()) {
-                        BlockPos next = cursor.offset(side);
-                        if (next.getY() < (int) target.getY() && mc.world.getBlockState(next).isAir()
-                                && blocker(entities, next) != Blocker.PLAYER && blocker(entities, next.up()) != Blocker.PLAYER
-                                && within(self, reachBox(next), 3.8)) {
-                            usable = true;
-                            break;
-                        }
-                    }
-                    if (!usable) continue;
-                    Direction side = bestSide(cursor.toImmutable(), self, true);
-                    if (side == null) continue;
-                    BlockPos place = cursor.offset(side);
-                    if (place.getY() >= (int) target.getY() || !mc.world.getBlockState(place).isAir()) continue;
-                    BlockPos crystalPos = place.up();
-                    if (blocker(entities, place) == Blocker.PLAYER || blocker(entities, crystalPos) == Blocker.PLAYER
-                            || !within(self, reachBox(place), 3.8)) continue;
-                    double damage = damageObsidian(Vec3d.ofCenter(crystalPos), target, place);
-                    double score = damage + 13.0;
-                    if (score <= bestScore || damage < 1.5) continue;
-                    if (selfTooDangerous(damageObsidian(Vec3d.ofCenter(crystalPos), self, place), self)) continue;
-                    if (blocker(entities, crystalPos) == Blocker.ITEM) return Plan.none(Kind.AWAITING);
-                    bestScore = score;
-                    bestPos = cursor.toImmutable();
-                    bestSide = side;
-                }
-            }
-        }
-        return new Plan(bestPos, bestSide, bestScore, Kind.PLACE_OBSIDIAN, null);
-    }
-
-    private Plan planCrystal(PlayerEntity target, ClientPlayerEntity self, List<Entity> entities) {
-        BlockPos bestPos = null;
-        Direction bestSide = null;
-        double bestScore = 0.0;
-        BlockPos origin = self.getBlockPos();
-        BlockPos.Mutable cursor = new BlockPos.Mutable();
-        for (int x = -5; x <= 5; x++) {
-            for (int y = -5; y <= 5; y++) {
-                for (int z = -5; z <= 5; z++) {
-                    cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                    if (cursor.getY() >= (int) target.getY() || !isBase(cursor)) continue;
-                    BlockPos above = cursor.up();
-                    if (antiPhantom.get() && recentlyAttackedPos(above)) continue;
-                    if (occupied(entities, above)) continue;
-                    Long placed = recentPlaced.get(cursor);
-                    if (placed == null) placed = recentPlaced.get(above);
-                    if (placed != null) {
-                        if (System.currentTimeMillis() - placed < 250L) continue;
-                        recentPlaced.remove(cursor);
-                        recentPlaced.remove(above);
-                    }
-                    if (!within(self, reachBox(above), 3.8)) continue;
-                    Direction side = bestSide(cursor.toImmutable(), self, false);
-                    if (side == null) continue;
-                    float[] angles = anglesTo(facePoint(cursor, Direction.UP), self);
-                    BlockHitResult hit = blockHit(angles, cursor, 4.5);
-                    if (hit != null && hit.getSide() == Direction.UP) side = Direction.UP;
-                    double damage = damage(Vec3d.ofCenter(above), target);
-                    double score = damage + 19.0;
-                    if (score <= bestScore || damage < 1.5) continue;
-                    if (selfTooDangerous(damage(Vec3d.ofCenter(above), self), self)) continue;
-                    bestScore = score;
-                    bestPos = cursor.toImmutable();
-                    bestSide = side;
-                }
-            }
-        }
-        return new Plan(bestPos, bestSide, bestScore, Kind.PLACE_CRYSTAL, null);
-    }
-
-    private Plan planMine(PlayerEntity target, ClientPlayerEntity self, List<Entity> entities) {
-        BlockPos openPos = null;
-        Direction openSide = null;
-        double openScore = 0.0;
-        BlockPos minePos = null;
-        Direction mineSide = null;
-        double mineScore = 0.0;
-        BlockPos origin = self.getBlockPos();
-        BlockPos.Mutable cursor = new BlockPos.Mutable();
-        for (int x = -5; x <= 5; x++) {
-            for (int y = -5; y <= 5; y++) {
-                for (int z = -5; z <= 5; z++) {
-                    cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                    if (cursor.getY() >= (int) target.getY() || !solid(cursor)) continue;
-                    BlockPos above = cursor.up();
-                    if (occupiedByNonItem(entities, above) || !within(self, reachBox(above), 3.8)) continue;
-                    BlockPos base = cursor.toImmutable();
-                    Direction side = bestSide(base, self, false);
-                    if (side == null) continue;
-                    BlockHitResult hit = blockHit(anglesTo(facePoint(base, side), self), base, 4.5);
-                    if (hit == null || hit.getSide() != side) continue;
-                    BlockState cover = mc.world.getBlockState(above);
-                    if (!cover.isAir()) {
-                        if (toolSlot(self, cover) == -1) continue;
-                        BlockState under = mc.world.getBlockState(base);
-                        if (!under.isOf(Blocks.OBSIDIAN) && toolSlot(self, under) == -1) continue;
-                        double damage = damageRemoved(Vec3d.ofCenter(above), target, above);
-                        double score = damage + 7.0;
-                        if (score <= mineScore || damage < 1.5) continue;
-                        if (selfTooDangerous(damageRemoved(Vec3d.ofCenter(above), self, above), self)) continue;
-                        mineScore = score;
-                        minePos = above.toImmutable();
-                        mineSide = side;
-                    } else if (toolSlot(self, mc.world.getBlockState(base)) != -1) {
-                        double damage = damage(Vec3d.ofCenter(above), target);
-                        double score = damage + 7.0;
-                        if (score <= openScore || damage < 1.5) continue;
-                        if (selfTooDangerous(damage(Vec3d.ofCenter(above), self), self)) continue;
-                        openScore = score;
-                        openPos = base;
-                        openSide = side;
-                    }
-                }
-            }
-        }
-        return mineScore > openScore ? new Plan(minePos, mineSide, mineScore, Kind.BREAK, null)
-                : new Plan(openPos, openSide, openScore, Kind.BREAK, null);
-    }
-
-    // ------------------------------------------------------------------ actions (right before the movement packet)
-
-    /** Called by ClientPlayerEntityMixin at the head of sendMovementPackets. */
-    public static void onPreMotion() {
-        CrystalAura module = INSTANCE;
-        if (module != null && module.enable) module.act();
-    }
-
-    private void act() {
-        if (mc.player == null || mc.world == null || mc.interactionManager == null || plan == null || !acting) return;
-        if (plan.kind() == Kind.EXPLOSION) explode();
-        else interact();
-    }
-
-    private void explode() {
-        Entity entity = plan.entity();
-        if (!(entity instanceof EndCrystalEntity) || !entity.isAlive() || entity.isRemoved()
-                || attacked.containsKey(entity.getId())
-                || (antiPhantom.get() && (recentlyAttackedPos(entity.getBlockPos()) || entity.age < 2))) {
-            plan = null;
-            planTicks = 0;
+        if (isPlayerInStillFluid()) {
+            releaseRotation();
+            restoreAttackSlot();
+            clearTracked();
+            clearPendingObsidian();
+            restorePlacementSlot();
             return;
         }
-        boolean aimed = rayHits(serverAngles(), 3.0, entity.getBoundingBox());
-        if (antiPhantom.get() ? !aimed : !(freeRotation() || aimed)) return;
-        long now = System.currentTimeMillis();
-        if (now - lastAttack < delay.get().longValue()) return;
-        attacked.put(entity.getId(), now);
-        attackedPos.put(entity.getBlockPos().toImmutable(), now);
-        recentPlaced.remove(entity.getBlockPos().down());
-        recentPlaced.remove(entity.getBlockPos());
-        mc.interactionManager.attackEntity(mc.player, entity);
-        mc.player.swingHand(Hand.MAIN_HAND);
-        lastAttack = now;
-        // Anti-phantom: don't discard the crystal locally — if the server rejected the
-        // hit, a client-side discard desyncs and the next place/attack flags as phantom.
-        // The server removal packet cleans the entity up a tick later instead.
-        if (!antiPhantom.get()) entity.discard();
-        plan = null;
-        planTicks = 0;
-    }
-
-    private void interact() {
-        BlockPos pos = plan.pos();
-        Direction side = plan.side();
-        if (pos == null || side == null) {
-            drop();
-            return;
-        }
-        BlockHitResult hit = blockHit(serverAngles(), pos, 4.5);
-        boolean ready = hit != null;
-        // Anti-phantom: never fabricate a hit the crosshair isn't actually on — the server
-        // rejects those placements and repeated tries flag.
-        if (freeRotation() && hit == null && !antiPhantom.get()) {
-            ready = true;
-            hit = new BlockHitResult(facePoint(pos, side), side, pos, false);
-        }
-        if (!ready) return;
-        if (plan.kind() == Kind.BREAK) mine(pos, side);
-        else place(pos, hit);
-        plan = null;
-        planTicks = 0;
-    }
-
-    private void mine(BlockPos pos, Direction side) {
-        BlockState state = mc.world.getBlockState(pos);
-        if (state.isAir()) {
-            mc.interactionManager.cancelBlockBreaking();
-            drop();
-            return;
-        }
-        int slot = toolSlot(mc.player, state);
-        if (slot == -1) {
-            drop();
-            return;
-        }
-        hold(slot);
-        mc.interactionManager.attackBlock(pos, side);
-        mc.player.swingHand(Hand.MAIN_HAND);
-        if (!mc.world.getBlockState(pos).isAir() && mc.interactionManager.updateBlockBreakingProgress(pos, side)) {
-            mc.player.swingHand(Hand.MAIN_HAND);
-        }
-        flash(pos, 0.8F, 0.1F, 0.1F);
-    }
-
-    private void place(BlockPos pos, BlockHitResult hit) {
-        boolean crystal = plan.kind() == Kind.PLACE_CRYSTAL;
-        Item item = crystal ? Items.END_CRYSTAL : Items.OBSIDIAN;
-        Hand hand = Hand.MAIN_HAND;
-        if (mc.player.getOffHandStack().isOf(item)) {
-            hand = Hand.OFF_HAND;
-        } else if (!mc.player.getMainHandStack().isOf(item)) {
-            int slot = hotbarSlot(mc.player, item);
-            if (slot == -1) return;
-            hold(slot);
-        }
-        mc.interactionManager.interactBlock(mc.player, hand, hit);
-        mc.player.swingHand(hand);
-        if (crystal) {
-            long now = System.currentTimeMillis();
-            recentPlaced.put(pos.toImmutable(), now);
-            recentPlaced.put(pos.up().toImmutable(), now);
-        }
-        flash(crystal ? pos.up() : pos.offset(hit.getSide()), 0.2F, 0.8F, 1.0F);
-    }
-
-    private void hold(int slot) {
-        if (previousSlot == -1) previousSlot = mc.player.getInventory().getSelectedSlot();
-        holdTicks = 3;
-        if (mc.player.getInventory().getSelectedSlot() != slot) {
-            mc.player.getInventory().setSelectedSlot(slot);
-            syncSlot();
+        processInstantBreak();
+        updateAura();
+        correctionActive = shouldCorrectMovement();
+        if (trackedCrystalId != -1 && mc.player.age >= trackedCrystalSinceTick) {
+            attackTrackedCrystal();
         }
     }
 
-    // ------------------------------------------------------------------ rotation
-
-    private boolean freeRotation() {
-        return rotation.is("Vanilla") || rotation.is("Без ротации");
-    }
-
-    private float[] serverAngles() {
-        return hasSilent ? new float[]{silentYaw, silentPitch} : new float[]{mc.player.getYaw(), mc.player.getPitch()};
-    }
-
-    private void rotate(float[] angles) {
-        if (rotation.is("ReallyWorld")) smoothRotate(angles[0], angles[1], 0.65F, true);
-        else if (rotation.is("Плавная")) smoothRotate(angles[0], angles[1], rotationSpeed.get().floatValue(), false);
-        else if (rotation.is("Vanilla")) send(angles[0], angles[1]);
-    }
-
-    private void smoothRotate(float yaw, float pitch, float speed, boolean noise) {
-        if (!smoothStarted) {
-            smoothYaw = mc.player.getYaw();
-            smoothPitch = mc.player.getPitch();
-            smoothStarted = true;
-        }
-        float yawDelta = MathHelper.wrapDegrees(yaw - smoothYaw);
-        float pitchDelta = pitch - smoothPitch;
-        float length = (float) Math.hypot(yawDelta, pitchDelta);
-        if (length > 0.001F) {
-            // Matrix/Grim aim-safe cap: at most ~32 degrees per tick in ReallyWorld mode
-            // (speed 0.65) instead of ~48, no snap turns.
-            float step = MathHelper.clamp(length * speed * 0.8F + 2.5F, 2.5F, 18.0F + 22.0F * speed);
-            step = Math.min(step, length);
-            smoothYaw = MathHelper.wrapDegrees(smoothYaw + yawDelta / length * step);
-            smoothPitch = MathHelper.clamp(smoothPitch + pitchDelta / length * step, -90.0F, 90.0F);
-        }
-        if (noise) {
-            ThreadLocalRandom random = ThreadLocalRandom.current();
-            noiseYaw += ((float) random.nextDouble(-0.35, 0.35) - noiseYaw) * 0.15F;
-            noisePitch += ((float) random.nextDouble(-0.25, 0.25) - noisePitch) * 0.15F;
-        } else {
-            noiseYaw = noisePitch = 0.0F;
-        }
-        send(smoothYaw + noiseYaw, MathHelper.clamp(smoothPitch + noisePitch, -90.0F, 90.0F));
-    }
-
-    private void send(float yaw, float pitch) {
-        hasSilent = true;
-        silentYaw = MathHelper.wrapDegrees(yaw);
-        silentPitch = pitch;
-        NEWAngle current = NEWAngleConnection.INSTANCE.getRotation();
-        float continuous = current.getYaw() + MathHelper.wrapDegrees(silentYaw - current.getYaw());
-        NEWAngleConnection.INSTANCE.rotateTo(new NEWAngle(continuous, silentPitch), 5,
-                new NEWAngleConfig(smooth, true, true), NEWTaskPriority.MODULE_OVERRIDE, this);
-        rotating = true;
-    }
-
-    /** Walking keeps the camera direction while the server sees movement matching the silent yaw. */
-    @EventInit(6)
+    @EventInit
     public void onInput(EventInput event) {
-        if (!rotating || !hasSilent || mc.player == null) return;
+        if (!correctionActive || mc.player == null) return;
         float forward = event.getForward();
         float strafe = event.getStrafe();
         if (forward == 0.0F && strafe == 0.0F) return;
         float heading = mc.player.getYaw() - (float) Math.toDegrees(Math.atan2(strafe, forward));
-        boolean[] keys = NEWTargetFollow.keys(heading, NEWAngleConnection.INSTANCE.getRotation().getYaw());
+        boolean[] keys = NEWTargetFollow.keys(heading, rotateYaw);
         event.setForward((keys[0] ? 1.0F : 0.0F) - (keys[1] ? 1.0F : 0.0F));
         event.setStrafe((keys[2] ? 1.0F : 0.0F) - (keys[3] ? 1.0F : 0.0F));
     }
 
-    // ------------------------------------------------------------------ geometry
+    @EventInit
+    public void onRender3D(EventRender3D event) {
+        if (options.get("Подсветка блока") && rotationTarget != null) {
+            ZWorldRender.queue(new Box(BlockPos.ofFloored(rotationTarget)), 0xFFFFFFFF);
+        }
+        if (miningTarget != null) {
+            ZWorldRender.queue(miningProgressBox(), 0xFF00FF50);
+        }
+        ZWorldRender.flush(event);
+    }
 
-    private Direction bestSide(BlockPos pos, ClientPlayerEntity self, boolean needAir) {
-        Direction best = null;
-        double value = needAir ? 0.0 : Double.MAX_VALUE;
-        for (Direction side : Direction.values()) {
-            BlockPos next = pos.offset(side);
-            if (needAir && !mc.world.getBlockState(next).isAir()) continue;
-            Vec3d point = facePoint(pos, side);
-            if (blockHit(anglesTo(point, self), pos, 4.5) == null) continue;
-            if (needAir) {
-                double damage = damageObsidian(Vec3d.ofCenter(next.up()), self, next);
-                if (damage > value) {
-                    value = damage;
-                    best = side;
+    @EventInit
+    public void onRender2D(EventScreen event) {
+        if (!showPlacementCps.get() || !options.get("Подсветка блока") || rotationTarget == null) return;
+        long now = System.currentTimeMillis();
+        recentCrystalPlacements.removeIf(t -> now - t > 1000L);
+        if (recentCrystalPlacements.isEmpty()) return;
+        float[] xy = project(rotationTarget.add(0, 1.2, 0), event.viewportWidth(), event.viewportHeight());
+        if (xy == null) return;
+        var renderer = event.renderer();
+        String text = recentCrystalPlacements.size() + " CPS";
+        float size = 16.0F;
+        float w = renderer.measureText(event.defaultFont(), text, size).width;
+        renderer.text(event.defaultFont(), xy[0] - w / 2.0F, xy[1], size, text, 0xFFFFFFFF);
+    }
+
+    private float[] project(Vec3d worldPos, int screenW, int screenH) {
+        if (mc.gameRenderer == null || mc.options == null || screenW <= 0 || screenH <= 0) return null;
+        var camera = mc.gameRenderer.getCamera();
+        Vec3d camPos = camera.getCameraPos();
+        org.joml.Quaternionf invRot = camera.getRotation().conjugate(new org.joml.Quaternionf());
+        org.joml.Matrix4f view = new org.joml.Matrix4f().rotation(invRot)
+                .translate((float) -camPos.x, (float) -camPos.y, (float) -camPos.z);
+        float fov = (float) Math.toRadians(mc.options.getFov().getValue());
+        org.joml.Matrix4f proj = new org.joml.Matrix4f().perspective(fov,
+                (float) screenW / (float) screenH, 0.05F, 1000.0F);
+        org.joml.Vector4f clip = new org.joml.Vector4f(
+                (float) worldPos.x, (float) worldPos.y, (float) worldPos.z, 1.0F)
+                .mul(proj).mul(view);
+        if (clip.w <= 0.0F) return null;
+        float ndcX = clip.x / clip.w;
+        float ndcY = clip.y / clip.w;
+        if (ndcX < -1.2F || ndcX > 1.2F || ndcY < -1.2F || ndcY > 1.2F) return null;
+        return new float[]{(ndcX * 0.5F + 0.5F) * screenW, (0.5F - ndcY * 0.5F) * screenH};
+    }
+
+    // ------------------------------------------------------------------ offhand
+
+    private void manageOffhand() {
+        if (!useOffhandCrystals.get()) return;
+        boolean shouldUse = shouldUseOffhandCrystal();
+        if (shouldUse && !mc.player.getOffHandStack().isOf(Items.END_CRYSTAL)) {
+            moveCrystalToOffhand();
+        }
+    }
+
+    private boolean shouldUseOffhandCrystal() {
+        if (!useOffhandCrystals.get()) return false;
+        AutoTotem totem = AutoTotem.INSTANCE;
+        if (totem != null && totem.enable && mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
+                && mc.player.getHealth() < totem.hp.get().floatValue()) {
+            return false;
+        }
+        return true;
+    }
+
+    private void moveCrystalToOffhand() {
+        for (int i = 0; i < 36; i++) {
+            if (!mc.player.getInventory().getStack(i).isOf(Items.END_CRYSTAL)) continue;
+            InventoryActionUtil.swapWithOffhand(i);
+            return;
+        }
+    }
+
+    // ------------------------------------------------------------------ main flow
+
+    private boolean updateAura() {
+        double range = getCrystalRange();
+        int crystalSlot = findCrystalSlot();
+        boolean useOffhand = shouldUseOffhandCrystal();
+
+        if (!hasTargetInRange()) {
+            releaseRotation();
+            restoreAttackSlot();
+            restorePlacementSlot();
+            clearTracked();
+            clearPendingObsidian();
+            targetCrystalBase = null;
+            rotationTarget = null;
+            return false;
+        }
+
+        boolean hasOffhandCrystal = useOffhand && mc.player.getOffHandStack().isOf(Items.END_CRYSTAL);
+
+        if (maintainTrackedCrystal()) {
+            selectCrystalSlot(crystalSlot, useOffhand);
+            return true;
+        }
+        if (pendingObsidianHit != null) {
+            return executePendingObsidianPlacement();
+        }
+
+        closestCrystal = findClosestCrystal(range);
+        if (closestCrystal != null && !isUnsafeCrystal(closestCrystal)
+                && canDamageAnyTarget(closestCrystal.getBlockPos().down())) {
+            selectCrystalSlot(crystalSlot, useOffhand);
+            scheduleCrystalAttack(closestCrystal);
+            return true;
+        }
+
+        if (regionPlacementBlocked && regionBlockPosition != null) {
+            if (mc.player.getEntityPos().distanceTo(regionBlockPosition) < REGION_BLOCK_RADIUS) {
+                releaseRotation();
+                restoreAttackSlot();
+                clearPendingObsidian();
+                return false;
+            }
+            regionPlacementBlocked = false;
+            regionBlockPosition = null;
+        }
+
+        if (crystalSlot == -1 && !hasOffhandCrystal) {
+            releaseRotation();
+            restoreAttackSlot();
+            restorePlacementSlot();
+            return false;
+        }
+
+        double bestScore = 0.0;
+        targetCrystalBase = null;
+        cityBlockToMine = null;
+        for (PlayerEntity player : mc.world.getPlayers()) {
+            if (player == mc.player || !player.isAlive() || isFriend(player)) continue;
+            CityCandidate city = findBestCityOpportunity(player, range);
+            if (city != null && city.score() > bestScore) {
+                bestScore = city.score();
+                targetCrystalBase = city.crystalBase();
+                cityBlockToMine = city.blockToMine();
+            }
+            PlacementCandidate placement = findBestPlacement(player, range);
+            if (placement != null) {
+                double selfDamage = calculateExplosionDamage(placement.pos(), mc.player, 0.0);
+                if (options.get("Не взрывать себя") && selfDamage > 6.0) continue;
+                if (placement.score() > bestScore) {
+                    bestScore = placement.score();
+                    targetCrystalBase = placement.pos();
+                    cityBlockToMine = null;
                 }
-            } else {
-                double distance = self.getEyePos().squaredDistanceTo(point);
-                if (distance < value) {
-                    value = distance;
-                    best = side;
+            }
+        }
+
+        if (targetCrystalBase != null) {
+            rotationTarget = Vec3d.ofCenter(targetCrystalBase);
+            rotateTo(rotationTarget);
+        } else if (placeObsidian.get()) {
+            if (isPlayerInStillFluid()) return false;
+            BlockPos obsidianBase = findBestObsidianPlacement(range);
+            if (obsidianBase != null && hasElapsedPlacement()) {
+                if (breakObstacles.get()) {
+                    BlockPos obstacle = findBreakableObstacle(obsidianBase);
+                    if (obstacle != null) {
+                        mineObstacle(obstacle);
+                        return false;
+                    }
+                }
+                targetCrystalBase = obsidianBase;
+                rotationTarget = Vec3d.ofCenter(obsidianBase);
+                return prepareObsidianPlacement(obsidianBase);
+            }
+        }
+
+        if (targetCrystalBase == null) {
+            releaseRotation();
+            restoreAttackSlot();
+            restorePlacementSlot();
+            return false;
+        }
+
+        if (hasElapsedPlacement()) {
+            if (breakObstacles.get() && !isPlayerInStillFluid()) {
+                BlockPos obstacle = cityBlockToMine;
+                if (obstacle != null && mc.world.getBlockState(obstacle).isAir()) obstacle = null;
+                if (obstacle == null) obstacle = findObstacleAboveBases(List.of(targetCrystalBase));
+                if (obstacle != null) {
+                    mineObstacle(obstacle);
+                    return false;
+                }
+            }
+            selectCrystalSlot(crystalSlot, useOffhand);
+            placeCrystal(targetCrystalBase);
+            placementTimerAt = System.currentTimeMillis();
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ search
+
+    private PlacementCandidate findBestPlacement(LivingEntity target, double range) {
+        float prevVy = rememberVerticalVelocity(target);
+        BlockPos targetPos = target.getBlockPos();
+        LinkedHashSet<BlockPos> candidates = new LinkedHashSet<>();
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dy = -4; dy <= 4; dy++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    candidates.add(targetPos.add(dx, dy, dz));
+                }
+            }
+        }
+        candidates.addAll(collectExtraCandidatePositions(target));
+
+        double multiplier = calculateTargetMultiplier(target, prevVy);
+        double minDamage = getMinimumTargetDamage(target);
+        PlacementCandidate best = null;
+        double bestTotal = 0.0;
+        BlockPos playerDown = mc.player.getBlockPos().down();
+        for (BlockPos candidate : candidates) {
+            if (candidate.equals(playerDown)) continue;
+            if (onlyWhileTargetAirborne.get() && target.getY() < candidate.getY() + 0.2) continue;
+            if (!isValidCrystalBase(candidate, range) || placementIntersectsTarget(candidate, target)) continue;
+            double targetDamage = calculateExplosionDamage(candidate, target, 2.0);
+            if (targetDamage < minDamage) continue;
+            double selfDamage = calculateExplosionDamage(candidate, mc.player, 0.0);
+            if (options.get("Не взрывать себя") && isLethalToPlayer(selfDamage)) continue;
+            if (getMaximumFriendDamage(candidate) > 1.0) continue;
+            double total = targetDamage * multiplier - selfDamage * 0.75
+                    + calculatePlacementBonus(candidate, target);
+            if (total <= bestTotal) continue;
+            bestTotal = total;
+            best = new PlacementCandidate(candidate, targetDamage - selfDamage * 0.75);
+        }
+        return best;
+    }
+
+    private CityCandidate findBestCityOpportunity(LivingEntity target, double range) {
+        BlockPos targetPos = target.getBlockPos();
+        double multiplier = calculateTargetMultiplier(target, verticalVelocity.getOrDefault(target.getId(), 0.0F));
+        double minDamage = getMinimumTargetDamage(target);
+        CityCandidate best = null;
+        double bestScore = 0.0;
+        for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            BlockPos cityBlock = targetPos.offset(dir);
+            BlockPos crystalBase = cityBlock.down();
+            if (!isMineableCityBlock(cityBlock)) continue;
+            if (!isCrystalResistantBlock(crystalBase)) continue;
+            if (mc.player.getEyePos().distanceTo(Vec3d.ofCenter(crystalBase)) > range) continue;
+            if (placementIntersectsTarget(crystalBase, target)) continue;
+            if (!mc.world.getBlockState(crystalBase.up(2)).isAir()) continue;
+            double targetDamage = calculateExplosionDamage(crystalBase, target, 2.0);
+            if (targetDamage < minDamage) continue;
+            double selfDamage = calculateExplosionDamage(crystalBase, mc.player, 0.0);
+            if (options.get("Не взрывать себя") && (selfDamage > 6.0 || isLethalToPlayer(selfDamage))) continue;
+            if (getMaximumFriendDamage(crystalBase) > 1.0) continue;
+            double score = targetDamage * multiplier - selfDamage * 0.75
+                    + calculatePlacementBonus(crystalBase, target) + 4.0;
+            int toolSlot = bestToolSlot(cityBlock);
+            if (toolSlot != -1) {
+                score -= Math.min(2.0, estimateBreakTimeMs(cityBlock, toolSlot) / 250.0);
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = new CityCandidate(crystalBase, cityBlock, score);
+            }
+        }
+        return best;
+    }
+
+    private BlockPos findBestObsidianPlacement(double range) {
+        if (findHotbarSlot(Items.OBSIDIAN) == -1) return null;
+        BlockPos best = null;
+        double bestScore = 0.0;
+        for (PlayerEntity player : mc.world.getPlayers()) {
+            if (player == mc.player || !player.isAlive() || isFriend(player)) continue;
+            LinkedHashSet<BlockPos> candidates = new LinkedHashSet<>();
+            BlockPos currentBase = player.getBlockPos().down();
+            candidates.add(currentBase);
+            for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+                candidates.add(currentBase.offset(dir));
+            }
+            candidates.add(currentBase.north().east());
+            candidates.add(currentBase.north().west());
+            candidates.add(currentBase.south().east());
+            candidates.add(currentBase.south().west());
+            BlockPos predictedBase = predictBlockPos(player, 2.0);
+            if (!predictedBase.equals(currentBase)) {
+                candidates.add(predictedBase);
+                for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+                    candidates.add(predictedBase.offset(dir));
+                }
+            }
+            if (player.getY() > mc.player.getY() + 0.5) {
+                for (int depth = 1; depth <= 3; depth++) {
+                    BlockPos below = currentBase.down(depth);
+                    candidates.add(below);
+                    for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+                        candidates.add(below.offset(dir));
+                    }
+                }
+            }
+            double minDamage = getMinimumTargetDamage(player);
+            for (BlockPos candidate : candidates) {
+                if (!isValidObsidianPlacement(candidate, range)) continue;
+                if (placementIntersectsTarget(candidate, player)) continue;
+                double targetDamage = calculateExplosionDamage(candidate, player, 2.0);
+                if (targetDamage < minDamage) continue;
+                double selfDamage = calculateExplosionDamage(candidate, mc.player, 0.0);
+                if (options.get("Не взрывать себя") && isLethalToPlayer(selfDamage)) continue;
+                if (getMaximumFriendDamage(candidate) > 1.0) continue;
+                double score = targetDamage - selfDamage * 0.75;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = candidate;
                 }
             }
         }
         return best;
     }
 
-    private static Box reachBox(BlockPos pos) {
-        return new Box(pos.getX() - 0.5, pos.getY(), pos.getZ() - 0.5, pos.getX() + 2.0, pos.getY() + 1.5, pos.getZ() + 1.5);
-    }
-
-    private boolean solid(BlockPos pos) {
-        BlockState state = mc.world.getBlockState(pos);
-        return !state.isAir() && !state.getCollisionShape(mc.world, pos).isEmpty();
-    }
-
-    private boolean isBase(BlockPos pos) {
-        BlockState state = mc.world.getBlockState(pos);
-        return state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.BEDROCK);
-    }
-
-    private Blocker blocker(List<Entity> entities, BlockPos pos) {
-        Box box = new Box(pos.getX(), pos.getY() - 0.2, pos.getZ(), pos.getX() + 1.0, pos.getY() + 2.2, pos.getZ() + 1.0);
-        for (Entity entity : entities) {
-            if (entity instanceof ItemEntity && !entity.isOnGround() && entity.getBoundingBox().intersects(box)) return Blocker.ITEM;
-            if ((entity instanceof PlayerEntity || entity instanceof EndCrystalEntity) && intersects(pos, entity)) return Blocker.PLAYER;
+    private List<BlockPos> collectExtraCandidatePositions(LivingEntity target) {
+        List<BlockPos> result = new ArrayList<>();
+        BlockPos base = target.getBlockPos();
+        Direction[] horizontals = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+        boolean surrounded = true;
+        for (Direction dir : horizontals) {
+            if (!isObsidianOrBedrock(base.offset(dir))) surrounded = false;
         }
-        return Blocker.NONE;
+        if (surrounded) {
+            for (Direction dir : horizontals) result.add(base.offset(dir));
+            result.add(base.north().east());
+            result.add(base.north().west());
+            result.add(base.south().east());
+            result.add(base.south().west());
+        }
+        BlockPos baseBelow = base.down();
+        if (isObsidianOrBedrock(baseBelow)) {
+            if (!target.isOnGround()) result.add(baseBelow);
+            for (Direction dir : horizontals) {
+                BlockPos n = baseBelow.offset(dir);
+                if (isObsidianOrBedrock(n)) result.add(n);
+            }
+        }
+        if (!target.isOnGround()) {
+            BlockPos predicted = predictBlockPos(target, 4.0);
+            for (int yOff : new int[]{-1, 0}) {
+                BlockPos p = predicted.up(yOff);
+                result.add(p);
+                for (Direction dir : horizontals) {
+                    BlockPos n = p.offset(dir);
+                    if (isObsidianOrBedrock(n)) result.add(n);
+                }
+            }
+        }
+        return result;
     }
 
-    private static boolean occupied(List<Entity> entities, BlockPos pos) {
-        for (Entity entity : entities) {
-            if (intersects(pos, entity)) return true;
+    // ------------------------------------------------------------------ validity & damage
+
+    private boolean isValidCrystalBase(BlockPos base, double range) {
+        if (options.get("Не взрывать себя") && nearExplosionReject(base)) return false;
+        Block block = mc.world.getBlockState(base).getBlock();
+        if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) return false;
+        BlockPos up = base.up();
+        var upState = mc.world.getBlockState(up);
+        if (!upState.isAir() && !(breakObstacles.get() && isBreakableBlock(up))) return false;
+        if (mc.player.getEyePos().distanceTo(Vec3d.ofCenter(base)) > range) return false;
+        if (options.get("Проверять наведение") && raycastBlock(base) == null) return false;
+        Box box = new Box(up);
+        for (Entity e : mc.world.getOtherEntities(null, box)) {
+            if (!e.isAlive() || e.isSpectator()) continue;
+            if (e instanceof EndCrystalEntity || e instanceof LivingEntity) return false;
+        }
+        return true;
+    }
+
+    private boolean isValidObsidianPlacement(BlockPos pos, double range) {
+        var state = mc.world.getBlockState(pos);
+        boolean currentAir = state.isAir();
+        boolean currentOk = currentAir || (breakObstacles.get() && isBreakableBlock(pos));
+        if (!currentOk) return false;
+        var aboveState = mc.world.getBlockState(pos.up());
+        boolean aboveAir = aboveState.isAir();
+        if (!aboveAir && !(breakObstacles.get() && isBreakableBlock(pos.up()))) return false;
+        if (mc.player.getEyePos().distanceTo(Vec3d.ofCenter(pos)) > range) return false;
+        if (findPlacementHit(pos) == null && currentAir && aboveAir) return false;
+        for (Entity e : mc.world.getOtherEntities(null, new Box(pos))) {
+            if (e.isAlive() && !e.isSpectator() && e instanceof LivingEntity) return false;
+        }
+        return true;
+    }
+
+    private BlockHitResult findPlacementHit(BlockPos pos) {
+        var below = mc.world.getBlockState(pos.down());
+        if (!below.isAir()) {
+            return new BlockHitResult(Vec3d.ofCenter(pos.down()).add(0, 0.5, 0), Direction.UP, pos.down(), false);
+        }
+        for (Direction dir : Direction.values()) {
+            BlockPos neighbor = pos.offset(dir);
+            if (!mc.world.getBlockState(neighbor).isAir()) {
+                Vec3d hitVec = Vec3d.ofCenter(neighbor)
+                        .add(Vec3d.of(dir.getOpposite().getVector()).multiply(0.5));
+                return new BlockHitResult(hitVec, dir.getOpposite(), neighbor, false);
+            }
+        }
+        return null;
+    }
+
+    private boolean placementIntersectsTarget(BlockPos base, LivingEntity target) {
+        BlockPos targetPos = target.getBlockPos();
+        if (base.equals(targetPos) || base.equals(targetPos.down())) return true;
+        BlockPos predicted = predictBlockPos(target, 2.0);
+        if (base.equals(predicted) || base.equals(predicted.down())) return true;
+        Box top = new Box(base.getX(), base.getY() + 1, base.getZ(),
+                base.getX() + 1, base.getY() + 2, base.getZ() + 1);
+        return target.getBoundingBox().intersects(top);
+    }
+
+    private BlockHitResult raycastBlock(BlockPos targetBlock) {
+        Vec3d eye = mc.player.getEyePos();
+        for (Direction dir : Direction.values()) {
+            Vec3d faceCenter = Vec3d.ofCenter(targetBlock).add(Vec3d.of(dir.getVector()).multiply(0.5));
+            var hit = mc.world.raycast(new RaycastContext(eye, faceCenter,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(targetBlock)) {
+                return (BlockHitResult) hit;
+            }
+        }
+        if (!options.get("Проверять наведение")) {
+            return new BlockHitResult(Vec3d.ofCenter(targetBlock).add(0, 0.5, 0), Direction.UP, targetBlock, false);
+        }
+        return null;
+    }
+
+    private double calculateExplosionDamage(BlockPos crystalBase, Entity target, double predictionTicks) {
+        if (target == null || mc.world == null) return 0.0;
+        Vec3d center = new Vec3d(crystalBase.getX() + 0.5, crystalBase.getY() + 1.0, crystalBase.getZ() + 0.5);
+        Box predictedBox = predictBoundingBox(target, predictionTicks);
+        double distance = center.distanceTo(predictedBox.getCenter());
+        if (distance > 12.0) return 0.0;
+        double exposure = calculateExposure(center, predictedBox);
+        double impact = (1.0 - distance / 12.0) * exposure;
+        if (impact <= 0.0) return 0.0;
+        double damage = (impact * impact + impact) / 2.0 * 7.0 * 6.0 + 1.0;
+        if (target instanceof LivingEntity living) {
+            damage = applyArmorAndResistance(living, damage);
+        }
+        return Math.max(0.0, damage);
+    }
+
+    private double calculateExposure(Vec3d center, Box box) {
+        int visible = 0;
+        int total = 0;
+        double[] fractions = {0.0, 0.5, 1.0};
+        for (double fx : fractions) {
+            for (double fy : fractions) {
+                for (double fz : fractions) {
+                    Vec3d sample = new Vec3d(
+                            MathHelper.lerp(fx, box.minX, box.maxX),
+                            MathHelper.lerp(fy, box.minY, box.maxY),
+                            MathHelper.lerp(fz, box.minZ, box.maxZ));
+                    total++;
+                    var hit = mc.world.raycast(new RaycastContext(center, sample,
+                            RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+                    double hitDistSq = hit == null ? Double.MAX_VALUE : center.squaredDistanceTo(hit.getPos());
+                    if (hit == null || hit.getType() == HitResult.Type.MISS
+                            || hitDistSq + 1e-6 >= center.squaredDistanceTo(sample)) {
+                        visible++;
+                    }
+                }
+            }
+        }
+        return total == 0 ? 0.0 : (double) visible / total;
+    }
+
+    private double applyArmorAndResistance(LivingEntity living, double damage) {
+        double toughness = living.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
+        double armorPoints = living.getAttributeValue(EntityAttributes.ARMOR);
+        double toughnessScale = 2.0 + toughness / 4.0;
+        double effArmor = MathHelper.clamp(armorPoints - damage / toughnessScale, armorPoints * 0.2, 20.0);
+        double reduced = damage * (1.0 - effArmor / 25.0);
+        var resistance = living.getStatusEffect(StatusEffects.RESISTANCE);
+        if (resistance != null) {
+            reduced *= Math.max(0.0, 1.0 - 0.2 * (resistance.getAmplifier() + 1));
+        }
+        return reduced;
+    }
+
+    private Vec3d predictPosition(Entity entity, double ticks) {
+        Vec3d vel = entity.getVelocity();
+        double vx = vel.x, vy = vel.y, vz = vel.z;
+        Vec3d pos = entity.getEntityPos();
+        double x = pos.x, y = pos.y, z = pos.z;
+        int whole = (int) Math.floor(ticks);
+        for (int i = 0; i < whole; i++) {
+            vy = (vy - 0.08) * 0.98;
+            vx *= 0.91;
+            vz *= 0.91;
+            x += vx;
+            y += vy;
+            z += vz;
+        }
+        double frac = ticks - whole;
+        if (frac > 0.0) {
+            double vyp = (vy - 0.08 * frac) * Math.pow(0.98, frac);
+            x += vx * 0.91 * frac;
+            y += vyp;
+            z += vz * 0.91 * frac;
+        }
+        return new Vec3d(x, y, z);
+    }
+
+    private Box predictBoundingBox(Entity entity, double ticks) {
+        Vec3d predicted = predictPosition(entity, ticks);
+        Vec3d offset = predicted.subtract(entity.getEntityPos());
+        return entity.getBoundingBox().offset(offset.x, offset.y, offset.z);
+    }
+
+    private BlockPos predictBlockPos(LivingEntity target, double ticks) {
+        return BlockPos.ofFloored(predictPosition(target, ticks));
+    }
+
+    private float rememberVerticalVelocity(LivingEntity target) {
+        float current = (float) target.getVelocity().y;
+        Float prev = verticalVelocity.put(target.getId(), current);
+        return prev != null ? prev : current;
+    }
+
+    private double calculateTargetMultiplier(LivingEntity target, float prevVy) {
+        double multiplier = 1.0;
+        double currVy = target.getVelocity().y;
+        boolean startedFalling = prevVy > 0.05 && currVy <= 0.05;
+        if (startedFalling) {
+            multiplier = Math.max(multiplier, 2.0);
+        } else if (!target.isOnGround()) {
+            multiplier = Math.max(multiplier, currVy < -0.05 ? 1.4 : 1.5);
+        }
+        if (target.isUsingItem()) multiplier *= 1.3;
+        int armorPieces = 0;
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            if (!target.getEquippedStack(slot).isEmpty()) armorPieces++;
+        }
+        if (armorPieces < 4) multiplier *= 1.3;
+        return multiplier;
+    }
+
+    private double getMinimumTargetDamage(LivingEntity target) {
+        boolean vulnerable = target.getHealth() + target.getAbsorptionAmount() <= 8.0;
+        if (!vulnerable) {
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                    EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                var stack = target.getEquippedStack(slot);
+                if (stack.isEmpty()) {
+                    vulnerable = true;
+                    break;
+                }
+                int max = stack.getMaxDamage();
+                if (max > 0 && (double) (max - stack.getDamage()) / max * 100.0 <= 12.0) {
+                    vulnerable = true;
+                    break;
+                }
+            }
+        }
+        return vulnerable ? 1.5 : 2.0;
+    }
+
+    private double calculatePlacementBonus(BlockPos candidate, LivingEntity target) {
+        double bonus = 0.0;
+        BlockPos predicted = predictBlockPos(target, 2.0);
+        if (candidate.equals(predicted.down()) && !target.isOnGround()) bonus += 3.0;
+        for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            if (!mc.world.getBlockState(predicted.offset(dir)).isAir()) bonus += 0.5;
+        }
+        if (!mc.world.getBlockState(predicted.up(2)).isAir()) bonus += 1.5;
+        Vec3d toCandidate = Vec3d.ofCenter(candidate).subtract(target.getEntityPos());
+        double len = Math.hypot(toCandidate.x, toCandidate.z);
+        if (len > 1e-4) {
+            Vec3d vel = target.getVelocity();
+            double alignment = (vel.x * toCandidate.x + vel.z * toCandidate.z) / len;
+            if (alignment > 0.1) bonus += alignment * 2.0;
+        }
+        return bonus;
+    }
+
+    private boolean isObsidianOrBedrock(BlockPos pos) {
+        Block block = mc.world.getBlockState(pos).getBlock();
+        return block == Blocks.OBSIDIAN || block == Blocks.BEDROCK;
+    }
+
+    private boolean isMineableCityBlock(BlockPos pos) {
+        var state = mc.world.getBlockState(pos);
+        Block block = state.getBlock();
+        if (state.isAir()) return false;
+        if (block != Blocks.OBSIDIAN && block != Blocks.CRYING_OBSIDIAN) return false;
+        return state.getHardness(mc.world, pos) >= 0.0F;
+    }
+
+    private boolean isCrystalResistantBlock(BlockPos pos) {
+        Block block = mc.world.getBlockState(pos).getBlock();
+        return block == Blocks.OBSIDIAN || block == Blocks.BEDROCK || block == Blocks.CRYING_OBSIDIAN;
+    }
+
+    private boolean isBreakableBlock(BlockPos pos) {
+        var state = mc.world.getBlockState(pos);
+        return !state.isAir() && state.getHardness(mc.world, pos) >= 0.0F;
+    }
+
+    // ------------------------------------------------------------------ self protection
+
+    private boolean nearExplosionReject(BlockPos base) {
+        Vec3d center = new Vec3d(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5);
+        return Math.abs(mc.player.getY() - (base.getY() + 1.0)) <= 3.0
+                && isPlayerNearExplosion(center) && !isExplosionOccluded(center);
+    }
+
+    private boolean isPlayerNearExplosion(Vec3d center) {
+        Vec3d playerPos = mc.player.getEntityPos();
+        double horiz = Math.hypot(center.x - playerPos.x, center.z - playerPos.z);
+        double vert = Math.abs(center.y - playerPos.y);
+        return horiz <= 4.0 && vert <= 3.0 && vert <= 0.8;
+    }
+
+    private boolean isExplosionOccluded(Vec3d center) {
+        Vec3d target = mc.player.getBoundingBox().getCenter();
+        var hit = mc.world.raycast(new RaycastContext(center, target,
+                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+        return hit != null && hit.getType() != HitResult.Type.MISS;
+    }
+
+    private boolean isLethalToPlayer(double selfDamage) {
+        if (mc.player == null) return true;
+        return selfDamage >= mc.player.getHealth() + mc.player.getAbsorptionAmount() - 1.0;
+    }
+
+    private double getMaximumFriendDamage(BlockPos base) {
+        double max = 0.0;
+        for (Entity e : mc.world.getEntities()) {
+            if (e instanceof LivingEntity living && living.isAlive() && isFriend(living)) {
+                max = Math.max(max, calculateExplosionDamage(base, living, 0.0));
+            }
+        }
+        return max;
+    }
+
+    private boolean hasFavorableDamage(double targetDamage, double selfDamage) {
+        return targetDamage > 0.0 && (selfDamage <= 0.0
+                || targetDamage >= selfDamage + 4.0 || targetDamage / selfDamage >= 1.8);
+    }
+
+    private boolean isUnsafeCrystalPos(BlockPos base) {
+        if (!options.get("Не взрывать себя")) return false;
+        if (nearExplosionReject(base)) return true;
+        double selfDamage = calculateExplosionDamage(base, mc.player, 0.0);
+        if (selfDamage > 6.0) return true;
+        return isLethalToPlayer(selfDamage) || getMaximumFriendDamage(base) > 1.0;
+    }
+
+    private boolean isUnsafeCrystal(EndCrystalEntity crystal) {
+        return isUnsafeCrystalPos(crystal.getBlockPos().down());
+    }
+
+    private boolean isAttackSafeAndUseful(EndCrystalEntity crystal) {
+        BlockPos base = crystal.getBlockPos().down();
+        if (nearExplosionReject(base)) return false;
+        double selfDamage = calculateExplosionDamage(base, mc.player, 0.0);
+        if (options.get("Не взрывать себя") && selfDamage > 6.0) return false;
+        double best = 0.0;
+        for (PlayerEntity player : mc.world.getPlayers()) {
+            if (player == mc.player || !player.isAlive() || isFriend(player)) continue;
+            best = Math.max(best, calculateExplosionDamage(base, player, 2.0));
+        }
+        boolean option = options.get("Не взрывать себя");
+        return best >= 0.1 && (!option || hasFavorableDamage(best, selfDamage));
+    }
+
+    private boolean canDamageAnyTarget(BlockPos base) {
+        for (PlayerEntity player : mc.world.getPlayers()) {
+            if (player == mc.player || !player.isAlive() || isFriend(player)) continue;
+            if (calculateExplosionDamage(base, player, 2.0) > 0.1) return true;
         }
         return false;
     }
 
-    private static boolean occupiedByNonItem(List<Entity> entities, BlockPos pos) {
-        for (Entity entity : entities) {
-            if (!(entity instanceof ItemEntity) && intersects(pos, entity)) return true;
+    private boolean isFriend(Entity entity) {
+        return FriendStorage.isFriend(entity.getName().getString());
+    }
+
+    private boolean hasTargetInRange() {
+        double rangeSq = targetRange.get().doubleValue();
+        rangeSq *= rangeSq;
+        for (PlayerEntity player : mc.world.getPlayers()) {
+            if (player == mc.player || !player.isAlive() || isFriend(player)) continue;
+            if (mc.player.squaredDistanceTo(player) <= rangeSq) return true;
         }
         return false;
     }
 
-    private static boolean intersects(BlockPos pos, Entity entity) {
-        return entity.getBoundingBox().intersects(new Box(pos.getX(), pos.getY(), pos.getZ(),
-                pos.getX() + 1.0, pos.getY() + 2.0, pos.getZ() + 1.0));
+    // ------------------------------------------------------------------ placement & attack
+
+    private void placeCrystal(BlockPos base) {
+        BlockHitResult hit = raycastBlock(base);
+        if (hit == null) return;
+        rotateTo(hit.getPos());
+        boolean useOffhand = shouldUseOffhandCrystal();
+        Hand hand = useOffhand ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        mc.interactionManager.interactBlock(mc.player, hand, hit);
+        mc.player.swingHand(hand);
+        awaitingCrystalSpawn = true;
+        expectedCrystalPosition = hit.getBlockPos().up();
+        placementTimerAt = System.currentTimeMillis();
     }
 
-    private static boolean hasItem(PlayerEntity player, Item item) {
-        return player.getOffHandStack().isOf(item) || player.getMainHandStack().isOf(item) || hotbarSlot(player, item) != -1;
+    private void scheduleCrystalAttack(EndCrystalEntity crystal) {
+        rotateTo(crystal.getBoundingBox().getCenter());
+        trackedCrystalId = crystal.getId();
+        trackedCrystalSinceTick = mc.player.age;
+        rotateTo(crystal.getBoundingBox().getCenter());
     }
 
-    private static int hotbarSlot(PlayerEntity player, Item item) {
-        for (int slot = 0; slot < 9; slot++) {
-            if (player.getInventory().getStack(slot).isOf(item)) return slot;
+    private boolean maintainTrackedCrystal() {
+        if (trackedCrystalId == -1) return false;
+        Entity e = mc.world.getEntityById(trackedCrystalId);
+        if (e instanceof EndCrystalEntity crystal && crystal.isAlive() && !isUnsafeCrystal(crystal)) {
+            rotateTo(crystal.getBoundingBox().getCenter());
+            return true;
+        }
+        clearTracked();
+        return false;
+    }
+
+    private void attackTrackedCrystal() {
+        Entity e = mc.world.getEntityById(trackedCrystalId);
+        if (e instanceof EndCrystalEntity crystal && crystal.isAlive() && !isUnsafeCrystal(crystal)) {
+            if (canAttackEntity(crystal)) {
+                mc.interactionManager.attackEntity(mc.player, crystal);
+                mc.player.swingHand(Hand.MAIN_HAND);
+                attackTimerAt = System.currentTimeMillis();
+            }
+        }
+        clearTracked();
+    }
+
+    private boolean canAttackEntity(EndCrystalEntity crystal) {
+        if (System.currentTimeMillis() - attackTimerAt <= attackDelay.get().longValue()) return false;
+        if (!options.get("Проверять наведение")) return true;
+        double range = getCrystalRange() + 1.0;
+        Vec3d eye = mc.player.getEyePos();
+        Vec3d dir = Vec3d.fromPolar(rotatePitch, rotateYaw);
+        Vec3d end = eye.add(dir.multiply(range));
+        var hit = net.minecraft.entity.projectile.ProjectileUtil.getEntityCollision(
+                mc.world, mc.player, eye, end, new Box(eye, end).expand(1.0),
+                e -> e == crystal && e.isAlive(), 0.3F);
+        if (hit != null && hit.getEntity() == crystal) return true;
+        return isAttackSafeAndUseful(crystal);
+    }
+
+    private void processInstantBreak() {
+        if (instantBreakCrystalId == -1) return;
+        int id = instantBreakCrystalId;
+        instantBreakCrystalId = -1;
+        Entity e = mc.world.getEntityById(id);
+        if (!(e instanceof EndCrystalEntity crystal) || !crystal.isAlive()) return;
+        double range = getCrystalRange();
+        if (mc.player.squaredDistanceTo(crystal) > range * range) return;
+        if (isUnsafeCrystal(crystal)) return;
+        if (!hasTargetInRange()) return;
+        for (PlayerEntity player : mc.world.getPlayers()) {
+            if (player == mc.player || !player.isAlive() || isFriend(player)) continue;
+            if (calculateExplosionDamage(crystal.getBlockPos().down(), player, 2.0) > 0.1) {
+                scheduleCrystalAttack(crystal);
+                break;
+            }
+        }
+    }
+
+    private EndCrystalEntity findClosestCrystal(double range) {
+        EndCrystalEntity closest = null;
+        double minDist = Double.MAX_VALUE;
+        for (Entity entity : mc.world.getEntities()) {
+            if (!(entity instanceof EndCrystalEntity crystal) || !crystal.isAlive()) continue;
+            double dist = mc.player.squaredDistanceTo(crystal);
+            if (dist <= range * range && dist < minDist) {
+                closest = crystal;
+                minDist = dist;
+            }
+        }
+        return closest;
+    }
+
+    // ------------------------------------------------------------------ obsidian pending
+
+    private boolean prepareObsidianPlacement(BlockPos pos) {
+        int slot = findHotbarSlot(Items.OBSIDIAN);
+        if (slot == -1) return false;
+        BlockHitResult hit = findPlacementHit(pos);
+        if (hit == null) return false;
+        pendingObsidianPos = pos.toImmutable();
+        pendingObsidianHit = hit;
+        pendingObsidianHitVec = hit.getPos();
+        pendingObsidianSlot = slot;
+        rotateTo(hit.getPos());
+        return true;
+    }
+
+    private boolean executePendingObsidianPlacement() {
+        if (pendingObsidianPos == null || pendingObsidianHit == null || pendingObsidianHitVec == null
+                || pendingObsidianSlot < 0) {
+            clearPendingObsidian();
+            return true;
+        }
+        rotateTo(pendingObsidianHitVec);
+        if (!rotationOwned) return true;
+        selectPlacementSlot(pendingObsidianSlot, false);
+        var result = mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, pendingObsidianHit);
+        if (result.isAccepted()) {
+            mc.player.swingHand(Hand.MAIN_HAND);
+            placementTimerAt = System.currentTimeMillis();
+            rotationTarget = Vec3d.ofCenter(pendingObsidianPos);
+        }
+        restoreServerPlacementSlot(false);
+        restorePlacementSlot();
+        clearPendingObsidian();
+        return true;
+    }
+
+    private void clearPendingObsidian() {
+        pendingObsidianPos = null;
+        pendingObsidianHit = null;
+        pendingObsidianHitVec = null;
+        pendingObsidianSlot = -1;
+    }
+
+    // ------------------------------------------------------------------ mining
+
+    private BlockPos findBreakableObstacle(BlockPos base) {
+        BlockPos up = base.up();
+        return isBreakableBlock(up) ? up : null;
+    }
+
+    private BlockPos findObstacleAboveBases(List<BlockPos> bases) {
+        for (BlockPos base : bases) {
+            BlockPos up = base.up();
+            if (isBreakableBlock(up)) return up;
+        }
+        return null;
+    }
+
+    private void mineObstacle(BlockPos pos) {
+        int toolSlot = bestToolSlot(pos);
+        if (toolSlot == -1) {
+            long now = System.currentTimeMillis();
+            if (now - lastNoToolWarnAt > 1200L) {
+                lastNoToolWarnAt = now;
+                ClientChat.error("CrystalAura", "No suitable tool (pickaxe/shovel/axe)");
+            }
+            resetMiningState();
+            return;
+        }
+        if (miningTarget == null || !miningTarget.equals(pos) || miningToolSlot != toolSlot) {
+            if (miningTarget != null && miningStarted && mc.getNetworkHandler() != null) {
+                mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(
+                        PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, miningTarget, Direction.UP));
+            }
+            resetMiningState();
+            miningTarget = pos.toImmutable();
+            miningToolSlot = toolSlot;
+        }
+        selectMiningSlot(toolSlot);
+        rotateTo(Vec3d.ofCenter(pos));
+        boolean packetMining = !breakMode.is("Обычное");
+        long now = System.currentTimeMillis();
+        if (!miningStarted) {
+            if (packetMining) {
+                sendDestroyPackets(pos);
+            } else {
+                mc.interactionManager.attackBlock(pos, Direction.UP);
+                mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
+            }
+            mc.player.swingHand(Hand.MAIN_HAND);
+            miningStarted = true;
+            miningStartedAt = now;
+            miningBreakTimeMs = estimateBreakTimeMs(pos, toolSlot);
+            if (miningBreakTimeMs == 0L) {
+                finishMiningTick(pos, packetMining);
+                resetMiningState();
+            }
+            return;
+        }
+        if (packetMining) {
+            if (miningBreakTimeMs == 0L) {
+                sendDestroyPacket(PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos);
+                resetMiningState();
+                return;
+            }
+            sendDestroyPackets(pos);
+        } else {
+            mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
+            if (mc.world.getBlockState(pos).isAir()) {
+                resetMiningState();
+                return;
+            }
+        }
+        mc.player.swingHand(Hand.MAIN_HAND);
+        if (now - miningStartedAt >= miningBreakTimeMs) {
+            finishMiningTick(pos, packetMining);
+            if (packetMining || mc.world.getBlockState(pos).isAir()) {
+                resetMiningState();
+            }
+        }
+    }
+
+    private void finishMiningTick(BlockPos pos, boolean packetMining) {
+        if (packetMining) {
+            sendDestroyPacket(PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos);
+            sendDestroyPacket(PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK, pos);
+        } else {
+            mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
+        }
+        mc.player.swingHand(Hand.MAIN_HAND);
+    }
+
+    private void sendDestroyPackets(BlockPos pos) {
+        sendDestroyPacket(PlayerActionC2SPacket.Action.START_DESTROY_BLOCK, pos);
+        sendDestroyPacket(PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK, pos);
+        sendDestroyPacket(PlayerActionC2SPacket.Action.START_DESTROY_BLOCK, pos);
+    }
+
+    private void sendDestroyPacket(PlayerActionC2SPacket.Action action, BlockPos pos) {
+        if (mc.getNetworkHandler() != null) {
+            mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(action, pos, Direction.UP));
+        }
+    }
+
+    private void selectMiningSlot(int slot) {
+        if (miningOriginalSlot == -1) {
+            miningOriginalSlot = mc.player.getInventory().getSelectedSlot();
+        }
+        mc.player.getInventory().setSelectedSlot(slot);
+        if (mc.getNetworkHandler() != null) {
+            mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
+        }
+    }
+
+    private void resetMiningState() {
+        if (miningOriginalSlot != -1 && mc.player != null && mc.getNetworkHandler() != null) {
+            mc.player.getInventory().setSelectedSlot(miningOriginalSlot);
+            mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(miningOriginalSlot));
+            miningOriginalSlot = -1;
+        }
+        miningTarget = null;
+        miningToolSlot = -1;
+        miningStarted = false;
+        miningBreakTimeMs = 0L;
+    }
+
+    private Box miningProgressBox() {
+        if (miningTarget == null) return new Box(BlockPos.ORIGIN);
+        double progress = 0.0;
+        if (miningStarted && miningBreakTimeMs > 0L) {
+            progress = MathHelper.clamp(
+                    (double) (System.currentTimeMillis() - miningStartedAt) / (double) Math.max(1L, miningBreakTimeMs),
+                    0.0, 1.0);
+        }
+        double inset = 0.48 * progress;
+        return new Box(miningTarget).contract(inset);
+    }
+
+    private long estimateBreakTimeMs(BlockPos pos, int toolSlot) {
+        if (mc.world == null || mc.player == null) return 250L;
+        var state = mc.world.getBlockState(pos);
+        if (state.isAir()) return 0L;
+        int prev = mc.player.getInventory().getSelectedSlot();
+        mc.player.getInventory().setSelectedSlot(toolSlot);
+        float delta = state.calcBlockBreakingDelta(mc.player, mc.world, pos);
+        mc.player.getInventory().setSelectedSlot(prev);
+        if (delta >= 0.3F) return 0L;
+        if (delta <= 0.0F) return 10000L;
+        return Math.max(20L, (long) Math.ceil(1.0 / delta) * 50L);
+    }
+
+    private int bestToolSlot(BlockPos pos) {
+        var state = mc.world.getBlockState(pos);
+        int best = -1;
+        float bestSpeed = 0.0F;
+        for (int i = 0; i < 36; i++) {
+            var stack = mc.player.getInventory().getStack(i);
+            if (stack.isEmpty() || !stack.isSuitableFor(state)) continue;
+            float speed = stack.getMiningSpeedMultiplier(state);
+            if (speed > bestSpeed) {
+                bestSpeed = speed;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------ slots & rotation
+
+    private boolean isPacketSwap() {
+        return swapMode.is("Пакетный");
+    }
+
+    private void selectCrystalSlot(int slot, boolean useOffhand) {
+        if (useOffhand || slot < 0 || slot > 8) return;
+        if (!attackSlotSwapped) {
+            attackOriginalSlot = mc.player.getInventory().getSelectedSlot();
+            attackSlotSwapped = true;
+        }
+        if (isPacketSwap()) {
+            InventoryUtils.selectSlotSilent(slot);
+        } else {
+            InventoryUtils.selectSlot(slot);
+        }
+    }
+
+    private void restoreAttackSlot() {
+        if (!attackSlotSwapped) return;
+        if (attackOriginalSlot >= 0 && attackOriginalSlot <= 8) {
+            if (isPacketSwap()) {
+                InventoryUtils.selectSlotSilent(attackOriginalSlot);
+            } else {
+                InventoryUtils.selectSlot(attackOriginalSlot);
+            }
+        }
+        attackSlotSwapped = false;
+    }
+
+    private void selectPlacementSlot(int slot, boolean useOffhand) {
+        if (useOffhand || slot < 0 || slot > 8) return;
+        if (placementOriginalSlot == -1) {
+            placementOriginalSlot = mc.player.getInventory().getSelectedSlot();
+        }
+        if (isPacketSwap()) {
+            InventoryUtils.selectSlotSilent(slot);
+        } else {
+            InventoryUtils.selectSlot(slot);
+        }
+    }
+
+    private void restorePlacementSlot() {
+        if (placementOriginalSlot != -1 && !isPacketSwap()) {
+            InventoryUtils.selectSlot(placementOriginalSlot);
+        }
+        placementOriginalSlot = -1;
+    }
+
+    private void restoreServerPlacementSlot(boolean useOffhand) {
+        if (isPacketSwap() && !useOffhand && placementOriginalSlot >= 0 && placementOriginalSlot <= 8) {
+            InventoryUtils.selectSlotSilent(placementOriginalSlot);
+        }
+    }
+
+    private void rotateTo(Vec3d vec) {
+        float[] rot = rotations(vec);
+        rotateYaw = rot[0];
+        rotatePitch = rot[1];
+        PhobiaRotation.use(this);
+        PhobiaRotation.setRotation(rot[0], rot[1]);
+        rotationOwned = true;
+    }
+
+    private void releaseRotation() {
+        if (!rotationOwned) return;
+        rotationOwned = false;
+        correctionActive = false;
+        if (mc.player != null) {
+            PhobiaRotation.use(this);
+            PhobiaRotation.setRotation(mc.player.getYaw(), mc.player.getPitch());
+        }
+    }
+
+    private void clearTracked() {
+        trackedCrystalId = -1;
+    }
+
+    private boolean hasElapsedPlacement() {
+        return System.currentTimeMillis() - placementTimerAt > blockActionDelay.get().longValue();
+    }
+
+    private boolean isPlayerInStillFluid() {
+        BlockPos pos = mc.player.getBlockPos();
+        var state = mc.world.getBlockState(pos);
+        return !state.isAir() && state.getFluidState().isStill();
+    }
+
+    private int findCrystalSlot() {
+        return findHotbarSlot(Items.END_CRYSTAL);
+    }
+
+    private int findHotbarSlot(net.minecraft.item.Item item) {
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getStack(i).isOf(item)) return i;
         }
         return -1;
     }
 
-    private static int toolSlot(PlayerEntity player, BlockState state) {
-        int best = -1;
-        float speed = 1.0F;
-        for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
-            float candidate = stack.getMiningSpeedMultiplier(state);
-            if (candidate > speed) {
-                speed = candidate;
-                best = slot;
-            }
-        }
-        return best;
-    }
-
-    /** Anti-suicide gate: predicted self damage above the cap, or lethal even under it. */
-    private boolean selfTooDangerous(float damage, PlayerEntity self) {
-        if (!antiSuicide.get()) return damage > 36.0F;
-        if (damage > maxSelfDamage.get().floatValue()) return true;
-        return damage >= self.getHealth() + self.getAbsorptionAmount();
-    }
-
-    private boolean recentlyAttackedPos(BlockPos pos) {
-        Long at = attackedPos.get(pos);
-        return at != null && System.currentTimeMillis() - at < 700L;
-    }
-
-    private float damage(Vec3d pos, PlayerEntity player) {
-        return damageCache.computeIfAbsent(new DamageKey(pos, player.getId(), null, 0), key -> CrystalDamage.damage(pos, player));
-    }
-
-    private float damageObsidian(Vec3d pos, PlayerEntity player, BlockPos block) {
-        BlockPos fixed = block.toImmutable();
-        return damageCache.computeIfAbsent(new DamageKey(pos, player.getId(), fixed, 2),
-                key -> CrystalDamage.withObsidian(pos, player, fixed));
-    }
-
-    private float damageRemoved(Vec3d pos, PlayerEntity player, BlockPos block) {
-        BlockPos fixed = block.toImmutable();
-        return damageCache.computeIfAbsent(new DamageKey(pos, player.getId(), fixed, 3),
-                key -> CrystalDamage.withoutBlock(pos, player, fixed));
-    }
-
-    private static boolean within(PlayerEntity player, Box box, double distance) {
-        return player.getEyePos().squaredDistanceTo(clamp(box, player.getEyePos())) <= distance * distance;
-    }
-
-    private static Vec3d clamp(Box box, Vec3d point) {
-        return new Vec3d(MathHelper.clamp(point.x, box.minX, box.maxX), MathHelper.clamp(point.y, box.minY, box.maxY),
-                MathHelper.clamp(point.z, box.minZ, box.maxZ));
-    }
-
-    private static Vec3d facePoint(BlockPos pos, Direction side) {
-        return new Vec3d(pos.getX() + 0.5 + side.getOffsetX() * 0.5, pos.getY() + 0.5 + side.getOffsetY() * 0.5,
-                pos.getZ() + 0.5 + side.getOffsetZ() * 0.5);
-    }
-
-    private static float[] anglesTo(Vec3d point, PlayerEntity player) {
-        double x = point.x - player.getX();
-        double y = point.y - player.getEyeY();
-        double z = point.z - player.getZ();
-        return new float[]{(float) Math.toDegrees(Math.atan2(z, x)) - 90.0F,
-                (float) -Math.toDegrees(Math.atan2(y, Math.sqrt(x * x + z * z)))};
-    }
-
-    private static Vec3d direction(float yaw, float pitch) {
-        return Vec3d.fromPolar(pitch, yaw);
-    }
-
-    private Vec3d closestPoint(Entity entity) {
-        Box box = entity.getBoundingBox();
-        return clamp(new Box(box.minX, box.minY + 0.05, box.minZ, box.maxX, box.maxY - 0.05, box.maxZ), mc.player.getEyePos());
-    }
-
-    private BlockHitResult blockHit(float[] angles, BlockPos pos, double range) {
-        Vec3d eyes = mc.player.getEyePos();
-        Vec3d end = eyes.add(direction(angles[0], angles[1]).multiply(range));
-        BlockHitResult hit = mc.world.raycast(new RaycastContext(eyes, end, RaycastContext.ShapeType.OUTLINE,
-                RaycastContext.FluidHandling.NONE, mc.player));
-        return hit != null && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos) ? hit : null;
-    }
-
-    private boolean rayHits(float[] angles, double range, Box box) {
-        Vec3d eyes = mc.player.getEyePos();
-        return box.raycast(eyes, eyes.add(direction(angles[0], angles[1]).multiply(range))).isPresent();
-    }
-
-    // ------------------------------------------------------------------ render
-
-    private void flash(BlockPos pos, float r, float g, float b) {
-        for (Flash flash : flashes) {
-            if (flash.pos().equals(pos)) return;
-        }
-        flashes.add(new Flash(pos.toImmutable(), r, g, b, System.currentTimeMillis()));
-    }
-
-    @EventInit
-    public void onRender3D(EventRender3D event) {
-        if (!render.get() || mc.player == null || flashes.isEmpty()) return;
-        long now = System.currentTimeMillis();
-        flashes.removeIf(flash -> now - flash.time() > 300L);
-        for (Flash flash : flashes) {
-            float fade = MathHelper.clamp(1.0F - (now - flash.time()) / 300.0F, 0.0F, 1.0F);
-            float strength = fade * fade * fade;
-            if (strength <= 0.01F) continue;
-            int argb = (int) (strength * 0.35F * 255.0F) << 24 | (int) (flash.r() * 255.0F) << 16
-                    | (int) (flash.g() * 255.0F) << 8 | (int) (flash.b() * 255.0F);
-            ZWorldRender.queue(new Box(flash.pos()), argb);
-        }
-        ZWorldRender.flush(event);
+    public float[] rotations(Vec3d vec) {
+        double dx = vec.x - mc.player.getX();
+        double dy = vec.y - (mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()));
+        double dz = vec.z - mc.player.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, dist));
+        return new float[]{yaw, pitch};
     }
 }
