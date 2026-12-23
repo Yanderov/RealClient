@@ -72,8 +72,10 @@ public final class PackPriority {
             client.options.write();
         } catch (Throwable ignored) {
         }
-        // No reloadResources here: reordering right after a server pack applied made
-        // the game load its packs twice on every join. The new order is persisted
-        // and takes effect on the next natural reload.
+        // Reload so the new order actually applies: our sword/item models live in the
+        // minecraft namespace, and a server pack on top overrides them (custom swords
+        // and their previews vanish). The overlay guard above + lastAttemptedOrder
+        // keep this to one reload per server-pack application, no loop.
+        client.reloadResources();
     }
 }
