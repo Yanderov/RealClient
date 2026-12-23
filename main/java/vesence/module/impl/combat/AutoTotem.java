@@ -60,10 +60,10 @@ public final class AutoTotem extends Module {
     private final SliderSetting crystalHealth;
     private boolean hasReplacedEnchanted;
     private final SliderSetting armorBonusHealth;
+    private final ModeSetting mode = new ModeSetting(
+            "Режим", "Быстрый", "Быстрый", "ReallyWorld", "New");
     private int rememberedItemSlot;
     private long lastSwapTime;
-    private long lastThreatAt;
-    private int placementFailures;
     private Deque<ItemStack> itemHistory;
     private final MultiBooleanSetting checks;
     private final BooleanSetting saveTalismans;
@@ -125,24 +125,38 @@ public final class AutoTotem extends Module {
         this.hasReplacedEnchanted = false;
         this.pendingRevertSourceSlot = -1;
         this.pendingRevertItem = ItemStack.EMPTY;
-        addSettings(healthThreshold, checks, elytraHealth, crystalDistance, noSwapIfBall,
+        addSettings(mode, healthThreshold, checks, elytraHealth, crystalDistance, noSwapIfBall,
                 lowHpOverride, crystalHealth, fallCheck, fallHeight, armorBonusHealth, revertItem,
                 saveTalismans, excludeDragon, tntDistance, tntMinecartDistance);
     }
 
-    /** ReallyWorld swap profile (the former "New" mode — now the only one, no choice). */
     private SwapSettings createSwapSettings() {
-        return new SwapSettings()
-                .stopMovement(true)
-                .stopSprint(true)
-                .closeInventory(true)
-                .preStopDelay(0, 0)
-                .waitStopDelay(100, 100)
-                .minimumStopDelay(100)
-                .preSwapDelay(0, 0)
-                .postSwapDelay(0, 0)
-                .resumeDelay(0, 0)
-                .velocityThreshold(0.003);
+        if (this.mode.is("Быстрый")) {
+            return SwapSettings.instant().closeInventory(true);
+        } else {
+            return this.mode.is("ReallyWorld")
+                    ? new SwapSettings()
+                    .stopMovement(true)
+                    .stopSprint(false)
+                    .closeInventory(true)
+                    .preStopDelay(0, 0)
+                    .waitStopDelay(0, 0)
+                    .minimumStopDelay(0)
+                    .preSwapDelay(45, 45)
+                    .postSwapDelay(0, 0)
+                    .resumeDelay(0, 0)
+                    : new SwapSettings()
+                    .stopMovement(true)
+                    .stopSprint(true)
+                    .closeInventory(true)
+                    .preStopDelay(0, 0)
+                    .waitStopDelay(100, 100)
+                    .minimumStopDelay(100)
+                    .preSwapDelay(0, 0)
+                    .postSwapDelay(0, 0)
+                    .resumeDelay(0, 0)
+                    .velocityThreshold(0.003);
+        }
     }
 
     private InventorySlotResult findTotem(boolean var1) {
@@ -407,9 +421,6 @@ public final class AutoTotem extends Module {
     @EventInit
     public void onTick(ClientTickEvent var1) {
         if (mc.player != null && mc.world != null) {
-            if (this.hasImmediateThreat()) {
-                this.lastThreatAt = System.currentTimeMillis();
-            }
             SwapManager.tick();
             if (!SwapManager.isSwapQueued(SWAP_ID)) {
                 if (!this.placementAwaitingConfirmation || this.finishPlacementConfirmation()) {
@@ -422,11 +433,7 @@ public final class AutoTotem extends Module {
                         this.clearPendingRevertConfirmation();
                     }
 
-                    // Anti ping-pong: urgent low-HP swaps stay fast (150ms), everything
-                    // else waits 550ms so threat flicker can't swap the totem back and forth.
-                    boolean urgent = this.getEffectiveHealth() <= this.getEffectiveThreshold();
-                    long swapGate = urgent ? 150L : 550L;
-                    if (System.currentTimeMillis() - this.lastSwapTime >= swapGate) {
+                    if (System.currentTimeMillis() - this.lastSwapTime >= 150L) {
                         if (this.needsTotem()) {
                             boolean var2 = this.getEffectiveHealth() <= this.getEffectiveThreshold();
                             if (!this.hasTotemInOffhand()) {
@@ -449,14 +456,13 @@ public final class AutoTotem extends Module {
 
     private boolean finishPlacementConfirmation() {
         if (this.placementServerConfirmed) {
-            this.placementFailures = 0;
             this.clearPlacementConfirmation();
             return true;
         }
 
         if (this.placementServerRejected) {
             this.clearPlacementConfirmation();
-            this.backoffAfterFailedPlacement();
+            this.lastSwapTime = 0L;
             return false;
         }
 
@@ -467,19 +473,10 @@ public final class AutoTotem extends Module {
         boolean var1 = this.hasTotemInOffhand();
         this.clearPlacementConfirmation();
         if (!var1) {
-            this.backoffAfterFailedPlacement();
-        } else {
-            this.placementFailures = 0;
+            this.lastSwapTime = 0L;
         }
 
         return true;
-    }
-
-    /** Failed/rejected placement: back off instead of retrying every tick forever. */
-    private void backoffAfterFailedPlacement() {
-        this.placementFailures++;
-        long backoff = Math.min(1250L, this.placementFailures * 250L);
-        this.lastSwapTime = System.currentTimeMillis() + backoff;
     }
 
     private InventorySlotResult findPreviousItem() {
@@ -572,6 +569,10 @@ public final class AutoTotem extends Module {
     }
 
     private void flushFastSwap() {
+        if (this.mode.is("Быстрый")) {
+            SwapManager.tick();
+            SwapManager.tick();
+        }
     }
 
     private boolean hasEntityNearby(Predicate<Entity> var1, double var2) {
@@ -648,10 +649,7 @@ public final class AutoTotem extends Module {
         float var3 = this.getEffectiveHealth();
         float var4 = this.healthThreshold.get().floatValue();
         float var5 = 1.0F;
-        // Debounce: don't revert right after a threat flickered off (crystal spam makes
-        // hasImmediateThreat toggle every break/place, which swapped the totem endlessly).
-        boolean threatRecent = System.currentTimeMillis() - this.lastThreatAt < 800L;
-        return var3 <= var4 + var5 ? false : !this.hasImmediateThreat() && !threatRecent;
+        return var3 <= var4 + var5 ? false : !this.hasImmediateThreat();
     }
 
     private boolean hasTntNearby() {
