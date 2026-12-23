@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import realclient.RealClient;
 import realclient.module.impl.visuals.Attributes;
+import realclient.module.impl.visuals.Chams;
 import realclient.module.impl.visuals.CustomModels;
 import realclient.module.impl.visuals.Cape;
 import realclient.module.impl.visuals.ShaderESP;
@@ -37,7 +38,9 @@ public class ChamsCapeFeatureRendererMixin {
             return;
         }
         MinecraftClient client = MinecraftClient.getInstance();
+        Chams chams = RealClient.get.manager.get(Chams.class);
         Attributes attributes = RealClient.get.manager.get(Attributes.class);
+        boolean chamsActive = chams != null && chams.enable;
         boolean localBackItems = attributes != null && attributes.enable
                 && client.player != null && state.id == client.player.getId()
                 && attributes.hasBackAttributeEnabled();
@@ -46,6 +49,10 @@ public class ChamsCapeFeatureRendererMixin {
             return;
         }
         if (client.world == null || !(client.world.getEntityById(state.id) instanceof PlayerEntity player)) return;
+        if (chamsActive && chams.shouldHideItemsAndCape(player)) {
+            ci.cancel();
+            return;
+        }
 
         Cape cape = RealClient.get.manager.get(Cape.class);
         if (cape != null && cape.enable && player instanceof AbstractClientPlayerEntity clientPlayer

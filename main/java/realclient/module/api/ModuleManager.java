@@ -67,6 +67,7 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.visuals.GpsArrow());
       this.module.add(new realclient.module.impl.visuals.CosmeticsModule());
       this.module.add(new realclient.module.impl.visuals.CrystalChams());
+      this.module.add(new realclient.module.impl.visuals.Chams());
       this.module.add(new realclient.module.impl.misc.StaffCheckerRW());
       this.module.add(new realclient.module.impl.misc.AuctionHelper());
       this.module.add(new realclient.module.impl.misc.AutoSell());
