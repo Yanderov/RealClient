@@ -128,6 +128,10 @@ public class Hud extends Module {
         initializeSimpleScale();
         initializeElementCaches();
 
+        // Elements are added/removed from the chat editor (empty-space menu and
+        // the per-element popup); keep the toggle storage registered but hidden
+        // here so configs keep persisting it without showing the selection list.
+        elements.hidden = () -> true;
         this.addSettings(
                 globalScale, elements,
                 notificationTitle, Notifications.styleSetting,

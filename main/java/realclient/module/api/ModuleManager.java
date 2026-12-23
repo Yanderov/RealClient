@@ -161,7 +161,6 @@ public class ModuleManager {
             this.module.add(new ItemTracker());
       this.module.add(new realclient.module.impl.visuals.Cape());
       this.module.add(new realclient.module.impl.visuals.Attributes());
-      this.module.add(new realclient.module.impl.player.AutoTool());
       this.module.add(new realclient.module.impl.player.AutoMine());
       this.module.add(new realclient.module.impl.player.WindCharge());
       this.module.add(new realclient.module.impl.player.ChestCleaner());

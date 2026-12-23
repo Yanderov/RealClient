@@ -46,13 +46,14 @@ public final class GpsController {
       targetEvent = null;
    }
 
-   /** A marker is stale once the player left its dimension. */
+   /** A marker is stale once the player left its dimension. Transient null worlds
+    *  during server transfers (e.g. /rtp across instances) must not kill it. */
    @EventInit
    public void onWorldChange(EventChangeWorld event) {
        MinecraftClient client = MinecraftClient.getInstance();
        String now = client.world == null ? null
              : client.world.getRegistryKey().getValue().toString();
-       if (now != null && now.equals(targetDimension)) return;
+       if (now == null || targetDimension == null || now.equals(targetDimension)) return;
       stop();
    }
 

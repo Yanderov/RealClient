@@ -267,7 +267,7 @@ public final class MarksScreen extends Screen {
         cy = stepperRow(cx, cy, cw, "Range", module.maxRange, mx, my);
         cy = stepperRow(cx, cy, cw, "Volume", module.volume, mx, my);
 
-        float total = cy - contentTop;
+        float total = (cy - contentTop) - this.accountShownScroll;
         this.accountMinScroll = Math.min(viewH - total, 0.0F);
         this.accountScroll = MathHelper.clamp(this.accountScroll, this.accountMinScroll, 0.0F);
         this.r.popClipRect();
@@ -301,7 +301,8 @@ public final class MarksScreen extends Screen {
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
             boolean selected = module.mode.get() != null && module.mode.get().equals(module.mode.modes.get(i));
-            button(bx + i * (bw + 4), y, bw, 16, labels[i], selected ? accent() : 0, true, mx, my, () -> {
+            button(bx + i * (bw + 4), y, bw, 16, labels[i],
+                    selected ? ColorUtil.multDark(accent(), 0.35f) : 0, true, mx, my, () -> {
                 module.mode.currentMode = module.mode.modes.get(index);
                 module.mode.index = index;
                 autosave();

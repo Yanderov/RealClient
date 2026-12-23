@@ -140,7 +140,7 @@ public final class Config implements ConfigUpdater {
          // Removed modules: drop their saved state so old configs stay clean and never crash.
          for (String removed : new String[]{
                  "FastBow", "ElytraMotion", "AutoPotion", "AutoExplosion", "AutoBrew",
-                 "Nuker", "KeyFinder", "Chams", "FakePlayer", "ImpactNova", "AFK Screen",
+                 "Nuker", "KeyFinder", "FakePlayer", "ImpactNova", "AFK Screen",
                  "AntiSpam", "AutoTool", "FastBreak", "ItemHelper", "RwFix", "RWFixer",
                  "NoWebController", "Better Minecraft", "3D Skin Layers", "SettingSound"
          }) {
