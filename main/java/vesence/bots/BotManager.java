@@ -421,6 +421,25 @@ public final class BotManager {
         session.setProfile(snapshotCurrent());
     }
 
+    /** Runs a burst of background-bot ticks with ITS profile applied once, then restores the foreground. */
+    public void tickBackgroundBurst(BotSession session, Runnable ticks) {
+        if (session == null || session == view()) {
+            ticks.run();
+            return;
+        }
+        JsonObject foregroundProfile = snapshotCurrent();
+        boolean restore = session.profile() != null;
+        if (restore) {
+            withModuleSoundsSuppressed(() -> applyProfile(session, true));
+        }
+        try {
+            ticks.run();
+        } finally {
+            captureProfile(session);
+            withModuleSoundsSuppressed(() -> applyProfileEntries(view(), foregroundProfile, true));
+        }
+    }
+
     /** Runs one tick of a background bot with ITS profile applied, then restores the foreground. */
     public void tickWithProfile(BotSession session, Runnable tick) {
         if (session == null || session == view()) {
@@ -763,7 +782,16 @@ public final class BotManager {
                 }
             }
             for (BotSession session : new ArrayList<>(this.bots.values())) {
-                if (session != view) session.tick();
+                if (session != view) {
+                    // Background bots tick in bursts (5 bot ticks, one context enter +
+                    // one profile swap per burst, staggered per bot). Entering the bot
+                    // context every client tick made Baritone see a world change 40x/sec
+                    // (cache unload/load/save churn) and tanked foreground FPS.
+                    if (now >= session.nextBackgroundBurstAt()) {
+                        session.setNextBackgroundBurstAt(now + 250L);
+                        session.tickBurst(5);
+                    }
+                }
                 runPending(session, now);
                 tickAntiSpamBot(session, now);
             }

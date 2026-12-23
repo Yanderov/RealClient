@@ -48,6 +48,7 @@ public final class BotSession {
     private final Deque<String> chat = new ArrayDeque<>();
     private long connectedAt;
     private long nextRespawnAt;
+    private long nextBackgroundBurstAt;
     private volatile String error;
     private String actionBar;
     private long actionBarAt;
@@ -65,6 +66,15 @@ public final class BotSession {
 
     BotSession(String name) {
         this.name = name;
+        this.nextBackgroundBurstAt = System.currentTimeMillis() + Math.abs(name.hashCode() % 250);
+    }
+
+    long nextBackgroundBurstAt() {
+        return this.nextBackgroundBurstAt;
+    }
+
+    void setNextBackgroundBurstAt(long at) {
+        this.nextBackgroundBurstAt = at;
     }
 
     public JsonObject profile() {
@@ -143,6 +153,50 @@ public final class BotSession {
     }
 
     private void tickWorld(MinecraftClient mc, ClientConnection active) {
+        tickWorldOnce(mc, active);
+    }
+
+    /**
+     * Burst ticking for background bots: one context enter + one profile swap for
+     * several bot ticks. Entering/exiting (and Baritone seeing a world change, plus
+     * full profile apply/restore) every single client tick was what tanked FPS on
+     * the foreground account after adding a bot.
+     */
+    void tickBurst(int ticks) {
+        ClientConnection active = this.connection;
+        if (active == null) return;
+        if (!active.isOpen()) {
+            if (this.error == null) {
+                DisconnectionInfo info = active.getDisconnectionInfo();
+                if (info != null && info.reason() != null) this.error = info.reason().getString();
+            }
+            BotManager.get().onLost(this);
+            return;
+        }
+        if (!BotContext.enter(this)) return;
+        try {
+            if (this.batcher != null) this.batcher.apply();
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.interactionManager != null && mc.player != null && mc.world != null) {
+                BotManager.get().tickBackgroundBurst(this, () -> {
+                    for (int i = 0; i < ticks; i++) {
+                        tickWorldOnce(mc, active);
+                    }
+                });
+            } else if (active.isOpen()) {
+                active.tick();
+            }
+        } catch (Throwable failure) {
+            this.error = "Ошибка: " + failure;
+            System.err.println("[Bots] " + this.name + ": " + failure);
+            failure.printStackTrace();
+            active.disconnect(Text.literal("Bot crashed"));
+        } finally {
+            BotContext.exit(this);
+        }
+    }
+
+    private void tickWorldOnce(MinecraftClient mc, ClientConnection active) {
         mc.interactionManager.tick();
         if (mc.world == null || mc.player == null || !active.isOpen()) return;
 
@@ -166,17 +220,13 @@ public final class BotSession {
         mc.world.tickEntities();
         mc.world.runQueuedChunkUpdates();
         mc.world.getChunkManager().getLightingProvider().doLightUpdates();
-        // Run this bot's own module profile for its tick: background bots now actually
-        // work (modules tick with THEIR config) instead of only while on screen.
-        BotManager.get().tickWithProfile(this, () -> {
-            EventManager.call(new ClientTickEvent(mc));
-            NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPre(mc));
-            driveBotInput(mc);
-            if (mc.player != null) {
-                mc.player.tick();
-            }
-            NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPost(mc));
-        });
+        EventManager.call(new ClientTickEvent(mc));
+        NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPre(mc));
+        driveBotInput(mc);
+        if (mc.player != null) {
+            mc.player.tick();
+        }
+        NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPost(mc));
         active.send(ClientTickEndC2SPacket.INSTANCE);
     }
 
