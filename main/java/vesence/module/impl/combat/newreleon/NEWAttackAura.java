@@ -61,7 +61,7 @@ public class NEWAttackAura extends NEWModule {
     private final NEWAutoMaceController autoMaceController = new NEWAutoMaceController(this, pointFinder);
     private final DeltaCritEngine deltaCritEngine = new DeltaCritEngine(this);
 
-    // Cached rotation instances: SpookyTime/Polar/Neuro keep per-mode state between ticks.
+    // Cached rotation instances: Neuro/Snap keep per-mode state between ticks.
     private final NEWRotateConstructor cachedGrimAngle = new NEWGrimAngle();
     private final NEWRotateConstructor cachedNoiseAngle = new NEWNoiseAngle();
     private final NEWRotateConstructor cachedSmoothAngle =
@@ -71,25 +71,14 @@ public class NEWAttackAura extends NEWModule {
     private final NEWNeuroAngle cachedNeuroAngle = new NEWNeuroAngle(this);
     private final NEWRotateConstructor cachedRw2Angle =
             new vesence.module.impl.combat.newreleon.aura.rotations.NEWReallyWorldAngle();
-    private final NEWRotateConstructor cachedLonyGriefAngle =
-            new vesence.module.impl.combat.newreleon.aura.rotations.NEWDirectAngle("LonyGrief");
-    private final NEWRotateConstructor cachedHvHAngle =
-            new vesence.module.impl.combat.newreleon.aura.rotations.NEWDirectAngle("HvH");
-    private final NEWRotateConstructor cachedSpookyAngle =
-            new vesence.module.impl.combat.newreleon.aura.rotations.NEWSpookyTimeAngle();
-    private final NEWRotateConstructor cachedPolarAngle =
-            new vesence.module.impl.combat.newreleon.aura.rotations.NEWPolarAngle();
     private final NEWRotateConstructor cachedSnapAngle =
             new vesence.module.impl.combat.newreleon.aura.rotations.NEWSnapAngle(() -> this.snapSpeed.getValue());
-    private final NEWRotateConstructor cachedNoRotationAngle =
-            new vesence.module.impl.combat.newreleon.aura.rotations.NEWNoRotationAngle();
 
     public final NEWModeSetting mode = register(new NEWModeSetting(
             "Режим",
             "Режим ротации ауры.",
             "Grim",
-            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2",
-            "LonyGrief", "HvH", "SpookyTime", "Polar", "Snap", "NoRotation"
+            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2", "Snap"
     ));
     public final NEWBooleanSetting wallBypass = register(new NEWBooleanSetting("Бить сквозь стены (RW)",
             "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
@@ -750,12 +739,7 @@ public class NEWAttackAura extends NEWModule {
             case "RW2" -> cachedRw2Angle;
             case "RW Neuro" -> cachedRwNeuroAngle;
             case "Smooth" -> cachedSmoothAngle;
-            case "LonyGrief" -> cachedLonyGriefAngle;
-            case "HvH" -> cachedHvHAngle;
-            case "SpookyTime" -> cachedSpookyAngle;
-            case "Polar" -> cachedPolarAngle;
             case "Snap" -> cachedSnapAngle;
-            case "NoRotation" -> cachedNoRotationAngle;
             default -> cachedGrimAngle; // a mode removed from the list (old config, e.g. Matrix)
         };
     }
