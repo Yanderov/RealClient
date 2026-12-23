@@ -531,6 +531,11 @@ public class NEWStrikeManager implements NEWIMinecraft {
                 && !isFunTimeCycleReady(config, ticks, simulated, donorCooldownReady)) {
             return false;
         }
+        // Elytra: a crit window basically never opens while gliding, so with only-crits
+        // on the aura would wait forever and never hit. Hit on cooldown instead.
+        if (mc.player.isGliding() && aura != null && aura.elytraNoCrits.getValue()) {
+            return true;
+        }
         if (config.isOnlyCritical() && !hasCriticalAttackStrength(ticks)) {
             return false;
         }

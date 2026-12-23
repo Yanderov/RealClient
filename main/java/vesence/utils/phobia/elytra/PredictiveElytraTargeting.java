@@ -67,7 +67,7 @@ public final class PredictiveElytraTargeting implements MinecraftAccess {
 
     public boolean active() {
         return this.owner.isEnabled() && 
-            this.owner.isTestRw() && 
+            this.owner.isReallyWorld() && 
             mc.player != null && 
             mc.world != null && 
             mc.player.isGliding() && 
@@ -153,10 +153,10 @@ public final class PredictiveElytraTargeting implements MinecraftAccess {
         this.distance = this.add(new NumberSetting("Дистанция", 3.0, 1.0, 5.0, 0.1));
         this.attackDistance = this.add(new NumberSetting("Дистанция перед аттакой", 30.0, 1.0, 60.0, 1.0));
         this.predictTicks = this.add(new NumberSetting("Тики предикта", 3.0, 1.0, 20.0, 1.0));
-        this.checkAim.visibleWhen(() -> owner.isTestRw() && this.overtake.getValue());
-        this.hitAfterOvertake.visibleWhen(() -> owner.isTestRw() && this.overtake.getValue());
-        this.overtakeMode.visibleWhen(() -> owner.isTestRw() && this.overtake.getValue());
-        this.predictTicks.visibleWhen(() -> owner.isTestRw() && this.overtake.getValue() && this.overtakeMode.is("Умный"));
+        this.checkAim.visibleWhen(() -> owner.isReallyWorld() && this.overtake.getValue());
+        this.hitAfterOvertake.visibleWhen(() -> owner.isReallyWorld() && this.overtake.getValue());
+        this.overtakeMode.visibleWhen(() -> owner.isReallyWorld() && this.overtake.getValue());
+        this.predictTicks.visibleWhen(() -> owner.isReallyWorld() && this.overtake.getValue() && this.overtakeMode.is("Умный"));
     }
 
     private static float viewYaw(LivingEntity entity) {
@@ -224,7 +224,7 @@ public final class PredictiveElytraTargeting implements MinecraftAccess {
     }
 
     private <S extends Setting<?>> S add(S setting) {
-        ((PhobiaSetting) setting).visibleWhen(this.owner::isTestRw);
+        ((PhobiaSetting) setting).visibleWhen(this.owner::isReallyWorld);
         return this.owner.addTestRw((S) setting);
     }
 

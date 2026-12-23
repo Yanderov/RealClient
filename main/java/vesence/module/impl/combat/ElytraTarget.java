@@ -25,9 +25,10 @@ import vesence.utils.phobia.setting.NumberSetting;
 import vesence.utils.phobia.util.MillisecondTimer;
 
 /**
- * ElytraTarget — порт ElytraTargetModule из Phobia целиком: режимы предикта ReallyWorld / RwNew / Bravo / TestRW,
- * преследование цели на элитрах, отрисовка предикта. Аура обращается к модулю через статические методы
- * {@code searchRange}, {@code rotate}, {@code attackOverride} (см. NEWAttackAura / NEWStrikeManager).
+ * ElytraTarget — порт ElytraTargetModule из Phobia: только ReallyWorld-предикт (бывший TestRW — теперь
+ * единственный режим по умолчанию, выбора обхода нет), преследование цели на элитрах, отрисовка предикта.
+ * Аура обращается к модулю через статические методы {@code searchRange}, {@code rotate} и оверрайды
+ * (см. NEWAttackAura / NEWStrikeManager).
  */
 @IModule(name = "ElytraTarget", description = "Преследование цели на элитрах", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -48,9 +49,6 @@ public class ElytraTarget extends PhobiaModule {
     private long lastFireworkAt;
     public boolean disableForward;
 
-    public final ModeSetting predictMode = this.register(new ModeSetting(
-        "Режим предикта", "RwNew", "ReallyWorld", "RwNew", "Bravo", "TestRW"));
-
     private final SmartElytraTargeting rwNew;
     private final PredictiveElytraTargeting testRw;
     public final NumberSetting distance;
@@ -61,7 +59,7 @@ public class ElytraTarget extends PhobiaModule {
         this.predictCube = this.register(new BooleanSetting("Рисовать предикт", true));
         this.predictFillAlpha = this.register(new NumberSetting("Прозрачность", 40.0, 0.0, 255.0, 1.0).visibleWhen(this.predictCube::getValue));
         this.visualReverse = this.register(new BooleanSetting("Разворот на 180°", false));
-        this.distance = this.register(new NumberSetting("Сила предикта", 2.7, 1.0, 5.0, 0.1).visibleWhen(() -> this.predictMode.is("ReallyWorld")));
+        this.distance = this.register(new NumberSetting("Сила предикта", 2.7, 1.0, 5.0, 0.1).visibleWhen(() -> false));
         this.pursuitdistance = this.register(new NumberSetting("Дистанция преследования", 30.0, 10.0, 100.0, 5.0));
         this.bravoStrength = this.register(new NumberSetting("Сила предикта Bravo", 3.0, 0.0, 10.0, 0.5).visibleWhen(this::isBravo));
         this.autoFirework = this.register(new BooleanSetting("Авто-фейерверк", false));
@@ -70,16 +68,11 @@ public class ElytraTarget extends PhobiaModule {
         this.rwNew = new SmartElytraTargeting(this);
         this.bravo = new AuraAimOptions(this);
         this.testRw = new PredictiveElytraTargeting(this);
-        this.distance.visibleWhen(() -> !this.isRwNew() && !this.isBravo() && !this.isTestRw());
-        this.pursuitdistance.visibleWhen(() -> !this.isRwNew() && !this.isBravo() && !this.isTestRw());
-        this.visualReverse.visibleWhen(() -> !this.isRwNew() && !this.isBravo() && !this.isTestRw());
-        this.predictCube.visibleWhen(() -> !this.isTestRw());
-        this.predictMode.setChangeListener(() -> {
-            this.rwNew.reset();
-            this.bravo.reset();
-            this.testRw.reset();
-            ElytraPursuit.resetState();
-        });
+        this.distance.visibleWhen(() -> !this.isRwNew() && !this.isBravo() && !this.isReallyWorld());
+        this.pursuitdistance.visibleWhen(() -> !this.isRwNew() && !this.isBravo() && !this.isReallyWorld());
+        this.visualReverse.visibleWhen(() -> !this.isRwNew() && !this.isBravo() && !this.isReallyWorld());
+        this.predictCube.visibleWhen(() -> !this.isReallyWorld());
+        this.predictFillAlpha.visibleWhen(() -> false);
     }
 
     public static ElytraTarget active() {
@@ -95,19 +88,20 @@ public class ElytraTarget extends PhobiaModule {
     // ------------------------------------------------------------------ состояние
 
     public boolean isRwNew() {
-        return this.predictMode.is("RwNew");
+        return false;
     }
 
     public boolean isBravo() {
-        return this.predictMode.is("Bravo");
+        return false;
     }
 
-    public boolean isTestRw() {
-        return this.predictMode.is("TestRW");
+    /** ReallyWorld is the only predict mode now (former TestRW) — always on, no mode choice. */
+    public boolean isReallyWorld() {
+        return true;
     }
 
     public boolean usesNewPredictor() {
-        return this.isRwNew() || this.isBravo();
+        return false;
     }
 
     public boolean isOvertakeEnabled() {
@@ -153,25 +147,18 @@ public class ElytraTarget extends PhobiaModule {
     }
 
     public boolean shouldTarget(LivingEntity entity) {
-        return this.isPursuing(entity) && (this.isRwNew() || !this.disableForward);
+        return this.isPursuing(entity) && !this.disableForward;
     }
 
     public boolean isPursuing(LivingEntity entity) {
         if (!this.isEnabled() || entity == null || mc.player == null || mc.world == null) {
             return false;
-        } else if (this.isRwNew()) {
-            return this.rwNew.flightActive() && mc.player.distanceTo(entity) <= this.rwNew.detectionRange(0.0);
-        } else if (this.isBravo()) {
-            return this.bravo.active() && entity.isAlive() && mc.player.distanceTo(entity) <= this.bravo.range.getValue();
-        } else {
-            return this.isTestRw() ? this.testRw.overtaking(entity) && mc.player.distanceTo(entity) <= this.testRw.range()
-                : mc.player != null && mc.player.isGliding() && entity.isGliding()
-                && mc.player.distanceTo(entity) <= this.pursuitdistance.getValue();
         }
+        return this.testRw.overtaking(entity) && mc.player.distanceTo(entity) <= this.testRw.range();
     }
 
     public boolean isReverseActive() {
-        if (!this.isRwNew() && !this.isBravo() && !this.isTestRw() && this.isEnabled() && this.visualReverse.getValue()
+        if (!this.isRwNew() && !this.isBravo() && !this.isReallyWorld() && this.isEnabled() && this.visualReverse.getValue()
             && !this.disableForward && mc.player != null) {
             LivingEntity entity = auraTarget();
             if (entity != null && this.shouldTarget(entity)) {
@@ -197,54 +184,21 @@ public class ElytraTarget extends PhobiaModule {
         this.pollSettingListeners();
         PhobiaRotation.use(this);
         this.tickAutoFirework();
+        this.disableForward = false;
         if (mc.player == null) {
             ElytraPursuit.resetState();
-            this.disableForward = false;
-        } else if (this.isRwNew()) {
-            this.disableForward = false;
-            this.rwNew.tick();
-        } else if (this.isTestRw()) {
-            this.disableForward = false;
+        } else {
             LivingEntity target = auraTarget();
             if (target != null && this.testRw.overtaking(target)) {
                 return;
             }
             this.testRw.reset();
-        } else if (this.isBravo()) {
-            this.disableForward = false;
-            LivingEntity target = auraTarget();
-            if (target != null && this.shouldTarget(target)) {
-                this.bravo.aimPoint(target);
-                return;
-            }
-            this.bravo.reset();
-        } else {
-            LivingEntity target = auraTarget();
-            if (target != null) {
-                if (mc.player.hurtTime > 0 && TargetTimers.hasRecentSwing(target, 500L)) {
-                    this.disableForward = true;
-                    this.hurtTimer.reset();
-                }
-                if (this.hurtTimer.finished(500L)) {
-                    this.disableForward = false;
-                }
-                ElytraPursuit.updateTarget(target);
-                ElytraPursuit.processTargetLogic(this);
-                ElytraPursuit.setVector(ElytraPursuit.getVector3d(mc.player, target));
-                return;
-            }
-            this.disableForward = false;
-            ElytraPursuit.resetState();
         }
     }
 
     @EventInit
     public void onRender3D(EventRender3D event) {
-        if (this.isTestRw()) {
-            this.testRw.render(event);
-        } else {
-            ElytraPursuit.renderPredictCube(event, this);
-        }
+        this.testRw.render(event);
     }
 
     @EventInit
@@ -310,14 +264,9 @@ public class ElytraTarget extends PhobiaModule {
         if (module == null || !mcPlayerGliding()) {
             return base;
         }
-        SmartElytraTargeting smart = module.rwNew;
-        if (module.isRwNew()) {
-            return smart.flightActive() ? smart.detectionRange(base) : base;
-        }
-        boolean gliding = candidate == null || candidate.isGliding() || module.isTestRw() && module.testRw.active();
+        boolean gliding = candidate == null || candidate.isGliding() || module.testRw.active();
         if (module.isOvertakeEnabled() && gliding) {
-            return Math.max(base, module.isBravo() ? module.bravo.range.getValue()
-                : (module.isTestRw() ? module.testRw.range() : module.pursuitdistance.getValue()));
+            return Math.max(base, module.testRw.range());
         }
         return base;
     }
@@ -333,34 +282,14 @@ public class ElytraTarget extends PhobiaModule {
             return false;
         }
         PhobiaRotation.use(module);
-        if (module.isBravo() && module.bravo.active() && !resolverEnabled) {
-            module.bravo.rotate(target);
-            return true;
-        }
-        if (module.isTestRw() && module.testRw.overtaking(target) && !resolverEnabled && module.testRw.rotate(target, player)) {
-            return true;
-        }
-        SmartElytraTargeting smart = module.rwNew;
-        if (module.isRwNew() && smart.flightActive()) {
-            smart.rotate(target);
+        if (module.testRw.overtaking(target) && !resolverEnabled && module.testRw.rotate(target, player)) {
             return true;
         }
         return false;
     }
 
-    /** Точка преследования (AuraModule.elytraPursuitPoint) для режимов с «новым предиктором», либо null. */
+    /** Точка преследования: ReallyWorld ведёт ротацию сам (rotate), отдельная точка не нужна. */
     public static net.minecraft.util.math.Vec3d pursuitPoint(LivingEntity target, double strictDistance, double attackDistance) {
-        ElytraTarget module = active();
-        net.minecraft.client.network.ClientPlayerEntity player = net.minecraft.client.MinecraftClient.getInstance().player;
-        if (module == null || player == null || target == null) {
-            return null;
-        }
-        if (module.isRwNew() && module.rwNew.flightActive()) {
-            return null;
-        }
-        if (module.usesNewPredictor() && module.shouldTarget(target) && !(strictDistance <= attackDistance + 0.35)) {
-            return ElytraPursuit.getChasePoint(player, target);
-        }
         return null;
     }
 
@@ -370,14 +299,8 @@ public class ElytraTarget extends PhobiaModule {
         if (module == null || target == null) {
             return null;
         }
-        if (module.isBravo() && module.bravo.active() && module.bravo.resolver.getValue()) {
-            return module.bravo.canHit(target);
-        }
-        if (module.isTestRw() && module.testRw.overtaking(target)) {
+        if (module.testRw.overtaking(target)) {
             return module.testRw.canHit(target);
-        }
-        if (module.isRwNew() && module.rwNew.flightActive()) {
-            return Boolean.TRUE;
         }
         return null;
     }
@@ -388,24 +311,14 @@ public class ElytraTarget extends PhobiaModule {
         if (module == null || target == null) {
             return null;
         }
-        if (module.isBravo() && module.bravo.active()) {
-            return module.bravo.canHit(target);
-        }
-        if (module.isTestRw() && module.testRw.overtaking(target) && module.testRw.unlimitedAttackRange()) {
+        if (module.testRw.overtaking(target) && module.testRw.unlimitedAttackRange()) {
             return Boolean.TRUE;
-        }
-        if (module.isRwNew() && module.rwNew.flightActive()) {
-            return module.rwNew.attackInRange(target, auraAttackRange);
         }
         return null;
     }
 
-    /** Готовность к удару в режиме RwNew (замена проверок кулдауна/критов ауры), {@code null} — не переопределено. */
+    /** Готовность к удару: ReallyWorld не переопределяет (криты на элитрах — настройка ауры). */
     public static Boolean readyOverride(LivingEntity target, double auraAttackRange) {
-        ElytraTarget module = active();
-        if (module != null && target != null && module.isRwNew() && module.rwNew.flightActive()) {
-            return module.rwNew.attackReady(target, auraAttackRange);
-        }
         return null;
     }
 

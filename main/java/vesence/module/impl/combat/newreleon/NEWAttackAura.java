@@ -92,6 +92,7 @@ public class NEWAttackAura extends NEWModule {
             noHitInGuis, breakShield, unpressShield));
     public final NEWBooleanSetting onlyCriticals = new NEWBooleanSetting("Только критами", "Атаковать только критическими ударами.", true);
     public final NEWBooleanSetting smartCriticals = new NEWBooleanSetting("Умные криты", "Форсировать умные криты только во время прыжка.", false);
+    public final NEWBooleanSetting elytraNoCrits = new NEWBooleanSetting("Без критов на элитрах", "На элитрах не ждать крит-окно и бить сразу по кулдауну.", true);
     public final NEWBooleanSetting keepSprint = new NEWBooleanSetting("Сохранять спринт когда возможно", "Не сбрасывать спринт, когда удар допускает это.", false);
     /** How sprint is dropped before a hit: quick-style legit (key release a tick early), dimasik-style packet, or never. */
     public final NEWModeSetting sprintReset = register(new NEWModeSetting(
@@ -101,7 +102,7 @@ public class NEWAttackAura extends NEWModule {
     public final NEWBooleanSetting tpsSync = new NEWBooleanSetting("Синхронизация с TPS", "Синхронизировать задержку атаки с TPS сервера.", false);
     public final MultiBooleanSetting advanced = register(new MultiBooleanSetting(
             "Дополнительно",
-            onlyCriticals, smartCriticals, keepSprint,
+            onlyCriticals, smartCriticals, elytraNoCrits, keepSprint,
             ignoreNaked, tpsSync));
     public final NEWBooleanSetting legitPitchCorrecting = register(new NEWBooleanSetting("Вертикаль Legit", "Наводиться по вертикали в режиме Legit.", false));
     public final NEWNumberSetting deltaExtraRange = register(new NEWNumberSetting(
@@ -181,6 +182,7 @@ public class NEWAttackAura extends NEWModule {
         breakShield.visibleWhen(() -> !isDeltaCritPath());
         unpressShield.visibleWhen(() -> !isDeltaCritPath());
         onlyCriticals.visibleWhen(() -> !isDeltaCritPath());
+        elytraNoCrits.visibleWhen(() -> !isDeltaCritPath());
         smartCriticals.visibleWhen(() -> !isDeltaCritPath());
         keepSprint.visibleWhen(() -> !isDeltaCritPath());
         sprintReset.visibleWhen(() -> !isDeltaCritPath());
