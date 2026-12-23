@@ -65,6 +65,7 @@ public final class NEWFreeCam extends NEWModule {
 
     @NEWSubscribeEvent
     private void onPacket(NEWPacketEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         if (event.getPacket() instanceof PlayerMoveC2SPacket && freezeSetting.getValue()) {
             event.setCancelled(true);
         } else if (event.getPacket() instanceof PlayerRespawnS2CPacket || event.getPacket() instanceof GameJoinS2CPacket) {
@@ -74,6 +75,7 @@ public final class NEWFreeCam extends NEWModule {
 
     @NEWSubscribeEvent
     private void onInput(NEWInputEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         if (pos == null) return;
         float speed = speedSetting.getFloat();
         double[] motion = NEWMoveUtil.calculateDirection(event.forward(), event.sideways(), speed);
@@ -84,6 +86,7 @@ public final class NEWFreeCam extends NEWModule {
 
     @NEWSubscribeEvent
     private void onCameraPosition(NEWCameraPositionEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (!isFinite(prevPos) || !isFinite(pos)) {
             Vec3d fallback = isFinite(event.getPos()) ? event.getPos() : client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
@@ -101,6 +104,7 @@ public final class NEWFreeCam extends NEWModule {
 
     @NEWSubscribeEvent
     private void onChunkOcclusion(NEWChunkOcclusionEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         event.setCancelled(true);
     }
 

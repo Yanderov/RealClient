@@ -274,6 +274,18 @@ public final class BotManager {
         vesence.module.impl.movement.FreecamState.exiting = false;
         vesence.module.impl.movement.FreecamState.exitStartPos = null;
         try {
+            vesence.module.impl.movement.FreeCam freeCam =
+                    Vesence.get.manager.get(vesence.module.impl.movement.FreeCam.class);
+            if (freeCam != null) freeCam.resetForSessionSwitch();
+        } catch (Throwable ignored) {
+        }
+        try {
+            vesence.module.impl.combat.newreleon.NEWFreeCam newFreeCam =
+                    Vesence.get.manager.get(vesence.module.impl.combat.newreleon.NEWFreeCam.class);
+            if (newFreeCam != null) newFreeCam.resetRuntimeState();
+        } catch (Throwable ignored) {
+        }
+        try {
             vesence.module.impl.player.FreeLook freeLook =
                     Vesence.get.manager.get(vesence.module.impl.player.FreeLook.class);
             if (freeLook != null) freeLook.resetForSessionSwitch();
@@ -465,6 +477,13 @@ public final class BotManager {
         boolean anyChanged = false;
         for (Module module : Vesence.get.manager.getModules()) {
             if (module instanceof vesence.module.impl.player.Bots) continue;
+            // Bots never inherit GuiMove: it reads the physical keyboard, so a bot
+            // walked while the user typed or browsed GUIs on the foreground account.
+            if (session != this.main && module instanceof vesence.module.impl.movement.GuiMove) {
+                if (module.enable) module.setState(false);
+                this.appliedModuleJson.put(module.name, null);
+                continue;
+            }
             JsonElement saved = profile.get(module.name);
             boolean hasEntry = saved != null && saved.isJsonObject();
             JsonElement last = this.appliedModuleJson.get(module.name);
@@ -692,12 +711,16 @@ public final class BotManager {
             // Background ticks drive the shared KeyBindings (AutoEat/AutoMine helpers):
             // resync them to the physical keyboard so a bot's attack/use never leaks
             // into the foreground account's vanilla input later this same tick.
+            // Never while a screen is open: forcing the physical WASD state into the
+            // bindings made the character walk while typing in chat/GUI fields.
             try {
+                if (mc.currentScreen == null) {
                 for (net.minecraft.client.option.KeyBinding key : new net.minecraft.client.option.KeyBinding[]{
                         mc.options.attackKey, mc.options.useKey, mc.options.jumpKey, mc.options.sneakKey,
                         mc.options.sprintKey, mc.options.forwardKey, mc.options.backKey,
                         mc.options.leftKey, mc.options.rightKey}) {
                     vesence.utils.world.FarmSlots.setPressed(key);
+                }
                 }
             } catch (Throwable ignored) {
             }

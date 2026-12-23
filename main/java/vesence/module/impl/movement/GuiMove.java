@@ -46,6 +46,7 @@ public final class GuiMove extends Module {
 
     @EventInit(0)
     public void onInput(EventInput event) {
+        if (vesence.bots.BotContext.background()) return;
         if (holder.isBlocking()) {
             holder.applyBlock(event);
         } else if (GuiKeys.walkAllowed()) {
@@ -61,6 +62,7 @@ public final class GuiMove extends Module {
     /** Applied late, after the other modules, so nothing can start a jump or sneak while the player is being stopped. */
     @EventInit(4)
     public void onInputLate(EventInput event) {
+        if (vesence.bots.BotContext.background()) return;
         holder.applyBlock(event);
     }
 
@@ -70,6 +72,7 @@ public final class GuiMove extends Module {
 
     @EventInit
     public void onPacket(EventPacket event) {
+        if (vesence.bots.BotContext.background()) return;
         if (event.isCancelled()) return;
         if (event.isSend() && event.getPacket() instanceof ClickSlotC2SPacket click && mc.isOnThread()) {
             if (holder.hold(click)) event.cancel();
@@ -80,16 +83,19 @@ public final class GuiMove extends Module {
 
     @EventInit
     public void onTick(ClientTickEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         holder.tick();
     }
 
     @EventInit
     public void onClickSlot(ClickSlotEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         if (holder.shouldCancelClick(event.getButton(), event.getActionType())) event.cancel();
     }
 
     @EventInit
     public void onScreenClose(ScreenCloseEvent event) {
+        if (vesence.bots.BotContext.background()) return;
         if (holder.interceptClose()) event.cancel();
     }
 }

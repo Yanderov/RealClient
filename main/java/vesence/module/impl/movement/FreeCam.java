@@ -114,8 +114,16 @@ public class FreeCam extends Module {
       FreecamState.prevPitch = FreecamState.pitch = cameraPitch;
    }
 
+   /** Clears this instance's camera fields on a bot session switch (fields are shared across sessions). */
+   public void resetForSessionSwitch() {
+      cameraPos = null;
+      prevCameraPos = null;
+      hasPlayerRotation = false;
+   }
+
    @EventInit
    public void onUpdate(EventUpdate event) {
+      if (vesence.bots.BotContext.background()) return;
       if (mc.player == null || mc.world == null) return;
       if (cameraPos == null) {
          Vec3d start = mc.gameRenderer.getCamera().getCameraPos();
@@ -170,6 +178,7 @@ public class FreeCam extends Module {
    /** The player must not walk around while the camera flies. */
    @EventInit
    public void onInput(EventInput event) {
+      if (vesence.bots.BotContext.background()) return;
       event.setForward(0.0F);
       event.setStrafe(0.0F);
       event.setJump(false);
@@ -180,6 +189,7 @@ public class FreeCam extends Module {
    /** Mouse look turns the camera only; the player look is cancelled. */
    @EventInit
    public void onLook(EventLook event) {
+      if (vesence.bots.BotContext.background()) return;
       cameraYaw += (float) event.getYaw() * 0.15F;
       cameraPitch = Math.clamp(cameraPitch + (float) event.getPitch() * 0.15F, -90.0F, 90.0F);
       FreecamState.yaw = cameraYaw;
