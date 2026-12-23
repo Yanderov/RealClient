@@ -14,28 +14,25 @@ import vesence.module.api.setting.impl.ModeSetting;
 import vesence.module.api.setting.impl.SliderSetting;
 
 /**
- * ElytraMotion ported from Toshiba: fly up to the aura target, freeze briefly at the
- * configured distance, then unfreeze and keep flying in the look direction.
+ * ElytraMotion ported from Toshiba: fly up to the aura target, freeze while the
+ * target stays inside the configured distance, and the moment it flies out of that
+ * zone, unfreeze and keep flying in the look direction.
  * The Toshiba original hard-replaced the velocity with ~zero every tick in range and
  * did nothing outside it, so unfreezing resumed from zero speed and the player fell.
- * Here the freeze is a timed phase with a smooth brake, and release re-launches the
- * player along the current look vector at cruise speed — flight continues, no drop.
+ * Here braking is a smooth velocity lerp, and release re-launches the player along
+ * the current look vector at cruise speed — flight continues, no drop.
  * Deliberately independent from AirStuck.
  */
 @IModule(name = "ElytraMotion", description = "Зависает рядом с целью на элитрах", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ElytraMotion extends Module {
 
-    private enum Phase { FLY, FREEZE, COOLDOWN }
-
-    private static final int FREEZE_TICKS = 10;
-    private static final int COOLDOWN_TICKS = 20;
+    private enum Phase { FLY, FREEZE }
 
     private final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный");
     private final SliderSetting distance = new SliderSetting("Дистанция до игрока", 3.0, 0.0, 6.0, 0.1);
 
     private Phase phase = Phase.FLY;
-    private int phaseTicks;
     private double capturedSpeed;
 
     public ElytraMotion() {
@@ -45,7 +42,6 @@ public final class ElytraMotion extends Module {
     @Override
     public void onDisable() {
         this.phase = Phase.FLY;
-        this.phaseTicks = 0;
         super.onDisable();
     }
 
@@ -53,13 +49,11 @@ public final class ElytraMotion extends Module {
     public void onUpdate(EventUpdate event) {
         if (mc.player == null || mc.world == null || !mc.player.isGliding()) {
             this.phase = Phase.FLY;
-            this.phaseTicks = 0;
             return;
         }
         LivingEntity target = currentAuraTarget();
         if (target == null || target == mc.player || !target.isAlive()) {
             this.phase = Phase.FLY;
-            this.phaseTicks = 0;
             return;
         }
 
@@ -70,24 +64,16 @@ public final class ElytraMotion extends Module {
             case FLY -> {
                 if (dist < trigger) {
                     this.phase = Phase.FREEZE;
-                    this.phaseTicks = 0;
                     this.capturedSpeed = mc.player.getVelocity().length();
                 }
             }
             case FREEZE -> {
-                this.phaseTicks++;
-                brake();
-                if (this.phaseTicks >= FREEZE_TICKS || dist > trigger + 2.5) {
+                if (dist > trigger) {
+                    // Target left the set-distance zone: unfreeze and fly on.
                     release();
-                    this.phase = Phase.COOLDOWN;
-                    this.phaseTicks = 0;
-                }
-            }
-            case COOLDOWN -> {
-                this.phaseTicks++;
-                if (this.phaseTicks >= COOLDOWN_TICKS) {
                     this.phase = Phase.FLY;
-                    this.phaseTicks = 0;
+                } else {
+                    brake();
                 }
             }
         }
