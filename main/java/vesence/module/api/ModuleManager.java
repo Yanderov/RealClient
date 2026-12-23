@@ -72,7 +72,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.misc.AutoSell());
             this.module.add(new vesence.module.impl.misc.CrystalOptimizer());
             this.module.add(new vesence.module.impl.misc.ClientSounds());
-      this.module.add(new vesence.module.impl.combat.MaceHelper());
+
       this.module.add(new AimBot());
       this.module.add(new vesence.module.impl.combat.newreleon.NEWAttackAura());
       this.module.add(new vesence.module.impl.combat.Criticals());
