@@ -271,11 +271,13 @@ public abstract class HudElement {
         if (renderer == null || alpha <= 0.001f || width <= 0.0f || height <= 0.0f) return;
         Animation2 transition = backgroundStyleTransitions.computeIfAbsent(style, ignored -> {
             Animation2 created = new Animation2();
-            created.set(style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e") ? 1.0 : 0.0);
+            created.set(ClickGui.isGlassStyle()
+                    || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e")) ? 1.0 : 0.0);
             return created;
         });
         transition.update();
-        boolean liquid = style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e");
+        boolean liquid = ClickGui.isGlassStyle()
+                || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e"));
         transition.run(liquid ? 1.0 : 0.0, 0.20, Easings.CUBIC_OUT, true);
         float glassMix = Math.max(0.0f, Math.min(1.0f, (float) transition.get()));
         if (blurEnabled && glassMix < 0.998f) {

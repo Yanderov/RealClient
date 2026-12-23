@@ -76,6 +76,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.combat.newreleon.NEWAttackAura());
       this.module.add(new vesence.module.impl.combat.Criticals());
       this.module.add(new vesence.module.impl.combat.CrystalAura());
+      this.module.add(new vesence.module.impl.combat.AutoExplosion());
       this.module.add(new vesence.module.impl.combat.newreleon.NEWTriggerBot());
       this.module.add(new vesence.module.impl.combat.newreleon.NEWAntiBot());
       this.module.add(new vesence.module.impl.combat.ElytraTarget());
@@ -148,6 +149,7 @@ public class ModuleManager {
       this.module.add(new vesence.module.impl.movement.FreeCam());
       this.module.add(new vesence.module.impl.movement.NoWeb());
       this.module.add(new vesence.module.impl.movement.ElytraMotion());
+      this.module.add(new vesence.module.impl.movement.ElytraTarget2());
       this.module.add(new AirStuck());
       this.module.add(new ChatHelper());
       this.module.add(new vesence.module.impl.misc.AutoEvent());

@@ -38,7 +38,7 @@ public class SimpleNotificationsElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.is("Жидкое стекло");
+        return backgroundEffect.is("Жидкое стекло") || vesence.module.impl.misc.ClickGui.isGlassStyle();
     }
 
     @Override

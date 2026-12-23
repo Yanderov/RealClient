@@ -34,6 +34,7 @@ import vesence.module.impl.combat.newreleon.aura.context.NEWAutoRegressionContex
 import vesence.module.impl.combat.newreleon.aura.impl.NEWLinearConstructor;
 import vesence.module.impl.combat.newreleon.aura.impl.NEWRotateConstructor;
 import vesence.module.impl.combat.newreleon.aura.rotations.NEWGrimAngle;
+import vesence.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle;
 import vesence.module.impl.combat.newreleon.aura.rotations.NEWNoiseAngle;
 import vesence.module.impl.combat.newreleon.aura.target.NEWMultiPoint;
 import vesence.module.impl.combat.newreleon.aura.target.NEWTargetFinder;
@@ -64,7 +65,7 @@ public class NEWAttackAura extends NEWModule {
             "Режим",
             "Режим ротации ауры.",
             "Grim",
-            "Grim", "RW Neuro", "Smooth", "Noise"
+            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro"
     ));
     public final NEWBooleanSetting wallBypass = register(new NEWBooleanSetting("Бить сквозь стены (RW)",
             "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
@@ -696,6 +697,7 @@ public class NEWAttackAura extends NEWModule {
         return switch (mode.getValue()) {
             case "Grim" -> new NEWGrimAngle();
             case "Noise" -> new NEWNoiseAngle();
+            case "Neuro" -> new NEWNeuroAngle();
             case "RW Neuro" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle();
             case "Smooth" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle();
             default -> new NEWGrimAngle(); // a mode removed from the list (old config, e.g. Matrix)

@@ -23,6 +23,9 @@ public class ClickGui extends Module {
     public static final SliderSetting blurStrength = new SliderSetting("Сила размытия", 25, 1, 45, 1);
     public static final ModeSetting guiStyle = new ModeSetting("Стиль GUI", "Минимализм",
             "Минимализм", "Жидкое стекло");
+    /** Global interface surface: Blur (ours) or Glass (ExoWare-style forced glass everywhere). */
+    public static final ModeSetting interfaceStyle = new ModeSetting("Стиль интерфейса", "Blur",
+            "Blur", "Glass");
 
     public static final TitleSetting generalTitle = new TitleSetting("Основные настройки");
     public static final ModeSetting appearancePreset = new ModeSetting("Пресет интерфейса", "Кастом",
@@ -137,7 +140,7 @@ public class ClickGui extends Module {
             hudEditorTitle, hudGrid, hudGridDensity, hudGuides, hudGuideStyle, hudGuideOpacity,
             hudGuideClientColor, hudGuideColor, hudCenterSnap, hudEdgeSnap,
             hudElementSnap, hudSnapStrength, hudCoords, hudEditHints,
-                gui, guiAnimation, blurGui, blurStrength, guiStyle,
+                gui, guiAnimation, blurGui, blurStrength, guiStyle, interfaceStyle,
                 motionBlurGui, motionBlurStrength, motionBlurTrail,
                 motionBlurSoftness, waterRippleGui, shineGui,
                 guiAlpha, guiScale, shadowGUI, shadowStrength, shadowAlpha,
@@ -270,8 +273,12 @@ public class ClickGui extends Module {
         return guiAnimation.is("Анимация окон MacOS");
     }
 
+    public static boolean isGlassStyle() {
+        return interfaceStyle.is("Glass");
+    }
+
     public static boolean isGuiLiquidGlass() {
-        return guiStyle.is("Жидкое стекло");
+        return guiStyle.is("Жидкое стекло") || isGlassStyle();
     }
 
     public static float getHudAlpha() {

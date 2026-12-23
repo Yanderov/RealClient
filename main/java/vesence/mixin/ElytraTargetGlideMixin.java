@@ -8,7 +8,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import vesence.module.impl.movement.ElytraMotion;
 import vesence.utils.phobia.elytra.SmartElytraTargeting;
 
 /** Замедление рядом с целью в полёте (ElytraTarget RwNew, Phobia LivingEntityGlideVelocityMixin). */
@@ -20,11 +19,6 @@ public abstract class ElytraTargetGlideMixin {
     private Vec3d phobia$flightVelocity(Vec3d vector) {
         if (!(((Object) this) instanceof ClientPlayerEntity player)) {
             return vector;
-        }
-        // ElytraMotion freeze: authoritative zero-ish drift while the target is in zone.
-        Vec3d frozen = ElytraMotion.frozenVelocity(player);
-        if (frozen != null) {
-            return frozen;
         }
         SmartElytraTargeting smart = SmartElytraTargeting.active();
         return smart != null ? smart.applyFlightVelocity(player, vector) : vector;

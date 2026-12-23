@@ -2445,3 +2445,55 @@ WetWorld / отражения	WetWorld / reflections
 Возвращать слот	Restore slot
 Задержка возврата (мс)	Restore delay (ms)
 Автопереключение инструмента при ломании на legit-потоке	Auto tool switching when breaking on legit flow
+Отлёт	Fly-off strength
+Время отлёта	Fly-off time
+Перелёт	Fly-over
+Улетать	Leave
+Улетать при	Leave when
+Мало здоровья	Low health
+При исп. предмета	While using item
+Отжим щита	Shield release
+Resolver уклонение	Resolver evasion
+Сила резольвера	Resolver strength
+Менять направление	Change direction
+Север	North
+Юг	South
+Запад	West
+Восток	East
+Верх	Up
+Избегать стены	Avoid walls
+Отправка фейерверков	Send fireworks
+Время отправки	Send interval
+Fake Lags	Fake Lags
+Дистанция флагера	Flagger distance
+Макс дистанция флагера	Max flagger distance
+Рендерить позицию	Render position
+Брать если	Take totem if
+Игрок с булавой	Player with mace
+Рядом крипер	Creeper nearby
+Якорь	Anchor
+Вагонетка	Minecart
+Брать раньше на элитрах	Earlier on elytra
+Сохранять чаренные тотемы	Save enchanted totems
++ Золотые сердца	+ Golden hearts
+До кристалла	Crystal distance
+До якоря	Anchor distance
+До Вагонетки	Minecart distance
+До Обсидиана	Obsidian distance
+Настройки	Options
+Не взрывать себя	Anti suicide
+Игрок в падении	Falling player
+Подсветка блока	Block highlight
+Тип радиуса	Radius type
+Брать крист. в левую руку	Crystal in offhand
+Проверка региона	Region check
+Ставить в несколько мест	Multi-place
+Ставить по бинду	Place by bind
+Стиль интерфейса	Interface style
+Blur	Blur
+Glass	Glass
+Замораживает игрока при полёте на элитрах и таргете	Freezes the player while gliding with a target
+Умное автоустановление и взрыв кристаллов	Smart crystal place and break
+Автоматически ставит кристал, при ставке обсидиана	Automatically places a crystal when obsidian is placed
+Берёт в руки тотем при определённом здоровье	Takes a totem at certain health
+Target players to elytra!	Target players to elytra!
