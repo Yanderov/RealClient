@@ -61,11 +61,35 @@ public class NEWAttackAura extends NEWModule {
     private final NEWAutoMaceController autoMaceController = new NEWAutoMaceController(this, pointFinder);
     private final DeltaCritEngine deltaCritEngine = new DeltaCritEngine(this);
 
+    // Cached rotation instances: SpookyTime/Polar/Neuro keep per-mode state between ticks.
+    private final NEWRotateConstructor cachedGrimAngle = new NEWGrimAngle();
+    private final NEWRotateConstructor cachedNoiseAngle = new NEWNoiseAngle();
+    private final NEWRotateConstructor cachedSmoothAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle();
+    private final NEWRotateConstructor cachedRwNeuroAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle();
+    private final NEWNeuroAngle cachedNeuroAngle = new NEWNeuroAngle(this);
+    private final NEWRotateConstructor cachedRw2Angle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWReallyWorldAngle();
+    private final NEWRotateConstructor cachedLonyGriefAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWDirectAngle("LonyGrief");
+    private final NEWRotateConstructor cachedHvHAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWDirectAngle("HvH");
+    private final NEWRotateConstructor cachedSpookyAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWSpookyTimeAngle();
+    private final NEWRotateConstructor cachedPolarAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWPolarAngle();
+    private final NEWRotateConstructor cachedSnapAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWSnapAngle(() -> this.snapSpeed.getValue());
+    private final NEWRotateConstructor cachedNoRotationAngle =
+            new vesence.module.impl.combat.newreleon.aura.rotations.NEWNoRotationAngle();
+
     public final NEWModeSetting mode = register(new NEWModeSetting(
             "Режим",
             "Режим ротации ауры.",
             "Grim",
-            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2"
+            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2",
+            "LonyGrief", "HvH", "SpookyTime", "Polar", "Snap", "NoRotation"
     ));
     public final NEWBooleanSetting wallBypass = register(new NEWBooleanSetting("Бить сквозь стены (RW)",
             "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
@@ -74,6 +98,18 @@ public class NEWAttackAura extends NEWModule {
     public final NEWNumberSetting legitSpeed = register(new NEWNumberSetting("Скорость Legit", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
     public final NEWNumberSetting aimAssistSpeed = register(new NEWNumberSetting("Скорость AimAssist", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
     public final NEWNumberSetting aimAssistSmoothness = register(new NEWNumberSetting("Плавность AimAssist", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
+    public final NEWNumberSetting snapSpeed = register(new NEWNumberSetting("Скорость снапов", "Окно снапа в миллисекундах.", 150.0, 50.0, 300.0, 50.0));
+    public final NEWNumberSetting neuroPoints = register(new NEWNumberSetting("Кол-во точек", "Точки паттерна наведения Neuro.", 100.0, 10.0, 1000.0, 10.0));
+    public final NEWModeSetting neuroPattern = register(new NEWModeSetting("Фигура наведения", "Форма паттерна наведения Neuro.", "Облако", "Облако", "Круг", "Овал", "Ромб", "Восьмёрка", "Спираль"));
+    public final NEWNumberSetting neuroAimTicks = register(new NEWNumberSetting("Тиков на наведение", "Период обновления точки Neuro в тиках.", 1.0, 1.0, 10.0, 1.0));
+    public final NEWNumberSetting neuroPatrolMin = register(new NEWNumberSetting("Время точки мин (мс)", "Минимальное время между точками Neuro.", 300.0, 50.0, 2000.0, 10.0));
+    public final NEWNumberSetting neuroPatrolMax = register(new NEWNumberSetting("Время точки макс (мс)", "Максимальное время между точками Neuro.", 800.0, 50.0, 2000.0, 10.0));
+    public final NEWNumberSetting neuroYawJitterSpeed = register(new NEWNumberSetting("Джитер yaw скорость", "Скорость джитера yaw в Neuro.", 1.0, 0.0, 3.0, 0.05));
+    public final NEWNumberSetting neuroYawJitterAmount = register(new NEWNumberSetting("Джитер yaw сила", "Сила джитера yaw в Neuro.", 1.0, 0.0, 3.0, 0.05));
+    public final NEWNumberSetting neuroPitchJitterSpeed = register(new NEWNumberSetting("Джитер pitch скорость", "Скорость джитера pitch в Neuro.", 1.0, 0.0, 3.0, 0.05));
+    public final NEWNumberSetting neuroPitchJitterAmount = register(new NEWNumberSetting("Джитер pitch сила", "Сила джитера pitch в Neuro.", 1.0, 0.0, 3.0, 0.05));
+    public final NEWNumberSetting neuroSeqLength = register(new NEWNumberSetting("Длина движения", "Длина последовательности движения Neuro.", 24.0, 1.0, 96.0, 1.0));
+    public final NEWBooleanSetting neuroDeterministic = register(new NEWBooleanSetting("Повтор движений", "Детерминированные движения Neuro.", false));
     public final NEWNumberSetting attackRange = register(new NEWNumberSetting("Дистанция удара", "Максимальная дистанция удара.", 3.0, 2.5, 6.0, 0.1));
     public final NEWNumberSetting lookRange = register(new NEWNumberSetting("Дистанция поиска", "Дополнительная дистанция поиска цели.", 1.5, 0.5, 10.0, 0.1));
     public final NEWMultiModeSetting targetType = register(new NEWMultiModeSetting("Цели", "Фильтр типов целей.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players"));
@@ -170,6 +206,18 @@ public class NEWAttackAura extends NEWModule {
         aimAssistSpeed.visibleWhen(() -> mode.is("AimAssist"));
         aimAssistSmoothness.visibleWhen(() -> mode.is("AimAssist"));
         legitPitchCorrecting.visibleWhen(() -> mode.is("Legit"));
+        snapSpeed.visibleWhen(() -> mode.is("Snap"));
+        neuroPoints.visibleWhen(() -> mode.is("Neuro"));
+        neuroPattern.visibleWhen(() -> mode.is("Neuro"));
+        neuroAimTicks.visibleWhen(() -> mode.is("Neuro"));
+        neuroPatrolMin.visibleWhen(() -> mode.is("Neuro"));
+        neuroPatrolMax.visibleWhen(() -> mode.is("Neuro"));
+        neuroYawJitterSpeed.visibleWhen(() -> mode.is("Neuro"));
+        neuroYawJitterAmount.visibleWhen(() -> mode.is("Neuro"));
+        neuroPitchJitterSpeed.visibleWhen(() -> mode.is("Neuro"));
+        neuroPitchJitterAmount.visibleWhen(() -> mode.is("Neuro"));
+        neuroSeqLength.visibleWhen(() -> mode.is("Neuro"));
+        neuroDeterministic.visibleWhen(() -> mode.is("Neuro"));
         autoMaceHeight.visibleWhen(autoMace::getValue);
         autoMace.visibleWhen(() -> !isDeltaCritPath());
         autoMaceHeight.visibleWhen(() -> !isDeltaCritPath() && autoMace.getValue());
@@ -696,12 +744,19 @@ public class NEWAttackAura extends NEWModule {
             return new NEWLinearConstructor();
         }
         return switch (mode.getValue()) {
-            case "Grim" -> new NEWGrimAngle();
-            case "Noise" -> new NEWNoiseAngle();
-            case "Neuro", "RW2" -> new NEWNeuroAngle();
-            case "RW Neuro" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle();
-            case "Smooth" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle();
-            default -> new NEWGrimAngle(); // a mode removed from the list (old config, e.g. Matrix)
+            case "Grim" -> cachedGrimAngle;
+            case "Noise" -> cachedNoiseAngle;
+            case "Neuro" -> cachedNeuroAngle;
+            case "RW2" -> cachedRw2Angle;
+            case "RW Neuro" -> cachedRwNeuroAngle;
+            case "Smooth" -> cachedSmoothAngle;
+            case "LonyGrief" -> cachedLonyGriefAngle;
+            case "HvH" -> cachedHvHAngle;
+            case "SpookyTime" -> cachedSpookyAngle;
+            case "Polar" -> cachedPolarAngle;
+            case "Snap" -> cachedSnapAngle;
+            case "NoRotation" -> cachedNoRotationAngle;
+            default -> cachedGrimAngle; // a mode removed from the list (old config, e.g. Matrix)
         };
     }
 

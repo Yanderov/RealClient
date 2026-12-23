@@ -2524,3 +2524,55 @@ Target players to elytra!	Target players to elytra!
 Шейдер	Shader
 Тип шейдера	Shader type
 Рект	Rect
+Авто выключение после застройки	Auto-disable after building
+Автоматически ставит кристалл при установке обсидиана	Automatically places a crystal when obsidian is placed
+Брать кристалл в левую руку	Crystal in offhand
+Восьмёрка	Figure eight
+Для гриферских серверов	For griefing servers
+До вагонетки	Minecart distance
+До обсидиана	Obsidian distance
+Ебашит кристаллами всех вокруг	Smashes everyone with crystals
+Задержка блоков	Block delay
+Задержка возврата	Return delay
+Застраивает себя или противника блоками	Boxes in yourself or the enemy with blocks
+Застраивать	Build
+Застраивать противника	Trap enemy
+Застраивать себя	Trap yourself
+Ломание	Breaking
+Ломать блоки	Break blocks
+Менять направление полёта при ударе	Change flight direction on hit
+Не использовать если ешь	Don't use while eating
+Ноги и Тело	Legs and body
+Облако	Cloud
+Обычное	Normal
+Овал	Oval
+Отклоняет траекторию, если впереди стена	Deflects trajectory when a wall is ahead
+Отлёт при	Fly out when
+Пакетное	Packet
+Пишет в чат когда противник мисснул по вам	Writes to chat when the enemy misses you
+По бинду	By bind
+Повтор движений	Repeat movements
+Показывать CPS на блоке	Show CPS on block
+Предиктит позицию цели если она улетает	Predicts the target position when it flies away
+При поедании	While eating
+Проверять наведение	Aim check
+Радиус агра	Aggro radius
+Ромб	Diamond
+Свап	Swap
+Сообщение о миссе противника	Enemy miss message
+Ставить паутину в противника	Place web on enemy
+Только если игрок в прыжке	Only if player is jumping
+Устанавливать обсидиан	Place obsidian
+Фигура наведения	Aim pattern
+Форма паттерна наведения Neuro.	Neuro aim pattern shape.
+Точки паттерна наведения Neuro.	Neuro aim pattern points.
+Период обновления точки Neuro в тиках.	Neuro point refresh period in ticks.
+Минимальное время между точками Neuro.	Minimum time between Neuro points.
+Максимальное время между точками Neuro.	Maximum time between Neuro points.
+Скорость джитера yaw в Neuro.	Neuro yaw jitter speed.
+Сила джитера yaw в Neuro.	Neuro yaw jitter amount.
+Скорость джитера pitch в Neuro.	Neuro pitch jitter speed.
+Сила джитера pitch в Neuro.	Neuro pitch jitter amount.
+Длина последовательности движения Neuro.	Neuro movement sequence length.
+Детерминированные движения Neuro.	Deterministic Neuro movements.
+Окно снапа в миллисекундах.	Snap window in milliseconds.

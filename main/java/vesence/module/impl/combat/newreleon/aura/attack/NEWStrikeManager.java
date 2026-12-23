@@ -417,12 +417,16 @@ public class NEWStrikeManager implements NEWIMinecraft {
         // Only an Aura attack may advance Aura's rotation/mace state; TriggerBot hits are its own.
         if (aura != null && aura.isEnabled() && config != null && config.getAimMode() != null) {
             aura.onAuraAttackIssued();
+            if (aura.mode.is("Neuro")
+                    && aura.getSmoothMode() instanceof vesence.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle neuro) {
+                neuro.notifyHit();
+            }
             // ExoWare AttackAura.attackTarget: after a landed aura hit in Advanced mode,
             // arm fireworks and (with "Менять направление") switch the evasion direction.
             vesence.module.impl.movement.ElytraTarget2 ely2 = vesence.module.impl.movement.ElytraTarget2.INSTANCE;
             if (ely2 != null && ely2.enable && ely2.mode.is("Продвинутый")) {
                 ely2.trueFireWork = true;
-                if (ely2.prefer.get()) ely2.nextPhase(config.getTarget());
+                if (ely2.changeDirection.get()) ely2.nextPhase(config.getTarget());
             }
         }
         vesence.module.impl.combat.AutoTrap autoTrap = vesence.module.impl.combat.AutoTrap.INSTANCE;
