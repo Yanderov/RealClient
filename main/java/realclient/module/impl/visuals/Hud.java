@@ -87,6 +87,13 @@ public class Hud extends Module {
     private boolean resetBtnVisible = false;
     private final Animation2 resetBtnHover = new Animation2();
 
+    private boolean elementsMenuOpen;
+    private float elementsMenuX, elementsMenuY;
+    private static final float ELEMENTS_MENU_W = 200f;
+    private static final float ELEMENTS_MENU_HEADER = 24f;
+    private static final float ELEMENTS_MENU_ROW = 19f;
+    private static final float ELEMENTS_MENU_PAD = 8f;
+
     private float panelAnimX = Float.NaN;
     private float panelAnimY = Float.NaN;
     private int panelAnchorIndex = 0;
@@ -463,6 +470,33 @@ public class Hud extends Module {
             }
         }
 
+        if (isChatOpen && leftJustPressed && !consumedClick && elementsMenuOpen) {
+            float[] menuPos = elementsMenuPos(screenW, screenH);
+            if (mouseX >= menuPos[0] && mouseX <= menuPos[0] + ELEMENTS_MENU_W
+                    && mouseY >= menuPos[1] && mouseY <= menuPos[1] + menuPos[2]) {
+                int row = (int) ((mouseY - (menuPos[1] + ELEMENTS_MENU_HEADER + ELEMENTS_MENU_PAD))
+                        / ELEMENTS_MENU_ROW);
+                java.util.List<String> names = getElementNames();
+                if (row >= 0 && row < names.size()) {
+                    String name = names.get(row);
+                    setElementEnabled(name, !elements.get(name));
+                    autoSaveConfig();
+                }
+                consumedClick = true;
+            }
+        }
+
+        // Clicking empty editor space toggles the interface-elements menu.
+        if (isChatOpen && leftJustPressed && !consumedClick && hovered == null
+                && !anyElementDragging && !anyEditorPopupOpen()) {
+            elementsMenuOpen = !elementsMenuOpen;
+            if (elementsMenuOpen) {
+                elementsMenuX = (float) mouseX;
+                elementsMenuY = (float) mouseY;
+            }
+            consumedClick = true;
+        }
+
         if (isChatOpen) {
             handleArrowNudge(hovered, shiftDown, screenW, screenH, renderer, font);
         }
@@ -499,6 +533,7 @@ public class Hud extends Module {
                 element.onMouseMove(mouseX, mouseY, renderer, font, screenW, screenH);
                 element.closeEditorOverlay();
             }
+            elementsMenuOpen = false;
         }
 
         for (HudElement element : renderList) {
@@ -611,6 +646,10 @@ public class Hud extends Module {
             }
         }
 
+        if (isChatOpen && elementsMenuOpen) {
+            renderElementsMenu(renderer, font, screenW, screenH, mouseX, mouseY);
+        }
+
         if (isGuiOpen) {
             prevLeftDown  = leftDown;
             prevRightDown = rightDown;
@@ -619,6 +658,57 @@ public class Hud extends Module {
         // Positions can only change while the editor is open; copying variants every frame
         // was pure overhead during normal play.
         if (isChatOpen) syncInactivePositions();
+    }
+
+    private float elementsMenuHeight() {
+        return ELEMENTS_MENU_HEADER + ELEMENTS_MENU_PAD * 2.0F
+                + getElementNames().size() * ELEMENTS_MENU_ROW;
+    }
+
+    private float[] elementsMenuPos(int screenW, int screenH) {
+        float h = elementsMenuHeight();
+        float x = Math.max(4.0F, Math.min(elementsMenuX, screenW - ELEMENTS_MENU_W - 4.0F));
+        float y = Math.max(4.0F, Math.min(elementsMenuY, screenH - h - 4.0F));
+        return new float[]{x, y, h};
+    }
+
+    private boolean anyEditorPopupOpen() {
+        for (HudElement element : getHudElements()) {
+            if (element.hasEditorOverlay()) return true;
+        }
+        return false;
+    }
+
+    private void renderElementsMenu(Renderer2D renderer, FontObject font,
+                                    int screenW, int screenH, double mouseX, double mouseY) {
+        float[] pos = elementsMenuPos(screenW, screenH);
+        float x0 = pos[0];
+        float y0 = pos[1];
+        float h = pos[2];
+        float w = ELEMENTS_MENU_W;
+        HudElement.drawHudShadow(renderer, x0, y0, w, h, 10f, 1f);
+        if (HudElement.isBlurEnabled()) {
+            renderer.blur(x0, y0, w, h, 16f, 10f, 1f);
+        }
+        renderer.rect(x0, y0, w, h, 10f, ColorUtil.multDark(ColorUtil.theme(145), 0.15f));
+        renderer.text(font, x0 + 10, y0 + 17, 20f, "Interface elements", ColorUtil.replAlpha(-1, 255));
+        java.util.List<String> names = getElementNames();
+        for (int i = 0; i < names.size(); i++) {
+            String name = names.get(i);
+            float ry = y0 + ELEMENTS_MENU_HEADER + ELEMENTS_MENU_PAD + i * ELEMENTS_MENU_ROW;
+            boolean on = elements.get(name);
+            boolean hover = mouseX >= x0 + 4 && mouseX <= x0 + w - 4
+                    && mouseY >= ry && mouseY <= ry + ELEMENTS_MENU_ROW - 2;
+            if (hover) {
+                renderer.rect(x0 + 4, ry, w - 8, ELEMENTS_MENU_ROW - 2, 5f,
+                        ColorUtil.getColor(255, 255, 255, 18));
+            }
+            renderer.text(font, x0 + 10, ry + 13, 19f, name, ColorUtil.replAlpha(-1, on ? 255 : 140));
+            String state = on ? "ON" : "OFF";
+            float tw = renderer.measureText(font, state, 19f).width;
+            renderer.text(font, x0 + w - 10 - tw, ry + 13, 19f, state,
+                    on ? ColorUtil.getColor(80, 220, 120, 255) : ColorUtil.getColor(160, 160, 170, 255));
+        }
     }
 
     public static void renderMusicOverlay(Renderer2D renderer, FontObject font,

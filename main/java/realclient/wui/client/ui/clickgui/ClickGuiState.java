@@ -11,6 +11,7 @@ import realclient.wui.client.modules.settings.implement.FloatSetting;
 import realclient.wui.client.modules.settings.implement.TextSetting;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -79,7 +80,10 @@ public class ClickGuiState {
                 .filter(module -> !"AutoBuy".equals(module.getName()) && !"AutoForest".equals(module.getName()))
                 .toList());
         for (Module.ModuleCategory category : Module.ModuleCategory.values()) {
-            modulesByCategory.put(category, allModules.stream().filter(module -> module.getCategory() == category).toList());
+            modulesByCategory.put(category, allModules.stream()
+                    .filter(module -> module.getCategory() == category)
+                    .sorted(Comparator.comparing(module -> module.getName().toLowerCase(Locale.ROOT)))
+                    .toList());
             categoryScrollTarget.putIfAbsent(category, 0f);
             categoryScrollAnimation.putIfAbsent(category, new AnimationUtils(0f, 8f, Easings.CUBIC_OUT));
         }

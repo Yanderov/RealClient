@@ -24,6 +24,7 @@ public final class SimpleHudSettingsPopup {
     private static final float OUTER_PAD = 8f;
     private static final float CONTENT_TOP = 2;
     private static final float CONTENT_BOTTOM = 14f;
+    private static final float FOOTER_HEIGHT = 30f;
     private static final float SETTING_GAP = 2f;
     private static final float MAX_CONTENT_HEIGHT = 190f;
     private static final List<SimpleHudSettingsPopup> INSTANCES = new ArrayList<>();
@@ -64,6 +65,21 @@ public final class SimpleHudSettingsPopup {
 
         float popupHeight = popupHeight(owner);
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && inside(mouseX, mouseY, x + WIDTH - 34f, y + 10f, 24f, 24f)) {
+            close();
+            return true;
+        }
+
+        float footerY = y + popupHeight - FOOTER_HEIGHT;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && inside(mouseX, mouseY, x + OUTER_PAD, footerY + 4f, WIDTH - OUTER_PAD * 2f, FOOTER_HEIGHT - 8f)) {
+            if (realclient.RealClient.get != null && realclient.RealClient.get.manager != null) {
+                realclient.module.impl.visuals.Hud hud =
+                        realclient.RealClient.get.manager.get(realclient.module.impl.visuals.Hud.class);
+                if (hud != null) {
+                    hud.setElementEnabled(owner.name, false);
+                    hud.savePersistentState();
+                }
+            }
             close();
             return true;
         }
@@ -180,6 +196,15 @@ public final class SimpleHudSettingsPopup {
                 renderer.popClipRect();
             }
             drawScrollBar(renderer, owner, contentY, viewportH);
+            float footerY = y + popupHeight - FOOTER_HEIGHT;
+            float btnX = x + OUTER_PAD;
+            float btnW = WIDTH - OUTER_PAD * 2f;
+            renderer.rect(btnX, footerY + 4f, btnW, FOOTER_HEIGHT - 8f, 8f,
+                    ColorUtil.getColor(200, 60, 60, Math.round(70f * progress)));
+            String removeLabel = "Remove element";
+            float labelW = renderer.measureText(FontRegistry.SF_MEDIUM, removeLabel, 22f).width;
+            renderer.text(FontRegistry.SF_MEDIUM, btnX + (btnW - labelW) / 2.0F,
+                    footerY + FOOTER_HEIGHT / 2.0F + 7f, 22f, removeLabel, ColorUtil.replAlpha(-1, 255));
         } finally {
             renderer.popScale();
             renderer.popAlpha();
@@ -245,7 +270,7 @@ public final class SimpleHudSettingsPopup {
     }
 
     private float popupHeight(HudElement owner) {
-        return HEADER_HEIGHT + CONTENT_TOP + contentViewportHeight(owner) + CONTENT_BOTTOM;
+        return HEADER_HEIGHT + CONTENT_TOP + contentViewportHeight(owner) + CONTENT_BOTTOM + FOOTER_HEIGHT;
     }
 
     private float contentY() { return y + HEADER_HEIGHT + CONTENT_TOP; }

@@ -7,6 +7,7 @@ import realclient.module.api.IModule;
 import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 
 /**
@@ -35,6 +36,9 @@ public final class Beautify extends Module {
     public static final MultiBooleanSetting animations = new MultiBooleanSetting("Анимации",
             ANIM_CHAT, ANIM_TAB, ANIM_INVENTORY);
 
+    /** Panel surface for Beautify-drawn screens: classic blur or glass. */
+    public static final ModeSetting shader = new ModeSetting("Шейдер", "Blur", "Blur", "Glass");
+
     private static final BooleanSetting CUSTOM_FONT = new BooleanSetting("Кастомный шрифт", true)
             .description("Выключено - клиент использует стандартный шрифт Minecraft");
     private static final BooleanSetting CHAT_TYPING_SOUND = new BooleanSetting("Звук ввода в чате", true);
@@ -55,7 +59,7 @@ public final class Beautify extends Module {
     public Beautify() {
         instance = this;
         this.defaultEnabled = true;
-        addSettings(new Setting[]{elements, animations, CUSTOM_FONT,
+        addSettings(new Setting[]{elements, animations, shader, CUSTOM_FONT,
                 CustomChat.opacity, CustomChat.inputField, CHAT_TYPING_SOUND, HISTORY_KEY,
                 CustomTab.showPing, CustomTab.showHeads,
                 realclient.module.impl.misc.BetterMinecraft.smoothScroll,
@@ -72,6 +76,11 @@ public final class Beautify extends Module {
     /** Whether Beautify itself is switched on (used by the transferred engine gates). */
     public static boolean isOn() {
         return on();
+    }
+
+    /** Glass panel surface chosen in Beautify settings. */
+    public static boolean isGlass() {
+        return on() && shader.is("Glass");
     }
 
     /** Attaches the three moved helper modules (Camera Clip, Cinematic Camera, Animations). */

@@ -40,8 +40,15 @@ public final class ContainerStyle {
                 float pw = width * sf;
                 float ph = height * sf;
                 float radius = 6f * sf;
-                r.blur(px, py, pw, ph, 10f, radius, appear);
-                r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (165 * appear)), 0.42f));
+                if (realclient.module.impl.visuals.Beautify.isGlass()) {
+                    r.glass(px, py, pw, ph, radius, new java.awt.Color(255, 255, 255, 10), appear,
+                            realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(),
+                            2f, 1.0f, 0.2f, 35f, true);
+                    r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (105 * appear)), 0.42f));
+                } else {
+                    r.blur(px, py, pw, ph, 10f, radius, appear);
+                    r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (165 * appear)), 0.42f));
+                }
                 r.rectOutline(px, py, pw, ph, radius, ColorUtil.theme((int) (110 * appear)), sf);
                 if (doll != null) {
                     r.rect((x + doll[0]) * sf, (y + doll[1]) * sf, doll[2] * sf, doll[3] * sf, 4f * sf,

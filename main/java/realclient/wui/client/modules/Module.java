@@ -26,11 +26,11 @@ import realclient.wui.client.modules.settings.implement.TextSetting;
 public class Module implements QClient {
     public enum ModuleCategory {
         COMBAT("Combat", "b"),
-        PVE("PvE", "g"),
         MOVEMENT("Movement", "c"),
+        PLAYER("Player", "e"),
+        PVE("PvE", "g"),
         RENDER("Render", "d"),
-        MISC("Misc", "h"),
-        PLAYER("Player", "e");
+        MISC("Misc", "h");
 
         private final String name;
         private final String icons;
