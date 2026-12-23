@@ -541,7 +541,7 @@ public class Marks extends Module {
       String user = accountUser.get() == null ? "" : accountUser.get().trim();
       String pass = accountPass.get() == null ? "" : accountPass.get();
       if (user.isBlank() || pass.isBlank()) {
-         Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: укажи аккаунт и пароль");
+         Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: enter username and password");
          return;
       }
       marksLogin(user, pass, message -> mc.execute(() -> Notifications.show(
@@ -552,7 +552,7 @@ public class Marks extends Module {
       String friend = friendName.get() == null ? "" : friendName.get().trim();
       if (friend.isBlank() || !hasToken()) {
          mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED,
-               friend.isBlank() ? "Marks: укажи никнейм друга" : "Marks: сначала войди в аккаунт"));
+               friend.isBlank() ? "Marks: enter friend username" : "Marks: sign in first"));
          return;
       }
       marksAddFriend(friend, message -> mc.execute(() -> Notifications.show(
@@ -646,7 +646,7 @@ public class Marks extends Module {
             MARKERS.removeIf(m -> m.remote && m.remoteId != null && !serverIds.contains(m.remoteId));
             if (manual || (added > 0 && notifySync.get())) {
                int count = added;
-               mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: синхронизировано (новых: " + count + ")"));
+               mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: synced (new: " + count + ")"));
             }
          } finally {
             syncRunning = false;

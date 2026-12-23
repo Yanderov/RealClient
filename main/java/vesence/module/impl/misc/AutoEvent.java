@@ -71,6 +71,6 @@ public final class AutoEvent extends Module {
         WaypointManager manager = WaypointManager.getInstance();
         manager.remove("AirDrop");
         manager.add("AirDrop", x, y, z);
-        ClientChat.info("AutoEvent", "Аирдроп: " + x + ", " + z + " (метка поставлена)");
+        ClientChat.info("AutoEvent", "Airdrop: " + x + ", " + z + " (mark placed)");
     }
 }

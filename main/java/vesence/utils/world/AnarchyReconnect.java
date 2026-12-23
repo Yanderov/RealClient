@@ -103,7 +103,7 @@ public final class AnarchyReconnect {
             if (!text.contains("хаб") && text.contains("не удалось")) {
                 mc.execute(() -> {
                     if (anarchy != 0) {
-                        ClientChat.warning("Анархия", "На анархию " + anarchy + " зайти нельзя");
+                        ClientChat.warning("Anarchy", "Cannot join anarchy " + anarchy + " зайти нельзя");
                         anarchy = 0;
                         lobby = false;
                     }
@@ -123,7 +123,7 @@ public final class AnarchyReconnect {
             return;
         }
         if (System.currentTimeMillis() - startedAt > 60_000L) {
-            ClientChat.warning("Анархия", "Не удалось зайти на " + anarchy + " анархию");
+            ClientChat.warning("Anarchy", "Failed to join " + anarchy + " anarchy");
             anarchy = 0;
             lobby = false;
             return;
@@ -186,7 +186,7 @@ public final class AnarchyReconnect {
             stopWatch.reset();
             startedAt = System.currentTimeMillis();
         } else {
-            ClientChat.warning("Анархия", "Неверный лайт");
+            ClientChat.warning("Anarchy", "Invalid light");
         }
     }
 }

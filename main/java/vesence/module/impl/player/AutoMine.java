@@ -684,7 +684,7 @@ public final class AutoMine extends Module {
 
                     Slot slot = this.findInventoryXpBottle();
                     if (slot == null) {
-                        ClientChat.info("AutoMine", "AutoMine: закончились пузырьки опыта");
+                        ClientChat.info("AutoMine", "AutoMine: out of experience bottles");
                         this.run();
                         this.toggle();
                         return true;

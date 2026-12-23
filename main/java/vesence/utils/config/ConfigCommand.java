@@ -214,7 +214,7 @@ public final class ConfigCommand implements Command {
               .append(ClientChat.muted("Configs folder: "))
               .append(ClientChat.theme(dir.getAbsolutePath()))
               .append(ClientChat.actionGap())
-              .append(ClientChat.openFileAction("открыть", dir, ClientChat.ActionTone.PRIMARY,
+              .append(ClientChat.openFileAction("open", dir, ClientChat.ActionTone.PRIMARY,
                       "Открыть папку конфигураций"))
               .append(ClientChat.actionGap())
               .append(ClientChat.copyAction("copy", dir.getAbsolutePath(), ClientChat.ActionTone.NEUTRAL,

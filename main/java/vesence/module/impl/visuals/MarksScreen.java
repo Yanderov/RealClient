@@ -248,7 +248,7 @@ public final class MarksScreen extends Screen {
         rect(x, y, w, 14, 4, accent(on ? 30 : hover ? 18 : 10));
         rect(x + 4, y + 2.5F, 9, 9, 2, on ? accent(230) : accent(40));
         outline(x + 4, y + 2.5F, 9, 9, 2, accent(on ? 200 : 90));
-        text(label, x + 18, y + 2.5F, 7.5F, WHITE);
+        text(fit(label, 7.5F, w - 18 - textWidth(on ? "ON" : "OFF", 7.5F) - 10), x + 18, y + 2.5F, 7.5F, WHITE);
         text(on ? "ON" : "OFF", x + w - 6 - textWidth(on ? "ON" : "OFF", 7.5F), y + 2.5F, 7.5F, on ? GREEN : DIM);
         hit(x, y, w, 14, () -> {
             setting.set(!setting.get());
@@ -258,11 +258,11 @@ public final class MarksScreen extends Screen {
     }
 
     private float stepperRow(float x, float y, float w, String label, SliderSetting setting, int mx, int my) {
-        text(label, x, y + 2.5F, 7.5F, WHITE);
         String value = formatStepValue(setting);
         float vw = textWidth(value, 8.5F);
         float plusX = x + w - 18;
-        float minusX = plusX - textWidth(value, 8.5F) - 44;
+        float minusX = plusX - vw - 44;
+        text(fit(label, 7.5F, Math.max(30.0F, minusX - x - 6)), x, y + 2.5F, 7.5F, WHITE);
         text(value, minusX + 20 + (22 - vw) / 2.0F, y + 1.5F, 8.5F, WHITE);
         button(minusX, y, 18, 16, "-", 0, true, mx, my, () -> step(setting, -1));
         button(plusX, y, 18, 16, "+", 0, true, mx, my, () -> step(setting, 1));

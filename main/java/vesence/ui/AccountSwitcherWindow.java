@@ -872,7 +872,7 @@ public class AccountSwitcherWindow {
             // so the next login uses the new session (same when a bot was foreground).
             if (mc.player != null && mc.world != null) {
                 try {
-                    vesence.utils.chat.ClientChat.info("Account", "Аккаунт сменён: переподключись к серверу новым аккаунтом");
+                    vesence.utils.chat.ClientChat.info("Account", "Account switched: reconnect to the server with the new account");
                 } catch (Throwable ignored2) {
                 }
                 mc.disconnectWithProgressScreen(true);

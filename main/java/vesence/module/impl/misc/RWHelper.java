@@ -109,12 +109,12 @@ public final class RWHelper extends Module {
    private void useItem(HelperItem helper) {
       Item item = helper.item;
       if (mc.player.getItemCooldownManager().getCooldownProgress(item.getDefaultStack(), 0.0F) > 0.0F) {
-         ClientChat.warning("RWHelper", item.getName().getString() + " находится в кд");
+         ClientChat.warning("RWHelper", item.getName().getString() + " is on cooldown");
          return;
       }
       Slot slot = findSlot(item, helper.matcher);
       if (slot == null) {
-         ClientChat.warning("RWHelper", item.getName().getString() + " не найден");
+         ClientChat.warning("RWHelper", item.getName().getString() + " not found");
          return;
       }
       if (pending.stream().anyMatch(p -> p.item == item && p.matcher == helper.matcher)) return;
@@ -264,7 +264,7 @@ public final class RWHelper extends Module {
          String message = chat.chatMessage();
          if (message != null && !message.startsWith(".") && BANNED.matcher(message).find()) {
             event.cancel();
-            ClientChat.warning("RWHelper", "В сообщении запретное для RW слово — отправка отменена");
+            ClientChat.warning("RWHelper", "Forbidden RW word in message — sending cancelled");
          }
       } else if (event.isReceive() && closeMenu.get() && packet instanceof OpenScreenS2CPacket open
             && mc.player.age < 100 && open.getName().getString().contains(MENU_TITLE)) {

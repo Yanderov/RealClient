@@ -175,12 +175,12 @@ public class MaceHelper extends Module {
    private void start() {
       int slot = hotbarSlot(Items.WIND_CHARGE);
       if (slot == -1) {
-         Notifications.add("Заряд ветра не найден!", false);
+         Notifications.add("Wind charge not found!", false);
          return;
       }
       ItemStack charge = mc.player.getInventory().getStack(slot);
       if (mc.player.getItemCooldownManager().isCoolingDown(charge)) {
-         Notifications.add("Заряд ветра в кулдауне", false);
+         Notifications.add("Wind charge on cooldown", false);
          return;
       }
       previousSlot = mc.player.getInventory().getSelectedSlot();
@@ -195,7 +195,7 @@ public class MaceHelper extends Module {
       mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
       mc.player.swingHand(Hand.MAIN_HAND);
       mc.player.setPitch(pitch);
-      Notifications.add("Заряд ветра успешно использован!", true);
+      Notifications.add("Wind charge used!", true);
       stage = Stage.JUMP;
       timer = Math.max(1, jumpDelay.get().intValue());
    }

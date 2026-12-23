@@ -242,7 +242,7 @@ public class AutoSwap extends Module {
         if (notify.get()) {
             if (!targetStack.isEmpty()) {
                 String itemName = vesence.utils.render.text.RichTextUtil.itemName(targetStack, 255);
-                Notifications.add(targetStack, ColorFormat.color(255,255,255) + "Свап на: " + itemName);
+                Notifications.add(targetStack, ColorFormat.color(255,255,255) + "Swapped to: " + itemName);
             }
         }
     }
