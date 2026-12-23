@@ -367,28 +367,26 @@ public final class EventHelper extends Module {
       }
       if (x != null && z != null) return new int[]{x, y == null ? 80 : y, z};
 
+      // ReallyWorld announcements carry only X/Z — a third number in the text is
+      // never Y (countdown etc.), so brackets/runs are always an X/Z pair.
       Matcher bracket = BRACKET_COORDINATES.matcher(text);
       if (bracket.find()) {
          try {
             int first = Integer.parseInt(bracket.group(1));
             int second = Integer.parseInt(bracket.group(2));
-            if (bracket.group(3) == null) return new int[]{first, 80, second};
-            return new int[]{first, second, Integer.parseInt(bracket.group(3))};
+            return new int[]{first, 80, second};
          } catch (NumberFormatException ignored) {
             return null;
          }
       }
 
-      // Unlabelled server messages most often list x and z. Ignore later numbers
-      // such as a countdown instead of accidentally treating them as coordinates.
-      // "Координаты: X Y Z" (three numbers in a row) or "Координаты: X Z" (two). A later number that is not
-      // part of the same run (e.g. "через 5 мин") is never taken as the third coordinate.
+      // Unlabelled server messages list x and z only (ReallyWorld never sends Y).
+      // Ignore later numbers such as a countdown instead of treating them as coordinates.
       Matcher run = COORDINATE_RUN.matcher(text);
       if (run.find()) {
          try {
             int first = Integer.parseInt(run.group(1));
             int second = Integer.parseInt(run.group(2));
-            if (run.group(3) != null) return new int[]{first, second, Integer.parseInt(run.group(3))};
             return new int[]{first, 80, second};
          } catch (NumberFormatException ignored) {
             return null;

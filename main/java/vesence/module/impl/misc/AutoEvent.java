@@ -198,13 +198,14 @@ public final class AutoEvent extends Module {
         }
         if (x != null && z != null) return new int[]{x, y == null ? 80 : y, z};
 
+        // ReallyWorld announcements carry only X/Z — a third number in the text is
+        // never Y (countdown etc.), so brackets/runs are always an X/Z pair.
         Matcher bracket = BRACKET_COORDINATES.matcher(text);
         if (bracket.find()) {
             try {
                 int first = Integer.parseInt(bracket.group(1));
                 int second = Integer.parseInt(bracket.group(2));
-                if (bracket.group(3) == null) return new int[]{first, 80, second};
-                return new int[]{first, second, Integer.parseInt(bracket.group(3))};
+                return new int[]{first, 80, second};
             } catch (NumberFormatException ignored) {
                 return null;
             }
@@ -218,7 +219,6 @@ public final class AutoEvent extends Module {
             try {
                 int first = Integer.parseInt(run.group(1));
                 int second = Integer.parseInt(run.group(2));
-                if (run.group(3) != null) return new int[]{first, second, Integer.parseInt(run.group(3))};
                 return new int[]{first, 80, second};
             } catch (NumberFormatException ignored) {
                 return null;
