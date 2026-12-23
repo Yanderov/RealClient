@@ -50,9 +50,9 @@ public class Marks extends Module {
    private static final SoundEvent PING = SoundEvent.of(Identifier.of("vesence", "playerping"));
 
    private static final MarkerType[] TYPES = {
-         new MarkerType(Identifier.of("vesence", "images/metki_pin.png"), "Метка"),
-         new MarkerType(Identifier.of("vesence", "images/metki_help.png"), "Внимание"),
-         new MarkerType(Identifier.of("vesence", "images/metki_loot.png"), "Тут лут"),
+         new MarkerType(Identifier.of("vesence", "images/metki_pin.png"), "Mark"),
+         new MarkerType(Identifier.of("vesence", "images/metki_help.png"), "Attention"),
+         new MarkerType(Identifier.of("vesence", "images/metki_loot.png"), "Loot here"),
    };
 
    private static final float EDGE_MARGIN = 40f;
@@ -622,7 +622,7 @@ public class Marks extends Module {
                   if (id == null || linkedIds.contains(id)) continue;
                   if (!showOwnMarks.get() && owner != null && owner.toLowerCase(java.util.Locale.ROOT).equals(myAccount)) continue;
                   if (MARKERS.stream().anyMatch(m -> m.remote && id.equals(m.remoteId))) continue;
-                  String label = entry.has("label") ? entry.get("label").getAsString() : "Метка";
+                  String label = entry.has("label") ? entry.get("label").getAsString() : "Mark";
                   double x = entry.has("x") ? entry.get("x").getAsDouble() : 0;
                   double y = entry.has("y") ? entry.get("y").getAsDouble() : 0;
                   double z = entry.has("z") ? entry.get("z").getAsDouble() : 0;
@@ -868,7 +868,7 @@ public class Marks extends Module {
                TYPES[i].label, hovered ? 21f : 19f, hovered ? 255 : 225);
       }
 
-      String hint = hover >= 0 ? TYPES[hover].label : "Отпусти — метка";
+      String hint = hover >= 0 ? TYPES[hover].label : "Release — mark";
       drawLabelPill(renderer, font, cx, cy, hint, 20f, 255);
    }
 

@@ -381,7 +381,7 @@ public final class FoletSword extends Module {
             setMode(weaponType, matchingType.title);
         }
 
-        chatInfo("Индивидуально: §b" + pendingItemName + "§f. Выберите облик.");
+        chatInfo("Individual: §b" + pendingItemName + "§f. Pick a skin.");
     }
 
     private void detectPendingSkinChoice() {
@@ -400,13 +400,13 @@ public final class FoletSword extends Module {
         if (NO_SKIN.equals(skin)) {
             boolean removed = itemMappings.remove(pendingItemId) != null;
             if (removed) {
-                chatSuccess("Привязка для §b" + pendingItemName + "§f удалена.");
+                chatSuccess("Binding for §b" + pendingItemName + "§f removed.");
             } else {
-                chatInfo("Привязки для §b" + pendingItemName + "§f нет.");
+                chatInfo("Binding for §b" + pendingItemName + "§f not found.");
             }
         } else if (isKnownSkin(skin)) {
             itemMappings.put(pendingItemId, skin);
-            chatSuccess("§e" + skin + "§f сохранён для §b" + pendingItemName + "§f.");
+            chatSuccess("§e" + skin + "§f saved for §b" + pendingItemName + "§f.");
         } else {
             chatError("Выберите облик Folet.");
             return;
@@ -434,9 +434,9 @@ public final class FoletSword extends Module {
         boolean removed = itemMappings.remove(heldId) != null;
         if (heldId.equals(pendingItemId)) clearPendingSelection();
         if (removed) {
-            chatSuccess("§b" + heldName + "§f сброшен.");
+            chatSuccess("§b" + heldName + "§f reset.");
         } else {
-            chatInfo("У §b" + heldName + "§f нет привязки.");
+            chatInfo("§b" + heldName + "§f has no binding.");
         }
         if (removed) autoSave();
     }
@@ -448,7 +448,7 @@ public final class FoletSword extends Module {
         if (count == 0) {
             chatInfo("Привязок нет.");
         } else {
-            chatSuccess("Все привязки сброшены: §e" + count + "§f.");
+            chatSuccess("All bindings reset: §e" + count + "§f.");
         }
         if (count > 0) autoSave();
     }

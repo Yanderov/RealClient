@@ -103,7 +103,7 @@ public final class AnarchyReconnect {
             if (!text.contains("хаб") && text.contains("не удалось")) {
                 mc.execute(() -> {
                     if (anarchy != 0) {
-                        ClientChat.warning("Anarchy", "Cannot join anarchy " + anarchy + " зайти нельзя");
+                        ClientChat.warning("Anarchy", "Cannot join anarchy " + anarchy);
                         anarchy = 0;
                         lobby = false;
                     }

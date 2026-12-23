@@ -68,7 +68,7 @@ public final class BindCommandSuggestions extends AbstractSubCommandSuggestions 
          if (boundOnly && module.bind == -1) continue;
          String token = module.name.replace(" ", "");
          if (normalized.isEmpty() || token.toLowerCase(Locale.ROOT).startsWith(normalized)) {
-            String desc = module.bind == -1 ? module.category.getRussianName() : "Клавиша: " + KeyUtil.getKey(module.bind);
+            String desc = module.bind == -1 ? module.category.getName() : "Key: " + KeyUtil.getKey(module.bind);
             entries.add(argumentEntry(token, desc, partialArgument));
          }
       }
@@ -81,7 +81,7 @@ public final class BindCommandSuggestions extends AbstractSubCommandSuggestions 
       List<CommandSuggestions.SuggestionEntry> entries = new ArrayList<>();
       for (String key : BINDABLE_KEYS) {
          if (normalized.isEmpty() || key.startsWith(normalized)) {
-            entries.add(argumentEntry(key, "Клавиша", partialArgument));
+            entries.add(argumentEntry(key, "Key", partialArgument));
          }
       }
       return entries;

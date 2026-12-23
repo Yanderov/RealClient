@@ -143,7 +143,7 @@ public class Notifications {
     }
 
     public static void addPotionEnd(String potionName) {
-        add("A", ColorFormat.color(255,255,255) + "У вас кончилась " + potionName + "!", 3.0);
+        add("A", ColorFormat.color(255,255,255) + "You ran out of " + potionName + "!", 3.0);
     }
 
     private static Notification example = null;
