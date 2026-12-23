@@ -27,6 +27,8 @@ import vesence.utils.friends.FriendStorage;
 import vesence.utils.notifications.NotificationPreset;
 import vesence.utils.notifications.Notifications;
 import vesence.utils.render.ColorUtil;
+import java.util.Locale;
+import java.util.function.Consumer;
 import vesence.utils.render.text.FontObject;
 import vesence.utils.render.text.FontRegistry;
 import vesence.utils.render.text.TextRenderer;
@@ -106,6 +108,20 @@ public class Marks extends Module {
          new vesence.module.api.setting.impl.ButtonSetting("Добавить друга", this::addFriendAsync);
    public final vesence.module.api.setting.impl.ButtonSetting syncNowButton =
          new vesence.module.api.setting.impl.ButtonSetting("Синхронизировать сейчас", () -> syncNowAsync(true));
+   public final vesence.module.api.setting.impl.ButtonSetting openMenuButton =
+         new vesence.module.api.setting.impl.ButtonSetting("Open Menu", () -> {
+            if (mc != null) mc.setScreen(new MarksScreen(this));
+         });
+
+   /** A server-side mark as returned by GET /api/marks/marks (for the Open Menu list). */
+   public record ServerMark(String id, String owner, String label, double x, double y, double z,
+                            String dim, int kind, long ts) {
+   }
+
+   /** Site friends of the signed-in account, refreshed from GET /api/marks/me. */
+   public final List<String> serverFriends = new CopyOnWriteArrayList<>();
+   /** Last server marks snapshot (own + friends'), refreshed on sync / menu fetch. */
+   public final List<ServerMark> serverMarks = new CopyOnWriteArrayList<>();
 
    private static final java.util.concurrent.ExecutorService MARKS_HTTP = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
       Thread thread = new Thread(r, "RealClient-Marks");
@@ -119,7 +135,7 @@ public class Marks extends Module {
       this.addSettings(new Setting[]{key, mode, lifetime, size, maxRange, volume, sound, showCoords,
             new vesence.module.api.setting.impl.TitleSetting("Синхронизация с сайтом"),
             serverUrl, accountUser, accountPass, syncEnabled, syncInterval, friendName,
-            loginButton, addFriendButton, syncNowButton, accountToken,
+            loginButton, addFriendButton, syncNowButton, openMenuButton, accountToken,
             new vesence.module.api.setting.impl.TitleSetting("Отображение"),
             onlyFriends, showOwnMarks, maxDistance, notifySync});
    }
@@ -318,6 +334,209 @@ public class Marks extends Module {
       }
    }
 
+   private static String marksError(Object[] result) {
+      if (result == null) return "network error (site unreachable)";
+      if (result[1] instanceof com.google.gson.JsonObject json && json.has("error")) {
+         return json.get("error").getAsString();
+      }
+      return "HTTP " + result[0];
+   }
+
+   private void saveAccountToken(String token) {
+      accountToken.set(token);
+      if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
+         vesence.Vesence.get.configManager.autoSave();
+      }
+   }
+
+   /** Login, or register when the account does not exist yet. done receives a status or error text. */
+   public void marksLogin(String user, String pass, Consumer<String> done) {
+      String name = user == null ? "" : user.trim();
+      String password = pass == null ? "" : pass;
+      if (name.isBlank() || password.isBlank()) {
+         done.accept("Enter username and password");
+         return;
+      }
+      MARKS_HTTP.execute(() -> {
+         com.google.gson.JsonObject credentials = new com.google.gson.JsonObject();
+         credentials.addProperty("username", name);
+         credentials.addProperty("password", password);
+         Object[] result = marksRequest("POST", "/api/marks/login", credentials);
+         if (result == null || (Integer) result[0] != 200) {
+            Object[] registered = marksRequest("POST", "/api/marks/register", credentials);
+            if (registered != null && ((Integer) registered[0] == 200 || (Integer) registered[0] == 201)) {
+               result = registered;
+            } else if (registered != null && (Integer) registered[0] == 409) {
+               done.accept("Wrong password (account already exists)");
+               return;
+            } else {
+               done.accept(marksError(registered != null ? registered : result));
+               return;
+            }
+         }
+         com.google.gson.JsonObject data = result[1] == null ? null : ((com.google.gson.JsonObject) result[1]).getAsJsonObject("data");
+         String token = data != null && data.has("token") ? data.get("token").getAsString() : null;
+         if (token == null) {
+            done.accept(marksError(result));
+            return;
+         }
+         saveAccountToken(token);
+         done.accept("Signed in as " + name);
+         marksRefreshFriends(null);
+         syncNowAsync(false);
+      });
+   }
+
+   public void marksLogout() {
+      accountToken.set("");
+      serverFriends.clear();
+      serverMarks.clear();
+      if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
+         vesence.Vesence.get.configManager.autoSave();
+      }
+   }
+
+   public boolean isSignedIn() {
+      return hasToken();
+   }
+
+   public boolean isServerFriend(String name) {
+      if (name == null) return false;
+      String lower = name.toLowerCase(Locale.ROOT);
+      for (String friend : serverFriends) {
+         if (friend != null && friend.equalsIgnoreCase(lower)) return true;
+      }
+      return false;
+   }
+
+   /** Refreshes the site friend list from GET /api/marks/me. */
+   public void marksRefreshFriends(Consumer<String> done) {
+      if (!hasToken()) {
+         if (done != null) done.accept("Not signed in");
+         return;
+      }
+      MARKS_HTTP.execute(() -> {
+         Object[] result = marksRequest("GET", "/api/marks/me", null);
+         if (result == null || (Integer) result[0] != 200) {
+            if (done != null) done.accept(marksError(result));
+            return;
+         }
+         com.google.gson.JsonObject data = result[1] == null ? null : ((com.google.gson.JsonObject) result[1]).getAsJsonObject("data");
+         serverFriends.clear();
+         if (data != null && data.has("friends")) {
+            for (com.google.gson.JsonElement element : data.getAsJsonArray("friends")) {
+               serverFriends.add(element.getAsString());
+            }
+         }
+         if (done != null) done.accept("Friends: " + serverFriends.size());
+      });
+   }
+
+   public void marksAddFriend(String name, Consumer<String> done) {
+      String friend = name == null ? "" : name.trim();
+      if (friend.isBlank() || !hasToken()) {
+         done.accept(friend.isBlank() ? "Enter a username" : "Not signed in");
+         return;
+      }
+      MARKS_HTTP.execute(() -> {
+         com.google.gson.JsonObject body = new com.google.gson.JsonObject();
+         body.addProperty("username", friend);
+         Object[] result = marksRequest("POST", "/api/marks/friends/add", body);
+         if (result != null && (Integer) result[0] == 200) {
+            if (done != null) done.accept("Friend added: " + friend);
+            marksRefreshFriends(null);
+            syncNowAsync(false);
+         } else if (done != null) {
+            done.accept(marksError(result));
+         }
+      });
+   }
+
+   public void marksRemoveFriend(String name, Consumer<String> done) {
+      String friend = name == null ? "" : name.trim();
+      if (friend.isBlank() || !hasToken()) {
+         if (done != null) done.accept(friend.isBlank() ? "Enter a username" : "Not signed in");
+         return;
+      }
+      MARKS_HTTP.execute(() -> {
+         com.google.gson.JsonObject body = new com.google.gson.JsonObject();
+         body.addProperty("username", friend);
+         Object[] result = marksRequest("POST", "/api/marks/friends/remove", body);
+         if (result != null && (Integer) result[0] == 200) {
+            if (done != null) done.accept("Friend removed: " + friend);
+            marksRefreshFriends(null);
+            syncNowAsync(false);
+         } else if (done != null) {
+            done.accept(marksError(result));
+         }
+      });
+   }
+
+   /** Fetches /me friends + the visible server marks; fills serverFriends/serverMarks. */
+   public void marksFetchAll(Consumer<String> done) {
+      if (!hasToken()) {
+         if (done != null) done.accept("Not signed in");
+         return;
+      }
+      MARKS_HTTP.execute(() -> {
+         marksRefreshFriendsSync();
+         fetchServerMarksSnapshot();
+         if (done != null) done.accept("Synced: " + serverMarks.size() + " marks, " + serverFriends.size() + " friends");
+      });
+   }
+
+   private void marksRefreshFriendsSync() {
+      Object[] result = marksRequest("GET", "/api/marks/me", null);
+      if (result == null || (Integer) result[0] != 200) return;
+      com.google.gson.JsonObject data = result[1] == null ? null : ((com.google.gson.JsonObject) result[1]).getAsJsonObject("data");
+      serverFriends.clear();
+      if (data != null && data.has("friends")) {
+         for (com.google.gson.JsonElement element : data.getAsJsonArray("friends")) {
+            serverFriends.add(element.getAsString());
+         }
+      }
+   }
+
+   private void fetchServerMarksSnapshot() {
+      marksRefreshFriendsSync();
+      Object[] result = marksRequest("GET", "/api/marks/marks", null);
+      if (result == null || (Integer) result[0] != 200 || result[1] == null) return;
+      com.google.gson.JsonObject data = ((com.google.gson.JsonObject) result[1]).getAsJsonObject("data");
+      serverMarks.clear();
+      if (data == null || !data.has("marks")) return;
+      for (com.google.gson.JsonElement element : data.getAsJsonArray("marks")) {
+         com.google.gson.JsonObject entry = element.getAsJsonObject();
+         if (!entry.has("id")) continue;
+         serverMarks.add(new ServerMark(
+               entry.get("id").getAsString(),
+               entry.has("owner") ? entry.get("owner").getAsString() : "",
+               entry.has("label") ? entry.get("label").getAsString() : "",
+               entry.has("x") ? entry.get("x").getAsDouble() : 0,
+               entry.has("y") ? entry.get("y").getAsDouble() : 0,
+               entry.has("z") ? entry.get("z").getAsDouble() : 0,
+               entry.has("dim") ? entry.get("dim").getAsString() : "",
+               entry.has("kind") ? entry.get("kind").getAsInt() : 0,
+               entry.has("ts") ? entry.get("ts").getAsLong() : 0L));
+      }
+   }
+
+   public void marksDeleteMark(String id, Consumer<String> done) {
+      if (id == null || id.isBlank() || !hasToken()) {
+         if (done != null) done.accept("Not signed in");
+         return;
+      }
+      MARKS_HTTP.execute(() -> {
+         Object[] result = marksRequest("DELETE", "/api/marks/marks/" + id, null);
+         if (result != null && (Integer) result[0] == 200) {
+            serverMarks.removeIf(mark -> id.equals(mark.id()));
+            MARKERS.removeIf(marker -> id.equals(marker.remoteId));
+            if (done != null) done.accept("Mark deleted");
+         } else if (done != null) {
+            done.accept(marksError(result));
+         }
+      });
+   }
+
    private void loginOrRegisterAsync() {
       String user = accountUser.get() == null ? "" : accountUser.get().trim();
       String pass = accountPass.get() == null ? "" : accountPass.get();
@@ -325,47 +544,19 @@ public class Marks extends Module {
          Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: укажи аккаунт и пароль");
          return;
       }
-      MARKS_HTTP.execute(() -> {
-         com.google.gson.JsonObject credentials = new com.google.gson.JsonObject();
-         credentials.addProperty("username", user);
-         credentials.addProperty("password", pass);
-         Object[] result = marksRequest("POST", "/api/marks/login", credentials);
-         if (result == null || (Integer) result[0] != 200) {
-            result = marksRequest("POST", "/api/marks/register", credentials);
-         }
-         if (result != null && (Integer) result[0] == 200 || result != null && (Integer) result[0] == 201) {
-            com.google.gson.JsonObject data = result[1] == null ? null : ((com.google.gson.JsonObject) result[1]).getAsJsonObject("data");
-            String token = data != null && data.has("token") ? data.get("token").getAsString() : null;
-            if (token != null) {
-               accountToken.set(token);
-               if (vesence.Vesence.get != null && vesence.Vesence.get.configManager != null) {
-                  vesence.Vesence.get.configManager.autoSave();
-               }
-               mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: вошёл как " + user));
-               syncNowAsync(false);
-               return;
-            }
-         }
-         mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: не удалось войти (проверь сайт/логин/пароль)"));
-      });
+      marksLogin(user, pass, message -> mc.execute(() -> Notifications.show(
+            NotificationPreset.MARKER_CREATED, "Marks: " + message)));
    }
 
    private void addFriendAsync() {
       String friend = friendName.get() == null ? "" : friendName.get().trim();
       if (friend.isBlank() || !hasToken()) {
-         mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, "Marks: сначала войди в аккаунт"));
+         mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED,
+               friend.isBlank() ? "Marks: укажи никнейм друга" : "Marks: сначала войди в аккаунт"));
          return;
       }
-      MARKS_HTTP.execute(() -> {
-         com.google.gson.JsonObject body = new com.google.gson.JsonObject();
-         body.addProperty("username", friend);
-         Object[] result = marksRequest("POST", "/api/marks/friends/add", body);
-         String message = result != null && (Integer) result[0] == 200
-               ? "Marks: добавлен друг " + friend
-               : "Marks: не удалось добавить друга " + friend;
-         mc.execute(() -> Notifications.show(NotificationPreset.MARKER_CREATED, message));
-         if (result != null && (Integer) result[0] == 200) syncNowAsync(false);
-      });
+      marksAddFriend(friend, message -> mc.execute(() -> Notifications.show(
+            NotificationPreset.MARKER_CREATED, "Marks: " + message)));
    }
 
    private void createRemoteAsync(Marker marker) {
@@ -412,11 +603,22 @@ public class Marks extends Module {
             }
             String myAccount = accountUser.get() == null ? "" : accountUser.get().trim().toLowerCase(java.util.Locale.ROOT);
             int added = 0;
+            java.util.List<ServerMark> parsedMarks = new java.util.ArrayList<>();
             if (data != null && data.has("marks")) {
                for (com.google.gson.JsonElement element : data.getAsJsonArray("marks")) {
                   com.google.gson.JsonObject entry = element.getAsJsonObject();
                   String id = entry.has("id") ? entry.get("id").getAsString() : null;
                   String owner = entry.has("owner") ? entry.get("owner").getAsString() : "";
+                  if (id != null) {
+                     parsedMarks.add(new ServerMark(id, owner,
+                           entry.has("label") ? entry.get("label").getAsString() : "",
+                           entry.has("x") ? entry.get("x").getAsDouble() : 0,
+                           entry.has("y") ? entry.get("y").getAsDouble() : 0,
+                           entry.has("z") ? entry.get("z").getAsDouble() : 0,
+                           entry.has("dim") ? entry.get("dim").getAsString() : "",
+                           entry.has("kind") ? entry.get("kind").getAsInt() : 0,
+                           entry.has("ts") ? entry.get("ts").getAsLong() : 0L));
+                  }
                   if (id == null || linkedIds.contains(id)) continue;
                   if (!showOwnMarks.get() && owner != null && owner.toLowerCase(java.util.Locale.ROOT).equals(myAccount)) continue;
                   if (MARKERS.stream().anyMatch(m -> m.remote && id.equals(m.remoteId))) continue;
@@ -431,6 +633,8 @@ public class Marks extends Module {
                   added++;
                }
             }
+            serverMarks.clear();
+            serverMarks.addAll(parsedMarks);
             // Drop remote markers the server no longer returns (edited away / unfriended).
             java.util.Set<String> serverIds = new java.util.HashSet<>();
             if (data != null && data.has("marks")) {
@@ -544,7 +748,7 @@ public class Marks extends Module {
          }
 
          if (m.remote && onlyFriends.get() && m.by != null && !m.by.isBlank()
-               && !FriendStorage.isFriend(m.by)) continue;
+               && !FriendStorage.isFriend(m.by) && !isServerFriend(m.by)) continue;
          double maxDist = maxDistance.get().doubleValue();
          if (maxDist > 0 && dist > maxDist) continue;
          drawMarker(renderer, font, sx, sy, iconSize, m, dist, alpha);

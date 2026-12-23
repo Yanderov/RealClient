@@ -587,7 +587,7 @@ public class Notifications {
             if (alpha < 0.005f) continue;
 
             float rowX = alignedX(panelX, panelW, n.width, alignment);
-            float rowY = panelY + (float) n.yAnim.get() - (1f - alpha) * 8f * scale;
+            float rowY = panelY + (float) n.yAnim.get();
             float centerY = rowY + rowH * 0.5f;
             float textPillX = rowX + iconW + pillGap;
             float textPillW = n.width - iconW - pillGap;
@@ -617,7 +617,7 @@ public class Notifications {
                 int iconColor = on ? ColorUtil.getColor(125, 255, 125, alpha)
                         : off ? ColorUtil.getColor(255, 95, 95, alpha) : accent;
                 renderer.textCenter(iconFont(n), iconCenterX,
-                        centerY + FontRegistry.centeredBaselineOffset(iconFont(n), n.iconText.codePointAt(0), iconSize),
+                        centerY + FontRegistry.centeredBaselineOffset(iconFont(n), 'A', iconSize),
                         iconSize, n.iconText, iconColor, 0f);
             } else {
                 String glyph = n.isToggle ? (n.toggleState ? "✓" : "×") : "A";
@@ -626,7 +626,7 @@ public class Notifications {
                 int glyphColor = on ? ColorUtil.getColor(126, 240, 139, (int) (255f * alpha))
                         : off ? ColorUtil.getColor(255, 91, 103, (int) (255f * alpha)) : accent;
                 renderer.textCenter(font, iconCenterX,
-                        centerY + FontRegistry.centeredBaselineOffset(font, glyph.codePointAt(0), glyphSize),
+                        centerY + FontRegistry.centeredBaselineOffset(font, 'A', glyphSize),
                         glyphSize, glyph, glyphColor, 0f);
             }
 
