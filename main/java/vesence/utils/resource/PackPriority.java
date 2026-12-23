@@ -11,13 +11,19 @@ import net.minecraft.resource.ResourcePackSource;
  * list wins), so downloaded server packs still apply but the client's custom sword/item models
  * from the vesence pack stay on top. Checked about once a second from the per-tick font hook;
  * reorders and reloads resources only when a server pack actually ended up above ours.
+ * Reloads are debounced (sustained violation + cooldown) so rapid bot foreground
+ * switches don't reload the packs on every switch, and skipped mid-switch / while
+ * the Bots screen is open.
  */
 public final class PackPriority {
     private static final String MAIN_PACK = "vesence";
     private static final String FONT_PACK = "vesence:realclient_font";
+    private static final long RELOAD_COOLDOWN_MS = 5000L;
 
     private static int counter;
     private static String lastAttemptedOrder;
+    private static long lastReloadAt;
+    private static long violationSince;
 
     private PackPriority() {
     }
@@ -29,6 +35,9 @@ public final class PackPriority {
         // While a server pack is downloading/applying (loading overlay), reordering would
         // restart the resource reload — the pack then visibly loads twice. Defer one second.
         if (client.getOverlay() != null) return;
+        vesence.bots.BotManager bots = vesence.bots.BotManager.peek();
+        if (bots != null && bots.isSwitching()) return;
+        if (client.currentScreen instanceof vesence.bots.ui.BotsScreen) return;
 
         List<ResourcePackProfile> enabled = new ArrayList<>(client.getResourcePackManager().getEnabledProfiles());
         if (enabled.isEmpty()) return;
@@ -42,7 +51,10 @@ public final class PackPriority {
                 lastServerIndex = i;
             }
         }
-        if (lastServerIndex < 0) return;
+        if (lastServerIndex < 0) {
+            violationSince = 0L;
+            return;
+        }
 
         List<String> ours = new ArrayList<>(2);
         int maxOurIndex = -1;
@@ -53,7 +65,10 @@ public final class PackPriority {
                 maxOurIndex = i;
             }
         }
-        if (ours.isEmpty() || maxOurIndex > lastServerIndex) return;
+        if (ours.isEmpty() || maxOurIndex > lastServerIndex) {
+            violationSince = 0L;
+            return;
+        }
 
         // Font pack below the main pack, both above every server pack.
         ours.sort((a, b) -> a.equals(MAIN_PACK) ? 1 : b.equals(MAIN_PACK) ? -1 : 0);
@@ -63,9 +78,20 @@ public final class PackPriority {
         }
         desired.addAll(ours);
 
-        String signature = String.join(",", desired);
-        if (signature.equals(lastAttemptedOrder)) return; // manager reverted it; don't reload-loop
+        long now = System.currentTimeMillis();
+        // Require the violation to be sustained (~1s) and respect the reload cooldown,
+        // so FG bot switches don't retrigger a pack reload on every flip.
+        if (violationSince == 0L) {
+            violationSince = now;
+            return;
+        }
+        if (now - violationSince < 1000L || now - lastReloadAt < RELOAD_COOLDOWN_MS) return;
+
+        String signature = String.join(",", desired) + "@" + System.identityHashCode(client.world);
+        if (signature.equals(lastAttemptedOrder)) return; // manager reverted it on this world; don't reload-loop
         lastAttemptedOrder = signature;
+        lastReloadAt = now;
+        violationSince = 0L;
 
         client.getResourcePackManager().setEnabledProfiles(desired);
         try {
@@ -74,8 +100,7 @@ public final class PackPriority {
         }
         // Reload so the new order actually applies: our sword/item models live in the
         // minecraft namespace, and a server pack on top overrides them (custom swords
-        // and their previews vanish). The overlay guard above + lastAttemptedOrder
-        // keep this to one reload per server-pack application, no loop.
+        // and their previews vanish).
         client.reloadResources();
     }
 }
