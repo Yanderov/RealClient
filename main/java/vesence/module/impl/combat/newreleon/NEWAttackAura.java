@@ -65,7 +65,7 @@ public class NEWAttackAura extends NEWModule {
             "Режим",
             "Режим ротации ауры.",
             "Grim",
-            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro"
+            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2"
     ));
     public final NEWBooleanSetting wallBypass = register(new NEWBooleanSetting("Бить сквозь стены (RW)",
             "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
@@ -697,7 +697,7 @@ public class NEWAttackAura extends NEWModule {
         return switch (mode.getValue()) {
             case "Grim" -> new NEWGrimAngle();
             case "Noise" -> new NEWNoiseAngle();
-            case "Neuro" -> new NEWNeuroAngle();
+            case "Neuro", "RW2" -> new NEWNeuroAngle();
             case "RW Neuro" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWRwNeuroAngle();
             case "Smooth" -> new vesence.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle();
             default -> new NEWGrimAngle(); // a mode removed from the list (old config, e.g. Matrix)

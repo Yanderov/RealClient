@@ -21,8 +21,10 @@ public final class ClientSound {
    public static void tickPreset() {
    }
 
-   /** No-op: module toggle sounds are removed. */
+   /** Module toggle sounds live in the ClientSounds module (ExoWare port, Type-3 default). */
    public static void playModuleToggle(boolean enabled) {
+      if (suppressModuleToggle) return;
+      vesence.module.impl.misc.ClientSounds.playToggle(enabled);
    }
 
    /** No-op: notification sounds are removed. */
@@ -30,7 +32,8 @@ public final class ClientSound {
    }
 
    public static float getClientVolume() {
-      return 1.0F;
+      vesence.module.impl.misc.ClientSounds module = vesence.module.impl.misc.ClientSounds.activeModule();
+      return module != null ? module.volumeFraction() : 1.0F;
    }
 
    public static float elementVolume(String trigger) {
