@@ -468,8 +468,16 @@ public final class BotManager {
             JsonElement saved = profile.get(module.name);
             boolean hasEntry = saved != null && saved.isJsonObject();
             JsonElement last = this.appliedModuleJson.get(module.name);
+            boolean desiredEnabled = hasEntry
+                    ? saved.getAsJsonObject().has("enable")
+                            && saved.getAsJsonObject().get("enable").getAsBoolean()
+                    : module.defaultEnabled;
+            // The unchanged-skip must also compare the enable state: switchTo disables
+            // every module before applying the target profile, so a module whose settings
+            // happen to equal the previous session's was skipped and stayed OFF (defaulted).
             boolean unchanged = this.appliedModuleJson.containsKey(module.name)
-                    && (hasEntry ? saved.equals(last) : last == null);
+                    && (hasEntry ? saved.equals(last) : last == null)
+                    && module.enable == desiredEnabled;
             if (unchanged) continue;
             anyChanged = true;
             if (!hasEntry) {
