@@ -43,7 +43,7 @@ public final class AuraRuntime {
 
     public static final class NotificationRepository {
         public void post(ru.zov.implement.features.modules.combat.killaura.type.NotificationType type, net.minecraft.text.Text text, long duration, java.util.concurrent.TimeUnit unit) {
-            vesence.utils.notifications.Notifications.add(
+            realclient.utils.notifications.Notifications.add(
                     text == null ? "" : text.getString(),
                     unit.toMillis(duration) / 1000.0D);
         }

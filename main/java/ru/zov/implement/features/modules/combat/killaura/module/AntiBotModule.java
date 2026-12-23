@@ -6,7 +6,7 @@ import net.minecraft.entity.player.PlayerEntity;
 public final class AntiBotModule {
     public static boolean isBot(LivingEntity entity) {
         return entity instanceof PlayerEntity player
-                && vesence.module.impl.combat.newreleon.NEWAntiBot.isDetectedBot(player);
+                && realclient.module.impl.combat.newreleon.NEWAntiBot.isDetectedBot(player);
     }
 
     private AntiBotModule() {

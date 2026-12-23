@@ -3,7 +3,7 @@ plugins {
 }
 
 version = project.mod_version
-group = 'vesence'
+group = 'realclient'
 base { archivesName = 'realclient' }
 
 repositories {
@@ -20,15 +20,15 @@ sourceSets {
 }
 
 loom {
-    accessWidenerPath = file('main/resources/vesence.accesswidener')
+    accessWidenerPath = file('main/resources/realclient.accesswidener')
     runs {
         client {
             client()
             runDir 'run'
-            vmArg '-Dvesence.externalServices=false'
+            vmArg '-Drealclient.externalServices=false'
             // Native Discord RPC is opt-in; keeping it off avoids native crashes and background IPC.
-            vmArg '-Dvesence.discordNative=true'
-            vmArg "-Drealclient.root=${file('run/vesence').absolutePath}"
+            vmArg '-Drealclient.discordNative=true'
+            vmArg "-Drealclient.root=${file('run/realclient').absolutePath}"
         }
     }
 }
@@ -68,9 +68,9 @@ processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand(version: project.version) }
     // Vanilla TTF providers resolve font/<file>; the original files live in fonts/ttf.
-    from('main/resources/assets/vesence/fonts/ttf') {
+    from('main/resources/assets/realclient/fonts/ttf') {
         include 'icon.ttf', 'iconnew.ttf', 'logo.ttf', 'essence.ttf'
-        into 'assets/vesence/font'
+        into 'assets/realclient/font'
         rename { name -> "chat_${name}" }
     }
 }
@@ -90,7 +90,7 @@ tasks.register('securityCheck') {
             def actual = java.security.MessageDigest.getInstance('SHA-256').digest(file(path).bytes).encodeHex().toString()
             if (actual != expected) throw new GradleException("Dependency checksum mismatch: ${path}")
         }
-        logger.lifecycle('Bundled dependency checksums verified. Discord Rich Presence is on by default (-Dvesence.discordNative=false turns it off); developer services are off.')
+        logger.lifecycle('Bundled dependency checksums verified. Discord Rich Presence is on by default (-Drealclient.discordNative=false turns it off); developer services are off.')
         if (System.getProperty('os.name').toLowerCase().contains('windows')) {
             def scan = providers.exec {
                 commandLine 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('scripts/security-check.ps1').absolutePath

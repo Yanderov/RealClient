@@ -1,7 +1,7 @@
 package ru.zov.implement.features.modules.combat.killaura.module;
 
 import ru.zov.implement.features.modules.combat.killaura.ui.ModuleTab;
-import vesence.module.impl.combat.AutoTotem;
+import realclient.module.impl.combat.AutoTotem;
 
 public final class AutoTotemModule extends Module {
     public static final AutoTotemModule INSTANCE = new AutoTotemModule();

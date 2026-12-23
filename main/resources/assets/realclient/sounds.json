@@ -1,0 +1,404 @@
+{
+  "kolokolnia_kill": {
+    "sounds": [
+      "realclient:other/kill_effect/kolokolnia_kill"
+    ]
+  },
+  "lego_breaking": {
+    "sounds": [
+      "realclient:other/kill_effect/lego-breaking"
+    ]
+  },
+  "metal_pipe": {
+    "sounds": [
+      "realclient:other/kill_effect/metal_pipe"
+    ]
+  },
+  "playerping": {
+    "sounds": [
+      "realclient:other/notification/playerping"
+    ]
+  },
+  "moan1": {
+    "sounds": [
+      "realclient:hit_sounds/moan1"
+    ]
+  },
+  "moan2": {
+    "sounds": [
+      "realclient:hit_sounds/moan2"
+    ]
+  },
+  "moan3": {
+    "sounds": [
+      "realclient:hit_sounds/moan3"
+    ]
+  },
+  "moan4": {
+    "sounds": [
+      "realclient:hit_sounds/moan4"
+    ]
+  },
+  "module_disable": {
+    "sounds": [
+      "realclient:module_sounds/off"
+    ]
+  },
+  "module_enable": {
+    "sounds": [
+      "realclient:module_sounds/on"
+    ]
+  },
+  "off": {
+    "sounds": [
+      "realclient:module_sounds/off2"
+    ]
+  },
+  "on": {
+    "sounds": [
+      "realclient:module_sounds/on2"
+    ]
+  },
+  "crime": {
+    "sounds": [
+      "realclient:hit_sounds/crime"
+    ]
+  },
+  "frag_effect_echo_main": {
+    "sounds": [
+      "realclient:charmsfxpack/echocharmmain"
+    ]
+  },
+  "frag_effect_knock_main": {
+    "sounds": [
+      "realclient:charmsfxpack/knockcharmmain"
+    ]
+  },
+  "frag_effect_pulse": {
+    "sounds": [
+      "realclient:charmsfxpack/pulsecharmdistant0",
+      "realclient:charmsfxpack/pulsecharmdistant1",
+      "realclient:charmsfxpack/pulsecharmdistant2",
+      "realclient:charmsfxpack/pulsecharmdistant3",
+      "realclient:charmsfxpack/pulsecharmdistant4"
+    ]
+  },
+  "frag_effect_sparks_collision": {
+    "sounds": [
+      "realclient:charmsfxpack/sparkscollisionneared"
+    ]
+  },
+  "metallic": {
+    "sounds": [
+      "realclient:hit_sounds/metallic"
+    ]
+  },
+  "welcome": {
+    "sounds": [
+      "realclient:other/notification/notif"
+    ]
+  },
+  "module_enable_type2": {
+    "sounds": [
+      "realclient:module_sounds/on1"
+    ]
+  },
+  "module_disable_type2": {
+    "sounds": [
+      "realclient:module_sounds/off1"
+    ]
+  },
+  "mine": {
+    "sounds": [
+      "realclient:other/auto_mine/mine"
+    ]
+  },
+  "accountswitch": {
+    "sounds": [
+      "realclient:alt_manager/accountswitch"
+    ]
+  },
+  "typing": {
+    "sounds": [
+      "realclient:typing"
+    ]
+  },
+  "greeting_morning": {
+    "sounds": [
+      "realclient:dobroe-utrechko"
+    ]
+  },
+  "greeting_day": {
+    "sounds": [
+      "realclient:dobry-denb"
+    ]
+  },
+  "greeting_evening": {
+    "sounds": [
+      "realclient:dobry-vecher"
+    ]
+  },
+  "searchtyping": {
+    "sounds": [
+      "realclient:clickgui/searchtyping"
+    ]
+  },
+  "guicategory_select": {
+    "sounds": [
+      "realclient:clickgui/guicategory_select"
+    ]
+  },
+  "settings_open": {
+    "sounds": [
+      "realclient:clickgui/settings-open"
+    ]
+  },
+  "settings_close": {
+    "sounds": [
+      "realclient:clickgui/settings-close"
+    ]
+  },
+  "switch_left": {
+    "sounds": [
+      "realclient:clickgui/switch-left"
+    ]
+  },
+  "switch_right": {
+    "sounds": [
+      "realclient:clickgui/switch-right"
+    ]
+  },
+  "slider": {
+    "sounds": [
+      "realclient:clickgui/slider"
+    ]
+  },
+  "switchcategory": {
+    "sounds": [
+      "realclient:clickgui/switchcategory"
+    ]
+  },
+  "no-settings": {
+    "sounds": [
+      "realclient:clickgui/no-settings"
+    ]
+  },
+  "buttonclick": {
+    "sounds": [
+      "realclient:clickgui/buttonclick"
+    ]
+  },
+  "notification_low": {
+    "sounds": [
+      "realclient:other/notification/low"
+    ]
+  },
+  "entity.ribbit.ambient": {
+    "sounds": [
+      "realclient:entity/ribbit_ambient1",
+      "realclient:entity/ribbit_ambient2",
+      "realclient:entity/ribbit_ambient3",
+      "realclient:entity/ribbit_ambient4",
+      "realclient:entity/ribbit_ambient5"
+    ]
+  },
+  "entity.ribbit.step": {
+    "sounds": [
+      "realclient:entity/ribbit_step1",
+      "realclient:entity/ribbit_step2"
+    ]
+  },
+  "entity.ribbit.hurt": {
+    "sounds": [
+      "realclient:entity/ribbit_hurt1",
+      "realclient:entity/ribbit_hurt2",
+      "realclient:entity/ribbit_hurt3"
+    ]
+  },
+  "entity.ribbit.death": {
+    "sounds": [
+      "realclient:entity/ribbit_death1",
+      "realclient:entity/ribbit_death2"
+    ]
+  },
+  "don_blip": {
+    "sounds": [
+      "realclient:hit_sounds/don_blip"
+    ]
+  },
+  "don_blip2": {
+    "sounds": [
+      "realclient:hit_sounds/don_blip2"
+    ]
+  },
+  "don_bodysplat": {
+    "sounds": [
+      "realclient:hit_sounds/don_bodysplat"
+    ]
+  },
+  "don_cod": {
+    "sounds": [
+      "realclient:hit_sounds/don_cod"
+    ]
+  },
+  "don_css": {
+    "sounds": [
+      "realclient:hit_sounds/don_css"
+    ]
+  },
+  "don_hl2": {
+    "sounds": [
+      "realclient:hit_sounds/don_hl2"
+    ]
+  },
+  "don_icq": {
+    "sounds": [
+      "realclient:hit_sounds/don_icq"
+    ]
+  },
+  "don_kaban": {
+    "sounds": [
+      "realclient:hit_sounds/don_kaban"
+    ]
+  },
+  "don_neverlose": {
+    "sounds": [
+      "realclient:hit_sounds/don_neverlose"
+    ]
+  },
+  "don_pickup": {
+    "sounds": [
+      "realclient:hit_sounds/don_pickup"
+    ]
+  },
+  "don_pickup2": {
+    "sounds": [
+      "realclient:hit_sounds/don_pickup2"
+    ]
+  },
+  "don_quake": {
+    "sounds": [
+      "realclient:hit_sounds/don_quake"
+    ]
+  },
+  "don_stalker": {
+    "sounds": [
+      "realclient:hit_sounds/don_stalker"
+    ]
+  },
+  "don_steam": {
+    "sounds": [
+      "realclient:hit_sounds/don_steam"
+    ]
+  },
+  "don_toolbox": {
+    "sounds": [
+      "realclient:hit_sounds/don_toolbox"
+    ]
+  },
+  "don_vk": {
+    "sounds": [
+      "realclient:hit_sounds/don_vk"
+    ]
+  },
+  "don_warning": {
+    "sounds": [
+      "realclient:hit_sounds/don_warning"
+    ]
+  },
+  "don_whatsapp": {
+    "sounds": [
+      "realclient:hit_sounds/don_whatsapp"
+    ]
+  },
+  "don_fragsfx": {
+    "sounds": [
+      "realclient:hit_sounds/don_fragsfx"
+    ]
+  },
+  "don_frag_strike": {
+    "sounds": [
+      "realclient:hit_sounds/don_frag_strike"
+    ]
+  },
+  "don_frag_totem": {
+    "sounds": [
+      "realclient:hit_sounds/don_frag_totem"
+    ]
+  },
+  "don_kawaii": {
+    "sounds": [
+      "realclient:hit_sounds/don_kawaii"
+    ]
+  },
+  "don_nya": {
+    "sounds": [
+      "realclient:hit_sounds/don_nya"
+    ]
+  },
+  "don_datebayo": {
+    "sounds": [
+      "realclient:hit_sounds/don_datebayo"
+    ]
+  },
+  "don_strikesf2": {
+    "sounds": [
+      "realclient:hit_sounds/don_strikesf2"
+    ]
+  },
+  "don_strikesf5": {
+    "sounds": [
+      "realclient:hit_sounds/don_strikesf5"
+    ]
+  },
+  "module.enable": {
+    "sounds": [
+      "realclient:module/module_enable"
+    ]
+  },
+  "module.disable": {
+    "sounds": [
+      "realclient:module/module_disable"
+    ]
+  },
+  "notification": {
+    "sounds": [
+      "realclient:notifications/notification"
+    ]
+  },
+  "hitsounds.uwu": {
+    "sounds": [
+      "realclient:hitsounds/uwu"
+    ]
+  },
+  "hitsounds.bonk": {
+    "sounds": [
+      "realclient:hitsounds/bonk"
+    ]
+  },
+  "hitsounds.marker": {
+    "sounds": [
+      "realclient:hitsounds/marker"
+    ]
+  },
+  "hitsounds.moan_1": {
+    "sounds": [
+      "realclient:hitsounds/moan_1"
+    ]
+  },
+  "hitsounds.moan_2": {
+    "sounds": [
+      "realclient:hitsounds/moan_2"
+    ]
+  },
+  "hitsounds.moan_3": {
+    "sounds": [
+      "realclient:hitsounds/moan_3"
+    ]
+  },
+  "hitsounds.moan_4": {
+    "sounds": [
+      "realclient:hitsounds/moan_4"
+    ]
+  }
+}

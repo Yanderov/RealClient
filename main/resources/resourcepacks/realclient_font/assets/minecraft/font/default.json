@@ -6,7 +6,7 @@
     },
     {
       "type": "ttf",
-      "file": "vesence:onest_medium.ttf",
+      "file": "realclient:onest_medium.ttf",
       "size": 10.0,
       "oversample": 6.0,
       "shift": [0.0, 1.0],

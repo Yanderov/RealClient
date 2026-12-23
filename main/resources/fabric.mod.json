@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "vesence",
+  "id": "realclient",
   "version": "${version}",
   "name": "RealClient",
   "description": "RealClient for 1.21.11",
@@ -15,14 +15,14 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "vesence.Vesence"
+      "realclient.RealClient"
     ]
   },
   "mixins": [
-    "vesence.mixins.json",
-    "vesence-hmi.mixins.json"
+    "realclient.mixins.json",
+    "realclient-hmi.mixins.json"
   ],
-  "accessWidener": "vesence.accesswidener",
+  "accessWidener": "realclient.accesswidener",
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "~1.21.11",
