@@ -364,6 +364,50 @@ public class NEWAngleConnection {
                 || forcePacketRotationTicks > 0 && previousAngle != null && computeRotationDifference(previousAngle, cameraAngle) > 0.35D;
     }
 
+    /** Snapshot of the whole connection state (bot sessions swap it in/out per tick). */
+    public record State(NEWAngle currentAngle, NEWAngle previousAngle, NEWAngle serverAngle,
+                        NEWAngle fakeAngle, NEWAngle previousFakeAngle, Float fakeBodyYaw,
+                        Float previousFakeBodyYaw, NEWAngleConstructor lastRotationPlan,
+                        NEWTaskProcessor.Snapshot<NEWAngleConstructor> tasks, boolean returning,
+                        int forcePacketRotationTicks, boolean useItemReturnPending,
+                        int staleInactiveTicks, boolean rotationRequestedThisTick,
+                        boolean queuedRotationTaskThisTick, boolean deltaUseLookOverrideThisTick,
+                        int deltaWindUseRotationAge,
+                        net.minecraft.client.network.ClientPlayerEntity sessionPlayer,
+                        net.minecraft.client.world.ClientWorld sessionWorld) {
+    }
+
+    public State captureState() {
+        return new State(currentAngle, previousAngle, serverAngle, fakeAngle, previousFakeAngle,
+                fakeBodyYaw, previousFakeBodyYaw, lastRotationPlan, rotationPlanTaskProcessor.snapshot(),
+                returning, forcePacketRotationTicks, useItemReturnPending, staleInactiveTicks,
+                rotationRequestedThisTick, queuedRotationTaskThisTick, deltaUseLookOverrideThisTick,
+                deltaWindUseRotationAge, sessionPlayer, sessionWorld);
+    }
+
+    public void restoreState(State state) {
+        if (state == null) return;
+        currentAngle = state.currentAngle();
+        previousAngle = state.previousAngle();
+        serverAngle = state.serverAngle();
+        fakeAngle = state.fakeAngle();
+        previousFakeAngle = state.previousFakeAngle();
+        fakeBodyYaw = state.fakeBodyYaw();
+        previousFakeBodyYaw = state.previousFakeBodyYaw();
+        lastRotationPlan = state.lastRotationPlan();
+        rotationPlanTaskProcessor.restore(state.tasks());
+        returning = state.returning();
+        forcePacketRotationTicks = state.forcePacketRotationTicks();
+        useItemReturnPending = state.useItemReturnPending();
+        staleInactiveTicks = state.staleInactiveTicks();
+        rotationRequestedThisTick = state.rotationRequestedThisTick();
+        queuedRotationTaskThisTick = state.queuedRotationTaskThisTick();
+        deltaUseLookOverrideThisTick = state.deltaUseLookOverrideThisTick();
+        deltaWindUseRotationAge = state.deltaWindUseRotationAge();
+        sessionPlayer = state.sessionPlayer();
+        sessionWorld = state.sessionWorld();
+    }
+
     public void reset() {
         clear();
         fakeAngle = null;

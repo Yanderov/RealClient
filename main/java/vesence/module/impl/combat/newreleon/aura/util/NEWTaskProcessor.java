@@ -44,6 +44,28 @@ public final class NEWTaskProcessor<T> {
         tickCounter = 0;
     }
 
+    /** Snapshot of the queue + tick counter (bot sessions swap it in/out per tick). */
+    public record Snapshot<T>(List<NEWTask<T>> tasks, int tickCounter) {
+    }
+
+    public Snapshot<T> snapshot() {
+        List<NEWTask<T>> copy = new ArrayList<>(activeTasks.size());
+        for (NEWTask<T> task : activeTasks) {
+            NEWTask<T> copied = new NEWTask<>(task.duration, task.priority, task.provider, task.value);
+            copied.age = task.age;
+            copy.add(copied);
+        }
+        return new Snapshot<>(copy, tickCounter);
+    }
+
+    public void restore(Snapshot<T> snapshot) {
+        activeTasks.clear();
+        tickCounter = 0;
+        if (snapshot == null) return;
+        activeTasks.addAll(snapshot.tasks());
+        tickCounter = snapshot.tickCounter();
+    }
+
     public static final class NEWTask<T> {
         private final int duration;
         private final int priority;

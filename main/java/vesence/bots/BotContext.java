@@ -13,6 +13,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import vesence.module.impl.combat.newreleon.aura.NEWAngleConnection;
 import vesence.utils.rotation.impl.URotations;
 
 /**
@@ -29,6 +30,7 @@ public final class BotContext {
     private static Entity targeted;
     private static Screen screen;
     private static URotations.State savedRotationState;
+    private static NEWAngleConnection.State savedConnectionState;
 
     private BotContext() {
     }
@@ -58,6 +60,13 @@ public final class BotContext {
         // other's rotation target (the bot visibly turned "somewhere" on switch).
         savedRotationState = URotations.captureState();
         URotations.resetForSession();
+        // The aura rotation connection is a global singleton whose currentAngle is
+        // applied straight into mc.player yaw/pitch. Without swapping it, a background
+        // bot's aura aim leaked into the foreground account every tick and the camera
+        // twitched between the two sessions' angles. Park the foreground state and
+        // start the bot from a clean connection; restore on exit.
+        savedConnectionState = NEWAngleConnection.INSTANCE.captureState();
+        NEWAngleConnection.INSTANCE.reset();
         computeCrosshair(session.player());
         return true;
     }
@@ -116,6 +125,8 @@ public final class BotContext {
         mc.currentScreen = screen;
         URotations.restoreState(savedRotationState);
         savedRotationState = null;
+        NEWAngleConnection.INSTANCE.restoreState(savedConnectionState);
+        savedConnectionState = null;
         thread = null;
         current = null;
         world = null;
