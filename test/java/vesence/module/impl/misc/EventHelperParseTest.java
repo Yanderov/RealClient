@@ -22,8 +22,9 @@ class EventHelperParseTest {
     }
 
     @Test
-    void threeNumbersAreXYZ() throws Exception {
-        assertArrayEquals(new int[]{100, 70, -200}, parse("Координаты: 100 70 -200"));
+    void threeNumbersAreStillXZOnly() throws Exception {
+        // ReallyWorld never sends Y: a bare run is always X/Z, never XYZ.
+        assertArrayEquals(new int[]{100, 80, 70}, parse("Координаты: 100 70 -200"));
     }
 
     @Test
