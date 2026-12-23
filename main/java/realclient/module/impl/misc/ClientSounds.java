@@ -14,14 +14,12 @@ import realclient.module.api.IModule;
 import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.ModeSetting;
-import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.module.api.setting.impl.BooleanSetting;
 
 /**
- * ClientSounds ported from RealClient: module toggle sounds by preset type
- * (Type-1 nuron/nuroff, Type-2 akron/akroff, Type-3 celon/celoff, Type-4 enableold/disableold)
- * plus a join sound when the client entry check is on. Default preset is Type-3.
+ * ClientSounds: module toggle sounds by preset type
+ * (Type-1 nuron/nuroff, Type-2 akron/akroff, Type-3 celon/celoff, Type-4 enableold/disableold,
+ * Type-5 on/off). Default preset is Type-3.
  * Playback goes through javax.sound Clip with the volume slider as gain, off-thread.
  */
 @IModule(name = "ClientSounds", description = "Звуки", category = Category.MISC, bind = -1)
@@ -29,25 +27,12 @@ import realclient.module.api.setting.impl.BooleanSetting;
 public final class ClientSounds extends Module {
     public static ClientSounds INSTANCE;
 
-    private final MultiBooleanSetting check = new MultiBooleanSetting("Выбрать",
-            new BooleanSetting("Вход в клиент", true));
     public final ModeSetting mode = new ModeSetting("Мод", "Type-3", "Type-1", "Type-2", "Type-3", "Type-4", "Type-5");
     public final SliderSetting volume = new SliderSetting("Громкость", 100.0, 1.0, 100.0, 1.0);
 
-    private static boolean joinPlayed;
-
     public ClientSounds() {
         INSTANCE = this;
-        addSettings(new Setting[]{check, mode, volume});
-    }
-
-    @Override
-    public void onEnable() {
-        super.onEnable();
-        if (!joinPlayed && check.get("Вход в клиент")) {
-            joinPlayed = true;
-            playSoundFile("join.wav");
-        }
+        addSettings(new Setting[]{mode, volume});
     }
 
     public static ClientSounds activeModule() {
