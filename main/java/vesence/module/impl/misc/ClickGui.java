@@ -23,9 +23,11 @@ public class ClickGui extends Module {
     public static final SliderSetting blurStrength = new SliderSetting("Сила размытия", 25, 1, 45, 1);
     public static final ModeSetting guiStyle = new ModeSetting("Стиль GUI", "Минимализм",
             "Минимализм", "Жидкое стекло");
-    /** Global interface surface: Blur (ours) or Glass (ExoWare-style forced glass everywhere). */
-    public static final ModeSetting interfaceStyle = new ModeSetting("Стиль интерфейса", "Blur",
-            "Blur", "Glass");
+    /** ExoWare ClickGUI shader: Glass (default) or Blur, plus glass strength. */
+    public static final ModeSetting shaderGUI = new ModeSetting("Шейдер", "Glass",
+            "Glass", "Blur");
+    public static final SliderSetting silaBlurs = new SliderSetting("Сила", 30.0, 0.1, 120.0, 0.1)
+            .hidden(() -> !shaderGUI.is("Glass"));
 
     public static final TitleSetting generalTitle = new TitleSetting("Основные настройки");
     public static final ModeSetting appearancePreset = new ModeSetting("Пресет интерфейса", "Кастом",
@@ -140,7 +142,7 @@ public class ClickGui extends Module {
             hudEditorTitle, hudGrid, hudGridDensity, hudGuides, hudGuideStyle, hudGuideOpacity,
             hudGuideClientColor, hudGuideColor, hudCenterSnap, hudEdgeSnap,
             hudElementSnap, hudSnapStrength, hudCoords, hudEditHints,
-                gui, guiAnimation, blurGui, blurStrength, guiStyle, interfaceStyle,
+                gui, guiAnimation, blurGui, blurStrength, guiStyle, shaderGUI, silaBlurs,
                 motionBlurGui, motionBlurStrength, motionBlurTrail,
                 motionBlurSoftness, waterRippleGui, shineGui,
                 guiAlpha, guiScale, shadowGUI, shadowStrength, shadowAlpha,
@@ -274,7 +276,7 @@ public class ClickGui extends Module {
     }
 
     public static boolean isGlassStyle() {
-        return interfaceStyle.is("Glass");
+        return shaderGUI.is("Glass");
     }
 
     public static boolean isGuiLiquidGlass() {

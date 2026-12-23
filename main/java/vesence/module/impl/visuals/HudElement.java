@@ -54,6 +54,24 @@ public abstract class HudElement {
         return ClickGui.blur.get();
     }
 
+    /** ExoWare HUD shader type (Тип шейдера): Glass/Искажение force the glass surface. */
+    public static boolean isHudGlassShader() {
+        Hud hud = vesence.Vesence.get == null || vesence.Vesence.get.manager == null
+                ? null : vesence.Vesence.get.manager.get(Hud.class);
+        return hud != null && (hud.hudShader.is("Glass") || hud.hudShader.is("Искажение"));
+    }
+
+    /** ExoWare HUD shader type Рект: plain rects, no blur and no glass. */
+    public static boolean isHudRectShader() {
+        Hud hud = vesence.Vesence.get == null || vesence.Vesence.get.manager == null
+                ? null : vesence.Vesence.get.manager.get(Hud.class);
+        return hud != null && hud.hudShader.is("Рект");
+    }
+
+    public static boolean isGlobalGlass() {
+        return ClickGui.isGlassStyle() || isHudGlassShader();
+    }
+
     public static void drawHudShadow(Renderer2D renderer, float x, float y, float w, float h,
                                      float rounding, float alpha) {
         if (!ClickGui.hudShadow.get() || alpha <= 0.001f || w <= 0.0f || h <= 0.0f) return;
@@ -71,10 +89,10 @@ public abstract class HudElement {
         float rounding = 9f;
 
         drawHudShadow(renderer, x, y, w, h, rounding, alpha);
-        if (ClickGui.isGlassStyle()) {
+        if (!isHudRectShader() && isGlobalGlass()) {
             renderer.glass(x, y, w, h, rounding, new java.awt.Color(255, 255, 255, 10),
-                    alpha, 65f, 2f, 1.0f, 0.2f, 35f, true);
-        } else if (ClickGui.blur.get()) {
+                    alpha, ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
+        } else if (!isHudRectShader() && ClickGui.blur.get()) {
             renderer.blur(x, y, w, h, ClickGui.blurStrengthHud.get().floatValue(), rounding, alpha);
         }
         renderer.rect(x, y, w, h, rounding, panelColor);
@@ -262,7 +280,7 @@ public abstract class HudElement {
 
     /** Whether editor overlays should use the same liquid-glass surface as this HUD element. */
     public boolean usesLiquidGlass() {
-        return ClickGui.isGlassStyle();
+        return isGlobalGlass();
     }
 
     private vesence.module.impl.visuals.elements.simple.SimpleHudSettingsPopup editorPopup;
@@ -283,21 +301,22 @@ public abstract class HudElement {
         if (renderer == null || alpha <= 0.001f || width <= 0.0f || height <= 0.0f) return;
         Animation2 transition = backgroundStyleTransitions.computeIfAbsent(style, ignored -> {
             Animation2 created = new Animation2();
-            created.set(ClickGui.isGlassStyle()
-                    || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e")) ? 1.0 : 0.0);
+            boolean rectStart = isHudRectShader();
+            created.set(!rectStart && (isGlobalGlass()
+                    || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e"))) ? 1.0 : 0.0);
             return created;
         });
         transition.update();
-        boolean liquid = ClickGui.isGlassStyle()
-                || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e"));
+        boolean liquid = !isHudRectShader() && (isGlobalGlass()
+                || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e")));
         transition.run(liquid ? 1.0 : 0.0, 0.20, Easings.CUBIC_OUT, true);
         float glassMix = Math.max(0.0f, Math.min(1.0f, (float) transition.get()));
-        if (blurEnabled && glassMix < 0.998f) {
+        if (!isHudRectShader() && blurEnabled && glassMix < 0.998f) {
             renderer.blur(px, py, width, height, blurRadius, radius, alpha * (1.0f - glassMix));
         }
         if (glassMix > 0.002f) {
             renderer.glass(px, py, width, height, radius, new java.awt.Color(255, 255, 255, 10),
-                    alpha * glassMix, glassDistortion, glassEdgeLight, 1.0f,
+                    alpha * glassMix, ClickGui.silaBlurs.get().floatValue(), glassEdgeLight, 1.0f,
                     blurEnabled ? .2f : 0.0f, glassInnerDistortion, blurEnabled);
         }
     }

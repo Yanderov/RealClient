@@ -31,7 +31,7 @@ public final class ClientSounds extends Module {
 
     private final MultiBooleanSetting check = new MultiBooleanSetting("Выбрать",
             new BooleanSetting("Вход в клиент", true));
-    public final ModeSetting mode = new ModeSetting("Мод", "Type-3", "Type-1", "Type-2", "Type-3", "Type-4");
+    public final ModeSetting mode = new ModeSetting("Мод", "Type-3", "Type-1", "Type-2", "Type-3", "Type-4", "Type-5");
     public final SliderSetting volume = new SliderSetting("Громкость", 100.0, 1.0, 100.0, 1.0);
 
     private static boolean joinPlayed;
@@ -64,6 +64,7 @@ public final class ClientSounds extends Module {
             case "Type-1" -> file = enabled ? "nuron.wav" : "nuroff.wav";
             case "Type-2" -> file = enabled ? "akron.wav" : "akroff.wav";
             case "Type-4" -> file = enabled ? "enableold.wav" : "disableold.wav";
+            case "Type-5" -> file = enabled ? "on.wav" : "off.wav";
             default -> file = enabled ? "celon.wav" : "celoff.wav"; // Type-3
         }
         module.playSoundFile(file);

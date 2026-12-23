@@ -425,6 +425,8 @@ public class NEWStrikeManager implements NEWIMinecraft {
                 if (ely2.prefer.get()) ely2.nextPhase(config.getTarget());
             }
         }
+        vesence.module.impl.combat.AutoTrap autoTrap = vesence.module.impl.combat.AutoTrap.INSTANCE;
+        if (autoTrap != null && config != null) autoTrap.noteAttacked(config.getTarget());
         attackTimer.reset();
         count++;
         if (isRandomAttackDelayMode(config)) {

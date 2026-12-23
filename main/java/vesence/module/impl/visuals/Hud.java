@@ -36,6 +36,9 @@ public class Hud extends Module {
 
     public final SliderSetting globalScale = new SliderSetting(
             "\u041e\u0431\u0449\u0438\u0439 \u0440\u0430\u0437\u043c\u0435\u0440 HUD", 1.0, 0.5, 2.0, 0.05);
+    /** ExoWare HUD shader type: blur / distortion / glass / plain rect backgrounds. */
+    public final ModeSetting hudShader = new ModeSetting("Тип шейдера", "Размытие",
+            "Размытие", "Искажение", "Glass", "Рект");
     public final MultiBooleanSetting elements = new MultiBooleanSetting("Элементы",
             new BooleanSetting("Watermark", false),
             new BooleanSetting("Informations", false),
@@ -145,7 +148,7 @@ public class Hud extends Module {
      */
     private void addInterfaceSettings() {
         this.addSettings(
-                ClickGui.interfaceStyle,
+                hudShader, ClickGui.shaderGUI, ClickGui.silaBlurs,
                 ClickGui.hudVariation, ClickGui.blur, ClickGui.blurStrengthHud, ClickGui.hudAlpha,
                 ClickGui.hudShadow, ClickGui.hudShadowBlur, ClickGui.hudShadowSpread, ClickGui.hudShadowOpacity);
     }

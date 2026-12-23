@@ -1493,7 +1493,7 @@ public final class Renderer2D {
       }
       if (glassMix > 0.0001f) {
          glass(x, y, w, h, safeCorner, new Color(255, 255, 255, 10), glassAlpha * glassMix,
-                 45, 2.0f, 1.0f,
+                 ClickGui.silaBlurs.get().floatValue(), 2.0f, 1.0f,
                  allowBlur && ClickGui.blurGui.get() ? Math.min(4.0f, blurStrength / 25.0f) : 0.0f,
                  18.0f, allowBlur && ClickGui.blurGui.get());
       }
