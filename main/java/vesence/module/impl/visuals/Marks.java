@@ -132,12 +132,18 @@ public class Marks extends Module {
    private volatile boolean syncRunning;
 
    public Marks() {
-      this.addSettings(new Setting[]{key, mode, lifetime, size, maxRange, volume, sound, showCoords,
-            new vesence.module.api.setting.impl.TitleSetting("Синхронизация с сайтом"),
+      // Only the menu button is listed in the module settings; every other
+      // setting lives in the Open Menu screen. They stay registered (hidden)
+      // so config autosave, save/load and bot profiles keep persisting them.
+      this.addSetting(openMenuButton);
+      Setting[] rest = new Setting[]{key, mode, lifetime, size, maxRange, volume, sound, showCoords,
             serverUrl, accountUser, accountPass, syncEnabled, syncInterval, friendName,
-            loginButton, addFriendButton, syncNowButton, openMenuButton, accountToken,
-            new vesence.module.api.setting.impl.TitleSetting("Отображение"),
-            onlyFriends, showOwnMarks, maxDistance, notifySync});
+            loginButton, addFriendButton, syncNowButton, accountToken,
+            onlyFriends, showOwnMarks, maxDistance, notifySync};
+      for (Setting setting : rest) {
+         setting.hidden = () -> true;
+      }
+      this.addSettings(rest);
    }
 
    @Override

@@ -11,7 +11,6 @@ import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
 import vesence.module.api.setting.Setting;
-import vesence.module.api.setting.impl.BindSettings;
 import vesence.module.api.setting.impl.BooleanSetting;
 import vesence.module.api.setting.impl.ButtonSetting;
 import vesence.module.api.setting.impl.SliderSetting;
@@ -26,7 +25,6 @@ public final class Bots extends Module {
     private static Bots instance;
 
     private final ButtonSetting open = new ButtonSetting("Открыть меню", Bots::openMenu);
-    private final BindSettings openKey = new BindSettings("Клавиша меню", 345);
     private final SliderSetting maxBots = new SliderSetting("Макс. ботов", 5.0, 1.0, 15.0, 1.0);
     private final BooleanSetting chat = new BooleanSetting("Чат ботов в чат", false);
     private final BooleanSetting autoMine = new BooleanSetting("AutoMine у ботов", false);
@@ -37,11 +35,10 @@ public final class Bots extends Module {
     private final BooleanSetting loop = new BooleanSetting("По кругу", true);
     private final SliderSetting rotation = (SliderSetting) new SliderSetting("Скорость ротации", 25.0, 5.0, 60.0, 1.0)
             .hidden(() -> !autoMine.get());
-    private boolean keyWasDown;
 
     public Bots() {
         instance = this;
-        addSettings(new Setting[]{open, openKey, maxBots, chat, autoMine, first, last, loop, rotation});
+        addSettings(new Setting[]{open, maxBots, chat, autoMine, first, last, loop, rotation});
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> BotManager.get().shutdown());
     }
 
@@ -81,7 +78,6 @@ public final class Bots extends Module {
     public void onEnable() {
         super.onEnable();
         apply();
-        this.keyWasDown = true;
     }
 
     /** Turning the module on by hand opens the menu; loading a config does not. */
@@ -94,8 +90,5 @@ public final class Bots extends Module {
     @EventInit
     public void onUpdate(EventUpdate event) {
         apply();
-        boolean down = this.openKey.isPressed();
-        if (down && !this.keyWasDown && mc.currentScreen == null) openMenu();
-        this.keyWasDown = down;
     }
 }

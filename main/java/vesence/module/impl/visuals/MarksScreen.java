@@ -96,6 +96,11 @@ public final class MarksScreen extends Screen {
     private float marksScroll;
     private float marksShownScroll;
     private float marksMinScroll;
+    private float accountScroll;
+    private float accountShownScroll;
+    private float accountMinScroll;
+    private float accountPanelX, accountPanelY, accountPanelW, accountPanelH;
+    private boolean capturingBind;
     private float friendsListX, friendsListY, friendsListW, friendsListH;
     private float marksListX, marksListY, marksListW, marksListH;
     private final List<Hit> hits = new ArrayList<>();
@@ -138,6 +143,7 @@ public final class MarksScreen extends Screen {
     @Override
     public void removed() {
         this.focused = null;
+        this.capturingBind = false;
         saveFields();
     }
 
@@ -203,7 +209,18 @@ public final class MarksScreen extends Screen {
         rect(x, top, w, panelH, 6, accent(20));
         float cx = x + 10;
         float cw = w - 20;
-        float cy = top + 9;
+        this.accountPanelX = x;
+        this.accountPanelY = top;
+        this.accountPanelW = w;
+        this.accountPanelH = panelH - 34;
+        this.accountShownScroll += (this.accountScroll - this.accountShownScroll) * 0.3F;
+        float viewY = top + 4;
+        float viewH = panelH - 40;
+        this.r.pushClipRect(x * k, viewY * k, w * k, viewH * k);
+        this.clipTop = viewY;
+        this.clipBottom = viewY + viewH;
+        float contentTop = top + 9;
+        float cy = contentTop + this.accountShownScroll;
         text("Server URL", cx, cy, 7, DIM);
         cy += 11;
         field(this.url, cx, cy, cw, 18, mx, my);
@@ -235,11 +252,62 @@ public final class MarksScreen extends Screen {
 
         cy = stepperRow(cx, cy, cw, "Sync interval (s)", module.syncInterval, mx, my);
         cy = stepperRow(cx, cy, cw, "Mark distance (0=inf)", module.maxDistance, mx, my);
+        cy += 4;
+        rect(cx, cy, cw, 1, 0.5F, accent(40));
+        cy += 8;
+
+        text("Mark", cx, cy, 7, DIM);
+        cy += 12;
+        cy = bindRow(cx, cy, cw, mx, my);
+        cy = modeRow(cx, cy, cw, mx, my);
+        cy = toggleRow(cx, cy, cw, "Sound", module.sound, mx, my);
+        cy = toggleRow(cx, cy, cw, "Show coords", module.showCoords, mx, my);
+        cy = stepperRow(cx, cy, cw, "Lifetime (s)", module.lifetime, mx, my);
+        cy = stepperRow(cx, cy, cw, "Icon size", module.size, mx, my);
+        cy = stepperRow(cx, cy, cw, "Range", module.maxRange, mx, my);
+        cy = stepperRow(cx, cy, cw, "Volume", module.volume, mx, my);
+
+        float total = cy - contentTop;
+        this.accountMinScroll = Math.min(viewH - total, 0.0F);
+        this.accountScroll = MathHelper.clamp(this.accountScroll, this.accountMinScroll, 0.0F);
+        this.r.popClipRect();
+        this.clipTop = Float.NEGATIVE_INFINITY;
+        this.clipBottom = Float.POSITIVE_INFINITY;
+
         button(cx, top + panelH - 28, cw, 18, "Sync now", 0, module.isSignedIn(), mx, my,
                 () -> {
                     saveFields();
                     module.marksFetchAll(message -> say(message, !looksOk(message)));
                 });
+    }
+
+    private float bindRow(float x, float y, float w, int mx, int my) {
+        boolean hover = inside(mx, my, x, y, w, 14);
+        rect(x, y, w, 14, 4, accent(this.capturingBind ? 40 : hover ? 18 : 10));
+        outline(x, y, w, 14, 4, accent(this.capturingBind ? 200 : 40));
+        text("Mark key (click, press a key)", x + 6, y + 3.25F, 7.5F, WHITE);
+        String value = this.capturingBind ? "..." : module.key.label();
+        text(fit(value, 7.5F, 70), x + w - 6 - textWidth(fit(value, 7.5F, 70), 7.5F), y + 3.25F, 7.5F,
+                this.capturingBind ? GREEN : DIM);
+        hit(x, y, w, 14, () -> this.capturingBind = true);
+        return y + 17;
+    }
+
+    private float modeRow(float x, float y, float w, int mx, int my) {
+        text("Mode", x, y + 4.5F, 7.5F, WHITE);
+        String[] labels = {"Circle", "Simple"};
+        float bw = 62.0F;
+        float bx = x + w - bw * 2 - 4;
+        for (int i = 0; i < labels.length; i++) {
+            final int index = i;
+            boolean selected = module.mode.get() != null && module.mode.get().equals(module.mode.modes.get(i));
+            button(bx + i * (bw + 4), y, bw, 16, labels[i], selected ? accent() : 0, true, mx, my, () -> {
+                module.mode.currentMode = module.mode.modes.get(index);
+                module.mode.index = index;
+                autosave();
+            });
+        }
+        return y + 20;
     }
 
     private float toggleRow(float x, float y, float w, String label, BooleanSetting setting, int mx, int my) {
@@ -498,6 +566,12 @@ public final class MarksScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         double x = click.x() / this.zoom;
         double y = click.y() / this.zoom;
+        if (this.capturingBind && click.button() != 0) {
+            module.key.set(-100 - click.button());
+            this.capturingBind = false;
+            autosave();
+            return true;
+        }
         for (int i = this.hits.size() - 1; i >= 0; i--) {
             Hit hit = this.hits.get(i);
             if (click.button() != 0) continue;
@@ -515,7 +589,9 @@ public final class MarksScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         double x = mx / this.zoom;
         double y = my / this.zoom;
-        if (inside(x, y, this.friendsListX, this.friendsListY, this.friendsListW, this.friendsListH)) {
+        if (inside(x, y, this.accountPanelX, this.accountPanelY, this.accountPanelW, this.accountPanelH)) {
+            this.accountScroll = MathHelper.clamp(this.accountScroll + (float) (vertical * 30.0), this.accountMinScroll, 0.0F);
+        } else if (inside(x, y, this.friendsListX, this.friendsListY, this.friendsListW, this.friendsListH)) {
             this.friendsScroll = MathHelper.clamp(this.friendsScroll + (float) (vertical * 30.0), this.friendsMinScroll, 0.0F);
         } else if (inside(x, y, this.marksListX, this.marksListY, this.marksListW, this.marksListH)) {
             this.marksScroll = MathHelper.clamp(this.marksScroll + (float) (vertical * 30.0), this.marksMinScroll, 0.0F);
@@ -527,6 +603,12 @@ public final class MarksScreen extends Screen {
     public boolean keyPressed(KeyInput input) {
         int key = input.key();
         boolean control = (input.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+        if (this.capturingBind) {
+            module.key.set(key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_BACKSPACE ? -1 : key);
+            this.capturingBind = false;
+            autosave();
+            return true;
+        }
         if (this.focused != null) {
             switch (key) {
                 case GLFW.GLFW_KEY_V -> {
