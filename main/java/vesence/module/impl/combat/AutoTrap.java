@@ -21,6 +21,9 @@ import vesence.event.impl.EventUpdate;
 import vesence.module.api.Category;
 import vesence.module.api.IModule;
 import vesence.module.api.Module;
+import vesence.module.api.setting.Setting;
+import vesence.module.api.setting.impl.BooleanSetting;
+import vesence.module.api.setting.impl.SliderSetting;
 import vesence.utils.phobia.PhobiaRotation;
 import vesence.utils.swap.InventoryUtils;
 
@@ -50,6 +53,17 @@ public final class AutoTrap extends Module {
 
     private int tickDelay = 0;
     private final Random rnd = new Random();
+
+    // ExoWare's SelfTrap has no settings UI — its delay is hardcoded as
+    // 1 + rnd.nextInt(3). Exposed here with that exact behavior as the default.
+    private final BooleanSetting randomDelay = new BooleanSetting("Случайная задержка", true)
+            .description("Задержка между блоками как в оригинале: случайно 1-3 тика");
+    private final SliderSetting delay = new SliderSetting("Задержка", 0.0, 0.0, 10.0, 1.0)
+            .hidden(() -> randomDelay.get());
+
+    public AutoTrap() {
+        addSettings(new Setting[]{randomDelay, delay});
+    }
 
     @Override
     public void onEnable() {
@@ -123,7 +137,7 @@ public final class AutoTrap extends Module {
             mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
             mc.player.swingHand(Hand.MAIN_HAND);
 
-            tickDelay = 1 + rnd.nextInt(3);
+            tickDelay = randomDelay.get() ? 1 + rnd.nextInt(3) : (int) delay.get().doubleValue();
             index++;
             return;
         }
