@@ -266,7 +266,7 @@ public final class CrystalAura extends Module {
             if (!(entity instanceof EndCrystalEntity crystal) || !crystal.isAlive() || crystal.isRemoved()
                     || attacked.containsKey(crystal.getId())) continue;
             if (self.getEyePos().squaredDistanceTo(closestPoint(crystal)) > 9.0) continue;
-            if (antiPhantom.get() && recentlyAttackedPos(crystal.getBlockPos())) continue;
+            if (antiPhantom.get() && (recentlyAttackedPos(crystal.getBlockPos()) || crystal.age < 2)) continue;
             Vec3d center = Vec3d.ofCenter(crystal.getBlockPos());
             double damage = damage(center, target);
             double score = damage + 30.0;
@@ -435,7 +435,7 @@ public final class CrystalAura extends Module {
         Entity entity = plan.entity();
         if (!(entity instanceof EndCrystalEntity) || !entity.isAlive() || entity.isRemoved()
                 || attacked.containsKey(entity.getId())
-                || (antiPhantom.get() && recentlyAttackedPos(entity.getBlockPos()))) {
+                || (antiPhantom.get() && (recentlyAttackedPos(entity.getBlockPos()) || entity.age < 2))) {
             plan = null;
             planTicks = 0;
             return;
@@ -558,7 +558,9 @@ public final class CrystalAura extends Module {
         float pitchDelta = pitch - smoothPitch;
         float length = (float) Math.hypot(yawDelta, pitchDelta);
         if (length > 0.001F) {
-            float step = MathHelper.clamp(length * speed * 0.8F + 2.5F, 2.5F, 25.0F + 35.0F * speed);
+            // Matrix/Grim aim-safe cap: at most ~32 degrees per tick in ReallyWorld mode
+            // (speed 0.65) instead of ~48, no snap turns.
+            float step = MathHelper.clamp(length * speed * 0.8F + 2.5F, 2.5F, 18.0F + 22.0F * speed);
             step = Math.min(step, length);
             smoothYaw = MathHelper.wrapDegrees(smoothYaw + yawDelta / length * step);
             smoothPitch = MathHelper.clamp(smoothPitch + pitchDelta / length * step, -90.0F, 90.0F);
