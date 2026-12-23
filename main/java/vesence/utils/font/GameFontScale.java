@@ -31,9 +31,14 @@ public final class GameFontScale {
                 && client.getResourcePackManager().getEnabledIds().contains(PACK_ID);
     }
 
+    private static Boolean lastSetting;
+
     /**
      * Switches the RealClient font pack on or off. Off means the client uses the standard
      * Minecraft font everywhere the pack would have replaced it.
+     * Reloads resources only when the user toggles the setting during the session;
+     * the initial sync at launch just fixes the pack list (applied on the next
+     * natural reload) so startup doesn't load the packs twice.
      */
     public static void applyPackEnabled(boolean enabled) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -41,19 +46,21 @@ public final class GameFontScale {
         // Never reload mid-load (server pack downloading / resource reload in progress):
         // that restarts the reload and looks like the pack being fetched twice.
         if (client.getOverlay() != null) return;
+        boolean userToggled = lastSetting != null && lastSetting != enabled;
+        lastSetting = enabled;
         if (packEnabled() == enabled) return;
         boolean changed = enabled
                 ? client.getResourcePackManager().enable(PACK_ID)
                 : client.getResourcePackManager().disable(PACK_ID);
         if (changed) {
             baked = 0;
-            // Persist the pack list now, so the enable+reload happens once ever instead
-            // of on every launch (options are only saved on clean exit otherwise).
             try {
                 client.options.write();
             } catch (Throwable ignored) {
             }
-            client.reloadResources();
+            if (userToggled) {
+                client.reloadResources();
+            }
         }
     }
 
@@ -63,15 +70,11 @@ public final class GameFontScale {
         return Math.max(1, Math.min(8, client.getWindow().getScaleFactor()));
     }
 
-    /** Called after the window scale changed: re-bake the font when it was baked for another scale. */
+    /** Called after the window scale changed. Font glyphs are oversampled at 2x scale
+     *  and smooth-sampled, so a GUI scale change no longer reloads the whole resource
+     *  pack just to re-bake them — only the remembered bake scale is updated. */
     public static void onResolutionChanged(MinecraftClient client) {
-        int was = baked;
-        if (was == 0 || client == null || client.getWindow() == null || client.getOverlay() != null) return;
-        int now = current();
-        if (now == was) return;
-        if (client.getResourcePackManager() == null
-                || !client.getResourcePackManager().getEnabledIds().contains(PACK_ID)) return;
-        baked = now;
-        client.reloadResources();
+        if (client == null || client.getWindow() == null) return;
+        baked = current();
     }
 }

@@ -72,6 +72,8 @@ public final class PackPriority {
             client.options.write();
         } catch (Throwable ignored) {
         }
-        client.reloadResources();
+        // No reloadResources here: reordering right after a server pack applied made
+        // the game load its packs twice on every join. The new order is persisted
+        // and takes effect on the next natural reload.
     }
 }
