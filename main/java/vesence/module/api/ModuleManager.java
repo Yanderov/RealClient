@@ -147,6 +147,7 @@ public class ModuleManager {
       this.module.add(new NoPush());
       this.module.add(new vesence.module.impl.movement.FreeCam());
       this.module.add(new vesence.module.impl.movement.NoWeb());
+      this.module.add(new vesence.module.impl.movement.ElytraMotion());
       this.module.add(new AirStuck());
       this.module.add(new ChatHelper());
       this.module.add(new vesence.module.impl.misc.AutoEvent());
