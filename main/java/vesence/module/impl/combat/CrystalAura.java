@@ -86,6 +86,10 @@ public final class CrystalAura extends Module {
     private final BooleanSetting tunnel = (BooleanSetting) new BooleanSetting("Делать подкоп", true)
             .hidden(() -> !this.mode.is("Default"));
     private final SliderSetting delay = new SliderSetting("Задержка (ms)", 0.0, 0.0, 500.0, 10.0);
+    private final BooleanSetting antiSuicide = new BooleanSetting("Анти-самоубийство", true);
+    private final SliderSetting maxSelfDamage = new SliderSetting("Макс. самоурон", 12.0, 0.0, 36.0, 0.5);
+    private final SliderSetting minBreakDamage = new SliderSetting("Мин. урон взрыва", 1.0, 0.0, 36.0, 0.5);
+    private final BooleanSetting antiPhantom = new BooleanSetting("Анти-фантом", true);
     private final BooleanSetting render = new BooleanSetting("Рендер", true);
 
     private final NEWSmoothAngle smooth = new NEWSmoothAngle();
@@ -93,6 +97,7 @@ public final class CrystalAura extends Module {
     private final Map<DamageKey, Float> damageCache = new HashMap<>();
     private final Map<BlockPos, Long> recentPlaced = new ConcurrentHashMap<>();
     private final Map<Integer, Long> attacked = new ConcurrentHashMap<>();
+    private final Map<BlockPos, Long> attackedPos = new ConcurrentHashMap<>();
 
     private int holdTicks;
     private int previousSlot = -1;
@@ -113,7 +118,7 @@ public final class CrystalAura extends Module {
     public CrystalAura() {
         INSTANCE = this;
         vesence.module.impl.misc.CrystalOptimizer.crystalAuraActive = () -> enable;
-        addSettings(new Setting[]{mode, rotation, rotationSpeed, tunnel, delay, render});
+        addSettings(new Setting[]{mode, rotation, rotationSpeed, tunnel, delay, antiSuicide, maxSelfDamage, minBreakDamage, antiPhantom, render});
     }
 
     @Override
@@ -123,6 +128,7 @@ public final class CrystalAura extends Module {
         flashes.clear();
         recentPlaced.clear();
         attacked.clear();
+        attackedPos.clear();
         damageCache.clear();
         if (previousSlot != -1 && mc.player != null) {
             mc.player.getInventory().setSelectedSlot(previousSlot);
@@ -163,6 +169,7 @@ public final class CrystalAura extends Module {
         if (player.isUsingItem()) return;
         long now = System.currentTimeMillis();
         attacked.entrySet().removeIf(entry -> now - entry.getValue() > 1500L);
+        attackedPos.entrySet().removeIf(entry -> now - entry.getValue() > 700L);
         recentPlaced.entrySet().removeIf(entry -> now - entry.getValue() > 400L);
         if (holdTicks > 0) holdTicks--;
         if (holdTicks == 0 && previousSlot != -1) {
@@ -202,6 +209,7 @@ public final class CrystalAura extends Module {
             if (plan.kind() == Kind.EXPLOSION) {
                 keep = plan.entity() instanceof EndCrystalEntity current && current.isAlive() && !current.isRemoved()
                         && !attacked.containsKey(current.getId())
+                        && !(antiPhantom.get() && recentlyAttackedPos(current.getBlockPos()))
                         && player.getEyePos().squaredDistanceTo(closestPoint(current)) <= 9.0;
             } else if (plan.kind() == Kind.PLACE_CRYSTAL) {
                 BlockPos pos = plan.pos();
@@ -258,11 +266,12 @@ public final class CrystalAura extends Module {
             if (!(entity instanceof EndCrystalEntity crystal) || !crystal.isAlive() || crystal.isRemoved()
                     || attacked.containsKey(crystal.getId())) continue;
             if (self.getEyePos().squaredDistanceTo(closestPoint(crystal)) > 9.0) continue;
+            if (antiPhantom.get() && recentlyAttackedPos(crystal.getBlockPos())) continue;
             Vec3d center = Vec3d.ofCenter(crystal.getBlockPos());
             double damage = damage(center, target);
             double score = damage + 30.0;
-            if (score <= bestScore || damage < 1.0) continue;
-            if (damage(center, self) > 30.0) continue;
+            if (score <= bestScore || damage < minBreakDamage.get().doubleValue()) continue;
+            if (selfTooDangerous(damage(center, self), self)) continue;
             BlockPos below = crystal.getBlockPos().down();
             float[] angles = anglesTo(facePoint(below, Direction.UP), self);
             BlockHitResult hit = blockHit(angles, below, 4.5);
@@ -308,7 +317,7 @@ public final class CrystalAura extends Module {
                     double damage = damageObsidian(Vec3d.ofCenter(crystalPos), target, place);
                     double score = damage + 13.0;
                     if (score <= bestScore || damage < 1.5) continue;
-                    if (damageObsidian(Vec3d.ofCenter(crystalPos), self, place) > 30.0) continue;
+                    if (selfTooDangerous(damageObsidian(Vec3d.ofCenter(crystalPos), self, place), self)) continue;
                     if (blocker(entities, crystalPos) == Blocker.ITEM) return Plan.none(Kind.AWAITING);
                     bestScore = score;
                     bestPos = cursor.toImmutable();
@@ -331,6 +340,7 @@ public final class CrystalAura extends Module {
                     cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     if (cursor.getY() >= (int) target.getY() || !isBase(cursor)) continue;
                     BlockPos above = cursor.up();
+                    if (antiPhantom.get() && recentlyAttackedPos(above)) continue;
                     if (occupied(entities, above)) continue;
                     Long placed = recentPlaced.get(cursor);
                     if (placed == null) placed = recentPlaced.get(above);
@@ -348,7 +358,7 @@ public final class CrystalAura extends Module {
                     double damage = damage(Vec3d.ofCenter(above), target);
                     double score = damage + 19.0;
                     if (score <= bestScore || damage < 1.5) continue;
-                    if (damage(Vec3d.ofCenter(above), self) > 30.0) continue;
+                    if (selfTooDangerous(damage(Vec3d.ofCenter(above), self), self)) continue;
                     bestScore = score;
                     bestPos = cursor.toImmutable();
                     bestSide = side;
@@ -387,7 +397,7 @@ public final class CrystalAura extends Module {
                         double damage = damageRemoved(Vec3d.ofCenter(above), target, above);
                         double score = damage + 7.0;
                         if (score <= mineScore || damage < 1.5) continue;
-                        if (damageRemoved(Vec3d.ofCenter(above), self, above) > 30.0) continue;
+                        if (selfTooDangerous(damageRemoved(Vec3d.ofCenter(above), self, above), self)) continue;
                         mineScore = score;
                         minePos = above.toImmutable();
                         mineSide = side;
@@ -395,7 +405,7 @@ public final class CrystalAura extends Module {
                         double damage = damage(Vec3d.ofCenter(above), target);
                         double score = damage + 7.0;
                         if (score <= openScore || damage < 1.5) continue;
-                        if (damage(Vec3d.ofCenter(above), self) > 30.0) continue;
+                        if (selfTooDangerous(damage(Vec3d.ofCenter(above), self), self)) continue;
                         openScore = score;
                         openPos = base;
                         openSide = side;
@@ -424,21 +434,27 @@ public final class CrystalAura extends Module {
     private void explode() {
         Entity entity = plan.entity();
         if (!(entity instanceof EndCrystalEntity) || !entity.isAlive() || entity.isRemoved()
-                || attacked.containsKey(entity.getId())) {
+                || attacked.containsKey(entity.getId())
+                || (antiPhantom.get() && recentlyAttackedPos(entity.getBlockPos()))) {
             plan = null;
             planTicks = 0;
             return;
         }
-        if (!(freeRotation() || rayHits(serverAngles(), 3.0, entity.getBoundingBox()))) return;
+        boolean aimed = rayHits(serverAngles(), 3.0, entity.getBoundingBox());
+        if (antiPhantom.get() ? !aimed : !(freeRotation() || aimed)) return;
         long now = System.currentTimeMillis();
         if (now - lastAttack < delay.get().longValue()) return;
         attacked.put(entity.getId(), now);
+        attackedPos.put(entity.getBlockPos().toImmutable(), now);
         recentPlaced.remove(entity.getBlockPos().down());
         recentPlaced.remove(entity.getBlockPos());
         mc.interactionManager.attackEntity(mc.player, entity);
         mc.player.swingHand(Hand.MAIN_HAND);
         lastAttack = now;
-        entity.discard();
+        // Anti-phantom: don't discard the crystal locally — if the server rejected the
+        // hit, a client-side discard desyncs and the next place/attack flags as phantom.
+        // The server removal packet cleans the entity up a tick later instead.
+        if (!antiPhantom.get()) entity.discard();
         plan = null;
         planTicks = 0;
     }
@@ -452,9 +468,11 @@ public final class CrystalAura extends Module {
         }
         BlockHitResult hit = blockHit(serverAngles(), pos, 4.5);
         boolean ready = hit != null;
-        if (freeRotation()) {
+        // Anti-phantom: never fabricate a hit the crosshair isn't actually on — the server
+        // rejects those placements and repeated tries flag.
+        if (freeRotation() && hit == null && !antiPhantom.get()) {
             ready = true;
-            if (hit == null) hit = new BlockHitResult(facePoint(pos, side), side, pos, false);
+            hit = new BlockHitResult(facePoint(pos, side), side, pos, false);
         }
         if (!ready) return;
         if (plan.kind() == Kind.BREAK) mine(pos, side);
@@ -671,6 +689,18 @@ public final class CrystalAura extends Module {
             }
         }
         return best;
+    }
+
+    /** Anti-suicide gate: predicted self damage above the cap, or lethal even under it. */
+    private boolean selfTooDangerous(float damage, PlayerEntity self) {
+        if (!antiSuicide.get()) return damage > 36.0F;
+        if (damage > maxSelfDamage.get().floatValue()) return true;
+        return damage >= self.getHealth() + self.getAbsorptionAmount();
+    }
+
+    private boolean recentlyAttackedPos(BlockPos pos) {
+        Long at = attackedPos.get(pos);
+        return at != null && System.currentTimeMillis() - at < 700L;
     }
 
     private float damage(Vec3d pos, PlayerEntity player) {
