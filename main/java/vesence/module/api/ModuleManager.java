@@ -156,6 +156,7 @@ public class ModuleManager {
             this.module.add(new ItemTracker());
       this.module.add(new vesence.module.impl.visuals.Cape());
       this.module.add(new vesence.module.impl.visuals.Attributes());
+      this.module.add(new vesence.module.impl.player.AutoTool());
       this.module.add(new vesence.module.impl.player.AutoMine());
       this.module.add(new vesence.module.impl.player.ChestCleaner());
       this.module.add(new vesence.module.impl.player.SphereHelper());

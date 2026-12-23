@@ -2441,3 +2441,7 @@ WetWorld / отражения	WetWorld / reflections
 Дистанция погони	Chase distance
 Перегон Nursultan	Nursultan overtake
 Дистанция перегона Nursultan	Nursultan overtake distance
+Брать из инвентаря	Take from inventory
+Возвращать слот	Restore slot
+Задержка возврата (мс)	Restore delay (ms)
+Автопереключение инструмента при ломании на legit-потоке	Auto tool switching when breaking on legit flow
