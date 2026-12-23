@@ -63,7 +63,7 @@ public final class SimpleMusicHudElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.is("Жидкое стекло") || realclient.module.impl.misc.ClickGui.isGlassStyle();}
+        return backgroundEffect.is("Жидкое стекло") || isHudGlassShader();}
 
     /** True when the lyrics pill is (or will be) shown; the editor frame and the layout use the same answer. */
     private boolean lyricsPillWanted() {

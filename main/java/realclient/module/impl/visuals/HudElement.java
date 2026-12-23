@@ -68,8 +68,12 @@ public abstract class HudElement {
         return hud != null && hud.hudShader.is("Рект");
     }
 
+    /**
+     * HUD surfaces follow the HUD shader type (Тип шейдера) only; the ClickGUI
+     * "Шейдер" setting governs GUI windows, exactly like ExoWare's separate settings.
+     */
     public static boolean isGlobalGlass() {
-        return ClickGui.isGlassStyle() || isHudGlassShader();
+        return isHudGlassShader();
     }
 
     public static void drawHudShadow(Renderer2D renderer, float x, float y, float w, float h,

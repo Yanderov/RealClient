@@ -42,7 +42,7 @@ public final class SimpleInventoryElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e") || realclient.module.impl.misc.ClickGui.isGlassStyle();}
+        return backgroundEffect.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D r, FontObject font, int screenWidth, int screenHeight, DrawContext ctx) {

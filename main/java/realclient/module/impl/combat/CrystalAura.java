@@ -34,6 +34,7 @@ import net.minecraft.world.RaycastContext;
 import realclient.event.EventInit;
 import realclient.event.impl.EventPacket;
 import realclient.event.player.EventInput;
+import realclient.event.player.EventPostMotion;
 import realclient.event.player.EventPreMotion;
 import realclient.event.render.EventRender3D;
 import realclient.event.render.EventScreen;
@@ -49,7 +50,6 @@ import realclient.module.impl.combat.newreleon.aura.NEWTargetFollow;
 import realclient.utils.chat.ClientChat;
 import realclient.utils.friends.FriendStorage;
 import realclient.utils.player.InventoryActionUtil;
-import realclient.utils.silentrot.SilentRotation;
 import realclient.utils.swap.InventoryUtils;
 import realclient.zenith.ZWorldRender;
 
@@ -98,6 +98,9 @@ public final class CrystalAura extends Module {
     private float rotateYaw;
     private float rotatePitch;
     private boolean rotationOwned;
+    private boolean aimApplied;
+    private float savedCamYaw;
+    private float savedCamPitch;
     private boolean correctionActive;
     private int attackOriginalSlot = -1;
     private boolean attackSlotSwapped;
@@ -1322,23 +1325,41 @@ public final class CrystalAura extends Module {
         }
     }
 
+    /**
+     * Silent aim like ExoWare's EventMotion rotation: the aim yaw/pitch is put on
+     * the player only for the outgoing movement packet (this runs at packet HEAD),
+     * and the real camera angles are restored right after the packet (PostMotion).
+     * The camera never turns.
+     */
     private void rotateTo(Vec3d vec) {
         float[] rot = rotations(vec);
         rotateYaw = rot[0];
         rotatePitch = rot[1];
-        SilentRotation.use(this);
-        SilentRotation.setRotation(rot[0], rot[1]);
+        if (mc.player != null) {
+            if (!aimApplied) {
+                savedCamYaw = mc.player.getYaw();
+                savedCamPitch = mc.player.getPitch();
+                aimApplied = true;
+            }
+            mc.player.setYaw(rot[0]);
+            mc.player.setPitch(rot[1]);
+        }
         rotationOwned = true;
+    }
+
+    @EventInit
+    public void onPostMotion(EventPostMotion event) {
+        if (aimApplied && mc.player != null) {
+            mc.player.setYaw(savedCamYaw);
+            mc.player.setPitch(savedCamPitch);
+        }
+        aimApplied = false;
     }
 
     private void releaseRotation() {
         if (!rotationOwned) return;
         rotationOwned = false;
         correctionActive = false;
-        if (mc.player != null) {
-            SilentRotation.use(this);
-            SilentRotation.setRotation(mc.player.getYaw(), mc.player.getPitch());
-        }
     }
 
     private void clearTracked() {
