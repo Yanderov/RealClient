@@ -125,8 +125,14 @@ public abstract class PanelScreen extends Screen {
                 float x = (screenWidth - panelWidth()) / 2.0F;
                 float y = (screenHeight - panelHeight()) / 2.0F;
                 rect(0, 0, screenWidth, screenHeight, 0, argb(0, 0, 0, 60));
-                this.r.blur(x * k, y * k, panelWidth() * k, panelHeight() * k, 10, 8 * k, 1.0F);
-                rect(x, y, panelWidth(), panelHeight(), 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.80f));
+if (realclient.module.impl.misc.ClickGui.isGlassStyle()) {
+                    this.r.glass(x * k, y * k, panelWidth() * k, panelHeight() * k, 8 * k, new java.awt.Color(255, 255, 255, 10), 1.0F,
+                            realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
+                    rect(x, y, panelWidth(), panelHeight(), 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.45f));
+                } else {
+                    this.r.blur(x * k, y * k, panelWidth() * k, panelHeight() * k, 10, 8 * k, 1.0F);
+                    rect(x, y, panelWidth(), panelHeight(), 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.80f));
+                }
                 outline(x, y, panelWidth(), panelHeight(), 8, accent(85));
                 draw(x, y, Math.round(mouseX / this.zoom), Math.round(mouseY / this.zoom));
             } finally {
@@ -241,7 +247,9 @@ public abstract class PanelScreen extends Screen {
     protected void button(float x, float y, float w, float h, String label, int mx, int my, Runnable action) {
         boolean hover = hovered(mx, my, x, y, w, h);
         // HUD/GUI panel look: dark translucent fill, thin accent outline, brightens on hover.
-        rect(x, y, w, h, 4, hover ? argb(12, 12, 18, 215) : argb(8, 8, 12, 180));
+        rect(x, y, w, h, 4, hover
+                ? ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.30f), 0.90f)
+                : ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.15f), 0.80f));
         outline(x, y, w, h, 4, accent(hover ? 190 : 85));
         String shown = fit(label, 7.5F, w - 6);
         text(shown, x + (w - textWidth(shown, 7.5F)) / 2, y + (h - 7.5F) / 2 + 0.5F, 7.5F, WHITE);

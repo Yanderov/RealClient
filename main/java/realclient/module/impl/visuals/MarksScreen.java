@@ -183,8 +183,14 @@ public final class MarksScreen extends Screen {
         float x = (screenWidth - w) / 2.0F;
         float y = (screenHeight - h) / 2.0F;
         rect(0, 0, screenWidth, screenHeight, 0, argb(0, 0, 0, 60));
-        this.r.blur(x * k, y * k, w * k, h * k, 10, 8 * k, 1.0F);
-        rect(x, y, w, h, 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.80f));
+        if (realclient.module.impl.misc.ClickGui.isGlassStyle()) {
+            this.r.glass(x * k, y * k, w * k, h * k, 8 * k, new java.awt.Color(255, 255, 255, 10), 1.0F,
+                    realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
+            rect(x, y, w, h, 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.45f));
+        } else {
+            this.r.blur(x * k, y * k, w * k, h * k, 10, 8 * k, 1.0F);
+            rect(x, y, w, h, 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.80f));
+        }
         outline(x, y, w, h, 8, accent(85));
         text("Marks", x + 12, y + 11, 10, WHITE);
         String account = module.isSignedIn()
@@ -531,7 +537,9 @@ public final class MarksScreen extends Screen {
         int fill;
         if (!enabled) fill = argb(8, 8, 12, 120);
         else if (color != 0) fill = hover ? brighter(color) : color;
-        else fill = hover ? argb(12, 18, 24, 215) : argb(8, 8, 12, 180);
+        else fill = hover
+                ? ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.30f), 0.90f)
+                : ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.15f), 0.80f);
         rect(x, y, w, h, 4, fill);
         outline(x, y, w, h, 4, enabled ? accent(hover ? 190 : 85) : accent(30));
         float size = h >= 18 ? 8 : 7.5F;
