@@ -13,6 +13,7 @@ import vesence.module.api.setting.Setting;
 import vesence.module.impl.combat.newreleon.NEWAttackAura;
 import vesence.utils.phobia.PhobiaRotation;
 import vesence.utils.phobia.combat.AuraAimOptions;
+import vesence.utils.phobia.combat.CombatItemUse;
 import vesence.utils.phobia.combat.TargetTimers;
 import vesence.utils.phobia.elytra.ElytraPursuit;
 import vesence.utils.phobia.elytra.PredictiveElytraTargeting;
@@ -42,6 +43,9 @@ public class ElytraTarget extends PhobiaModule {
     private final AuraAimOptions bravo;
     public final NumberSetting predictFillAlpha;
     public final NumberSetting bravoStrength;
+    public final BooleanSetting autoFirework;
+    public final NumberSetting fireworkTiming;
+    private long lastFireworkAt;
     public boolean disableForward;
 
     public final ModeSetting predictMode = this.register(new ModeSetting(
@@ -60,6 +64,8 @@ public class ElytraTarget extends PhobiaModule {
         this.distance = this.register(new NumberSetting("Сила предикта", 2.7, 1.0, 5.0, 0.1).visibleWhen(() -> this.predictMode.is("ReallyWorld")));
         this.pursuitdistance = this.register(new NumberSetting("Дистанция преследования", 30.0, 10.0, 100.0, 5.0));
         this.bravoStrength = this.register(new NumberSetting("Сила предикта Bravo", 3.0, 0.0, 10.0, 0.5).visibleWhen(this::isBravo));
+        this.autoFirework = this.register(new BooleanSetting("Авто-фейерверк", false));
+        this.fireworkTiming = this.register(new NumberSetting("Тайминг фейерверка (мс)", 1000.0, 10.0, 3000.0, 10.0).visibleWhen(this.autoFirework::getValue));
         this.hurtTimer = new MillisecondTimer();
         this.rwNew = new SmartElytraTargeting(this);
         this.bravo = new AuraAimOptions(this);
@@ -190,6 +196,7 @@ public class ElytraTarget extends PhobiaModule {
     public void onPlayerTick(EventUpdate event) {
         this.pollSettingListeners();
         PhobiaRotation.use(this);
+        this.tickAutoFirework();
         if (mc.player == null) {
             ElytraPursuit.resetState();
             this.disableForward = false;
@@ -245,6 +252,23 @@ public class ElytraTarget extends PhobiaModule {
         this.resetAll();
     }
 
+    /** AutoFirework: while pursuing on elytra, use a firework rocket every timing ms. */
+    private void tickAutoFirework() {
+        if (!this.autoFirework.getValue() || mc.player == null || mc.world == null || !mc.player.isGliding()) {
+            return;
+        }
+        LivingEntity target = auraTarget();
+        if (target == null || !this.isPursuing(target)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - this.lastFireworkAt < this.fireworkTiming.getValue().longValue()) {
+            return;
+        }
+        this.lastFireworkAt = now;
+        CombatItemUse.use();
+    }
+
     private void resetAll() {
         this.rwNew.reset();
         this.bravo.reset();
@@ -252,6 +276,7 @@ public class ElytraTarget extends PhobiaModule {
         ElytraPursuit.resetState();
         this.disableForward = false;
         this.visualReverseWasActive = false;
+        this.lastFireworkAt = System.currentTimeMillis();
     }
 
     @Override

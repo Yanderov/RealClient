@@ -91,9 +91,10 @@ public final class SmartElytraTargeting {
             (long) player.age - this.slowdownTick > 1L) {
             this.clearSlowdown();
         }
-        if (this.flightActive() && 
-            this.target() != null && 
-            this.autoRocket.getValue() && 
+        if (this.flightActive() &&
+            this.target() != null &&
+            this.autoRocket.getValue() &&
+            !this.owner.autoFirework.getValue() &&
             System.currentTimeMillis() - this.lastRocketMillis >= 1000L) {
             CombatItemUse.use();
             this.lastRocketMillis = System.currentTimeMillis();
