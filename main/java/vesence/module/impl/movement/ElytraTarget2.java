@@ -111,8 +111,6 @@ public final class ElytraTarget2 extends Module {
     private int directionIndex;
     private long lastHitTime;
     private LivingEntity lastTarget;
-    private int prevTargetHurtTime;
-    private int prevPlayerHurtTime;
 
     private long targetLastAttackTime;
 
@@ -138,7 +136,10 @@ public final class ElytraTarget2 extends Module {
     private float smoothPitch;
     private boolean hasSmooth;
 
+    public static ElytraTarget2 INSTANCE;
+
     public ElytraTarget2() {
+        INSTANCE = this;
         addSettings(new Setting[]{mode,
                 sila, silaTime,
                 perelet, predict,
@@ -218,7 +219,8 @@ public final class ElytraTarget2 extends Module {
                 if (firework.get()) {
                     long now = Util.getMeasuringTimeMs();
                     if (now - lastFireworkAt >= fireworkTime.get().longValue()) {
-                        if (trueFireWork) {
+                        // Fireworks are spent only while the aura actually holds a target.
+                        if (trueFireWork && currentAuraTarget() != null) {
                             vesence.utils.phobia.combat.CombatItemUse.use();
                         }
                         lastFireworkAt = now;
@@ -242,18 +244,9 @@ public final class ElytraTarget2 extends Module {
                 rotationPhase = 0;
             }
 
+            // nextPhase is triggered by the aura's own attack (see NEWStrikeManager),
+            // exactly like ExoWare's AttackAura.attackTarget — not by target hurtTime.
             LivingEntity target = currentAuraTarget();
-            if (target != null) {
-                if (target.hurtTime > 0 && prevTargetHurtTime == 0) {
-                    nextPhase(target);
-                }
-                prevTargetHurtTime = target.hurtTime;
-            }
-            if (mc.player.hurtTime > 0 && prevPlayerHurtTime == 0 && lastTarget != null) {
-                onTargetAttack(lastTarget);
-            }
-            prevPlayerHurtTime = mc.player.hurtTime;
-
             if (target != null) {
                 if (mode.is("Продвинутый")) {
                     overtakingElytra(target, false);
@@ -266,7 +259,7 @@ public final class ElytraTarget2 extends Module {
 
     @EventInit
     public void onRender3D(EventRender3D event) {
-        if (visual.get() && mc.player != null && mc.player.isGliding() && currentAuraTarget() != null) {
+        if (visual.get() && mode.is("Продвинутый") && mc.player != null && mc.player.isGliding() && currentAuraTarget() != null) {
             BlockPos pos = new BlockPos(x, y, z);
             ZWorldRender.queue(new Box(pos).contract(0.01), 0xFF80FF80);
         }
@@ -464,7 +457,6 @@ public final class ElytraTarget2 extends Module {
                 trueFireWork = true;
                 candidatePos = tryBetter;
             } else {
-                trueFireWork = false;
                 candidatePos = new Vec3d(candidatePos.x, Math.max(candidatePos.y, mc.player.getY() + 2), candidatePos.z);
             }
             modifiedPos = candidatePos;
