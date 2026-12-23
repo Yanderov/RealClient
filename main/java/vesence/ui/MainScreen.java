@@ -70,8 +70,6 @@ public class MainScreen extends Screen {
     private static final Identifier MENU_BACKGROUND_TEXTURE = Identifier.of("vesence", "images/main_menu/background.png");
     private static final Identifier SINGLE_PLAYER_TEXTURE = Identifier.of("vesence", "images/main_menu/single_player.png");
     private static final Identifier MULTI_PLAYER_TEXTURE = Identifier.of("vesence", "images/main_menu/multi_player.png");
-    private static final Identifier RU_FLAG_TEXTURE = Identifier.of("vesence", "images/main_menu/ru.png");
-    private static final Identifier UK_FLAG_TEXTURE = Identifier.of("vesence", "images/main_menu/uk.png");
 
     private static final String BG_VIDEO_RESOURCE = "assets/vesence/videos/menu";
     private VideoBackground videoBg;
@@ -183,7 +181,6 @@ public class MainScreen extends Screen {
     private float uniformExpandedH = COMPACT_H;
     private float langBtnFBX, langBtnFBY, langBtnFBW, langBtnFBH;
 
-    private float langFlagX, langFlagY, langFlagW, langFlagH, langFlagGap;
     private float telegramX, telegramW, siteX, siteW, devBlogsX, devBlogsW, socialLinksY, socialLinksH;
     private final Animation2 telegramHover = new Animation2();
     private final Animation2 siteHover = new Animation2();
@@ -462,6 +459,8 @@ public class MainScreen extends Screen {
         vanillaBtnPressed = false;
         vanillaRippleStartMillis = 0L;
         MainScreenHelper.clearVanillaBypass();
+        // English-only client: no language choice in the main menu, English by default.
+        settingsWindow.setSelectedLangMode(1);
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
@@ -881,8 +880,6 @@ public class MainScreen extends Screen {
         renderer.popTransform();
         renderer.popTransform();
 
-        renderLanguageSwitcher(renderer, sw, fbMX, fbMY);
-
         {
             float vanillaScale = currentMenuScale;
             vanillaBtnW = VANILLA_BTN_W * vanillaScale;
@@ -1143,30 +1140,6 @@ public class MainScreen extends Screen {
         renderer.popAlpha();
     }
 
-    private void renderLanguageSwitcher(Renderer2D renderer, int sw, float mouseX, float mouseY) {
-
-        float flagW = 38f, flagH = 26f, gap = 7f;
-        float groupW = flagW * 2f + gap;
-        langFlagX = sw - 30f - groupW;
-        langFlagY = 30f;
-        langFlagW = flagW;
-        langFlagH = flagH;
-        langFlagGap = gap;
-        boolean ru = settingsWindow.getSelectedLangMode() == 0;
-        float ukX = langFlagX + flagW + gap;
-        boolean ruHover = mouseX >= langFlagX && mouseX <= langFlagX + flagW && mouseY >= langFlagY && mouseY <= langFlagY + flagH;
-        boolean ukHover = mouseX >= ukX && mouseX <= ukX + flagW && mouseY >= langFlagY && mouseY <= langFlagY + flagH;
-
-        drawMenuShadow(renderer, langFlagX - 5, langFlagY - 5, groupW + 10, flagH + 10, 8);
-        renderer.rect(langFlagX - 5, langFlagY - 5, groupW + 10, flagH + 10, 8, MonoColor.getColor(0, 0, 0, 100));
-        int ruAlpha = ru ? 255 : (ruHover ? 205 : 125);
-        int ukAlpha = !ru ? 255 : (ukHover ? 205 : 125);
-        renderer.drawImage(RU_FLAG_TEXTURE, langFlagX, langFlagY, flagW, flagH,
-                ColorUtil.replAlpha(-1, ruAlpha), false, 4);
-        renderer.drawImage(UK_FLAG_TEXTURE, ukX, langFlagY, flagW, flagH,
-                ColorUtil.replAlpha(-1, ukAlpha), false, 4);
-    }
-
     private static void openSocialLink(String url) {
         try {
             Util.getOperatingSystem().open(url);
@@ -1273,18 +1246,6 @@ public class MainScreen extends Screen {
                     return true;
                 }
 
-                if (fbY >= langFlagY && fbY <= langFlagY + langFlagH) {
-                    float ruX = langFlagX;
-                    float ukX = langFlagX + langFlagW + langFlagGap;
-                    if (fbX >= ruX && fbX <= ruX + langFlagW) {
-                        settingsWindow.setSelectedLangMode(0);
-                        return true;
-                    }
-                    if (fbX >= ukX && fbX <= ukX + langFlagW) {
-                        settingsWindow.setSelectedLangMode(1);
-                        return true;
-                    }
-                }
                 for (int i = 0; i < buttons.size(); i++) {
                     Button btn = buttons.get(i);
                     if (lx >= btn.x && lx <= btn.x + btn.w

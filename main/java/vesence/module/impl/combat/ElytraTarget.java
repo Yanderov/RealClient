@@ -2,7 +2,10 @@ package vesence.module.impl.combat;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import vesence.event.EventInit;
 import vesence.event.impl.EventChangeWorld;
 import vesence.event.impl.EventUpdate;
@@ -47,6 +50,16 @@ public class ElytraTarget extends PhobiaModule {
     public final BooleanSetting autoFirework;
     public final NumberSetting fireworkTiming;
     private long lastFireworkAt;
+    /** Bypass choice: ReallyWorld (former TestRW predictor) or the Nursultan port. */
+    public final ModeSetting predictMode = this.register(new ModeSetting(
+            "Обход", "ReallyWorld", "ReallyWorld", "Nursultan"));
+    public final NumberSetting nursultanChase = this.register(new NumberSetting(
+            "Дистанция погони", 50.0, 10.0, 200.0, 5.0).visibleWhen(this::isNursultan));
+    public final BooleanSetting nursultanOvertake = this.register(new BooleanSetting(
+            "Перегон Nursultan", true).visibleWhen(this::isNursultan));
+    public final NumberSetting nursultanOvertakeDist = this.register(new NumberSetting(
+            "Дистанция перегона Nursultan", 5.0, 0.0, 6.0, 1.0)
+            .visibleWhen(() -> this.isNursultan() && this.nursultanOvertake.getValue()));
     public boolean disableForward;
 
     private final SmartElytraTargeting rwNew;
@@ -95,9 +108,14 @@ public class ElytraTarget extends PhobiaModule {
         return false;
     }
 
-    /** ReallyWorld is the only predict mode now (former TestRW) — always on, no mode choice. */
+    /** ReallyWorld predictor (former TestRW), the default bypass. */
     public boolean isReallyWorld() {
-        return true;
+        return this.predictMode.is("ReallyWorld");
+    }
+
+    /** Nursultan port (chase range + overtake aim point with jitter), second bypass. */
+    public boolean isNursultan() {
+        return this.predictMode.is("Nursultan");
     }
 
     public boolean usesNewPredictor() {
@@ -154,6 +172,10 @@ public class ElytraTarget extends PhobiaModule {
         if (!this.isEnabled() || entity == null || mc.player == null || mc.world == null) {
             return false;
         }
+        if (this.isNursultan()) {
+            return mc.player.isGliding() && entity.isAlive()
+                    && mc.player.distanceTo(entity) <= this.nursultanChase.getValue();
+        }
         return this.testRw.overtaking(entity) && mc.player.distanceTo(entity) <= this.testRw.range();
     }
 
@@ -187,11 +209,13 @@ public class ElytraTarget extends PhobiaModule {
         this.disableForward = false;
         if (mc.player == null) {
             ElytraPursuit.resetState();
-        } else {
+        } else if (this.isReallyWorld()) {
             LivingEntity target = auraTarget();
             if (target != null && this.testRw.overtaking(target)) {
                 return;
             }
+            this.testRw.reset();
+        } else {
             this.testRw.reset();
         }
     }
@@ -264,6 +288,9 @@ public class ElytraTarget extends PhobiaModule {
         if (module == null || !mcPlayerGliding()) {
             return base;
         }
+        if (module.isNursultan()) {
+            return Math.max(base, module.nursultanChase.getValue());
+        }
         boolean gliding = candidate == null || candidate.isGliding() || module.testRw.active();
         if (module.isOvertakeEnabled() && gliding) {
             return Math.max(base, module.testRw.range());
@@ -282,7 +309,10 @@ public class ElytraTarget extends PhobiaModule {
             return false;
         }
         PhobiaRotation.use(module);
-        if (module.testRw.overtaking(target) && !resolverEnabled && module.testRw.rotate(target, player)) {
+        if (module.isNursultan() && !resolverEnabled && module.nursultanRotate(target, player)) {
+            return true;
+        }
+        if (module.isReallyWorld() && module.testRw.overtaking(target) && !resolverEnabled && module.testRw.rotate(target, player)) {
             return true;
         }
         return false;
@@ -299,7 +329,7 @@ public class ElytraTarget extends PhobiaModule {
         if (module == null || target == null) {
             return null;
         }
-        if (module.testRw.overtaking(target)) {
+        if (module.isReallyWorld() && module.testRw.overtaking(target)) {
             return module.testRw.canHit(target);
         }
         return null;
@@ -311,7 +341,7 @@ public class ElytraTarget extends PhobiaModule {
         if (module == null || target == null) {
             return null;
         }
-        if (module.testRw.overtaking(target) && module.testRw.unlimitedAttackRange()) {
+        if (module.isReallyWorld() && module.testRw.overtaking(target) && module.testRw.unlimitedAttackRange()) {
             return Boolean.TRUE;
         }
         return null;
@@ -320,6 +350,36 @@ public class ElytraTarget extends PhobiaModule {
     /** Готовность к удару: ReallyWorld не переопределяет (криты на элитрах — настройка ауры). */
     public static Boolean readyOverride(LivingEntity target, double auraAttackRange) {
         return null;
+    }
+
+    private static float[] anglesTo(Vec3d point, ClientPlayerEntity player) {
+        double dx = point.x - player.getX();
+        double dy = point.y - player.getEyeY();
+        double dz = point.z - player.getZ();
+        return new float[]{(float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F,
+                (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))};
+    }
+
+    /**
+     * Nursultan bypass rotation (ported from Nursultan ElytraTarget): aim at the
+     * overtake point — target center shifted along our own velocity by the overtake
+     * distance — with a small ±1° jitter on both axes. Returns false when not pursuing.
+     */
+    private boolean nursultanRotate(LivingEntity target, ClientPlayerEntity player) {
+        if (!this.nursultanOvertake.getValue() && !this.isPursuing(target)) {
+            return false;
+        }
+        Vec3d point = target.getBoundingBox().getCenter();
+        Vec3d velocity = player.getVelocity();
+        if (this.nursultanOvertake.getValue() && velocity.lengthSquared() > 1.0E-6) {
+            point = point.add(velocity.normalize().multiply(this.nursultanOvertakeDist.getValue().doubleValue()));
+        }
+        float[] angles = anglesTo(point, player);
+        float jitterYaw = (float) (Math.random() * 2.0 - 1.0);
+        float jitterPitch = (float) (Math.random() * 2.0 - 1.0);
+        PhobiaRotation.setRotation(angles[0] + jitterYaw,
+                MathHelper.clamp(angles[1] + jitterPitch, -90.0F, 90.0F));
+        return true;
     }
 
     /** Удар нанесён (SmartElytraTargeting.attacked). */

@@ -646,7 +646,7 @@ public class SettingsWindow {
         boolean animationsEnabled = !obj.has("animationsEnabled") || obj.get("animationsEnabled").getAsBoolean();
         int bgIndex = obj.has("bgIndex") ? clamp(obj.get("bgIndex").getAsInt(), BG_SHADER_PATHS.length) : 0;
         int selectedLangMode = obj.has("selectedLangMode")
-                ? clamp(obj.get("selectedLangMode").getAsInt(), LANG_MODES.length) : 0;
+                ? clamp(obj.get("selectedLangMode").getAsInt(), LANG_MODES.length) : 1;
         return new SettingsSnapshot(menuScaleIndex, guiScaleIndex, blurEnabled, showTime,
                 animationsEnabled, bgIndex, selectedLangMode);
     }

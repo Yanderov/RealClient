@@ -75,7 +75,7 @@ public final class SimpleTargetHudElement extends HudElement {
             "\u0427\u0430\u0441\u0442\u0438\u0446\u044b \u0437\u0430 \u0433\u043e\u043b\u043e\u0432\u043e\u0439", TargetHudHitParticles.HALO,
             TargetHudHitParticles.OFF, TargetHudHitParticles.HALO, TargetHudHitParticles.SHARDS);
     /** HUD style: the client's own card or the Phobia-style compact card. */
-    private final ModeSetting style = new ModeSetting("Стиль", "RealClient", "RealClient", "Phobia", "Quick 1", "Quick 2", "Compact", "Pills", "Minimal");
+    private final ModeSetting style = new ModeSetting("Стиль", "RealClient", "RealClient", "Phobia", "Quick 1", "Nursultan", "Compact", "Pills", "Minimal");
     private final Animation2 visibility = new Animation2();
     private final Animation2 health = new Animation2();
     private final Animation2 absorption = new Animation2();
@@ -144,8 +144,12 @@ public final class SimpleTargetHudElement extends HudElement {
             drawPhobiaCard(renderer, target, cardY, alpha);
             return;
         }
-        if (style.is("Quick 1") || style.is("Quick 2")) {
-            drawQuickCard(renderer, target, cardY, alpha, style.is("Quick 1"));
+        if (style.is("Quick 1")) {
+            drawQuickCard(renderer, target, cardY, alpha, true);
+            return;
+        }
+        if (style.is("Nursultan")) {
+            drawNursultanCard(renderer, target, cardY, alpha);
             return;
         }
         if (style.is("Compact") || style.is("Pills") || style.is("Minimal")) {
@@ -295,7 +299,8 @@ public final class SimpleTargetHudElement extends HudElement {
 
     private float styleWidth() {
         if (style.is("Phobia")) return 253.5f;
-        if (style.is("Quick 1") || style.is("Quick 2")) return QUICK_K * 105f;
+        if (style.is("Quick 1")) return QUICK_K * 105f;
+        if (style.is("Nursultan")) return 270f;
         if (style.is("Compact")) return 270f;
         if (style.is("Pills")) return 280f;
         if (style.is("Minimal")) return 240f;
@@ -305,7 +310,7 @@ public final class SimpleTargetHudElement extends HudElement {
     private float styleHeight() {
         if (style.is("Phobia")) return 70.1f;
         if (style.is("Quick 1")) return QUICK_K * 35f;
-        if (style.is("Quick 2")) return QUICK_K * 40f;
+        if (style.is("Nursultan")) return 72f;
         if (style.is("Compact")) return 74f;
         if (style.is("Pills")) return 84f;
         if (style.is("Minimal")) return 46f;
@@ -372,6 +377,75 @@ public final class SimpleTargetHudElement extends HudElement {
             if (hpPct > .005f) renderer.rect(barX, barY, barW * hpPct, k * 4f, k * 2f, accent);
             float ab = (float) absorption.get();
             if (ab > .005f) renderer.rect(barX, barY, barW * ab, k * 4f, k * 2f, ColorUtil.getColor(255, 255, 0, (int) (160 * alpha)));
+        }
+    }
+
+    /** Nursultan TargetInfoHud gist: dark window, head with an HP progress ring, name + hp, segmented hp line. */
+    private void drawNursultanCard(Renderer2D renderer, LivingEntity target, float cardY, float alpha) {
+        final float w = 270f, h = 72f;
+        int theme = Renderer2D.ColorUtil.getClientColor();
+        float hp = target.getHealth();
+        float maxHp = Math.max(1f, target.getMaxHealth());
+        float absorptionHp = target.getAbsorptionAmount();
+        health.update();
+        health.run(hp < 0f ? 1f : Math.min(1f, hp / maxHp), .3f, Easings.CUBIC_OUT, true);
+        absorption.update();
+        absorption.run(Math.min(1f, absorptionHp / maxHp), .3f, Easings.CUBIC_OUT, true);
+        float hpPct = Math.max(0f, Math.min(1f, (float) health.get()));
+        float absPct = Math.max(0f, Math.min(1f, (float) absorption.get()));
+
+        hudPanel(renderer, x, cardY, w, h, 14f, alpha);
+
+        float headSize = 46f;
+        float headX = x + 12f;
+        float headY = cardY + (h - headSize) * .5f;
+        float cx = headX + headSize * .5f;
+        float cy = headY + headSize * .5f;
+        headOrIcon(renderer, target, headX, headY, headSize, 10f, alpha);
+        float ringR = headSize * .5f + 6f;
+        renderer.circleOutline(cx, cy, ringR, -90f, 1f,
+                ColorUtil.getColor(255, 255, 255, (int) (28 * alpha)), 5f);
+        if (hpPct > .004f) {
+            renderer.circleOutline(cx, cy, ringR, -90f, hpPct,
+                    ColorUtil.replAlpha(theme, (int) (255 * alpha)), 5f);
+        }
+        if (absPct > .004f) {
+            renderer.circleOutline(cx, cy, ringR, -90f - (1f - hpPct) * 360f, absPct,
+                    ColorUtil.getColor(255, 196, 64, (int) (230 * alpha)), 5f);
+        }
+
+        int white = ColorUtil.replAlpha(-1, (int) (255 * alpha));
+        int accent = ColorUtil.replAlpha(theme, (int) (255 * alpha));
+        float textX = headX + headSize + 22f;
+        float right = x + w - 12f;
+        String hpText = hp < 0f ? "?" : String.format(java.util.Locale.ROOT, "%.1f", Math.max(0f, hp));
+        float hpW = renderer.measureText(FontRegistry.SF_SEMI, hpText, 31f).width;
+        float hpUnitW = renderer.measureText(FontRegistry.SF_SEMI, "hp", 24f).width;
+        float nameLine = textBaseline(cardY + 24f, 31f);
+        renderer.text(FontRegistry.SF_SEMI, textX, nameLine, 31f,
+                fit(renderer, target.getName().getString(), right - textX - hpW - hpUnitW - 10f), white);
+        renderer.textRight(FontRegistry.SF_SEMI, right - hpUnitW - 1.3f, nameLine, 31f, hpText, accent);
+        renderer.textRight(FontRegistry.SF_SEMI, right, nameLine, 24f, "hp",
+                ColorUtil.replAlpha(theme, (int) (153 * alpha)));
+
+        // Segmented hp line (cells), gold absorption segment on top from the right.
+        float barX = textX;
+        float barY = cardY + 52f;
+        float barW = right - barX;
+        float barH = 7f;
+        int cells = Math.max(1, Math.min(24, (int) Math.ceil(maxHp / 2f)));
+        float cellGap = 2.5f;
+        float cellW = (barW - cellGap * (cells - 1)) / cells;
+        renderer.rect(barX, barY, barW, barH, 2f, ColorUtil.getColor(0, 0, 0, (int) (70 * alpha)));
+        int filled = Math.round(hpPct * cells);
+        for (int i = 0; i < filled; i++) {
+            renderer.rect(barX + i * (cellW + cellGap), barY, cellW, barH, 2f, accent);
+        }
+        int absCells = Math.round(absPct * cells);
+        for (int i = 0; i < absCells; i++) {
+            float cellX = barX + barW - cellW - i * (cellW + cellGap);
+            renderer.rect(cellX, barY, cellW, barH, 2f,
+                    ColorUtil.getColor(255, 196, 64, (int) (230 * alpha)));
         }
     }
 

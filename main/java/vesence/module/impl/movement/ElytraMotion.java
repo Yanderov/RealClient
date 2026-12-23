@@ -29,7 +29,7 @@ public final class ElytraMotion extends Module {
 
     private enum Phase { FLY, FREEZE }
 
-    private final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный");
+    private final ModeSetting mode = new ModeSetting("Обход", "Обычный", "Обычный", "Nursultan");
     private final SliderSetting distance = new SliderSetting("Дистанция до игрока", 3.0, 0.0, 6.0, 0.1);
 
     private Phase phase = Phase.FLY;
@@ -54,6 +54,11 @@ public final class ElytraMotion extends Module {
         LivingEntity target = currentAuraTarget();
         if (target == null || target == mc.player || !target.isAlive()) {
             this.phase = Phase.FLY;
+            return;
+        }
+
+        if (mode.is("Nursultan")) {
+            nursultanMotion(target);
             return;
         }
 
@@ -96,6 +101,29 @@ public final class ElytraMotion extends Module {
         Vec3d look = Vec3d.fromPolar(mc.player.getPitch(), mc.player.getYaw());
         double speed = Math.max(0.9, Math.min(this.capturedSpeed, 1.6));
         mc.player.setVelocity(look.multiply(speed));
+    }
+
+    /**
+     * Nursultan bypass motion (ported from Nursultan ElytraTarget overtake): steer the
+     * velocity toward the overtake point — target center shifted along our own
+     * velocity by the set distance — keeping cruise speed, so flight keeps trailing
+     * the target instead of freezing/falling at the boundary.
+     */
+    private void nursultanMotion(LivingEntity target) {
+        Vec3d velocity = mc.player.getVelocity();
+        Vec3d dir = velocity.lengthSquared() > 1.0E-6
+                ? velocity.normalize()
+                : Vec3d.fromPolar(0.0F, mc.player.getYaw());
+        Vec3d point = target.getBoundingBox().getCenter()
+                .add(dir.multiply(distance.get().doubleValue()));
+        Vec3d toPoint = point.subtract(mc.player.getEntityPos());
+        if (toPoint.lengthSquared() < 1.0E-6) return;
+        double speed = Math.max(0.3, Math.min(velocity.length(), 1.2));
+        Vec3d desired = toPoint.normalize().multiply(speed);
+        mc.player.setVelocity(
+                velocity.x + (desired.x - velocity.x) * 0.25,
+                velocity.y + (desired.y - velocity.y) * 0.25,
+                velocity.z + (desired.z - velocity.z) * 0.25);
     }
 
     private LivingEntity currentAuraTarget() {
