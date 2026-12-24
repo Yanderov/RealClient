@@ -113,7 +113,7 @@ public final class CritEngine {
                 && !MC.player.getItemCooldownManager().isCoolingDown(Items.MACE.getDefaultStack()))) {
             LivingEntity previous = target;
             boolean fresh = previous == null || !isValidTarget(previous);
-            target = fresh && aura.critBlockBehindWalls.getValue()
+            target = fresh && aura.critBlockBehindWalls.getValue() && !aura.wallsIgnored()
                     ? search(false).or(() -> search(true)).orElse(null)
                     : search(true).orElse(null);
         }
@@ -249,7 +249,7 @@ public final class CritEngine {
         }
         Angle rotation = AngleConnection.INSTANCE.getRotation();
         if (!AuraUtil.raycast(rotation.getYaw(), rotation.getPitch(), aura.attackDistance(),
-                target, !aura.critBlockBehindWalls.getValue())) {
+                target, !aura.critBlockBehindWalls.getValue() || aura.wallsIgnored())) {
             return;
         }
         if (!canAttackNow()) {
@@ -373,6 +373,12 @@ public final class CritEngine {
         ATTACK_DISPATCH_DEPTH.set(depth + 1);
         try {
             MC.interactionManager.attackEntity(MC.player, attackTarget);
+            // RW wall bypass (newest WallBypass logic): the hit is sent twice.
+            // The sequence swing after this dispatch covers the first hit.
+            if (realclient.module.impl.combat.aura.target.WallBypass.applies(attackTarget)) {
+                MC.interactionManager.attackEntity(MC.player, attackTarget);
+                MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+            }
         } finally {
             if (depth == 0) {
                 ATTACK_DISPATCH_DEPTH.remove();
