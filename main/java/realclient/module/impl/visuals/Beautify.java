@@ -83,6 +83,11 @@ public final class Beautify extends Module {
         return on() && shader.is("Glass");
     }
 
+    /** Standalone menus (Bots, Marks, panels) opened from the GUI: glass when Beautify says Glass or the ClickGUI shader is Glass. */
+    public static boolean menuGlass() {
+        return isGlass() || realclient.module.impl.misc.ClickGui.isGlassStyle();
+    }
+
     /** Attaches the three moved helper modules (Camera Clip, Cinematic Camera, Animations). */
     public void attachMovedModules(Animations animations, InterpolateF5 cinematicCamera, CameraClip cameraClip) {
         this.animationsModule = animations;

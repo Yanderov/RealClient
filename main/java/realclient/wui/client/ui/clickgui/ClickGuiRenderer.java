@@ -79,7 +79,9 @@ public class ClickGuiRenderer {
             float openProgress = state.getOpenProgress(module);
             float moduleHeight = ClickGuiLayout.getModuleHeight(module, openProgress);
 
-            if (moduleY + moduleHeight + ClickGuiLayout.MODULE_GAP >= contentY && moduleY <= contentY + contentHeight) {
+            // At least ~10px of the header must be visible at the bottom edge, otherwise
+            // the next module shows as an empty sliver strip under the last full row.
+            if (moduleY + moduleHeight + ClickGuiLayout.MODULE_GAP >= contentY && moduleY + 10f <= contentY + contentHeight) {
                 Module moduleHover = renderModule(context, mouseX, mouseY, panelX, moduleY, module, openProgress, moduleHeight, colorTheme, alphaMul, shadeColor, contentY, contentY + contentHeight);
                 if (moduleHover != null) {
                     hoveredModule = moduleHover;

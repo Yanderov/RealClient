@@ -183,15 +183,16 @@ public final class MarksScreen extends Screen {
         float x = (screenWidth - w) / 2.0F;
         float y = (screenHeight - h) / 2.0F;
         rect(0, 0, screenWidth, screenHeight, 0, argb(0, 0, 0, 60));
-        if (realclient.module.impl.misc.ClickGui.isGlassStyle()) {
+        boolean glass = Beautify.menuGlass();
+        if (glass) {
             this.r.glass(x * k, y * k, w * k, h * k, 8 * k, ColorUtil.glassTint(), 1.0F,
                     realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
             rect(x, y, w, h, 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.45f));
         } else {
             this.r.blur(x * k, y * k, w * k, h * k, 10, 8 * k, 1.0F);
             rect(x, y, w, h, 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.80f));
+            outline(x, y, w, h, 8, accent(85));
         }
-        outline(x, y, w, h, 8, accent(85));
         text("Marks", x + 12, y + 11, 10, WHITE);
         String account = module.isSignedIn()
                 ? String.valueOf(module.accountUser.get())
@@ -535,11 +536,11 @@ public final class MarksScreen extends Screen {
     private void button(float x, float y, float w, float h, String label, int color, boolean enabled, int mx, int my, Runnable action) {
         boolean hover = enabled && inside(mx, my, x, y, w, h) && my >= this.clipTop && my <= this.clipBottom;
         int fill;
-        if (!enabled) fill = argb(8, 8, 12, 120);
+        if (!enabled) fill = ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.35f), 0.40f);
         else if (color != 0) fill = hover ? brighter(color) : color;
         else fill = hover
-                ? ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.30f), 0.90f)
-                : ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.15f), 0.80f);
+                ? ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.55f), 0.75f)
+                : ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.45f), 0.55f);
         rect(x, y, w, h, 4, fill);
         outline(x, y, w, h, 4, enabled ? accent(hover ? 190 : 85) : accent(30));
         float size = h >= 18 ? 8 : 7.5F;
