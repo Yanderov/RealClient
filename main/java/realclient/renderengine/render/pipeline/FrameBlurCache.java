@@ -25,17 +25,23 @@ public final class FrameBlurCache {
    private static int vao;
    private static int vbo;
 
-   private static final int[] tex = new int[2];
-   private static final int[] fbo = new int[2];
-   private static int bufW, bufH;
+   // Sigma buckets: radii used across the client (10/14/16/18/25...) snap to these,
+   // so alternating surfaces in one frame reuse prepared results instead of thrashing
+   // a single-entry cache with a full gaussian prep per alternation.
+   private static final float[] SIGMA_BUCKETS = {8.5f, 12f, 17f, 25f, 42f};
+   private static final int SIGMA_SLOTS = SIGMA_BUCKETS.length;
+   private static final long[] slotFrame = {-1L, -1L, -1L, -1L, -1L};
+   private static final long[] slotVersion = new long[SIGMA_SLOTS];
+   private static final int[][] slotTex = new int[SIGMA_SLOTS][2];
+   private static final int[][] slotFbo = new int[SIGMA_SLOTS][2];
+   private static final int[] slotW = new int[SIGMA_SLOTS];
+   private static final int[] slotH = new int[SIGMA_SLOTS];
 
    private static int locTex = -1;
    private static int locTexel = -1;
    private static int locDir = -1;
    private static int locSigma = -1;
 
-   private static long lastFrameId = -1L;
-   private static float lastSigma = -1f;
    private static int resultTex = 0;
    private static int cachedWidth, cachedHeight;
    private static int sourceCopyTex;
@@ -44,7 +50,6 @@ public final class FrameBlurCache {
    private static int sourceCopyW, sourceCopyH;
    private static long sourceCopyFrame = -1L;
    private static long sourceCopyVersion = 0L;
-   private static long lastSourceCopyVersion = -1L;
    private static long failedLayerFrame = -1L;
    private static long layerSnapshotFrame = -1L;
    private static boolean layerSnapshotRequested;
@@ -98,27 +103,51 @@ public final class FrameBlurCache {
       }
    }
 
-   private static void ensureTargets(int w, int h) {
-      if (w == bufW && h == bufH && tex[0] != 0) return;
-      releaseTargets();
-      bufW = w;
-      bufH = h;
+   private static int sigmaSlotFor(float sigma) {
+      int best = 0;
+      float bestDiff = Math.abs(sigma - SIGMA_BUCKETS[0]);
+      for (int i = 1; i < SIGMA_BUCKETS.length; i++) {
+         float d = Math.abs(sigma - SIGMA_BUCKETS[i]);
+         if (d < bestDiff) {
+            bestDiff = d;
+            best = i;
+         }
+      }
+      return best;
+   }
+
+   private static boolean ensureSlotTargets(int slot, int w, int h) {
+      if (slotW[slot] == w && slotH[slot] == h && slotTex[slot][0] != 0) return true;
       for (int i = 0; i < 2; i++) {
-         tex[i] = GL11.glGenTextures();
-         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex[i]);
+         if (slotTex[slot][i] != 0) {
+            GL11.glDeleteTextures(slotTex[slot][i]);
+            slotTex[slot][i] = 0;
+         }
+         if (slotFbo[slot][i] != 0) {
+            GL30.glDeleteFramebuffers(slotFbo[slot][i]);
+            slotFbo[slot][i] = 0;
+         }
+      }
+      slotW[slot] = w;
+      slotH[slot] = h;
+      slotFrame[slot] = -1L;
+      for (int i = 0; i < 2; i++) {
+         slotTex[slot][i] = GL11.glGenTextures();
+         GL11.glBindTexture(GL11.GL_TEXTURE_2D, slotTex[slot][i]);
          GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
          GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
 
-         fbo[i] = GL30.glGenFramebuffers();
-         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo[i]);
-         GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, tex[i], 0);
+         slotFbo[slot][i] = GL30.glGenFramebuffers();
+         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, slotFbo[slot][i]);
+         GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, slotTex[slot][i], 0);
          GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
       }
       GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
       GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+      return slotTex[slot][0] != 0 && slotTex[slot][1] != 0;
    }
 
    public static int prepareForRadius(float blurRadius) {
@@ -126,7 +155,8 @@ public final class FrameBlurCache {
       int srcTex = 0;
       try {
          MinecraftClient client = MinecraftClient.getInstance();
-         float sigma = sigmaForRadius(blurRadius);
+         int slot = sigmaSlotFor(sigmaForRadius(blurRadius));
+         float sigma = SIGMA_BUCKETS[slot];
          long frame = RealClient.getRenderFrameId();
          boolean explicitLayer = layerSnapshotRequested && layerSnapshotFrame == frame;
          if (client == null || client.getWindow() == null || client.getFramebuffer() == null
@@ -141,8 +171,9 @@ public final class FrameBlurCache {
 
          if (!ensureInit()) return srcTex;
 
-         if (frame == lastFrameId && lastSourceCopyVersion == sourceCopyVersion
-                 && Math.abs(sigma - lastSigma) < 0.01f && resultTex != 0) {
+         if (frame == slotFrame[slot] && slotVersion[slot] == sourceCopyVersion
+                 && slotTex[slot][1] != 0) {
+            resultTex = slotTex[slot][1];
             return resultTex;
          }
 
@@ -156,8 +187,7 @@ public final class FrameBlurCache {
 
          GlState.Snapshot state = GlState.push();
          try {
-            ensureTargets(halfW, halfH);
-            if (tex[0] == 0 || tex[1] == 0) {
+            if (!ensureSlotTargets(slot, halfW, halfH)) {
                return 0;
             }
 
@@ -175,7 +205,7 @@ public final class FrameBlurCache {
             float texelX = 1.0f / fullW;
             float texelY = 1.0f / fullH;
 
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo[0]);
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, slotFbo[slot][0]);
             GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, srcTex);
@@ -187,22 +217,21 @@ public final class FrameBlurCache {
             if (locSigma != -1) GL20.glUniform1f(locSigma, sigma);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
 
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo[1]);
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, slotFbo[slot][1]);
             GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex[0]);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, slotTex[slot][0]);
             if (locTex != -1) GL20.glUniform1i(locTex, 0);
             if (locTexel != -1) GL20.glUniform2f(locTexel, texelX, texelY);
             if (locDir != -1) GL20.glUniform2f(locDir, 0.0f, 1.0f);
             if (locSigma != -1) GL20.glUniform1f(locSigma, sigma);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
 
-            resultTex = tex[1];
+            resultTex = slotTex[slot][1];
             cachedWidth = halfW;
             cachedHeight = halfH;
-             lastFrameId = frame;
-             lastSigma = sigma;
-             lastSourceCopyVersion = sourceCopyVersion;
+            slotFrame[slot] = frame;
+            slotVersion[slot] = sourceCopyVersion;
          } finally {
             GlState.pop(state);
          }
@@ -230,25 +259,28 @@ public final class FrameBlurCache {
    }
 
    private static void releaseTargets() {
-      for (int i = 0; i < 2; i++) {
-         if (tex[i] != 0) {
-            GL11.glDeleteTextures(tex[i]);
-            tex[i] = 0;
+      for (int slot = 0; slot < SIGMA_SLOTS; slot++) {
+         for (int i = 0; i < 2; i++) {
+            if (slotTex[slot][i] != 0) {
+               GL11.glDeleteTextures(slotTex[slot][i]);
+               slotTex[slot][i] = 0;
+            }
+            if (slotFbo[slot][i] != 0) {
+               GL30.glDeleteFramebuffers(slotFbo[slot][i]);
+               slotFbo[slot][i] = 0;
+            }
          }
-         if (fbo[i] != 0) {
-            GL30.glDeleteFramebuffers(fbo[i]);
-            fbo[i] = 0;
-         }
+         slotW[slot] = 0;
+         slotH[slot] = 0;
+         slotFrame[slot] = -1L;
       }
-      bufW = 0;
-      bufH = 0;
    }
 
    public static void invalidate() {
-      lastFrameId = -1L;
-      lastSigma = -1f;
+      for (int slot = 0; slot < SIGMA_SLOTS; slot++) {
+         slotFrame[slot] = -1L;
+      }
       resultTex = 0;
-      lastSourceCopyVersion = -1L;
    }
 
    public static void invalidateSourceSnapshot() {
