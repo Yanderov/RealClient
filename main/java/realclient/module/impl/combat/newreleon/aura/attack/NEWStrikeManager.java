@@ -24,7 +24,6 @@ import realclient.module.impl.combat.newreleon.NEWTriggerBot;
 import realclient.module.impl.combat.newreleon.aura.context.NEWAutoRegressionContext;
 import realclient.module.impl.combat.newreleon.aura.target.NEWRaycastAngle;
 import realclient.module.impl.combat.newreleon.aura.util.NEWMathUtils;
-import realclient.module.impl.combat.ElytraTarget;
 import realclient.module.impl.combat.newreleon.NEWFreeCam;
 import realclient.mixin.newreleon.NEWLivingEntityAccessor;
 import realclient.module.impl.combat.newreleon.NEWPlayerInteractionHelper;
@@ -122,22 +121,15 @@ public class NEWStrikeManager implements NEWIMinecraft {
             preAttackEntity(config);
         }
 
-        // Silent ElytraTarget: дальность удара модуля (Bravo / TestRW / RwNew) вместо обычной
-        NEWAttackAura elytraAura = NEWAttackAura.getInstance();
-        Boolean elytraInRange = ElytraTarget.inRangeOverride(config.getTarget(), elytraAura == null ? 3.0 : elytraAura.attackDistance());
-        if (elytraInRange != null && !elytraInRange) {
-            return;
-        }
         boolean maceSmashReady = aura != null && aura.isAutoMaceSmashReady(0);
         if (!maceSmashReady && shouldDelayRandomAttack(config)) {
             return;
         }
 
-        Boolean elytraRayTrace = ElytraTarget.rayTraceOverride(config.getTarget());
-        // Silent checks the hit with the rotation applied this tick (it goes out in this tick's movement packet,
+        // Check the hit with the rotation applied this tick (it goes out in this tick's movement packet,
         // which is what Grim-style checks use). Also requiring the previously sent angle delayed gradual Neuro
         // rotations by a tick and the attack missed the falling (critical) window.
-        boolean raytrace = elytraRayTrace != null ? elytraRayTrace : NEWRaycastAngle.rayTrace(config);
+        boolean raytrace = NEWRaycastAngle.rayTrace(config);
         boolean sprint = mc.player.isSprinting();
         if (mc.player.isSwimming()) {
             sprint = false;
@@ -412,7 +404,6 @@ public class NEWStrikeManager implements NEWIMinecraft {
         if (isFunTimeMode(config)) {
             funTimeAttackCycle.consume();
         }
-        ElytraTarget.attacked();
         NEWAttackAura aura = NEWAttackAura.getInstance();
         // Only an Aura attack may advance Aura's rotation/mace state; TriggerBot hits are its own.
         if (aura != null && aura.isEnabled() && config != null && config.getAimMode() != null) {
@@ -420,13 +411,6 @@ public class NEWStrikeManager implements NEWIMinecraft {
             if (aura.mode.is("Neuro")
                     && aura.getSmoothMode() instanceof realclient.module.impl.combat.newreleon.aura.rotations.NEWNeuroAngle neuro) {
                 neuro.notifyHit();
-            }
-            // RealClient AttackAura.attackTarget: after a landed aura hit in Advanced mode,
-            // arm fireworks and (with "Менять направление") switch the evasion direction.
-            realclient.module.impl.movement.ElytraTarget2 ely2 = realclient.module.impl.movement.ElytraTarget2.INSTANCE;
-            if (ely2 != null && ely2.enable && ely2.mode.is("Продвинутый")) {
-                ely2.trueFireWork = true;
-                if (ely2.changeDirection.get()) ely2.nextPhase(config.getTarget());
             }
         }
         realclient.module.impl.combat.AutoTrap autoTrap = realclient.module.impl.combat.AutoTrap.INSTANCE;
@@ -489,10 +473,6 @@ public class NEWStrikeManager implements NEWIMinecraft {
         }
 
         NEWAttackAura aura = NEWAttackAura.getInstance();
-        Boolean elytraReady = ElytraTarget.readyOverride(config.getTarget(), aura == null ? 3.0 : aura.attackDistance());
-        if (elytraReady != null) {
-            return elytraReady;
-        }
         boolean maceSmashReady = false;
         boolean donorCooldownReady;
         if (aura != null && aura.isEnabled()) {

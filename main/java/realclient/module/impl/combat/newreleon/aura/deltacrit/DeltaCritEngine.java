@@ -32,7 +32,6 @@ import realclient.mixin.PlayerListHudAccessor;
 import realclient.mixin.newreleon.DeltaClientPlayerEntityAccessor;
 import realclient.mixin.newreleon.DeltaMinecraftClientInvoker;
 import realclient.module.impl.combat.newreleon.NEWAttackAura;
-import realclient.module.impl.combat.ElytraTarget;
 import realclient.module.impl.combat.newreleon.aura.attack.NEWShieldBreaker;
 import realclient.module.impl.combat.newreleon.aura.NEWAngle;
 import realclient.module.impl.combat.newreleon.aura.NEWAngleConnection;
@@ -429,9 +428,6 @@ public final class DeltaCritEngine {
     }
 
     private boolean isInDynamicRange(LivingEntity entity) {
-        if (ElytraTarget.active() != null && MC.player.isGliding()) {
-            return true;
-        }
         int maceSlot = findItem(Items.MACE);
         double reach = aura.attackDistance()
                 + aura.deltaExtraRange.getValue()

@@ -81,7 +81,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.combat.AutoExplosion());
       this.module.add(new realclient.module.impl.combat.newreleon.NEWTriggerBot());
       this.module.add(new realclient.module.impl.combat.newreleon.NEWAntiBot());
-      this.module.add(new realclient.module.impl.combat.ElytraTarget());
       this.module.add(new realclient.wonderful.module.WonderfulTpsSync());
             this.module.add(new realclient.module.impl.misc.ElytraSwap());
 
@@ -153,8 +152,6 @@ public class ModuleManager {
       this.module.add(new NoPush());
       this.module.add(new realclient.module.impl.movement.FreeCam());
       this.module.add(new realclient.module.impl.movement.NoWeb());
-      this.module.add(new realclient.module.impl.movement.ElytraMotion());
-      this.module.add(new realclient.module.impl.movement.ElytraTarget2());
       this.module.add(new realclient.module.impl.movement.PearlCatch());
       this.module.add(new AirStuck());
       this.module.add(new ChatHelper());

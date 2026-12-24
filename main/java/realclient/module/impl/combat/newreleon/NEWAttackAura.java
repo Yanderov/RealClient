@@ -39,7 +39,6 @@ import realclient.module.impl.combat.newreleon.aura.rotations.NEWNoiseAngle;
 import realclient.module.impl.combat.newreleon.aura.target.NEWMultiPoint;
 import realclient.module.impl.combat.newreleon.aura.target.NEWTargetFinder;
 import realclient.module.impl.combat.newreleon.aura.util.NEWTaskPriority;
-import realclient.module.impl.combat.ElytraTarget;
 import realclient.module.impl.combat.newreleon.setting.NEWBooleanSetting;
 import realclient.module.impl.combat.newreleon.setting.NEWModeSetting;
 import realclient.module.impl.combat.newreleon.setting.NEWMultiModeSetting;
@@ -73,11 +72,6 @@ public class NEWAttackAura extends NEWModule {
             new realclient.module.impl.combat.newreleon.aura.rotations.NEWReallyWorldAngle();
     private final NEWRotateConstructor cachedSnapAngle =
             new realclient.module.impl.combat.newreleon.aura.rotations.NEWSnapAngle(() -> this.snapSpeed.getValue());
-
-    // Angle ElytraTarget2 drove this tick; the aura's attack config must use it
-    // (ExoWare: the shared ROTATION state is the single source for raycast + packet).
-    private NEWAngle elytraHandledAngle;
-    private LivingEntity elytraHandledTarget;
 
     public final NEWModeSetting mode = register(new NEWModeSetting(
             "Режим",
@@ -581,25 +575,9 @@ public class NEWAttackAura extends NEWModule {
             target = updateTarget();
             if (target != null) {
                 autoMaceController.prepareForDive(client.player, target);
-                elytraHandledAngle = null;
-                elytraHandledTarget = null;
-                boolean handled = client.player.isGliding() && ElytraTarget.rotate(target, false);
-                if (!handled && client.player.isGliding()
-                        && realclient.module.impl.movement.ElytraTarget2.rotate(target)) {
-                    handled = true;
-                    var ely2 = realclient.module.impl.movement.ElytraTarget2.INSTANCE;
-                    if (ely2 != null) {
-                        elytraHandledTarget = target;
-                        elytraHandledAngle = new NEWAngle(ely2.lastAimYaw, ely2.lastAimPitch);
-                    }
-                }
-                if (!handled) {
-                    rotateToTarget(getConfig());
-                }
+                rotateToTarget(getConfig());
                 lastTarget = target;
             } else {
-                elytraHandledAngle = null;
-                elytraHandledTarget = null;
                 autoMaceController.requestRestore(client.player, 0);
                 if (lastTarget != null) {
                     lastTarget = null;
@@ -624,16 +602,6 @@ public class NEWAttackAura extends NEWModule {
         }
         if (isDeltaCritPath()) {
             return deltaAttackRange.getFloat() + deltaExtraRange.getFloat();
-        }
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player != null
-                && client.player.isGliding()
-                && ElytraTarget.active() != null) {
-            return (float) ElytraTarget.searchRange(attackRange.getFloat() + lookRange.getFloat(), null);
-        }
-        var ely2Search = realclient.module.impl.movement.ElytraTarget2.INSTANCE;
-        if (client.player != null && client.player.isGliding() && ely2Search != null && ely2Search.enable) {
-            return 40.0F; // ExoWare elytra target-acquisition range (Радиус на элитрах)
         }
         if (mode.is("Legit")) {
             return attackRange.getFloat() + 0.4F;
@@ -710,9 +678,8 @@ public class NEWAttackAura extends NEWModule {
         if (!spookyAnka && client.player.isGliding() && target.isGliding()) {
             Vec3d targetVelocity = target.getVelocity();
             double targetSpeed = targetVelocity.horizontalLength();
-            Vec3d overtake = ElytraTarget.pursuitPoint(target, client.player.distanceTo(target), attackDistance());
             if (targetSpeed > 0.35D) {
-                Vec3d predictedPos = overtake != null ? overtake : target.getEntityPos();
+                Vec3d predictedPos = target.getEntityPos();
                 computedPoint = predictedPos.add(0.0D, target.getHeight() / 2.0D, 0.0D);
                 box = adjustAttackBox(new Box(
                         predictedPos.x - target.getWidth() / 2.0D,
@@ -732,12 +699,6 @@ public class NEWAttackAura extends NEWModule {
                 angle = new NEWAngle(angle.getYaw(), predictedMacePitch.get());
             }
         }
-        // ElytraTarget2 drove the rotation this tick: its angles are the ones going
-        // out in the packet, so the attack raycast must use the same angles.
-        if (elytraHandledAngle != null && elytraHandledTarget == target) {
-            angle = elytraHandledAngle;
-        }
-
         boolean bothGliding = client.player.isGliding() && target.isGliding();
         float configuredRayRange = resolveSpookyAnkaRayRange(attackDistance(), spookyAnka, bothGliding);
         return new NEWStrikerConstructor.NEWAttackPerpetratorConfigurable(
@@ -754,11 +715,6 @@ public class NEWAttackAura extends NEWModule {
     }
 
     public NEWRotateConstructor getSmoothMode() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (!mode.is("SpookyAnka")
-                && client.player != null && client.player.isGliding() && ElytraTarget.active() != null) {
-            return new NEWLinearConstructor();
-        }
         return switch (mode.getValue()) {
             case "Grim" -> cachedGrimAngle;
             case "Noise" -> cachedNoiseAngle;

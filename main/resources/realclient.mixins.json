@@ -13,8 +13,6 @@
     "SmoothCameraTeleportMixin",
     "SmoothCameraMixin",
     "HeldItemRendererArmInvoker",
-    "ElytraTargetGlideMixin",
-    "ElytraTargetFireworkMixin",
     "ClientPositionResolverMixin",
     "EntityRotationMixin",
     "LivingEntityPhysicsAccessor",

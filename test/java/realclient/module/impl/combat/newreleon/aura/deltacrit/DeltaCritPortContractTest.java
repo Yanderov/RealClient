@@ -302,7 +302,6 @@ class DeltaCritPortContractTest {
         assertTrue(search.contains("DeltaAuraUtil.hasVisibleSurfacePoint(eye, entity, reach)"));
 
         String range = slice(engine, "private boolean isInDynamicRange", "private boolean isValidTarget");
-        assertTrue(range.contains("ElytraTarget.active() != null && MC.player.isGliding()"));
         assertTrue(range.contains("MC.player.getVelocity().length() * 3.0D"));
         assertTrue(range.contains("MC.player.fallDistance <= 1.5F ? 0.0D : 1.5D"));
         assertTrue(range.contains("? 10.0D : 0.0D"));
