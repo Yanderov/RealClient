@@ -71,6 +71,12 @@ public abstract class ChatScreenMixin extends Screen {
    }
 
    @ModifyVariable(method = "sendMessage", at = @At("HEAD"), argsOnly = true)
+   private String realclient$commandFixer(String message) {
+      return realclient.module.impl.misc.CommandFixer.active()
+              ? realclient.module.impl.misc.CommandFixer.resolveText(message) : message;
+   }
+
+   @ModifyVariable(method = "sendMessage", at = @At("HEAD"), argsOnly = true)
    private String realclient$applyChatAffixes(String message) {
       if (!RealClient.isModInitialized() || RealClient.get == null || RealClient.get.manager == null) return message;
       // Command detection first: dot/slash commands bypass Chat Helper completely.
