@@ -138,7 +138,7 @@ public final class Config implements ConfigUpdater {
          migrateRenamedModule(modulesObject, "Metki", "Marks");
          // Removed modules: drop their saved state so old configs stay clean and never crash.
          for (String removed : new String[]{
-                 "FastBow", "ElytraMotion", "ElytraTarget", "ElytraTarget 2", "NEW ElytraTarget", "AirStuck", "AutoPotion", "AutoExplosion", "AutoBrew",
+                 "FastBow", "BowSpammer", "ElytraMotion", "ElytraTarget", "ElytraTarget 2", "NEW ElytraTarget", "AirStuck", "AutoPotion", "AutoExplosion", "AutoBrew",
                  "Nuker", "KeyFinder", "FakePlayer", "ImpactNova", "AFK Screen",
                  "AntiSpam", "AutoTool", "FastBreak", "ItemHelper", "RwFix", "RWFixer",
                  "NoWebController", "Better Minecraft", "3D Skin Layers", "SettingSound"

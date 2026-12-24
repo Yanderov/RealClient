@@ -138,7 +138,6 @@ public class ModuleManager {
       this.module.add(new ItemScroller());
       this.module.add(new OpenWalls());
       this.module.add(new ItemRelease());
-      this.module.add(new realclient.module.impl.combat.BowSpammer());
       this.module.add(new realclient.module.impl.combat.HeadSwap());
       this.module.add(new realclient.module.impl.combat.AutoTrap());
             this.module.add(new realclient.module.impl.combat.ArrowSwap());
