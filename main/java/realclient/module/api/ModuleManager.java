@@ -150,6 +150,7 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.combat.AnchorAura());
       this.module.add(new realclient.module.impl.combat.AntiCrystal());
       this.module.add(new realclient.module.impl.combat.AntiTotem());
+      this.module.add(new realclient.module.impl.combat.AutoWebTrap());
       this.module.add(new ItemScroller());
       this.module.add(new OpenWalls());
       this.module.add(new ItemRelease());

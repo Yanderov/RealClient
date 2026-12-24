@@ -681,9 +681,7 @@ public class AnchorAura extends Module {
                     }
                 }
 
-                if (PendingPredictionHandler.collectNeighborEntry(curPos, otherVec,
-                        this.rangePostanovki.get().doubleValue(), Items.RESPAWN_ANCHOR.getDefaultStack()) != null
-                        || this.computeNeighborEntry(AnchorAura.PlaceAnchorMode.PLACE_ANCHOR, curPos, otherVec) != null) {
+                if (this.computeNeighborEntry(AnchorAura.PlaceAnchorMode.PLACE_ANCHOR, curPos, otherVec) != null) {
                     float dist = factor - ratio * 2.0F - (flag ? 3.0F : 0.0F) + (factor >= offset ? 8.0F : 0.0F);
                     otherList.add(new AnchorCandidate(curPos, dist));
                 }
@@ -2480,30 +2478,29 @@ public class AnchorAura extends Module {
         }
 
         private static float applyEnchantments(LivingEntity entity, float value) {
+            if (mc.world == null) {
+                return value;
+            }
+
+            var registry = mc.world.getRegistryManager().getOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT);
+            var protection = registry.getOptional(net.minecraft.enchantment.Enchantments.PROTECTION);
+            var blastProtection = registry.getOptional(net.minecraft.enchantment.Enchantments.BLAST_PROTECTION);
             int levels = 0;
 
             for (EquipmentSlot slot : EQUIPMENT_SLOTS) {
                 ItemStack stack = entity.getEquippedStack(slot);
                 if (!stack.isEmpty()) {
-                    stack.getEnchantments().getEnchantments().forEach(entry -> {
-                    });
-                    levels += enchantmentLevels(stack, "minecraft:protection");
-                    levels += enchantmentLevels(stack, "minecraft:blast_protection") * 2;
+                    if (protection.isPresent()) {
+                        levels += EnchantmentHelper.getLevel(protection.get(), stack);
+                    }
+                    if (blastProtection.isPresent()) {
+                        levels += EnchantmentHelper.getLevel(blastProtection.get(), stack) * 2;
+                    }
                 }
             }
 
             levels = MathHelper.clamp(levels, 0, 20);
             return value * (1.0F - levels / 25.0F);
-        }
-
-        private static int enchantmentLevels(ItemStack stack, String id) {
-            int[] levels = {0};
-            stack.getEnchantments().getEnchantments().forEach(entry -> {
-                if (id.equals(entry.getIdAsString())) {
-                    levels[0] += EnchantmentHelper.getLevel(entry, stack);
-                }
-            });
-            return levels[0];
         }
 
         private static float applyResistance(LivingEntity entity, float value) {
