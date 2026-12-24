@@ -172,10 +172,16 @@ public final class CustomTab extends Module {
         float alpha = p;
 
         r.pushScale(0.94f + 0.06f * p, x + panelW / 2f, y);
-        // same look as the HUD pills: blurred, tinted with the theme, no outline
+        // same look as the HUD pills: glass or blur per Beautify shader, tinted with the theme, no outline
         float radius = 7f * sf;
-        r.blur(x, y, panelW, panelH, 10f, radius, alpha);
-        r.rect(x, y, panelW, panelH, radius, ColorUtil.multDark(ColorUtil.theme((int) (150 * alpha)), 0.30f));
+        if (Beautify.isGlass()) {
+            r.glass(x, y, panelW, panelH, radius, ColorUtil.glassTint(), alpha,
+                    realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+            r.rect(x, y, panelW, panelH, radius, ColorUtil.multDark(ColorUtil.theme((int) (90 * alpha)), 0.30f));
+        } else {
+            r.blur(x, y, panelW, panelH, 10f, radius, alpha);
+            r.rect(x, y, panelW, panelH, radius, ColorUtil.multDark(ColorUtil.theme((int) (150 * alpha)), 0.30f));
+        }
 
         float cy = y + pad;
         for (String line : headerLines) {

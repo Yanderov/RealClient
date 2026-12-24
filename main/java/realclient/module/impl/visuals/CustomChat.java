@@ -133,10 +133,16 @@ public final class CustomChat extends Module {
             float w = (maxX - minX) * sf + pad * 2f;
             float h = (maxY - minY) * sf + pad * 2f;
             float a = alpha * opacity.get().floatValue();
-            // Square translucent panel (same size as the vanilla bars): blurred, tinted with the theme
+            // Square translucent panel (same size as the vanilla bars): glass or blur per Beautify shader, tinted with the theme
             float radius = 0.0f;
-            r.blur(x, y, w, h, 10f, radius, a);
-            r.rect(x, y, w, h, radius, ColorUtil.multDark(ColorUtil.theme((int) (105 * a)), 0.45f));
+            if (Beautify.isGlass()) {
+                r.glass(x, y, w, h, radius, ColorUtil.glassTint(), a,
+                        realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+                r.rect(x, y, w, h, radius, ColorUtil.multDark(ColorUtil.theme((int) (65 * a)), 0.30f));
+            } else {
+                r.blur(x, y, w, h, 10f, radius, a);
+                r.rect(x, y, w, h, radius, ColorUtil.multDark(ColorUtil.theme((int) (105 * a)), 0.45f));
+            }
         }
         for (float[] bar : bars) {
             float a = Math.min(1f, bar[4] * 2f);
@@ -158,8 +164,14 @@ public final class CustomChat extends Module {
             float y = (guiH - 14f) * sf + (1f - fa) * 8f * sf;
             float w = (guiW - 4f) * sf;
             float h = 12f * sf;
-            r.blur(x, y, w, h, 10f, 0.0f, fa);
-            r.rect(x, y, w, h, 0.0f, ColorUtil.multDark(ColorUtil.theme((int) (120 * fa)), 0.45f));
+            if (Beautify.isGlass()) {
+                r.glass(x, y, w, h, 0.0f, ColorUtil.glassTint(), fa,
+                        realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+                r.rect(x, y, w, h, 0.0f, ColorUtil.multDark(ColorUtil.theme((int) (75 * fa)), 0.30f));
+            } else {
+                r.blur(x, y, w, h, 10f, 0.0f, fa);
+                r.rect(x, y, w, h, 0.0f, ColorUtil.multDark(ColorUtil.theme((int) (120 * fa)), 0.45f));
+            }
         }
     }
 }

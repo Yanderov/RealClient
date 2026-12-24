@@ -999,7 +999,12 @@ public class MainScreen extends Screen {
         int redColor = ColorUtil.getColor(255, 106, 106, 245);
 
         renderer.pushAlpha(progress);
-        renderer.blur(panelX, panelY, panelW, panelH, 18f, DEV_BLOGS_PANEL_RADIUS, 0.85f);
+        if (realclient.module.impl.visuals.Beautify.menuGlass()) {
+            renderer.glass(panelX, panelY, panelW, panelH, DEV_BLOGS_PANEL_RADIUS, ColorUtil.glassTint(), 0.85f * progress,
+                    realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+        } else {
+            renderer.blur(panelX, panelY, panelW, panelH, 18f, DEV_BLOGS_PANEL_RADIUS, 0.85f);
+        }
         renderer.rect(panelX, panelY, panelW, panelH, DEV_BLOGS_PANEL_RADIUS, panelColor);
 
         float left = panelX + 16f;

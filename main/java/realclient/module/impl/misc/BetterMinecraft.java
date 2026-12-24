@@ -443,7 +443,12 @@ public class BetterMinecraft {
 
       BorderRadius corners = BorderRadius.all(Math.min(18f, bh * .34f));
       int bgAlpha = Math.round(145f * widgetAlpha);
-      renderer.blur(bx, by, bw, bh, 10, corners, 1f);
+      if (realclient.module.impl.visuals.Beautify.isGlass()) {
+         renderer.glass(bx, by, bw, bh, 10, ColorUtil.glassTint(), widgetAlpha,
+                 ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+      } else {
+         renderer.blur(bx, by, bw, bh, 10, corners, 1f);
+      }
       renderer.rect(bx, by, bw, bh, 10, ColorUtil.multDark(ColorUtil.theme(Math.round(165f * widgetAlpha)), 0.35f));
       int hoverTheme = Renderer2D.ColorUtil.getClientColor();
       int glow = ColorUtil.overCol(ColorUtil.replAlpha(hoverTheme, 0), ColorUtil.replAlpha(hoverTheme, 95), h);
@@ -476,6 +481,10 @@ public class BetterMinecraft {
       int theme = Renderer2D.ColorUtil.getClientColor();
       int bgAlpha = Math.round(lerp(115f, 150f, h) * widgetAlpha);
       int fillColor = ColorUtil.multDark(ColorUtil.theme(bgAlpha), 0.35f);
+      if (realclient.module.impl.visuals.Beautify.isGlass()) {
+         renderer.glass(bx, by, bw, bh, radius, ColorUtil.glassTint(), widgetAlpha,
+                 ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+      }
       renderer.rect(bx, by, bw, bh, radius, fillColor);
 
       double target = 0.0;
@@ -653,9 +662,16 @@ public class BetterMinecraft {
 
          renderer.begin(fbW, fbH);
          try {
-            renderer.blur(panelX, panelY, hotbarW, hotbarH, 10, PANEL_RADIUS * scale, 1f);
+            if (realclient.module.impl.visuals.Beautify.isGlass()) {
+               renderer.glass(panelX, panelY, hotbarW, hotbarH, PANEL_RADIUS * scale, ColorUtil.glassTint(), 1f,
+                       ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+               renderer.glass(offPanelX, offPanelY, offPanelSize, offPanelSize, PANEL_RADIUS * scale, ColorUtil.glassTint(), 1f,
+                       ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+            } else {
+               renderer.blur(panelX, panelY, hotbarW, hotbarH, 10, PANEL_RADIUS * scale, 1f);
+               renderer.blur(offPanelX, offPanelY, offPanelSize, offPanelSize, 10, PANEL_RADIUS * scale, 1f);
+            }
                renderer.rect(panelX, panelY, hotbarW, hotbarH, PANEL_RADIUS * scale, panelColor);
-            renderer.blur(offPanelX, offPanelY, offPanelSize, offPanelSize, 10, PANEL_RADIUS * scale, 1f);
             renderer.rect(offPanelX, offPanelY, offPanelSize, offPanelSize, PANEL_RADIUS * scale, panelColor);
 
             float selectedSlotTargetX = slotStartX + inv.getSelectedSlot() * (20f * scale);
