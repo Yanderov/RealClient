@@ -1,0 +1,391 @@
+package realclient.module.impl.combat;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.PotionContentsComponent;
+import net.minecraft.network.packet.s2c.play.BossBarS2CPacket;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Box;
+import net.minecraft.entity.effect.StatusEffect;
+import realclient.event.EventInit;
+import realclient.event.impl.EventPacket;
+import realclient.event.impl.EventUpdate;
+import realclient.module.api.Category;
+import realclient.module.api.IModule;
+import realclient.module.api.Module;
+import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.ListSetting;
+
+/**
+ * Dimasik AutoPotion port: throws splash potions under itself when they are missing
+ * (speed/strength/fire resistance/healing), only during PvP bossbar time if enabled.
+ * Legit path (source default when GuiMove swap mode is "Легитный"): staged equip,
+ * pitch-down rotation with GCD-clamped steps, throw, restore. Otherwise the immediate
+ * path. Compatible with AutoThrow via {@link #isBusy()}.
+ */
+@IModule(name = "AutoPotion", description = "Автоматически использует зелья, бросая их под себя", category = Category.COMBAT, bind = -1)
+@Environment(EnvType.CLIENT)
+public final class AutoPotion extends Module {
+    private static AutoPotion instance;
+
+    private final BooleanSetting onlyPriPvp = new BooleanSetting("Только при пвп", true);
+    private final ListSetting chtoKidat = new ListSetting("Что кидать?",
+            "Силка", "Скорка", "Огнестойка", "Исцеление");
+    private int count = 20;
+    private boolean enabled;
+    private boolean running;
+    private UUID uuid;
+    private State state;
+    private final ArrayDeque<Integer> queue = new ArrayDeque<>();
+
+    public AutoPotion() {
+        instance = this;
+        chtoKidat.selected = new ArrayList<>(List.of("Силка", "Скорка", "Огнестойка", "Исцеление"));
+        this.addSettings(onlyPriPvp, chtoKidat);
+    }
+
+    public static AutoPotion getInstance() {
+        return instance;
+    }
+
+    public static boolean isBusy() {
+        return instance != null && instance.enable && instance.state != null;
+    }
+
+    private void select(int index) {
+        mc.player.getInventory().setSelectedSlot(index);
+        sendCount(index);
+    }
+
+    private void sendCount(int index) {
+        if (mc.player != null && mc.player.networkHandler != null) {
+            mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(index));
+        }
+    }
+
+    private void swapSlot(int button, int slotId) {
+        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slotId, button, SlotActionType.SWAP, mc.player);
+    }
+
+    private int selectHolder(boolean flag, RegistryEntry<StatusEffect> holder) {
+        int index = flag ? 9 : 36;
+        for (int i = 0; i < index; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (this.isStackValid(stack, holder)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private boolean isReady() {
+        if (mc.player.getY() < 0.0) {
+            return false;
+        }
+        Box box = mc.player.getBoundingBox().offset(0.0, -0.5, 0.0);
+        return !mc.world.getBlockCollisions(mc.player, box).iterator().hasNext();
+    }
+
+    @Override
+    public void onDisable() {
+        this.queue.clear();
+        this.state = null;
+        this.refresh();
+        this.count = 20;
+        super.onDisable();
+    }
+
+    @Override
+    public void onEnable() {
+        this.count = 20;
+        this.enabled = false;
+        super.onEnable();
+    }
+
+    private void refresh() {
+        this.enabled = false;
+    }
+
+    private void clear() {
+        State otherState = this.state;
+        if (!otherState.isVisible() || !mc.player.isAlive()) {
+            this.state = null;
+            this.queue.clear();
+            this.refresh();
+            return;
+        }
+        if (!otherState.active) {
+            this.state = null;
+            if (this.enable && this.canRun() && (!this.onlyPriPvp.get() || this.running) && !this.isReady()) {
+                while (!this.queue.isEmpty()) {
+                    int index = this.queue.removeFirst();
+                    if (this.resolveItems().contains(index)) {
+                        this.send(index);
+                        return;
+                    }
+                }
+            }
+            this.queue.clear();
+        } else {
+            if (this.enable
+                && !otherState.ready
+                && this.canRun()
+                && (!this.onlyPriPvp.get() || this.running)
+                && !this.isReady()
+                && mc.player.getInventory().getSelectedSlot() == otherState.calculate()
+                && ItemStack.areEqual(mc.player.getMainHandStack(), otherState.stack)
+                && otherState.ticks++ < 20) {
+                if (!this.isValid()) {
+                    return;
+                }
+                mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+                this.count = 0;
+            }
+            otherState.ready = true;
+            this.refresh();
+            if (this.canRun()) {
+                if (otherState.isVisible()) {
+                    if (otherState.total >= 9) {
+                        ItemStack stack = mc.player.getInventory().getStack(otherState.calculate());
+                        if ((stack.isEmpty() || ItemStack.areEqual(stack, otherState.stack))
+                            && ItemStack.areEqual(mc.player.getInventory().getStack(otherState.total), otherState.itemStack)) {
+                            swapSlot(otherState.limit, otherState.total);
+                        }
+                    }
+                    if (mc.player.getInventory().getSelectedSlot() == otherState.calculate()) {
+                        this.select(otherState.limit);
+                    }
+                    otherState.active = false;
+                }
+            }
+        }
+    }
+
+    private boolean isStackValid(ItemStack stack, RegistryEntry<StatusEffect> holder) {
+        if (stack != null && !stack.isEmpty() && stack.isOf(Items.SPLASH_POTION)) {
+            PotionContentsComponent potionContents = stack.get(DataComponentTypes.POTION_CONTENTS);
+            if (potionContents == null) {
+                return false;
+            }
+            for (StatusEffectInstance mobEffectInstance : potionContents.getEffects()) {
+                if (mobEffectInstance.getEffectType().equals(holder)) {
+                    return true;
+                }
+            }
+            return false;
+        } else {
+            return false;
+        }
+    }
+
+    private void handleList(List<Integer> countList, boolean flag) {
+        if (flag && !(mc.player.getHealth() >= mc.player.getMaxHealth())) {
+            this.processList(countList, StatusEffects.INSTANT_HEALTH);
+        }
+    }
+
+    private boolean isVisible() {
+        return mc.player.currentScreenHandler == mc.player.playerScreenHandler && mc.player.currentScreenHandler.getCursorStack().isEmpty();
+    }
+
+    @EventInit
+    public void onPacketReceiveEvent(EventPacket event) {
+        if (event.getPacket() instanceof BossBarS2CPacket packet) {
+            packet.accept(new BossBarS2CPacket.Consumer() {
+                @Override
+                public void add(UUID id, net.minecraft.text.Text name, float percent,
+                        net.minecraft.entity.boss.BossBar.Color color, net.minecraft.entity.boss.BossBar.Style style,
+                        boolean darkenSky, boolean dragonMusic, boolean thickenFog) {
+                    String otherText = name.getString().toLowerCase(Locale.ROOT);
+                    if (otherText.contains("pvp") || otherText.contains("у вас осталось")) {
+                        AutoPotion.this.running = true;
+                        AutoPotion.this.uuid = id;
+                    }
+                }
+
+                @Override
+                public void updateName(UUID id, net.minecraft.text.Text name) {
+                    String otherText = name.getString().toLowerCase(Locale.ROOT);
+                    if (otherText.contains("pvp") || otherText.contains("у вас осталось")) {
+                        AutoPotion.this.running = true;
+                        AutoPotion.this.uuid = id;
+                    }
+                }
+
+                @Override
+                public void remove(UUID id) {
+                    if (AutoPotion.this.uuid != null && AutoPotion.this.uuid.equals(id)) {
+                        AutoPotion.this.running = false;
+                        AutoPotion.this.uuid = null;
+                    }
+                }
+            });
+        }
+    }
+
+    private void send(int index) {
+        State otherState = new State(mc.player, mc.world, index);
+        this.state = otherState;
+        if (this.enable && otherState.isVisible() && this.canRun() && this.resolveItems().contains(index)) {
+            otherState.limit = mc.player.getInventory().getSelectedSlot();
+            otherState.stack = mc.player.getInventory().getStack(index).copy();
+            otherState.itemStack = mc.player.getInventory().getStack(otherState.limit).copy();
+            if (index >= 9) {
+                swapSlot(otherState.limit, index);
+            }
+            this.select(otherState.calculate());
+            otherState.active = true;
+        }
+    }
+
+    private void handleCountList(List<Integer> countList) {
+        int index = mc.player.getInventory().getSelectedSlot();
+        boolean flag = false;
+        for (int size : countList) {
+            if (mc.player.getInventory().getStack(size).isOf(Items.SPLASH_POTION)) {
+                if (size < 9) {
+                    sendCount(size);
+                    mc.player.getInventory().setSelectedSlot(size);
+                    mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+                } else {
+                    if (!this.isVisible()) {
+                        continue;
+                    }
+                    mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, size, index, SlotActionType.SWAP, mc.player);
+                    sendCount(index);
+                    mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+                    mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, size, index, SlotActionType.SWAP, mc.player);
+                }
+                flag = true;
+            }
+        }
+        sendCount(index);
+        if (flag) {
+            this.count = 0;
+        }
+        this.refresh();
+    }
+
+    @EventInit
+    public void onPlayerTickEvent(EventUpdate event) {
+        this.count++;
+        if (this.state != null) {
+            if (AutoThrow.isBusy()) {
+                this.state = null;
+                this.refresh();
+                return;
+            }
+            this.clear();
+        } else if (mc.player != null && mc.world != null && mc.interactionManager != null) {
+            List<Integer> countList = this.resolveItems();
+            if (this.onlyPriPvp.get() && !this.running) {
+                this.refresh();
+            } else if (this.count >= 20 && !this.isReady() && !countList.isEmpty()) {
+                if (guiMoveLegitMode()) {
+                    if (this.canRun()) {
+                        countList.stream().distinct().forEach(this.queue::addLast);
+                        this.send(this.queue.removeFirst());
+                    }
+                } else {
+                    if (this.isValid()) {
+                        this.handleCountList(countList);
+                    }
+                }
+            } else {
+                this.refresh();
+            }
+        }
+    }
+
+    /** Our GuiMove has no swap-mode setting; the source default ("Легитный") is used. */
+    private boolean guiMoveLegitMode() {
+        return true;
+    }
+
+    private boolean isValid() {
+        // Dimasik SmoothRotationMode step toward (yaw, 90) with GCD snapping (75/45 clamps).
+        float yawStep = 0.0F;
+        float pitchStep = 90.0F - mc.player.getPitch();
+        mc.player.setPitch(net.minecraft.util.math.MathHelper.clamp(mc.player.getPitch()
+                + realclient.module.impl.combat.aura.util.SensitivityGcd.calculate(
+                        net.minecraft.util.math.MathHelper.clamp(pitchStep, -45.0F, 45.0F)), -90.0F, 90.0F));
+        this.enabled = true;
+        return Math.abs(90.0F - mc.player.getPitch()) <= 1.0F;
+    }
+
+    private List<Integer> resolveItems() {
+        ArrayList<Integer> countList = new ArrayList<>();
+        this.handleList(countList, this.chtoKidat.isSelected("Скорка"), StatusEffects.SPEED);
+        this.handleList(countList, this.chtoKidat.isSelected("Силка"), StatusEffects.STRENGTH);
+        this.handleList(countList, this.chtoKidat.isSelected("Огнестойка"), StatusEffects.FIRE_RESISTANCE);
+        this.handleList(countList, this.chtoKidat.isSelected("Исцеление"));
+        return countList;
+    }
+
+    private void handleList(List<Integer> countList, boolean flag, RegistryEntry<StatusEffect> holder) {
+        if (flag && !mc.player.hasStatusEffect(holder)) {
+            this.processList(countList, holder);
+        }
+    }
+
+    private void processList(List<Integer> countList, RegistryEntry<StatusEffect> holder) {
+        int index = this.selectHolder(true, holder);
+        if (index != -1) {
+            countList.add(index);
+        } else {
+            int size = this.selectHolder(false, holder);
+            if (size != -1) {
+                countList.add(size);
+            }
+        }
+    }
+
+    private boolean canRun() {
+        return mc.player != null
+            && mc.player.isAlive()
+            && !mc.player.isSpectator()
+            && mc.interactionManager != null
+            && mc.currentScreen == null
+            && this.isVisible();
+    }
+
+    private final class State {
+        private final net.minecraft.client.network.ClientPlayerEntity player;
+        private final ClientWorld level;
+        private final int total;
+        private int limit;
+        private int ticks;
+        private ItemStack stack;
+        private ItemStack itemStack;
+        private boolean active;
+        private boolean ready;
+
+        private State(net.minecraft.client.network.ClientPlayerEntity otherPlayer, ClientWorld otherLevel, int index) {
+            this.player = otherPlayer;
+            this.level = otherLevel;
+            this.total = index;
+        }
+
+        private boolean isVisible() {
+            return mc.player == this.player && mc.world == this.level && mc.interactionManager != null;
+        }
+
+        private int calculate() {
+            return this.total < 9 ? this.total : this.limit;
+        }
+    }
+}

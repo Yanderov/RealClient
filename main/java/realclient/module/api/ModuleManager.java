@@ -143,6 +143,11 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.movement.PearlBoost());
       this.module.add(new realclient.module.impl.movement.NoWebController());
       this.module.add(new realclient.module.impl.world.FastBreak());
+      this.module.add(new realclient.module.impl.world.AutoVault());
+      this.module.add(new realclient.module.impl.misc.GuiFixRW());
+      this.module.add(new realclient.module.impl.combat.AutoThrow());
+      this.module.add(new realclient.module.impl.combat.AutoPotion());
+      this.module.add(new realclient.module.impl.combat.AnchorAura());
       this.module.add(new ItemScroller());
       this.module.add(new OpenWalls());
       this.module.add(new ItemRelease());
