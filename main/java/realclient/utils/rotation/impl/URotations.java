@@ -21,7 +21,7 @@ public class URotations extends Component {
    public static int currentTimeout;
    public static int idleTicks;
    public static Rotation targetRotation;
-   private static boolean deltaModeOneOwner;
+   private static boolean critModeOneOwner;
 
    /**
     * Crutch for bot session switches: while true, foreground rotation writers are paused
@@ -70,7 +70,7 @@ public class URotations extends Component {
            int priority, boolean clientRotation) {
       if (frozenForForeground()) return;
       if (currentPriority <= priority) {
-         deltaModeOneOwner = false;
+         critModeOneOwner = false;
          if (currentTask.equals(RotationTask.IDLE) && !clientRotation) {
             FreeLookUtil.active = true;
          }
@@ -91,8 +91,8 @@ public class URotations extends Component {
       update(targetRotation, turnSpeed, turnSpeed, returnSpeed, returnSpeed, timeout, priority, false);
    }
 
-   /** Delta RotationProcessor initial AIM turn, including its exact sensitivity quantizer. */
-   public static void updateDeltaModeOne(Rotation target, int priority) {
+   /** donor RotationProcessor initial AIM turn, including its exact sensitivity quantizer. */
+   public static void updateCritModeOne(Rotation target, int priority) {
       if (frozenForForeground()) return;
       if (mc.player == null || currentPriority > priority) return;
       if (currentTask.equals(RotationTask.IDLE)) {
@@ -107,7 +107,7 @@ public class URotations extends Component {
       currentTimeout = 9;
       currentPriority = priority;
       currentTask = RotationTask.AIM;
-      deltaModeOneOwner = true;
+      critModeOneOwner = true;
       targetRotation = target;
 
       Rotation current = new Rotation(mc.player);
@@ -116,9 +116,9 @@ public class URotations extends Component {
       float totalDelta = Math.abs(yawDelta) + Math.abs(pitchDelta);
       float yawSpeed = totalDelta == 0.0F ? 0.0F : Math.abs(yawDelta / totalDelta) * 180.0F;
       float pitchSpeed = totalDelta == 0.0F ? 0.0F : Math.abs(pitchDelta / totalDelta) * 180.0F;
-      float nextYaw = deltaSensitivityPatch(mc.player.getYaw(),
+      float nextYaw = critSensitivityPatch(mc.player.getYaw(),
               mc.player.getYaw() + MathHelper.clamp(yawDelta, -yawSpeed, yawSpeed));
-      float nextPitch = MathHelper.clamp(deltaSensitivityPatch(mc.player.getPitch(),
+      float nextPitch = MathHelper.clamp(critSensitivityPatch(mc.player.getPitch(),
               mc.player.getPitch() + MathHelper.clamp(pitchDelta, -pitchSpeed, pitchSpeed)), -90.0F, 90.0F);
       mc.player.headYaw = nextYaw;
       mc.player.setYaw(nextYaw);
@@ -127,9 +127,9 @@ public class URotations extends Component {
    }
 
    /** Completes donor mode-1 RESET in the same age-10 global tick. */
-   public static void finishDeltaModeOne() {
+   public static void finishCritModeOne() {
       if (frozenForForeground()) return;
-      if (!deltaModeOneOwner || mc.player == null) return;
+      if (!critModeOneOwner || mc.player == null) return;
       Rotation target = new Rotation(FreeLookUtil.freeYaw, FreeLookUtil.freePitch);
       Rotation current = new Rotation(mc.player);
       float yawDelta = MathHelper.wrapDegrees(target.yaw - current.yaw);
@@ -137,9 +137,9 @@ public class URotations extends Component {
       float totalDelta = Math.abs(yawDelta) + Math.abs(pitchDelta);
       float yawSpeed = totalDelta == 0.0F ? 0.0F : Math.abs(yawDelta / totalDelta) * 180.0F;
       float pitchSpeed = totalDelta == 0.0F ? 0.0F : Math.abs(pitchDelta / totalDelta) * 180.0F;
-      float nextYaw = deltaSensitivityPatch(mc.player.getYaw(),
+      float nextYaw = critSensitivityPatch(mc.player.getYaw(),
               mc.player.getYaw() + MathHelper.clamp(yawDelta, -yawSpeed, yawSpeed));
-      float nextPitch = MathHelper.clamp(deltaSensitivityPatch(mc.player.getPitch(),
+      float nextPitch = MathHelper.clamp(critSensitivityPatch(mc.player.getPitch(),
               mc.player.getPitch() + MathHelper.clamp(pitchDelta, -pitchSpeed, pitchSpeed)), -90.0F, 90.0F);
       mc.player.headYaw = nextYaw;
       mc.player.setYaw(nextYaw);
@@ -147,7 +147,7 @@ public class URotations extends Component {
       currentTask = RotationTask.IDLE;
       currentPriority = 0;
       idleTicks = 0;
-      deltaModeOneOwner = false;
+      critModeOneOwner = false;
       FreeLookUtil.active = false;
       // Donor Look.a(false) immediately reapplies the stored camera angle after
       // RotationProcessor's successful RESET turn.
@@ -156,7 +156,7 @@ public class URotations extends Component {
       mc.player.setPitch(FreeLookUtil.freePitch);
    }
 
-   private static float deltaSensitivityPatch(float last, float current) {
+   private static float critSensitivityPatch(float last, float current) {
       double sensitivity = mc.options.getMouseSensitivity().getValue() * 0.6000000498956214D
               + 0.19999998556632664D;
       double gcd = sensitivity * sensitivity * sensitivity * 8.0D;
@@ -176,7 +176,7 @@ public class URotations extends Component {
            float pitchReturnSpeed) {
       if (frozenForForeground()) return;
       if (mc.player == null || currentPriority > priority) return;
-      deltaModeOneOwner = false;
+      critModeOneOwner = false;
       if (currentTask.equals(RotationTask.IDLE)) {
          FreeLookUtil.freeYaw = mc.player.getYaw();
          FreeLookUtil.freePitch = mc.player.getPitch();
@@ -236,20 +236,20 @@ public class URotations extends Component {
    public void stopRotation() {
       currentTask = RotationTask.IDLE;
       currentPriority = 0;
-      deltaModeOneOwner = false;
+      critModeOneOwner = false;
       FreeLookUtil.active = false;
    }
 
    /** Snapshot of the whole rotation state (bot sessions swap it in/out per tick). */
    public record State(RotationTask task, float yawSpeed, float pitchSpeed, float yawReturnSpeed,
                        float pitchReturnSpeed, int priority, int timeout, int idleTicks,
-                       Rotation target, boolean deltaOwner, float freeYaw, float freePitch, boolean freeActive) {
+                       Rotation target, boolean critOwner, float freeYaw, float freePitch, boolean freeActive) {
    }
 
    public static State captureState() {
       return new State(currentTask, currentYawSpeed, currentPitchSpeed, currentYawReturnSpeed,
               currentPitchReturnSpeed, currentPriority, currentTimeout, idleTicks,
-              targetRotation, deltaModeOneOwner, FreeLookUtil.freeYaw, FreeLookUtil.freePitch, FreeLookUtil.active);
+              targetRotation, critModeOneOwner, FreeLookUtil.freeYaw, FreeLookUtil.freePitch, FreeLookUtil.active);
    }
 
    public static void restoreState(State state) {
@@ -263,7 +263,7 @@ public class URotations extends Component {
       currentTimeout = state.timeout();
       idleTicks = state.idleTicks();
       targetRotation = state.target();
-      deltaModeOneOwner = state.deltaOwner();
+      critModeOneOwner = state.critOwner();
       FreeLookUtil.freeYaw = state.freeYaw();
       FreeLookUtil.freePitch = state.freePitch();
       FreeLookUtil.active = state.freeActive();
@@ -273,7 +273,7 @@ public class URotations extends Component {
    public static void resetForSession() {
       currentTask = RotationTask.IDLE;
       currentPriority = 0;
-      deltaModeOneOwner = false;
+      critModeOneOwner = false;
       targetRotation = null;
       idleTicks = 0;
       FreeLookUtil.active = false;

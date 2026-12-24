@@ -29,9 +29,9 @@ public class ModuleManager {
 
    public void init() {
 
-      this.module.add(new realclient.module.impl.delta.DeltaSprint());
+      this.module.add(new realclient.module.impl.extra.Sprint());
       this.module.add(new realclient.module.impl.movement.GuiMove());
-      this.module.add(new realclient.module.impl.delta.DeltaNoDelay());
+      this.module.add(new realclient.module.impl.extra.NoDelay());
       this.module.add(new realclient.module.impl.visuals.ThemeModule());
       this.module.add(new Hud());
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Music", "Music"));
@@ -74,12 +74,12 @@ public class ModuleManager {
             this.module.add(new realclient.module.impl.misc.ClientSounds());
 
       this.module.add(new AimBot());
-      this.module.add(new realclient.module.impl.combat.newreleon.NEWAttackAura());
+      this.module.add(new realclient.module.impl.combat.aura.AttackAura());
       this.module.add(new realclient.module.impl.combat.Criticals());
       this.module.add(new realclient.module.impl.combat.CrystalAura());
       this.module.add(new realclient.module.impl.combat.AutoExplosion());
-      this.module.add(new realclient.module.impl.combat.newreleon.NEWTriggerBot());
-      this.module.add(new realclient.module.impl.combat.newreleon.NEWAntiBot());
+      this.module.add(new realclient.module.impl.combat.aura.TriggerBot());
+      this.module.add(new realclient.module.impl.combat.aura.AntiBot());
       this.module.add(new realclient.wonderful.module.WonderfulTpsSync());
             this.module.add(new realclient.module.impl.misc.ElytraSwap());
 

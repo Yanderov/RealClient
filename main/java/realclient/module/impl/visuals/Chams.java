@@ -53,7 +53,7 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.module.impl.combat.newreleon.NEWAntiBot;
+import realclient.module.impl.combat.aura.AntiBot;
 import realclient.renderengine.FrameEntityRenderStateCache;
 import realclient.renderengine.render.Renderer2D;
 import realclient.utils.friends.FriendStorage;
@@ -529,7 +529,7 @@ public final class Chams extends Module {
                     && !(mc.options.getPerspective() == Perspective.FIRST_PERSON && mc.getCameraEntity() == entity);
         }
         if (entity instanceof PlayerEntity player) {
-            if (NEWAntiBot.isBotEntity(player)) return false;
+            if (AntiBot.isBotEntity(player)) return false;
             return FriendStorage.isFriend(player.getName().getString())
                     ? targets.get("Друзей") : targets.get("Игроков");
         }

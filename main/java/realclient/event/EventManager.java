@@ -93,7 +93,7 @@ public class EventManager {
       // NOTE: previously every event was dropped while a background bot's context was
       // swapped in, which silently disabled all modules for background bots (they only
       // "worked" while on screen). Events now flow normally; handlers that must not react
-      // to background sessions check BotContext.background() themselves (NEWCombatRuntime
+      // to background sessions check BotContext.background() themselves (CombatRuntime
       // posts are also no longer swallowed — see its postEvent guard).
       EventManager.HandlerBucket bucket = REGISTRY_MAP.get(event.getClass());
       if (bucket != null) {

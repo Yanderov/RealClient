@@ -95,8 +95,8 @@ public final class Config implements ConfigUpdater {
          migrateRenamedModule(modulesObject, "NEW Free Cam", "Free Cam");
          migrateRenamedModule(modulesObject, "NEW Triggerbot", "Triggerbot");
          migrateRenamedModule(modulesObject, "Click Action", "ClickHelper");
-         migrateRenamedModule(modulesObject, "Click Action Delta", "ClickHelper");
-         migrateRenamedModule(modulesObject, "Delta - No Delay", "NoDelay");
+         migrateRenamedModule(modulesObject, "Click Action donor", "ClickHelper");
+         migrateRenamedModule(modulesObject, "Crit - No Delay", "NoDelay");
           // NoJumpDelay was merged into NoDelay (its "Прыжки" toggle): carry the enable over, then drop the old key.
           if (modulesObject.has("NoJumpDelay") && modulesObject.get("NoJumpDelay").isJsonObject()) {
              JsonObject oldJump = modulesObject.getAsJsonObject("NoJumpDelay");
@@ -114,26 +114,26 @@ public final class Config implements ConfigUpdater {
              modulesObject.remove("NoJumpDelay");
           }
          dropRemovedModule(modulesObject, "TriplePotionSwap");
-         dropRemovedModule(modulesObject, "Delta - Potion Thrower");
-         migrateRenamedModule(modulesObject, "Delta - Server Assistant", "FtHelper");
-         migrateRenamedModule(modulesObject, "Delta - Screen Walk", "GuiMove");
-         migrateRenamedModule(modulesObject, "Delta - Sprint", "Sprint");
-         migrateRenamedModule(modulesObject, "Delta - Use Tracker", "UseTracker");
+         dropRemovedModule(modulesObject, "Crit - Potion Thrower");
+         migrateRenamedModule(modulesObject, "Crit - Server Assistant", "FtHelper");
+         migrateRenamedModule(modulesObject, "Crit - Screen Walk", "GuiMove");
+         migrateRenamedModule(modulesObject, "Crit - Sprint", "Sprint");
+         migrateRenamedModule(modulesObject, "Crit - Use Tracker", "UseTracker");
          dropRemovedModule(modulesObject, "Board Spoofer");
-         dropRemovedModule(modulesObject, "Delta - Board Spoofer");
+         dropRemovedModule(modulesObject, "Crit - Board Spoofer");
          dropRemovedModule(modulesObject, "AutoReg");
           dropRemovedModule(modulesObject, "AutoJoin");
           dropRemovedModule(modulesObject, "ElytraFlight");
           dropRemovedModule(modulesObject, "ScoreboardHealth");
           dropRemovedModule(modulesObject, "AutoCommand");
 
-         migrateRenamedModule(modulesObject, "Delta - Crosshair", "Crosshair Port");
-         migrateRenamedModule(modulesObject, "Delta - No Crouch", "No Crouch");
-         migrateRenamedModule(modulesObject, "Delta - Sound Reducer", "Sound Reducer");
-         migrateRenamedModule(modulesObject, "Delta - Structures", "Structures");
-         migrateRenamedModule(modulesObject, "Delta - Wind Hop", "Wind Hop");
-         migrateRenamedModule(modulesObject, "Delta Server Binds", "Server Binds");
-         migrateRenamedHudElement(modulesObject, "Delta Server Binds", "Server Binds");
+         migrateRenamedModule(modulesObject, "Crit - Crosshair", "Crosshair Port");
+         migrateRenamedModule(modulesObject, "Crit - No Crouch", "No Crouch");
+         migrateRenamedModule(modulesObject, "Crit - Sound Reducer", "Sound Reducer");
+         migrateRenamedModule(modulesObject, "Crit - Structures", "Structures");
+         migrateRenamedModule(modulesObject, "Crit - Wind Hop", "Wind Hop");
+         migrateRenamedModule(modulesObject, "Crit Server Binds", "Server Binds");
+         migrateRenamedHudElement(modulesObject, "Crit Server Binds", "Server Binds");
          migrateRenamedModule(modulesObject, "Item Pickup Tracker", "Item Tracker");
          migrateRenamedModule(modulesObject, "Metki", "Marks");
          // Removed modules: drop their saved state so old configs stay clean and never crash.
@@ -187,7 +187,7 @@ public final class Config implements ConfigUpdater {
 
       if (object.has("DraggablePositions")) {
          JsonObject draggablePositions = object.getAsJsonObject("DraggablePositions");
-         migrateRenamedModule(draggablePositions, "Delta Server Binds", "Server Binds");
+         migrateRenamedModule(draggablePositions, "Crit Server Binds", "Server Binds");
          Map<String, JsonObject> elementStates = new HashMap<>();
 
          for (String key : draggablePositions.keySet()) {

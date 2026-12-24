@@ -7,7 +7,7 @@ import realclient.zenith.RotationAngle;
 import realclient.zenith.ZRotation;
 
 /**
- * Замена RotationManager из Silent поверх ротационного конвейера клиента (NEWAngleConnection через ZRotation):
+ * Замена RotationManager из Silent поверх ротационного конвейера клиента (AngleConnection через ZRotation):
  * портированные модули вызывают те же setRotation/apply/isActive/getServer*, а запрос уходит в общий конвейер.
  */
 public final class SilentRotation {

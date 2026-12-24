@@ -47,7 +47,7 @@ public final class WonderfulRuntime {
     }
 
     public void enforceConflictsNow() {
-        // Jump-delay removal now lives in DeltaNoDelay ("Прыжки"); nothing to claim here.
+        // Jump-delay removal now lives in NoDelay ("Прыжки"); nothing to claim here.
     }
 
     public void onPacket(EventPacket event) {

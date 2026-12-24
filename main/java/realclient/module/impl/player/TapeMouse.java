@@ -4,7 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import realclient.event.EventInit;
 import realclient.event.impl.EventUpdate;
-import realclient.mixin.newreleon.DeltaMinecraftClientInvoker;
+import realclient.mixin.aura.MinecraftClientInvoker;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
@@ -43,7 +43,7 @@ public final class TapeMouse extends Module {
         long lastClickAt = lastClickByPlayer.getOrDefault(mc.player, 0L);
         if (now - lastClickAt < (long) (cooldown.get() * 1000.0)) return;
         lastClickByPlayer.put(mc.player, now);
-        DeltaMinecraftClientInvoker client = (DeltaMinecraftClientInvoker) mc;
+        MinecraftClientInvoker client = (MinecraftClientInvoker) mc;
         if (button.is("ПКМ")) {
             if (!mc.player.isUsingItem()) client.realclient$invokeDoItemUse();
         } else {
@@ -51,7 +51,7 @@ public final class TapeMouse extends Module {
             // (BotsScreen included) and only drains it 1/tick: doAttack then refuses for
             // ~8 minutes. An autoclicker must not inherit that stake.
             mc.attackCooldown = 0;
-            client.deltaCrit$invokeDoAttack();
+            client.crit$invokeDoAttack();
         }
     }
 }

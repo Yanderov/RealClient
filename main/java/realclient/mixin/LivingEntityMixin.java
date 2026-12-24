@@ -28,9 +28,9 @@ import realclient.event.EventManager;
 import realclient.event.render.SwingDurationEvent;
 import realclient.event.player.EventJump;
 import realclient.event.player.EventOnTravelPost;
-import realclient.mixin.newreleon.DeltaLivingEntityGravityInvoker;
-import realclient.mixin.newreleon.DeltaEntityMovementInvoker;
-import realclient.module.impl.combat.newreleon.NEWAttackAura;
+import realclient.mixin.aura.LivingEntityGravityInvoker;
+import realclient.mixin.aura.EntityMovementInvoker;
+import realclient.module.impl.combat.aura.AttackAura;
 
 
 @Environment(EnvType.CLIENT)
@@ -122,20 +122,20 @@ public abstract class LivingEntityMixin {
     }
 
     @Inject(method = "travelMidAir", at = @At("TAIL"))
-    private void realclient$deltaCritWillLand(Vec3d movementInput, CallbackInfo ci) {
+    private void realclient$critWillLand(Vec3d movementInput, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!(self instanceof ClientPlayerEntity player)) {
             return;
         }
-        NEWAttackAura aura = NEWAttackAura.getInstance();
-        if (aura == null || !aura.isEnabled() || !aura.isDeltaCritPath()) {
+        AttackAura aura = AttackAura.getInstance();
+        if (aura == null || !aura.isEnabled() || !aura.isCritPath()) {
             return;
         }
-        double gravity = ((DeltaLivingEntityGravityInvoker) self).deltaCrit$invokeGetGravity();
+        double gravity = ((LivingEntityGravityInvoker) self).crit$invokeGetGravity();
         double predictedNextY = (self.getVelocity().y - gravity) * 0.98D;
         Vec3d attempted = new Vec3d(0.0D, predictedNextY, 0.0D);
-        Vec3d allowed = ((DeltaEntityMovementInvoker) self)
-                .deltaCrit$invokeAdjustMovementForCollisions(attempted);
+        Vec3d allowed = ((EntityMovementInvoker) self)
+                .crit$invokeAdjustMovementForCollisions(attempted);
         aura.updateDeltaWillLand(predictedNextY < 0.0D && allowed.y != predictedNextY);
     }
 }

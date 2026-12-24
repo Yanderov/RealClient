@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import realclient.event.EventManager;
 import realclient.event.player.EventInput;
-import realclient.module.impl.combat.newreleon.NEWTriggerSprintCoordinator;
+import realclient.module.impl.combat.aura.TriggerSprintCoordinator;
 
 @Environment(EnvType.CLIENT)
 @Mixin({ KeyboardInput.class })
@@ -42,7 +42,7 @@ public abstract class KeyboardInputMixin {
               inputEvent.isJump(),
               inputEvent.isSneak(),
               sprint);
-      self.playerInput = NEWTriggerSprintCoordinator.INSTANCE.apply(modifiedInput);
+      self.playerInput = TriggerSprintCoordinator.INSTANCE.apply(modifiedInput);
    }
 
    @Unique

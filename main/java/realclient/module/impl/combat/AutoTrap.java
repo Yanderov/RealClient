@@ -29,7 +29,7 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
-import realclient.module.impl.combat.newreleon.aura.NEWTargetFollow;
+import realclient.module.impl.combat.aura.TargetFollow;
 import realclient.utils.player.InventoryActionUtil;
 import realclient.utils.silentrot.SilentRotation;
 import realclient.utils.swap.InventoryUtils;
@@ -121,7 +121,7 @@ public final class AutoTrap extends Module {
         float strafe = event.getStrafe();
         if (forward == 0.0F && strafe == 0.0F) return;
         float heading = mc.player.getYaw() - (float) Math.toDegrees(Math.atan2(strafe, forward));
-        boolean[] keys = NEWTargetFollow.keys(heading, rotYaw);
+        boolean[] keys = TargetFollow.keys(heading, rotYaw);
         event.setForward((keys[0] ? 1.0F : 0.0F) - (keys[1] ? 1.0F : 0.0F));
         event.setStrafe((keys[2] ? 1.0F : 0.0F) - (keys[3] ? 1.0F : 0.0F));
     }

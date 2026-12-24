@@ -294,8 +294,8 @@ public final class BotManager {
         } catch (Throwable ignored) {
         }
         try {
-            realclient.module.impl.combat.newreleon.NEWFreeCam newFreeCam =
-                    RealClient.get.manager.get(realclient.module.impl.combat.newreleon.NEWFreeCam.class);
+            realclient.module.impl.combat.aura.FreeCam newFreeCam =
+                    RealClient.get.manager.get(realclient.module.impl.combat.aura.FreeCam.class);
             if (newFreeCam != null) newFreeCam.resetRuntimeState();
         } catch (Throwable ignored) {
         }
@@ -960,7 +960,7 @@ public final class BotManager {
 
     /**
      * Crutch for the switched-to bot snapping its head to the previous session's aim:
-     * freeze foreground rotation writers (URotations + NEWAngleConnection) until the user
+     * freeze foreground rotation writers (URotations + AngleConnection) until the user
      * moves the mouse (manual takeover — freeze then holds while this session stays on
      * screen) or 2s pass with no mouse input (automation resumes for watching the bot farm).
      * Background sessions are never frozen.

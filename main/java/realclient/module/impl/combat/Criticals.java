@@ -31,8 +31,8 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
-import realclient.module.impl.combat.newreleon.NEWAttackAura;
-import realclient.module.impl.combat.newreleon.aura.deltacrit.DeltaCritEngine;
+import realclient.module.impl.combat.aura.AttackAura;
+import realclient.module.impl.combat.aura.crit.CritEngine;
 import realclient.utils.TimerManager;
 import realclient.utils.network.NetworkUtils;
 import realclient.utils.silentrot.combat.MovementPacketBatch;
@@ -105,7 +105,7 @@ public class Criticals extends Module {
          && this.usesSlowFallingMode(mc.player)
          && mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING)
          && !mc.player.isOnGround()) {
-         LivingEntity entity = NEWAttackAura.target;
+         LivingEntity entity = AttackAura.target;
          if (entity != null && !(entity.distanceTo(mc.player) > ACCELERATION_RANGE)) {
             double y = mc.player.getVelocity().y;
             return y <= ACCELERATION_MAX_Y && y >= ACCELERATION_MIN_Y ? ACCELERATION_TIMER : Float.NaN;
@@ -330,7 +330,7 @@ public class Criticals extends Module {
       if (!this.enable || event.isReceive() || event.isCancelled()) {
          return;
       }
-      if (DeltaCritEngine.isDispatchingAttack()) {
+      if (CritEngine.isDispatchingAttack()) {
          return;
       }
       Packet<?> packet = event.getPacket();
@@ -362,7 +362,7 @@ public class Criticals extends Module {
          || player.isOnGround()
          || player.isTouchingWater()
          || player.isInLava()
-         || NEWAttackAura.target == null
+         || AttackAura.target == null
          || !this.packetState.descending()
          || isInsideCobweb(player)) {
          return false;

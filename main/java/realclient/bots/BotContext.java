@@ -17,7 +17,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
-import realclient.module.impl.combat.newreleon.aura.NEWAngleConnection;
+import realclient.module.impl.combat.aura.AngleConnection;
 import realclient.utils.rotation.impl.URotations;
 
 /**
@@ -34,7 +34,7 @@ public final class BotContext {
     private static Entity targeted;
     private static Screen screen;
     private static URotations.State savedRotationState;
-    private static NEWAngleConnection.State savedConnectionState;
+    private static AngleConnection.State savedConnectionState;
     private static Map<UUID, BossBar> savedBossBars;
 
     private BotContext() {
@@ -70,8 +70,8 @@ public final class BotContext {
         // bot's aura aim leaked into the foreground account every tick and the camera
         // twitched between the two sessions' angles. Park the foreground state and
         // start the bot from a clean connection; restore on exit.
-        savedConnectionState = NEWAngleConnection.INSTANCE.captureState();
-        NEWAngleConnection.INSTANCE.reset();
+        savedConnectionState = AngleConnection.INSTANCE.captureState();
+        AngleConnection.INSTANCE.reset();
         swapBossBarsIn(session);
         computeCrosshair(session.player());
         return true;
@@ -157,7 +157,7 @@ public final class BotContext {
         mc.currentScreen = screen;
         URotations.restoreState(savedRotationState);
         savedRotationState = null;
-        NEWAngleConnection.INSTANCE.restoreState(savedConnectionState);
+        AngleConnection.INSTANCE.restoreState(savedConnectionState);
         savedConnectionState = null;
         swapBossBarsOut(session);
         thread = null;

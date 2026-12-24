@@ -85,7 +85,7 @@ import realclient.module.api.setting.impl.HueSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.module.impl.delta.DeltaUseTracker;
+import realclient.module.impl.extra.UseTracker;
 import realclient.module.impl.misc.NameProtect;
 import realclient.module.impl.visuals.custompet.CustomPetEntity;
 import realclient.renderengine.MainFramebufferBridge;
@@ -495,7 +495,7 @@ public class Nametags extends Module {
         float zxTntSeconds;
         final List<ItemStack> zxContainerItems = new ArrayList<>(27);
         final List<ItemStack> armor = new ArrayList<>(4);
-        final List<DeltaUseTracker.TrackedPotionEffect> potionEffects = new ArrayList<>();
+        final List<UseTracker.TrackedPotionEffect> potionEffects = new ArrayList<>();
         final ItemStack[] armorSlots = {
                 ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
         };
@@ -1257,7 +1257,7 @@ public class Nametags extends Module {
             if (isPlayer) {
                 tag.uuid = ((PlayerEntity) living).getUuid();
                 if (showPotionEffects) {
-                    tag.potionEffects.addAll(DeltaUseTracker.getTrackedPotionEffects(living.getId()));
+                    tag.potionEffects.addAll(UseTracker.getTrackedPotionEffects(living.getId()));
                 }
                 if (rememberBonus) {
                     updateRememberedItems((PlayerEntity) living, now);
@@ -1414,7 +1414,7 @@ public class Nametags extends Module {
                 tag.maxHealth = player.getMaxHealth()
                         + player.getMaxAbsorption();
                 tag.isFriend = FriendStorage.isFriend(plainName);
-                tag.zxBot = realclient.module.impl.combat.newreleon.NEWAntiBot.isBotEntity(player);
+                tag.zxBot = realclient.module.impl.combat.aura.AntiBot.isBotEntity(player);
                 if (classicPing.get() && mc.getNetworkHandler() != null) {
                     var playerEntry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
                     tag.pingMs = playerEntry == null ? -1 : Math.max(0, playerEntry.getLatency());
@@ -1447,7 +1447,7 @@ public class Nametags extends Module {
                     tag.remembered = rememberedItems.get(player.getUuid());
                 }
                 if (potionEffectTags.get()) {
-                    tag.potionEffects.addAll(DeltaUseTracker.getTrackedPotionEffects(player.getId()));
+                    tag.potionEffects.addAll(UseTracker.getTrackedPotionEffects(player.getId()));
                 }
             } else if (type == TagType.MOB) {
                 LivingEntity living = (LivingEntity) entity;
@@ -1790,7 +1790,7 @@ public class Nametags extends Module {
         float paddingY = 0.75f;
         float rowHeight = textHeight + paddingY * 2f;
         float top = tag.boxMaxY + ZX_TAG_VERTICAL_GAP;
-        for (DeltaUseTracker.TrackedPotionEffect effect : tag.potionEffects) {
+        for (UseTracker.TrackedPotionEffect effect : tag.potionEffects) {
             float width = measureZxText(renderer, font, effect.text(), fontSize).width;
             bounds.add(new ZxDepthRect(tag.screenX - width * 0.5f - paddingX,
                     top, width + paddingX * 2f, rowHeight));
@@ -2348,7 +2348,7 @@ public class Nametags extends Module {
         float paddingY = 0.75f;
         float rowHeight = textHeight + paddingY * 2f;
         float top = tag.boxMaxY + ZX_TAG_VERTICAL_GAP;
-        for (DeltaUseTracker.TrackedPotionEffect effect : tag.potionEffects) {
+        for (UseTracker.TrackedPotionEffect effect : tag.potionEffects) {
             String colored = ColorFormat.color(effect.color()) + effect.text();
             drawZxText(renderer, font, colored, effect.text(), tag.screenX,
                     top + textHeight + paddingY, fontSize, background);
@@ -2906,7 +2906,7 @@ public class Nametags extends Module {
                                                      CachedTag tag, float startY) {
         if (tag.potionEffects.isEmpty()) return startY;
         float y = startY;
-        for (DeltaUseTracker.TrackedPotionEffect effect : tag.potionEffects) {
+        for (UseTracker.TrackedPotionEffect effect : tag.potionEffects) {
             TextRenderer.TextMetrics metrics = renderer.measureText(
                     font, effect.text(), CLASSIC_REF_NAME_FONT_SIZE, -0.12f);
             float width = metrics.width + CLASSIC_REF_NAME_PAD_H * 2f;

@@ -153,12 +153,12 @@ public class RealClient implements ClientModInitializer {
         EventManager.register(realclient.utils.waypoint.WaypointManager.getInstance());
         EventManager.register(realclient.utils.waypoint.EventWaypointStorage.getInstance());
         EventManager.register(realclient.utils.gps.GpsController.INSTANCE);
-        // HandlerProcessor in Delta constructs these in this exact order.
-        EventManager.register(realclient.module.impl.delta.assistant.DeltaInventoryHandler.INSTANCE);
+        // HandlerProcessor in donor constructs these in this exact order.
+        EventManager.register(realclient.module.impl.extra.assistant.InventoryHandler.INSTANCE);
         EventManager.register(new realclient.utils.swap.SwapManager.Ticker());
-        EventManager.register(realclient.module.impl.delta.assistant.DeltaUseableHandler.INSTANCE);
-        EventManager.register(realclient.module.impl.delta.assistant.DeltaStopHandler.INSTANCE);
-        EventManager.register(realclient.module.impl.combat.newreleon.aura.deltacrit.DeltaCritPlayerTickBridge.INSTANCE);
+        EventManager.register(realclient.module.impl.extra.assistant.UseableHandler.INSTANCE);
+        EventManager.register(realclient.module.impl.extra.assistant.StopHandler.INSTANCE);
+        EventManager.register(realclient.module.impl.combat.aura.crit.CritPlayerTickBridge.INSTANCE);
 
         realclient.wui.client.ui.MenuPanel.registerRenderHook();
         realclient.ui.MainScreen.registerEventHandler();

@@ -31,12 +31,12 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.module.impl.combat.newreleon.aura.NEWAngle;
-import realclient.module.impl.combat.newreleon.aura.NEWAngleConfig;
-import realclient.module.impl.combat.newreleon.aura.NEWAngleConnection;
-import realclient.module.impl.combat.newreleon.aura.NEWTargetFollow;
-import realclient.module.impl.combat.newreleon.aura.rotations.NEWSmoothAngle;
-import realclient.module.impl.combat.newreleon.aura.util.NEWTaskPriority;
+import realclient.module.impl.combat.aura.Angle;
+import realclient.module.impl.combat.aura.AngleConfig;
+import realclient.module.impl.combat.aura.AngleConnection;
+import realclient.module.impl.combat.aura.TargetFollow;
+import realclient.module.impl.combat.aura.rotations.SmoothAngle;
+import realclient.module.impl.combat.aura.util.TaskPriority;
 import realclient.module.impl.visuals.custompet.CustomPetEntity;
 import realclient.utils.friends.FriendStorage;
 import realclient.utils.silentrot.combat.TargetHitRadius;
@@ -74,10 +74,10 @@ public class AimBot extends Module {
             .description("Арбалет заряжается и стреляет сам: зажимать ПКМ не нужно, прицеливание работает всегда");
     private final SliderSetting maxTurnSpeed = new SliderSetting("Макс. скорость поворота", 14.0, 3.0, 90.0, 1.0);
 
-    private final NEWSmoothAngle smooth = new NEWSmoothAngle();
+    private final SmoothAngle smooth = new SmoothAngle();
     private final Deque<Vec3d> targetPath = new ArrayDeque<>();
     private LivingEntity target;
-    private NEWAngle aim;
+    private Angle aim;
     private boolean rotating;
 
     public AimBot() {
@@ -136,7 +136,7 @@ public class AimBot extends Module {
         targetPath.addLast(target.getEntityPos());
         while (targetPath.size() > 5) targetPath.removeFirst();
 
-        NEWAngle solution = solve(player, speed);
+        Angle solution = solve(player, speed);
         if (solution == null) {
             stop();
             return;
@@ -177,23 +177,23 @@ public class AimBot extends Module {
 
         // Cap the per-tick turn toward the solution AND smooth the yaw: a hard clamp alone
         // still snaps on the tick it engages. Ease toward the solution over a few ticks.
-        NEWAngle serverNow = NEWAngleConnection.INSTANCE.getRotation();
+        Angle serverNow = AngleConnection.INSTANCE.getRotation();
         if (serverNow != null) {
             float maxStep = maxTurnSpeed.get().floatValue();
             float dyaw = MathHelper.clamp(MathHelper.wrapDegrees(aim.getYaw() - serverNow.getYaw()), -maxStep, maxStep);
             float dpitch = MathHelper.clamp(aim.getPitch() - serverNow.getPitch(), -maxStep, maxStep);
             float smoothYaw = serverNow.getYaw() + dyaw * 0.55F;
             float smoothPitch = serverNow.getPitch() + dpitch * 0.7F;
-            aim = new NEWAngle(smoothYaw, smoothPitch);
+            aim = new Angle(smoothYaw, smoothPitch);
         }
-        NEWAngleConnection.INSTANCE.rotateTo(aim, 1, new NEWAngleConfig(smooth, true, true),
-                NEWTaskPriority.MODULE_OVERRIDE, this);
+        AngleConnection.INSTANCE.rotateTo(aim, 1, new AngleConfig(smooth, true, true),
+                TaskPriority.MODULE_OVERRIDE, this);
         rotating = true;
     }
 
     /** Whether the angle the server already has is on the computed solution (within tolerance). */
     private boolean serverOnAim(ClientPlayerEntity player) {
-        NEWAngle server = NEWAngleConnection.INSTANCE.getServerAngle();
+        Angle server = AngleConnection.INSTANCE.getServerAngle();
         if (server == null || aim == null || target == null) return false;
         double distance = Math.max(1.0, player.distanceTo(target));
         double tolerance = Math.toDegrees(Math.atan2(0.35, distance)) + 0.2;
@@ -201,7 +201,7 @@ public class AimBot extends Module {
                 && Math.abs(server.getPitch() - aim.getPitch()) <= tolerance;
     }
 
-    private NEWAngle solve(ClientPlayerEntity player, float speed) {
+    private Angle solve(ClientPlayerEntity player, float speed) {
         Vec3d eyes = player.getEyePos().add(0.0, -0.1, 0.0);
         Vec3d velocity = Vec3d.ZERO;
         if (predict.get() && targetPath.size() > 1) {
@@ -237,9 +237,9 @@ public class AimBot extends Module {
             yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
             ticks = shot.ticks();
         }
-        NEWAngle current = NEWAngleConnection.INSTANCE.getRotation();
+        Angle current = AngleConnection.INSTANCE.getRotation();
         float continuousYaw = current.getYaw() + MathHelper.wrapDegrees(yaw - current.getYaw());
-        return new NEWAngle(continuousYaw, MathHelper.clamp(shot.pitch(), -90.0F, 90.0F));
+        return new Angle(continuousYaw, MathHelper.clamp(shot.pitch(), -90.0F, 90.0F));
     }
 
     private int latencyTicks() {
@@ -256,7 +256,7 @@ public class AimBot extends Module {
         float strafe = event.getStrafe();
         if (forward == 0.0F && strafe == 0.0F) return;
         float heading = mc.player.getYaw() - (float) Math.toDegrees(Math.atan2(strafe, forward));
-        boolean[] keys = NEWTargetFollow.keys(heading, NEWAngleConnection.INSTANCE.getRotation().getYaw());
+        boolean[] keys = TargetFollow.keys(heading, AngleConnection.INSTANCE.getRotation().getYaw());
         event.setForward((keys[0] ? 1.0F : 0.0F) - (keys[1] ? 1.0F : 0.0F));
         event.setStrafe((keys[2] ? 1.0F : 0.0F) - (keys[3] ? 1.0F : 0.0F));
     }
@@ -296,7 +296,7 @@ public class AimBot extends Module {
 
     private void stop() {
         if (rotating) {
-            NEWAngleConnection.INSTANCE.startReturning();
+            AngleConnection.INSTANCE.startReturning();
             rotating = false;
         }
         target = null;

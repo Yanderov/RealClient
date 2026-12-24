@@ -24,9 +24,9 @@ import realclient.event.EventManager;
 import realclient.event.lifecycle.ClientTickEvent;
 import realclient.event.player.EventInput;
 import realclient.mixin.BotPlayHandlerAccessor;
-import realclient.module.impl.combat.newreleon.NEWCombatRuntime;
-import realclient.module.impl.combat.newreleon.NEWTriggerSprintCoordinator;
-import realclient.module.impl.combat.newreleon.event.impl.NEWTickEvent;
+import realclient.module.impl.combat.aura.CombatRuntime;
+import realclient.module.impl.combat.aura.TriggerSprintCoordinator;
+import realclient.module.impl.combat.aura.event.impl.TickEvent;
 
 /** One account inside the running game: its connection and the client objects that belong to it. */
 public final class BotSession {
@@ -231,12 +231,12 @@ public final class BotSession {
         mc.world.runQueuedChunkUpdates();
         mc.world.getChunkManager().getLightingProvider().doLightUpdates();
         EventManager.call(new ClientTickEvent(mc));
-        NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPre(mc));
+        CombatRuntime.postEvent(new TickEvent.NEWPre(mc));
         driveBotInput(mc);
         if (mc.player != null) {
             mc.player.tick();
         }
-        NEWCombatRuntime.postEvent(new NEWTickEvent.NEWPost(mc));
+        CombatRuntime.postEvent(new TickEvent.NEWPost(mc));
         active.send(ClientTickEndC2SPacket.INSTANCE);
     }
 
@@ -261,7 +261,7 @@ public final class BotSession {
                 event.isJump(),
                 event.isSneak(),
                 event.isSprint());
-        mc.player.input.playerInput = NEWTriggerSprintCoordinator.INSTANCE.apply(modified);
+        mc.player.input.playerInput = TriggerSprintCoordinator.INSTANCE.apply(modified);
     }
 
     private static float movementMultiplier(boolean positive, boolean negative) {

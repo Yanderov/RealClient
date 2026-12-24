@@ -35,7 +35,7 @@ public abstract class InGameHudMixin {
 
    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
    private void onRenderCrosshair(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
-      if (realclient.module.impl.delta.DeltaCrosshair.renderIfActive(context, tickCounter.getTickProgress(false))) {
+      if (realclient.module.impl.extra.Crosshair.renderIfActive(context, tickCounter.getTickProgress(false))) {
          ci.cancel();
          return;
       }

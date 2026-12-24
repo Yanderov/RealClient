@@ -46,8 +46,8 @@ public class Crosshair extends Module {
     @EventInit
     public void onRender2D(EventScreen event) {
         // Both modules replace the same vanilla layer. Do not draw the legacy RealClient
-        // crosshair over the independent Delta port when a user has both toggles enabled.
-        if (realclient.module.impl.delta.DeltaCrosshair.isActive()) return;
+        // crosshair over the independent donor port when a user has both toggles enabled.
+        if (realclient.module.impl.extra.Crosshair.isActive()) return;
         if (mc.player == null || mc.world == null) return;
         if (!mc.options.getPerspective().isFirstPerson()) return;
 
