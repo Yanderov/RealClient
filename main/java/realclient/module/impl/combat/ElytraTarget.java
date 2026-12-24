@@ -1,10 +1,13 @@
 package realclient.module.impl.combat;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffects;
@@ -51,6 +54,20 @@ public class ElytraTarget extends Module {
 
     private Box box;
     private LivingEntity entity;
+    private final Map<Integer, SpatialNode> trackerMap = new HashMap<>();
+
+    /** PredictionTicksMustTracker.SpatialNode (verbatim fields, Yarn types). */
+    private static class SpatialNode {
+        private Vec3d vec;
+        private Vec3d vec3 = Vec3d.ZERO;
+        private float value;
+        private float amount;
+        private float factor;
+        private float scale;
+        private int count;
+        private int index;
+        private boolean enabled;
+    }
     private int count = -1;
     private Vec3d vec;
 
@@ -138,36 +155,144 @@ public class ElytraTarget extends Module {
             .add(entity.getRotationVec(1.0F).multiply(value));
     }
 
-    /** PredictionTicksMustTracker.interpolateTargetCandidate equivalent (glide physics loop). */
+    /** PredictionTicksMustTracker.interpolated target candidate (Yarn glide/velocity loop). */
     private Vec3d smartPredict(LivingEntity entity, int ticks) {
-        if (mc.player == null || mc.world == null) {
+        if (mc.player == null || mc.world == null || entity == null) {
             return null;
         }
-        Vec3d vec = entity.getEntityPos();
-        Box box = entity.getBoundingBox();
-        Vec3d velocity = entity.getVelocity();
-        float yaw = entity.getYaw();
-        float pitch = entity.getPitch();
-        float yawDelta = MathHelper.wrapDegrees(0.0F);
-        float pitchDelta = 0.0F;
+        boolean flag = entity == mc.player;
+        SpatialNode spatialNode = trackerMap.get(entity.getId());
+        Vec3d position = entity.getEntityPos();
+        Vec3d vec = flag ? position : renderPos(entity);
+        Box box = entity.getBoundingBox().offset(vec.subtract(position));
+        Vec3d velocity;
+        if (flag) {
+            velocity = entity.getVelocity();
+        } else if (spatialNode != null && spatialNode.vec3.lengthSquared() > 0.0) {
+            velocity = spatialNode.vec3;
+        } else {
+            velocity = new Vec3d(entity.getX() - entity.lastX, entity.getY() - entity.lastY, entity.getZ() - entity.lastZ);
+        }
+        boolean active = spatialNode != null && spatialNode.enabled;
+        float yaw = measureLiving(entity);
+        float pitch = calculateLiving(entity);
+        float yawDelta;
+        float pitchDelta;
+        if (spatialNode != null && !flag) {
+            yawDelta = spatialNode.factor;
+            pitchDelta = spatialNode.scale;
+        } else {
+            yawDelta = MathHelper.wrapDegrees(entity.getYaw() - entity.lastYaw);
+            pitchDelta = entity.getPitch() - entity.lastPitch;
+        }
         double gravity = entity.getAttributeValue(EntityAttributes.GRAVITY);
         boolean slowFalling = entity.hasStatusEffect(StatusEffects.SLOW_FALLING);
+        boolean valid = true;
+        boolean ready = false;
+        double fall = entity.fallDistance;
         for (int i = 0; i < ticks; i++) {
             double g = slowFalling && velocity.y <= 0.0 ? Math.min(gravity, 0.01) : gravity;
-            yaw += yawDelta;
-            pitch = MathHelper.clamp(pitch + pitchDelta, -90.0F, 90.0F);
-            yawDelta *= 0.8F;
-            pitchDelta *= 0.8F;
-            velocity = flightStep(velocity, yaw, pitch, g);
-            Vec3d moved = velocity.x == 0.0 && velocity.y == 0.0 && velocity.z == 0.0 ? velocity
-                    : moveWithCollisions(entity, velocity, box);
-            box = box.offset(moved.x, moved.y, moved.z);
+            if (valid) {
+                yaw += yawDelta;
+                pitch = MathHelper.clamp(pitch + pitchDelta, -90.0F, 90.0F);
+                yawDelta *= 0.8F;
+                pitchDelta *= 0.8F;
+                velocity = flightStep(velocity, yaw, pitch, g, active);
+            } else {
+                velocity = new Vec3d(velocity.x * 0.546, -g * 0.98, velocity.z * 0.546);
+            }
+            Vec3d moved = Entity.adjustMovementForCollisions(entity, velocity, box, mc.world, java.util.List.of());
+            box = box.offset(moved);
             vec = vec.add(moved);
-            if (moved.y == 0.0 && velocity.y < 0.0) {
-                break;
+            boolean hitX = velocity.x != moved.x;
+            boolean hitY = velocity.y != moved.y;
+            boolean hitZ = velocity.z != moved.z;
+            ready = hitY && velocity.y < 0.0;
+            velocity = new Vec3d(hitX ? 0.0 : velocity.x, hitY ? 0.0 : velocity.y, hitZ ? 0.0 : velocity.z);
+            if (ready) {
+                fall = 0.0;
+                valid = false;
+            } else if (valid && velocity.y > -0.5) {
+                fall = 1.0;
+            } else if (moved.y < 0.0) {
+                fall -= moved.y;
             }
         }
         return vec;
+    }
+
+    private void updateTracker(LivingEntity entity) {
+        if (mc.player == null || mc.world == null || entity == null) {
+            return;
+        }
+        trackerMap.keySet().removeIf(id -> mc.world.getEntityById(id) == null);
+        SpatialNode node = trackerMap.computeIfAbsent(entity.getId(), id -> new SpatialNode());
+        boolean own = entity == mc.player;
+        Vec3d pos = own ? entity.getEntityPos() : renderPos(entity);
+        float yaw = measureLiving(entity);
+        float pitch = calculateLiving(entity);
+        int tick = mc.player.age;
+        if (node.vec == null) {
+            node.vec = pos;
+            node.value = yaw;
+            node.amount = pitch;
+            node.count = tick;
+            node.index = tick;
+        } else {
+            if (yaw == node.value && pitch == node.amount) {
+                if (tick - node.index > 3) {
+                    node.factor = 0.0F;
+                    node.scale = 0.0F;
+                }
+            } else {
+                int dt = Math.max(1, tick - node.index);
+                node.factor = MathHelper.wrapDegrees(yaw - node.value) / dt;
+                node.scale = (pitch - node.amount) / dt;
+                node.value = yaw;
+                node.amount = pitch;
+                node.index = tick;
+            }
+            if (pos.equals(node.vec)) {
+                if (tick - node.count > 3) {
+                    node.vec3 = Vec3d.ZERO;
+                    node.enabled = false;
+                }
+            } else {
+                int dt = Math.max(1, tick - node.count);
+                Vec3d measured = pos.subtract(node.vec).multiply(1.0 / dt);
+                if (entity.isGliding() && node.vec3.lengthSquared() > 1.0E-6) {
+                    double gravity = entity.getAttributeValue(EntityAttributes.GRAVITY);
+                    Vec3d next = node.vec3;
+                    for (int i = 0; i < dt; i++) {
+                        next = flightStep(next, yaw, pitch, gravity, false);
+                    }
+                    node.enabled = measured.length() - next.length() > 0.04;
+                } else {
+                    node.enabled = false;
+                }
+                node.vec3 = measured;
+                node.vec = pos;
+                node.count = tick;
+            }
+        }
+    }
+
+    private Vec3d renderPos(LivingEntity entity) {
+        return new Vec3d(entity.lastRenderX, entity.lastRenderY, entity.lastRenderZ);
+    }
+
+    private float measureLiving(LivingEntity entity) {
+        if (entity == mc.player) {
+            return entity.getYaw();
+        }
+        return entity.getYaw();
+    }
+
+    private float calculateLiving(LivingEntity entity) {
+        if (entity == mc.player) {
+            return entity.getPitch();
+        }
+        return entity.getPitch();
     }
 
     /** Entity.collideBoundingBox equivalent: clamp velocity axes against the world. */
@@ -209,7 +334,18 @@ public class ElytraTarget extends Module {
 
     /** PredictionTicksMustTracker.findVec equivalent. */
     private static Vec3d flightStep(Vec3d velocity, float yaw, float pitch, double gravity) {
+        return flightStep(velocity, yaw, pitch, gravity, false);
+    }
+
+    private static Vec3d flightStep(Vec3d velocity, float yaw, float pitch, double gravity, boolean active) {
         Vec3d look = Vec3d.fromPolar(pitch, yaw);
+        if (active) {
+            velocity = velocity.add(
+                look.x * 0.1 + (look.x * 1.5 - velocity.x) * 0.5,
+                look.y * 0.1 + (look.y * 1.5 - velocity.y) * 0.5,
+                look.z * 0.1 + (look.z * 1.5 - velocity.z) * 0.5
+            );
+        }
         double offset = Math.sqrt(look.x * look.x + look.z * look.z);
         double horizontal = velocity.horizontalLength();
         double ratio = MathHelper.square(Math.cos(Math.toRadians(pitch)));
@@ -253,7 +389,21 @@ public class ElytraTarget extends Module {
         AttackAura aura = AttackAura.getInstance();
         if (aura == null || aura.getTarget() == null) {
             this.box = null;
+        } else if (mc.world != null && mc.player != null) {
+            updateTracker(aura.getTarget());
         }
+    }
+
+    public SliderSetting getSliderSetting() {
+        return this.distance;
+    }
+
+    public SliderSetting getSliderSettingValue() {
+        return this.distancePeredAttakoi;
+    }
+
+    public ListSetting getMultiSettings() {
+        return this.settings;
     }
 
     @Override
@@ -262,6 +412,7 @@ public class ElytraTarget extends Module {
         this.count = -1;
         this.vec = null;
         this.box = null;
+        this.trackerMap.clear();
         super.onDisable();
     }
 
@@ -291,10 +442,9 @@ public class ElytraTarget extends Module {
 
     @EventInit
     public void onRender3DEvent(WorldRenderEvent event) {
-        // Dimasik draws the predicted box with XrayRenderPipeline lines; our 3D debug
-        // box rendering has no equivalent hook here, kept as state only (box field).
+        // Source draws with XrayRenderPipeline lines (white); Yarn route through ZWorldRender.
         if (this.box != null && this.settings.isSelected("Отображать хитбокс")) {
-            // no-op: box state retained for isEntityValid compatibility checks
+            realclient.zenith.ZWorldRender.queue(this.box, 0xFFFFFFFF);
         }
     }
 
