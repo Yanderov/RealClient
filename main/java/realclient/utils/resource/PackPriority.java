@@ -18,7 +18,7 @@ import net.minecraft.resource.ResourcePackSource;
 public final class PackPriority {
     private static final String MAIN_PACK = "realclient";
     private static final String FONT_PACK = "realclient:realclient_font";
-    private static final long RELOAD_COOLDOWN_MS = 5000L;
+    private static final long RELOAD_COOLDOWN_MS = 20000L;
 
     private static int counter;
     private static String lastAttemptedOrder;
@@ -99,10 +99,16 @@ public final class PackPriority {
             violationSince = now;
             return;
         }
-        if (now - violationSince < 1000L || now - lastReloadAt < RELOAD_COOLDOWN_MS) return;
+        if (now - violationSince < 2000L || now - lastReloadAt < RELOAD_COOLDOWN_MS) return;
 
-        String signature = String.join(",", desired) + "@" + System.identityHashCode(client.world);
-        if (signature.equals(lastAttemptedOrder) && attemptedCount >= 3) return; // reverted repeatedly on this world; stop reload-looping
+        // Budget per pack SET (order/world independent): if vanilla keeps reverting the
+        // order, stop after 2 reloads until the enabled pack set itself changes.
+        // (Keying by order+world let bot foreground switches reset the budget forever,
+        // which presented as a constant "Changing resource packs" loop every ~6s.)
+        List<String> setKey = new ArrayList<>(ids);
+        java.util.Collections.sort(setKey);
+        String signature = String.join(",", setKey);
+        if (signature.equals(lastAttemptedOrder) && attemptedCount >= 2) return;
         if (!signature.equals(lastAttemptedOrder)) {
             lastAttemptedOrder = signature;
             attemptedCount = 0;
