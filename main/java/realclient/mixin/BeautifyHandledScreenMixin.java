@@ -5,10 +5,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.screen.ingame.ShulkerBoxScreen;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
@@ -55,10 +53,8 @@ public abstract class BeautifyHandledScreenMixin<T extends ScreenHandler> extend
 
     @Unique
     private boolean realclient$styled() {
-        // only the player inventory and chests (chest, ender chest, barrel, shulker box); other menus stay vanilla
-        Object self = this;
-        return Beautify.inventory()
-                && (self instanceof GenericContainerScreen || self instanceof ShulkerBoxScreen || self instanceof InventoryScreen);
+        // Every handled screen: inventory, chests, furnaces, crafting, enchanting, merchant, creative, etc.
+        return Beautify.inventory();
     }
 
     @Inject(method = "init", at = @At("HEAD"))

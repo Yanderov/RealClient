@@ -91,8 +91,8 @@ void main() {
     float depthIn = -distance;
     float rimBand = smoothstep(0.0, ew * 0.6, depthIn) * (1.0 - smoothstep(ew * 0.6, ew * 1.4, depthIn));
     float wideBand = smoothstep(0.0, ew * 1.75, depthIn) * (1.0 - smoothstep(ew * 1.75, ew * 4.0, depthIn));
-    float grad = topShine * 0.05 + (1.0 - topShine) * wideBand * 0.10;
+    float grad = topShine * 0.03 + (1.0 - topShine) * wideBand * 0.05;
     vec3 rimColor = mix(vec3(1.0), tintColor.rgb, 0.35);
-    color += (rimColor * rimBand * 0.20 + vec3(grad)) * shine;
+    color += (rimColor * rimBand * 0.10 + vec3(grad)) * shine;
     fragColor = vec4(clamp(color, 0.0, 1.0), mask * opacity);
 }

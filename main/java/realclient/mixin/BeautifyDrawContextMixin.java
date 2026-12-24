@@ -19,7 +19,8 @@ public abstract class BeautifyDrawContextMixin {
          at = @At("HEAD"), cancellable = true, require = 0)
    private void realclient$skipContainerTexture(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v,
                                              int w, int h, int texW, int texH, CallbackInfo ci) {
-      if (Beautify.suppressContainerTextures && texture != null && texture.getPath().startsWith("textures/gui/container/")) {
+      if (Beautify.suppressContainerTextures && texture != null && texture.getPath().startsWith("textures/gui/container/")
+              && u == 0.0f && v == 0.0f) {
          ci.cancel();
       }
    }
@@ -28,7 +29,10 @@ public abstract class BeautifyDrawContextMixin {
          at = @At("HEAD"), cancellable = true, require = 0)
    private void realclient$skipContainerTextureRegion(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v,
                                                    int w, int h, int regionW, int regionH, int texW, int texH, CallbackInfo ci) {
-      if (Beautify.suppressContainerTextures && texture != null && texture.getPath().startsWith("textures/gui/container/")) {
+      // Only whole-panel draws (origin 0,0 spanning the texture): sub-region indicators
+      // (furnace flame/arrow, progress bars) keep drawing over the glass panel.
+      if (Beautify.suppressContainerTextures && texture != null && texture.getPath().startsWith("textures/gui/container/")
+              && u == 0.0f && v == 0.0f) {
          ci.cancel();
       }
    }
