@@ -173,6 +173,7 @@ public final class CrystalAura extends Module {
         restoreAttackSlot();
         clearTracked();
         clearPendingObsidian();
+        clearPendingCrystal();
         placementOriginalSlot = -1;
         verticalVelocity.clear();
         recentCrystalPlacements.clear();
@@ -194,6 +195,7 @@ public final class CrystalAura extends Module {
         rotationTarget = null;
         clearTracked();
         clearPendingObsidian();
+        clearPendingCrystal();
         resetMiningState();
         placementTimerAt = System.currentTimeMillis();
         regionPlacementBlocked = false;
@@ -376,6 +378,9 @@ public final class CrystalAura extends Module {
         if (pendingObsidianHit != null) {
             return executePendingObsidianPlacement();
         }
+        if (pendingCrystalHit != null) {
+            return executePendingCrystalPlacement(crystalSlot, useOffhand);
+        }
 
         closestCrystal = findClosestCrystal(range);
         if (closestCrystal != null && !isUnsafeCrystal(closestCrystal)
@@ -485,7 +490,9 @@ public final class CrystalAura extends Module {
         }
         candidates.addAll(collectExtraCandidatePositions(target));
 
-        double multiplier = calculateTargetMultiplier(target, prevVy);
+        // Max enemy damage first: self damage is only a tiny tie-breaker now,
+        // the placement bonus/multiplier no longer distort the choice.
+        double multiplier = 1.0;
         double minDamage = getMinimumTargetDamage(target);
         PlacementCandidate best = null;
         double bestTotal = 0.0;
@@ -499,11 +506,10 @@ public final class CrystalAura extends Module {
             double selfDamage = calculateExplosionDamage(candidate, mc.player, 0.0);
             if (options.get("Не взрывать себя") && isLethalToPlayer(selfDamage)) continue;
             if (getMaximumFriendDamage(candidate) > 1.0) continue;
-            double total = targetDamage * multiplier - selfDamage * 0.75
-                    + calculatePlacementBonus(candidate, target);
+            double total = targetDamage - selfDamage * 0.01;
             if (total <= bestTotal) continue;
             bestTotal = total;
-            best = new PlacementCandidate(candidate, targetDamage - selfDamage * 0.75);
+            best = new PlacementCandidate(candidate, total);
         }
         return best;
     }
@@ -527,8 +533,7 @@ public final class CrystalAura extends Module {
             double selfDamage = calculateExplosionDamage(crystalBase, mc.player, 0.0);
             if (options.get("Не взрывать себя") && (selfDamage > 6.0 || isLethalToPlayer(selfDamage))) continue;
             if (getMaximumFriendDamage(crystalBase) > 1.0) continue;
-            double score = targetDamage * multiplier - selfDamage * 0.75
-                    + calculatePlacementBonus(crystalBase, target) + 4.0;
+            double score = targetDamage - selfDamage * 0.01;
             int toolSlot = bestToolSlot(cityBlock);
             if (toolSlot != -1) {
                 score -= Math.min(2.0, estimateBreakTimeMs(cityBlock, toolSlot) / 250.0);
@@ -582,7 +587,7 @@ public final class CrystalAura extends Module {
                 double selfDamage = calculateExplosionDamage(candidate, mc.player, 0.0);
                 if (options.get("Не взрывать себя") && isLethalToPlayer(selfDamage)) continue;
                 if (getMaximumFriendDamage(candidate) > 1.0) continue;
-                double score = targetDamage - selfDamage * 0.75;
+                double score = targetDamage - selfDamage * 0.01;
                 if (score > bestScore) {
                     bestScore = score;
                     best = candidate;
@@ -664,20 +669,68 @@ public final class CrystalAura extends Module {
         return true;
     }
 
+    /** Best visible support face for placing into {@code pos} (Skycore BestVisibleObsidianFaceSelector approach). */
     private BlockHitResult findPlacementHit(BlockPos pos) {
-        var below = mc.world.getBlockState(pos.down());
-        if (!below.isAir()) {
-            return new BlockHitResult(Vec3d.ofCenter(pos.down()).add(0, 0.5, 0), Direction.UP, pos.down(), false);
-        }
-        for (Direction dir : Direction.values()) {
-            BlockPos neighbor = pos.offset(dir);
-            if (!mc.world.getBlockState(neighbor).isAir()) {
-                Vec3d hitVec = Vec3d.ofCenter(neighbor)
-                        .add(Vec3d.of(dir.getOpposite().getVector()).multiply(0.5));
-                return new BlockHitResult(hitVec, dir.getOpposite(), neighbor, false);
+        Vec3d eye = mc.player.getEyePos();
+        BlockPos[] supports = {pos.down(), pos.north(), pos.south(), pos.east(), pos.west()};
+        Direction[] faces = {Direction.UP, Direction.SOUTH, Direction.NORTH, Direction.WEST, Direction.EAST};
+        BlockHitResult best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int s = 0; s < supports.length; s++) {
+            BlockPos support = supports[s];
+            if (mc.world.getBlockState(support).isAir()) continue;
+            for (double[] uv : FACE_INSETS) {
+                Vec3d point = facePoint(support, faces[s], uv[0], uv[1]);
+                var hit = mc.world.raycast(new RaycastContext(eye, point,
+                        RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+                if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr
+                        && bhr.getBlockPos().equals(support)) {
+                    double dist = eye.squaredDistanceTo(point);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        best = new BlockHitResult(point, faces[s], support, false);
+                    }
+                }
             }
         }
-        return null;
+        return best;
+    }
+
+    private static final double[][] FACE_INSETS = {{0.5, 0.5}, {0.3, 0.3}, {0.7, 0.3}, {0.3, 0.7}, {0.7, 0.7}};
+
+    private static Vec3d facePoint(BlockPos base, Direction dir, double u, double v) {
+        double x = base.getX(), y = base.getY(), z = base.getZ();
+        return switch (dir) {
+            case UP -> new Vec3d(x + u, y + 1.0, z + v);
+            case DOWN -> new Vec3d(x + u, y, z + v);
+            case NORTH -> new Vec3d(x + u, y + v, z);
+            case SOUTH -> new Vec3d(x + u, y + v, z + 1.0);
+            case WEST -> new Vec3d(x, y + v, z + u);
+            case EAST -> new Vec3d(x + 1.0, y + v, z + u);
+        };
+    }
+
+    /** Strict visible face hit on a crystal base block (Skycore StrictCrystalAimPicker approach). */
+    private BlockHitResult strictFaceHit(BlockPos base) {
+        Vec3d eye = mc.player.getEyePos();
+        BlockHitResult best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Direction dir : Direction.values()) {
+            for (double[] uv : FACE_INSETS) {
+                Vec3d point = facePoint(base, dir, uv[0], uv[1]);
+                var hit = mc.world.raycast(new RaycastContext(eye, point,
+                        RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+                if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr
+                        && bhr.getBlockPos().equals(base)) {
+                    double dist = eye.squaredDistanceTo(point);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        best = new BlockHitResult(point, dir, base, false);
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     private boolean placementIntersectsTarget(BlockPos base, LivingEntity target) {
@@ -972,17 +1025,46 @@ public final class CrystalAura extends Module {
 
     // ------------------------------------------------------------------ placement & attack
 
+    private BlockPos pendingCrystalBase;
+    private BlockHitResult pendingCrystalHit;
+
     private void placeCrystal(BlockPos base) {
-        BlockHitResult hit = raycastBlock(base);
-        if (hit == null) return;
+        BlockHitResult hit = strictFaceHit(base);
+        if (hit == null) {
+            hit = options.get("Проверять наведение") ? null : raycastBlock(base);
+            if (hit == null) return;
+        }
+        // Two-phase like Skycore: rotate this tick so the movement packet carrying
+        // the aim goes out first; the interact packet follows next tick with the
+        // server rotation already matching the placement point (no aim flags).
+        pendingCrystalBase = base.toImmutable();
+        pendingCrystalHit = hit;
         rotateTo(hit.getPos());
-        boolean useOffhand = shouldUseOffhandCrystal();
+    }
+
+    private boolean executePendingCrystalPlacement(int crystalSlot, boolean useOffhand) {
+        BlockPos base = pendingCrystalBase;
+        BlockHitResult hit = pendingCrystalHit;
+        clearPendingCrystal();
+        if (base == null || hit == null) return false;
+        if (!hasTargetInRange()) return false;
+        var baseState = mc.world.getBlockState(base);
+        if (!baseState.isOf(Blocks.OBSIDIAN) && !baseState.isOf(Blocks.BEDROCK)) return false;
+        if (!mc.world.getBlockState(base.up()).isAir()) return false;
+        rotateTo(hit.getPos());
+        selectCrystalSlot(crystalSlot, useOffhand);
         Hand hand = useOffhand ? Hand.OFF_HAND : Hand.MAIN_HAND;
         mc.interactionManager.interactBlock(mc.player, hand, hit);
         mc.player.swingHand(hand);
         awaitingCrystalSpawn = true;
         expectedCrystalPosition = hit.getBlockPos().up();
         placementTimerAt = System.currentTimeMillis();
+        return true;
+    }
+
+    private void clearPendingCrystal() {
+        pendingCrystalBase = null;
+        pendingCrystalHit = null;
     }
 
     private void scheduleCrystalAttack(EndCrystalEntity crystal) {

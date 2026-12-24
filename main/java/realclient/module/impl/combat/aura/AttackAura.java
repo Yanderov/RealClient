@@ -688,8 +688,13 @@ public class AttackAura extends AuraModule {
         if (!spookyAnka && client.player.isGliding() && target.isGliding()) {
             Vec3d targetVelocity = target.getVelocity();
             double targetSpeed = targetVelocity.horizontalLength();
-            if (targetSpeed > 0.35D) {
-                Vec3d predictedPos = target.getEntityPos();
+            ElytraTarget elytraTarget = ElytraTarget.getInstance();
+            boolean useElytraPredict = elytraTarget != null && elytraTarget.enable;
+            if (targetSpeed > 0.35D || useElytraPredict) {
+                Vec3d predictedPos = useElytraPredict
+                        ? elytraTarget.predict(target, target.getEntityPos())
+                        : target.getEntityPos();
+                if (predictedPos == null) predictedPos = target.getEntityPos();
                 computedPoint = predictedPos.add(0.0D, target.getHeight() / 2.0D, 0.0D);
                 box = adjustAttackBox(new Box(
                         predictedPos.x - target.getWidth() / 2.0D,
