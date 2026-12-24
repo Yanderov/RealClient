@@ -153,7 +153,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.movement.FreeCam());
       this.module.add(new realclient.module.impl.movement.NoWeb());
       this.module.add(new realclient.module.impl.movement.PearlCatch());
-      this.module.add(new AirStuck());
       this.module.add(new ChatHelper());
       this.module.add(new realclient.module.impl.misc.AutoEvent());
       this.module.add(new realclient.module.impl.misc.AntiServerSwap());

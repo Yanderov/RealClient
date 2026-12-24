@@ -596,10 +596,6 @@ public class NEWAttackAura extends NEWModule {
     }
 
     public float finalDistance() {
-        float airStuckDistance = realclient.module.impl.movement.AirStuck.auraDistance();
-        if (airStuckDistance > 0.0F) {
-            return airStuckDistance;
-        }
         if (isDeltaCritPath()) {
             return deltaAttackRange.getFloat() + deltaExtraRange.getFloat();
         }
@@ -610,10 +606,6 @@ public class NEWAttackAura extends NEWModule {
     }
 
     public float attackDistance() {
-        float airStuckDistance = realclient.module.impl.movement.AirStuck.auraDistance();
-        if (airStuckDistance > 0.0F) {
-            return airStuckDistance;
-        }
         return isDeltaCritPath() ? deltaAttackRange.getFloat() : attackRange.getFloat();
     }
 
