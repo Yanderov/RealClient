@@ -111,6 +111,8 @@
     "WorldRendererAccessor",
     "SourceAccessor",
     "SoundSystemMixin",
+    "DynamicSurroundingsSoundMixin",
+    "WebIgnoreBlockStateMixin",
     "AbstractSoundInstanceMixin",
     "ClientWorldMixin",
     "ClientWorldEventsMixin",

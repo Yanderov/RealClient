@@ -52,6 +52,7 @@ public class ModuleManager {
       this.module.add(new Arrows());
       this.module.add(new realclient.module.impl.visuals.JumpCircle());
       this.module.add(new realclient.module.impl.visuals.TargetESP());
+      this.module.add(new realclient.module.impl.visuals.DynamicSurroundings());
       this.module.add(new realclient.module.impl.visuals.ChunksAnimation());
       this.module.add(new realclient.module.impl.visuals.HitEffect());
       this.module.add(new realclient.module.impl.visuals.HitSound());
@@ -75,6 +76,7 @@ public class ModuleManager {
 
       this.module.add(new AimBot());
       this.module.add(new realclient.module.impl.combat.aura.AttackAura());
+      this.module.add(new realclient.module.impl.combat.ElytraTarget());
       this.module.add(new realclient.module.impl.combat.Criticals());
       this.module.add(new realclient.module.impl.combat.CrystalAura());
       this.module.add(new realclient.module.impl.combat.AutoExplosion());
@@ -100,6 +102,7 @@ public class ModuleManager {
       this.module.add(new AutoEat());
       this.module.add(new realclient.module.impl.player.AutoFish());
       this.module.add(new AutoBp());
+      this.module.add(new realclient.module.impl.player.AutoTool());
       this.module.add(new AutoDuel());
       this.module.add(new RwJoiner());
       this.module.add(new AutoArmor());
@@ -133,6 +136,7 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.visuals.LivingHands());
       this.module.add(new NoEntityTrace());
       this.module.add(new AutoAccept());
+      this.module.add(new realclient.module.impl.misc.Optimization());
       this.module.add(new AutoFix());
       this.module.add(new ItemScroller());
       this.module.add(new OpenWalls());
@@ -150,6 +154,10 @@ public class ModuleManager {
       this.module.add(new NoPush());
       this.module.add(new realclient.module.impl.movement.FreeCam());
       this.module.add(new realclient.module.impl.movement.NoWeb());
+      this.module.add(new realclient.module.impl.movement.ElytraMotion());
+      this.module.add(new realclient.module.impl.movement.AirStuck());
+      this.module.add(new realclient.module.impl.movement.WebIgnore());
+      this.module.add(new realclient.module.impl.movement.BowSpam());
       this.module.add(new realclient.module.impl.movement.PearlCatch());
       this.module.add(new ChatHelper());
       this.module.add(new realclient.module.impl.misc.AutoEvent());
