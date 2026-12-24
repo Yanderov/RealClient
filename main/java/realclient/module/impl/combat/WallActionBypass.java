@@ -292,9 +292,8 @@ public final class WallActionBypass extends Module {
     }
 
     private static Packet<?> scanPacket(float value, float delta) {
-        // Dimasik WallActionBypassState.scanPacket: use-item rotation packet in offhand.
-        // No ViaVersion gate here; offhand totem presence is checked by callers.
-        return new net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket(Hand.OFF_HAND, 0, value, delta);
+        // Dimasik WallActionBypassState.scanPacket: offhand-totem gate + sequenced use-item packet.
+        return WallActionBypassState.scanPacket(value, delta);
     }
 
     @EventInit
