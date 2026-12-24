@@ -1,403 +1,737 @@
 package realclient.module.impl.combat;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.function.Predicate;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.TntEntity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
+import net.minecraft.entity.vehicle.TntMinecartEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.item.ShieldItem;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityEquipmentUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
+import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
 import realclient.event.EventInit;
 import realclient.event.impl.EventPacket;
-import realclient.event.impl.EventUpdate;
+import realclient.event.lifecycle.ClientTickEvent;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
-import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.utils.swap.InventorySlotResult;
+import realclient.utils.swap.InventoryUtils;
+import realclient.utils.swap.SwapManager;
+import realclient.utils.swap.SwapSettings;
+import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.utils.player.InventoryActionUtil;
 
 /**
- * AutoTotem ported from RealClient (decompiled): holds a totem in hand when the
- * predicted explosion damage would drop health (+absorption) to the HP
- * threshold, on low HP itself, or on anchor/mace/obsidian threats; saves
- * enchanted totems, returns the displaced item after the configured delay,
- * and force-takes a totem when a crystal/minecart spawns close enough to kill.
- * Swaps are immediate clickSlot SWAPs here (RealClient routes them through its
- * slowdown scheduler, which this client does not have).
+ * AutoTotem — exact logic port of Silent's AutoTotemModule (same checks, modes,
+ * confirmation windows and revert flow), adapted only to this client's APIs:
+ * Silent SwapManager -> realclient.utils.swap, silentrot settings -> zenith settings.
  */
-@IModule(name = "AutoTotem", description = "Берёт в руки тотем при определённом здоровье", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoTotem", description = "Автоматически ставит тотем в оффханд при опасности", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoTotem extends Module {
     public static AutoTotem INSTANCE;
 
-    private final MultiBooleanSetting mode = new MultiBooleanSetting("Брать если",
-            new BooleanSetting("Кристалл", true),
-            new BooleanSetting("Игрок с булавой", true),
-            new BooleanSetting("Рядом крипер", false),
-            new BooleanSetting("Обсидиан", false),
-            new BooleanSetting("Якорь", false),
-            new BooleanSetting("Падение", false),
-            new BooleanSetting("Вагонетка", false));
-    public final SliderSetting hp = new SliderSetting("Здоровье", 4.5, 2.0, 20.0, 0.1);
-    private final SliderSetting hpElytra = new SliderSetting("Брать раньше на элитрах", 5.0, 2.0, 10.0, 1.0);
-    private final BooleanSetting back = new BooleanSetting("Возвращать предмет", true);
-    private final BooleanSetting noBallSwitch = new BooleanSetting("Не брать если шар", false);
-    private final BooleanSetting saveEnchantedTotem = new BooleanSetting("Сохранять чаренные тотемы", true);
-    private final BooleanSetting absorptionCheck = new BooleanSetting("+ Золотые сердца", false);
-    private final SliderSetting returnDelay = new SliderSetting("Задержка возврата", 0.0, 0.0, 1000.0, 1.0)
-            .hidden(() -> !back.get());
-    private final SliderSetting crystalDistance = new SliderSetting("До кристалла", 4.0, 2.0, 10.0, 1.0)
-            .hidden(() -> !mode.get("Кристалл"));
-    private final SliderSetting anchorDistance = new SliderSetting("До якоря", 4.0, 2.0, 10.0, 1.0)
-            .hidden(() -> !mode.get("Якорь"));
-    private final SliderSetting minecartDistance = new SliderSetting("До вагонетки", 4.0, 2.0, 10.0, 1.0)
-            .hidden(() -> !mode.get("Вагонетка"));
-    private final SliderSetting obsidianDistance = new SliderSetting("До обсидиана", 4.0, 2.0, 10.0, 1.0)
-            .hidden(() -> !mode.get("Обсидиан"));
+    private static final String SWAP_ID = "AutoTotem";
+    private static final String CHECK_ELYTRA = "Здоровье на элитрах";
+    private static final String CHECK_CRYSTAL = "Кристалл";
+    private static final String CHECK_GOLDEN_HEARTS = "Золотые сердца";
+    private static final String CHECK_TNT = "Динамит";
+    private static final String CHECK_TNT_MINECART = "Вагонетка с динамитом";
+    private static final String CHECK_ARMOR = "Не полная броня";
 
-    private int savedItemSlot = -1;
-    public boolean locked;
-    private long returnTimerAt;
-    private boolean returnTimerRunning;
-    private boolean spawnForcedFlag;
-    private long lastSwapAt;
+    private final BooleanSetting excludeDragon;
+    private final SliderSetting tntDistance;
+    private final BooleanSetting fallCheck;
+    private final SliderSetting crystalHealth;
+    private boolean hasReplacedEnchanted;
+    private final SliderSetting armorBonusHealth;
+    private final ModeSetting mode = new ModeSetting(
+            "Режим", "Быстрый", "Быстрый", "ReallyWorld", "New");
+    private int rememberedItemSlot;
+    private long lastSwapTime;
+    private Deque<ItemStack> itemHistory;
+    private final MultiBooleanSetting checks;
+    private final BooleanSetting saveTalismans;
+    private final BooleanSetting revertItem;
+    private boolean awaitingInitialDisplacement;
+    private boolean revertAwaitingConfirmation;
+    private final SliderSetting healthThreshold = new SliderSetting("Порог ХП", 6.0F, 1.0F, 20.0F, 0.5F);
+    private volatile boolean placementServerRejected;
+    private final SliderSetting crystalDistance;
+    private volatile boolean placementAwaitingConfirmation;
+    private final BooleanSetting lowHpOverride;
+    private final SliderSetting tntMinecartDistance;
+    private volatile boolean placementServerConfirmed;
+    private long revertConfirmationAt;
+    private ItemStack pendingRevertItem;
+    private int pendingRevertSourceSlot;
+    private boolean revertSucceeded;
+    private final BooleanSetting noSwapIfBall;
+    private volatile long placementConfirmationDeadline;
+    private int totemSlot;
+    private final SliderSetting fallHeight;
+    private final SliderSetting elytraHealth;
 
     public AutoTotem() {
         INSTANCE = this;
-        addSettings(mode, hp, hpElytra, back, noBallSwitch, saveEnchantedTotem, absorptionCheck,
-                returnDelay, crystalDistance, anchorDistance, minecartDistance, obsidianDistance);
+        this.checks = new MultiBooleanSetting("Чеки",
+                new BooleanSetting("Здоровье на элитрах", true),
+                new BooleanSetting("Кристалл", true),
+                new BooleanSetting("Золотые сердца", false),
+                new BooleanSetting("Динамит", false),
+                new BooleanSetting("Вагонетка с динамитом", false),
+                new BooleanSetting("Не полная броня", false));
+        this.elytraHealth = new SliderSetting("ХП на элитрах", 10.0F, 1.0F, 20.0F, 0.5F)
+                .hidden(() -> !(this.check("Здоровье на элитрах")));
+        this.crystalDistance = new SliderSetting("Дистанция кристалла", 6.0F, 1.0F, 12.0F, 0.5F)
+                .hidden(() -> !(this.check("Кристалл")));
+        this.noSwapIfBall = new BooleanSetting("Не брать если шар", true)
+                .hidden(() -> !this.check("Кристалл"));
+        this.lowHpOverride = new BooleanSetting("Брать если мало ХП", false);
+        this.lowHpOverride.hidden(() -> !(this.check("Кристалл") && this.noSwapIfBall.get()));
+        this.crystalHealth = new SliderSetting("ХП на кристалл", 4.0F, 1.0F, 20.0F, 0.5F)
+                .hidden(() -> !(this.check("Кристалл") && this.noSwapIfBall.get() && this.lowHpOverride.get()));
+        this.fallCheck = new BooleanSetting("Падение", true);
+        this.fallHeight = new SliderSetting("Высота падения", 15.0F, 3.0F, 50.0F, 1.0F)
+                .hidden(() -> !this.fallCheck.get());
+        this.armorBonusHealth = new SliderSetting("Бонус ХП за броню", 2.0F, 0.5F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Не полная броня")));
+        this.revertItem = new BooleanSetting("Возвращение предмета", true);
+        this.saveTalismans = new BooleanSetting("Сохранение талисманов", true);
+        this.excludeDragon = new BooleanSetting("Исключать драконида", true);
+        this.tntDistance = new SliderSetting("Дистанция динамита", 5.0F, 1.0F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Динамит")));
+        this.tntMinecartDistance = new SliderSetting("Дистанция вагонетки", 5.0F, 1.0F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Вагонетка с динамитом")));
+        this.itemHistory = new ArrayDeque<>();
+        this.totemSlot = -1;
+        this.rememberedItemSlot = -1;
+        this.lastSwapTime = 0L;
+        this.hasReplacedEnchanted = false;
+        this.pendingRevertSourceSlot = -1;
+        this.pendingRevertItem = ItemStack.EMPTY;
+        addSettings(mode, healthThreshold, checks, elytraHealth, crystalDistance, noSwapIfBall,
+                lowHpOverride, crystalHealth, fallCheck, fallHeight, armorBonusHealth, revertItem,
+                saveTalismans, excludeDragon, tntDistance, tntMinecartDistance);
     }
 
-    @Override
-    public void onEnable() {
-        reload();
-        super.onEnable();
+    private SwapSettings createSwapSettings() {
+        if (this.mode.is("Быстрый")) {
+            return SwapSettings.instant().closeInventory(true);
+        } else {
+            return this.mode.is("ReallyWorld")
+                    ? new SwapSettings()
+                    .stopMovement(true)
+                    .stopSprint(false)
+                    .closeInventory(true)
+                    .preStopDelay(0, 0)
+                    .waitStopDelay(0, 0)
+                    .minimumStopDelay(0)
+                    .preSwapDelay(45, 45)
+                    .postSwapDelay(0, 0)
+                    .resumeDelay(0, 0)
+                    : new SwapSettings()
+                    .stopMovement(true)
+                    .stopSprint(true)
+                    .closeInventory(true)
+                    .preStopDelay(0, 0)
+                    .waitStopDelay(100, 100)
+                    .minimumStopDelay(100)
+                    .preSwapDelay(0, 0)
+                    .postSwapDelay(0, 0)
+                    .resumeDelay(0, 0)
+                    .velocityThreshold(0.003);
+        }
+    }
+
+    private InventorySlotResult findTotem(boolean var1) {
+        if (mc.player == null) {
+            return InventorySlotResult.notFound();
+        }
+
+        if (this.saveTalismans.get() && !var1) {
+            for (int var2 = 9; var2 < 36; var2++) {
+                ItemStack var3 = mc.player.getInventory().getStack(var2);
+                if (this.isValidTotem(var3, false)) {
+                    return InventorySlotResult.of(var2, var3);
+                }
+            }
+
+            for (int var7 = 0; var7 < 9; var7++) {
+                ItemStack var10 = mc.player.getInventory().getStack(var7);
+                if (this.isValidTotem(var10, false)) {
+                    return InventorySlotResult.of(var7 + 36, var10);
+                }
+            }
+        }
+
+        for (int var8 = 9; var8 < 36; var8++) {
+            ItemStack var11 = mc.player.getInventory().getStack(var8);
+            if (this.isValidTotem(var11, true)) {
+                return InventorySlotResult.of(var8, var11);
+            }
+        }
+
+        for (int var9 = 0; var9 < 9; var9++) {
+            ItemStack var12 = mc.player.getInventory().getStack(var9);
+            if (this.isValidTotem(var12, true)) {
+                return InventorySlotResult.of(var9 + 36, var12);
+            }
+        }
+
+        return InventorySlotResult.notFound();
+    }
+
+    private boolean shouldReplaceEnchantedTotem() {
+        if (!this.saveTalismans.get()) {
+            return false;
+        } else if (this.hasReplacedEnchanted) {
+            return false;
+        } else {
+            ItemStack var1 = mc.player.getOffHandStack();
+            if (var1.getItem() != Items.TOTEM_OF_UNDYING) {
+                return false;
+            } else if (!this.hasSpecialProperties(var1)) {
+                return false;
+            } else {
+                InventorySlotResult var2 = this.findTotem(false);
+                if (var2.found()) {
+                    this.hasReplacedEnchanted = true;
+                    return true;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    private long getServerConfirmationDelay() {
+        if (mc.getNetworkHandler() != null && mc.player != null) {
+            PlayerListEntry var1 = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            int var2 = var1 != null ? Math.max(0, var1.getLatency()) : 75;
+            return Math.max(180L, Math.min(650L, var2 * 2L + 100L));
+        } else {
+            return 250L;
+        }
+    }
+
+    private boolean check(String var1) {
+        return this.checks.get(var1);
+    }
+
+    private boolean hasCrystalNearby() {
+        return this.hasEntityNearby(var0 -> var0 instanceof EndCrystalEntity, this.crystalDistance.get().floatValue());
+    }
+
+    private void clearPendingRevertConfirmation() {
+        this.revertAwaitingConfirmation = false;
+        this.revertConfirmationAt = 0L;
+        this.pendingRevertSourceSlot = -1;
+        this.pendingRevertItem = ItemStack.EMPTY;
+        this.revertSucceeded = false;
+    }
+
+    private int getArmorPoints() {
+        if (mc.player == null) {
+            return 0;
+        }
+
+        int var1 = 0;
+        ItemStack var2 = mc.player.getEquippedStack(EquipmentSlot.HEAD);
+        ItemStack var3 = mc.player.getEquippedStack(EquipmentSlot.CHEST);
+        ItemStack var4 = mc.player.getEquippedStack(EquipmentSlot.LEGS);
+        ItemStack var5 = mc.player.getEquippedStack(EquipmentSlot.FEET);
+        var1 = 0 + this.getArmorValue(var2);
+        var1 += this.getArmorValue(var3);
+        var1 += this.getArmorValue(var4);
+        return var1 + this.getArmorValue(var5);
+    }
+
+    private boolean isValidTotem(ItemStack var1, boolean var2) {
+        if (var1.isEmpty() || var1.getItem() != Items.TOTEM_OF_UNDYING) {
+            return false;
+        } else {
+            return this.excludeDragon.get() && this.isDragonTotem(var1) ? false : var2 || !this.hasSpecialProperties(var1);
+        }
+    }
+
+    private int getArmorValue(ItemStack var1) {
+        if (var1.isEmpty()) {
+            return 0;
+        } else if (var1.getItem() == Items.NETHERITE_HELMET) {
+            return 3;
+        } else if (var1.getItem() == Items.NETHERITE_CHESTPLATE) {
+            return 8;
+        } else if (var1.getItem() == Items.NETHERITE_LEGGINGS) {
+            return 6;
+        } else if (var1.getItem() == Items.NETHERITE_BOOTS) {
+            return 3;
+        } else if (var1.getItem() == Items.DIAMOND_HELMET) {
+            return 3;
+        } else if (var1.getItem() == Items.DIAMOND_CHESTPLATE) {
+            return 8;
+        } else if (var1.getItem() == Items.DIAMOND_LEGGINGS) {
+            return 6;
+        } else if (var1.getItem() == Items.DIAMOND_BOOTS) {
+            return 3;
+        } else if (var1.getItem() == Items.IRON_HELMET) {
+            return 2;
+        } else if (var1.getItem() == Items.IRON_CHESTPLATE) {
+            return 6;
+        } else if (var1.getItem() == Items.IRON_LEGGINGS) {
+            return 5;
+        } else if (var1.getItem() == Items.IRON_BOOTS) {
+            return 2;
+        } else {
+            return var1.getItem() == Items.GOLDEN_HELMET ? 3 : 1;
+        }
+    }
+
+    private void finishRevertConfirmation() {
+        if (System.currentTimeMillis() >= this.revertConfirmationAt) {
+            this.revertSucceeded = !this.pendingRevertItem.isEmpty()
+                    && ItemStack.areItemsAndComponentsEqual(mc.player.getOffHandStack(), this.pendingRevertItem);
+            if (this.revertSucceeded && !this.itemHistory.isEmpty()) {
+                this.itemHistory.pop();
+                this.rememberedItemSlot = -1;
+                this.awaitingInitialDisplacement = false;
+            }
+
+            this.lastSwapTime = System.currentTimeMillis();
+            this.clearPendingRevertConfirmation();
+        }
+    }
+
+    private boolean hasTotemInOffhand() {
+        return mc.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING;
+    }
+
+    private boolean hasImmediateThreat() {
+        if (this.check("Кристалл") && this.hasCrystalNearby()) {
+            return true;
+        } else if (this.check("Динамит") && this.hasTntNearby()) {
+            return true;
+        } else {
+            return this.check("Вагонетка с динамитом") && this.hasTntMinecartNearby()
+                    ? true
+                    : this.fallCheck.get() && mc.player != null && mc.player.fallDistance >= this.fallHeight.get().floatValue();
+        }
+    }
+
+    private boolean needsTotem() {
+        float var1 = this.getEffectiveHealth();
+        float var2 = this.getEffectiveThreshold();
+        if (var1 <= var2) {
+            return true;
+        }
+
+        if (this.check("Здоровье на элитрах") && mc.player.isGliding() && var1 <= this.elytraHealth.get().floatValue()) {
+            return true;
+        }
+
+        if (this.check("Кристалл") && this.hasCrystalNearby()) {
+            boolean var3 = this.hasPlayerHeadInOffhand();
+            if (!this.noSwapIfBall.get() || !var3) {
+                return true;
+            } else {
+                return this.lowHpOverride.get() ? var1 <= this.crystalHealth.get().floatValue() : false;
+            }
+        } else if (this.fallCheck.get() && mc.player.fallDistance >= this.fallHeight.get().floatValue()) {
+            return true;
+        } else {
+            return this.check("Динамит") && this.hasTntNearby() ? true : this.check("Вагонетка с динамитом") && this.hasTntMinecartNearby();
+        }
+    }
+
+    private void observeServerOffhand(ItemStack var1, boolean var2) {
+        if (var1 != null && var1.isOf(Items.TOTEM_OF_UNDYING)) {
+            this.placementServerConfirmed = true;
+            this.placementServerRejected = false;
+        } else if (var2 && !this.placementServerConfirmed) {
+            this.placementServerRejected = true;
+        }
+    }
+
+    private boolean hasPlayerHeadInOffhand() {
+        return mc.player.getOffHandStack().getItem() == Items.PLAYER_HEAD;
+    }
+
+    private boolean isDragonTotem(ItemStack var1) {
+        return var1.getName().getString().toLowerCase().contains("драконида");
+    }
+
+    private void startRevert() {
+        InventorySlotResult var1 = this.findPreviousItem();
+        if (var1.found()) {
+            this.totemSlot = var1.slot();
+            this.revertSucceeded = false;
+            this.pendingRevertItem = ItemStack.EMPTY;
+            this.pendingRevertSourceSlot = -1;
+            SwapManager.queueSwap(SWAP_ID, 30, this::executeRevertSwap, this.createSwapSettings(), this::cleanupAfterRevert);
+            this.flushFastSwap();
+        }
+    }
+
+    private void executeRevertSwap() {
+        if (this.totemSlot != -1 && this.ensurePlayerInventoryHandler()) {
+            ItemStack var1 = this.itemHistory.peek();
+            ItemStack var2 = this.getStackAtScreenSlot(this.totemSlot);
+            boolean var3 = this.totemSlot == this.rememberedItemSlot && this.isRememberedSlotItem(var2, var1);
+            if (var3 || this.isExactRememberedItem(var2, var1)) {
+                this.pendingRevertItem = var2.copy();
+                this.pendingRevertSourceSlot = this.totemSlot;
+                InventoryUtils.click(this.totemSlot, 40, SlotActionType.SWAP);
+            }
+        }
+    }
+
+    private boolean hasTntMinecartNearby() {
+        return this.hasEntityNearby(var0 -> var0 instanceof TntMinecartEntity, this.tntMinecartDistance.get().floatValue());
     }
 
     @Override
     public void onDisable() {
-        reload();
+        SwapManager.cancelSwap(SWAP_ID);
+        this.totemSlot = -1;
+        this.rememberedItemSlot = -1;
+        this.revertSucceeded = false;
+        this.awaitingInitialDisplacement = false;
+        this.clearPlacementConfirmation();
+        this.clearPendingRevertConfirmation();
+        this.itemHistory.clear();
         super.onDisable();
     }
 
-    private void reload() {
-        savedItemSlot = -1;
-        returnTimerRunning = false;
-        spawnForcedFlag = false;
-        locked = false;
-    }
-
-    private boolean ready() {
-        return mc.player != null && mc.world != null && mc.interactionManager != null;
-    }
-
     @EventInit
-    public void onPacket(EventPacket event) {
-        if (!ready() || !event.isReceive()) return;
-        var packet = event.getPacket();
-        if (packet instanceof EntityStatusS2CPacket status) {
-            // Totem pop (status 35): cancel the pending return timer/flag.
-            if (status.getStatus() == 35 && status.getEntity(mc.world) == mc.player) {
-                returnTimerRunning = false;
-                spawnForcedFlag = false;
-                returnTimerAt = System.currentTimeMillis();
-            }
-            return;
-        }
-        if (packet instanceof EntitySpawnS2CPacket spawn) {
-            handleSpawn(spawn);
-        }
-    }
+    public void onTick(ClientTickEvent var1) {
+        if (mc.player != null && mc.world != null) {
+            SwapManager.tick();
+            if (!SwapManager.isSwapQueued(SWAP_ID)) {
+                if (!this.placementAwaitingConfirmation || this.finishPlacementConfirmation()) {
+                    if (this.revertAwaitingConfirmation) {
+                        if (!this.needsTotem() || this.hasTotemInOffhand()) {
+                            this.finishRevertConfirmation();
+                            return;
+                        }
 
-    private void handleSpawn(EntitySpawnS2CPacket spawn) {
-        var type = spawn.getEntityType();
-        Vec3d pos = new Vec3d(spawn.getX(), spawn.getY(), spawn.getZ());
-        if (mode.get("Кристалл") && type == net.minecraft.entity.EntityType.END_CRYSTAL) {
-            if (mc.player.getEntityPos().distanceTo(pos) < crystalDistance.get().floatValue()
-                    && crystalYOk(pos.y) && wouldKill(pos, 6.0)) {
-                forceTotem();
-            }
-        } else if (mode.get("Вагонетка")
-                && (type == net.minecraft.entity.EntityType.TNT_MINECART
-                || type == net.minecraft.entity.EntityType.MINECART)) {
-            if (mc.player.getEntityPos().distanceTo(pos) < minecartDistance.get().floatValue()
-                    && wouldKill(pos, 6.0)) {
-                forceTotem();
-            }
-        }
-    }
+                        this.clearPendingRevertConfirmation();
+                    }
 
-    @EventInit
-    public void onUpdate(EventUpdate event) {
-        if (!ready()) return;
-        int slot = findTotemSlot();
-        boolean has = hasTotemInHand();
-        locked = shouldHold();
-        if (locked) {
-            returnTimerRunning = false;
-            if (slot == -1 || has) return;
-            swapToOffhand(slot, false);
-        } else if (spawnForcedFlag) {
-            spawnForcedFlag = false;
-        } else if (savedItemSlot != -1 && back.get()) {
-            if (!returnTimerRunning) {
-                returnTimerAt = System.currentTimeMillis();
-                returnTimerRunning = true;
-            }
-            if (System.currentTimeMillis() - returnTimerAt > returnDelay.get().longValue()) {
-                swapToOffhand(savedItemSlot, true);
-                savedItemSlot = -1;
-                returnTimerRunning = false;
-            }
-        }
-    }
-
-    private void forceTotem() {
-        int slot = findTotemSlot();
-        if (slot != -1 && !hasTotemInHand()) {
-            swapToOffhand(slot, false);
-            if (savedItemSlot == -1) savedItemSlot = slot;
-            spawnForcedFlag = true;
-        }
-    }
-
-    private void swapToOffhand(int slot, boolean isReturn) {
-        if (slot < 0) return;
-        InventoryActionUtil.swapWithOffhand(slot);
-        lastSwapAt = System.currentTimeMillis();
-        if (!isReturn && savedItemSlot == -1) {
-            savedItemSlot = slot;
-        }
-    }
-
-    private boolean hasTotemInHand() {
-        return mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
-                || mc.player.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING);
-    }
-
-    private boolean shouldHold() {
-        float health = mc.player.getHealth() + goldenHeartsAbsorption();
-        if (health <= hp.get().floatValue()) return true;
-        double damage = maxExplosionDamage();
-        if (damage > 0.0 && health - damage <= hp.get().floatValue()) return true;
-        if (!shieldBlocks()) {
-            if (anchorNearby()) return true;
-            if (maceThreat()) return true;
-            if (obsidianNearby()) return true;
-        }
-        return elytraLowHp();
-    }
-
-    private float goldenHeartsAbsorption() {
-        return absorptionCheck.get() && mc.player.hasStatusEffect(StatusEffects.ABSORPTION)
-                ? mc.player.getAbsorptionAmount() : 0.0F;
-    }
-
-    private boolean elytraLowHp() {
-        return mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)
-                && mc.player.getHealth() <= hp.get().floatValue() + hpElytra.get().floatValue();
-    }
-
-    private boolean shieldBlocks() {
-        return noBallSwitch.get() && mc.player.getOffHandStack().getItem() instanceof ShieldItem;
-    }
-
-    private boolean anchorNearby() {
-        return mode.get("Якорь") && blockNearby(Blocks.RESPAWN_ANCHOR, anchorDistance.get().floatValue());
-    }
-
-    private boolean obsidianNearby() {
-        return mode.get("Обсидиан") && blockNearby(Blocks.OBSIDIAN, obsidianDistance.get().floatValue());
-    }
-
-    private boolean maceThreat() {
-        if (!mode.get("Игрок с булавой")) return false;
-        for (PlayerEntity player : mc.world.getPlayers()) {
-            if (player == mc.player) continue;
-            if (player.getMainHandStack().isOf(Items.MACE)
-                    && player.distanceTo(mc.player) < 24.0F
-                    && player.getVelocity().y < -0.1) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private double maxExplosionDamage() {
-        double damage = 0.0;
-        if (!shieldBlocks()) {
-            if (mode.get("Кристалл")) damage = Math.max(damage, crystalDamage());
-            if (mode.get("Вагонетка")) damage = Math.max(damage, minecartDamage());
-            if (mode.get("Рядом крипер")) damage = Math.max(damage, creeperDamage());
-        }
-        if (mode.get("Падение")) damage = Math.max(damage, fallDamage());
-        return damage;
-    }
-
-    private double crystalDamage() {
-        double damage = 0.0;
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity instanceof EndCrystalEntity
-                    && mc.player.distanceTo(entity) < crystalDistance.get().floatValue()
-                    && crystalYOk(entity.getY())) {
-                damage = Math.max(damage, explosionDamage(entity.getEntityPos(), 6.0));
-            }
-        }
-        return damage;
-    }
-
-    private double minecartDamage() {
-        double damage = 0.0;
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity instanceof AbstractMinecartEntity
-                    && mc.player.distanceTo(entity) < minecartDistance.get().floatValue()) {
-                damage = Math.max(damage, explosionDamage(entity.getEntityPos(), 6.0));
-            }
-        }
-        return damage;
-    }
-
-    private double creeperDamage() {
-        double damage = 0.0;
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity instanceof CreeperEntity creeper
-                    && mc.player.distanceTo(creeper) < 5.0F
-                    && creeper.getLerpedFuseTime(0.0F) > 0.0F) {
-                damage = Math.max(damage, explosionDamage(creeper.getEntityPos(), 3.0));
-            }
-        }
-        return damage;
-    }
-
-    private double fallDamage() {
-        if (mc.player.getAbilities().flying) return 0.0;
-        float base = 3.0F;
-        var jumpBoost = mc.player.getStatusEffect(StatusEffects.JUMP_BOOST);
-        if (jumpBoost != null) base += jumpBoost.getAmplifier() + 1;
-        return Math.max(0.0, mc.player.fallDistance - base);
-    }
-
-    private boolean crystalYOk(double crystalY) {
-        double dy = crystalY - mc.player.getY();
-        if (dy > 0.5 && dy < 3.0) return true;
-        return Math.abs(crystalY) - Math.abs(mc.player.getY()) < 0.5;
-    }
-
-    private boolean wouldKill(Vec3d pos, double power) {
-        float health = mc.player.getHealth() + goldenHeartsAbsorption();
-        return health - explosionDamage(pos, power) <= hp.get().floatValue();
-    }
-
-    private double explosionDamage(Vec3d pos, double power) {
-        if (pos == null) return 0.0;
-        double e = power * 2.0;
-        double f = Math.sqrt(mc.player.squaredDistanceTo(pos)) / e;
-        if (f > 1.0) return 0.0;
-        double exposure = exposure(pos, mc.player.getBoundingBox());
-        double h = (1.0 - f) * exposure;
-        return (h * h + h) / 2.0 * 7.0 * e + 1.0;
-    }
-
-    private double exposure(Vec3d src, Box box) {
-        int visible = 0;
-        int total = 0;
-        double[] fractions = {0.1, 0.55};
-        for (double fx : fractions) {
-            for (double fy : fractions) {
-                for (double fz : fractions) {
-                    Vec3d sample = new Vec3d(
-                            MathHelper.clamp(MathHelper.lerp(fx, box.minX, box.maxX), box.minX, box.maxX),
-                            MathHelper.clamp(MathHelper.lerp(fy, box.minY, box.maxY), box.minY, box.maxY),
-                            MathHelper.clamp(MathHelper.lerp(fz, box.minZ, box.maxZ), box.minZ, box.maxZ));
-                    total++;
-                    if (rayVisible(src, sample)) visible++;
+                    if (System.currentTimeMillis() - this.lastSwapTime >= 150L) {
+                        if (this.needsTotem()) {
+                            boolean var2 = this.getEffectiveHealth() <= this.getEffectiveThreshold();
+                            if (!this.hasTotemInOffhand()) {
+                                this.hasReplacedEnchanted = false;
+                                this.startTotemPlacement(var2 || !this.saveTalismans.get());
+                            } else if (this.shouldReplaceEnchantedTotem()) {
+                                this.startTotemPlacement(false);
+                            }
+                        } else {
+                            this.hasReplacedEnchanted = false;
+                            if (this.canRevert()) {
+                                this.startRevert();
+                            }
+                        }
+                    }
                 }
             }
         }
-        return total == 0 ? 0.0 : (double) visible / total;
     }
 
-    private boolean rayVisible(Vec3d src, Vec3d dst) {
-        var hit = mc.world.raycast(new RaycastContext(src, dst,
-                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
-        return hit == null || hit.getType() == HitResult.Type.MISS
-                || src.squaredDistanceTo(hit.getPos()) + 0.0001 >= src.squaredDistanceTo(dst);
-    }
-
-    private int findTotemSlot() {
-        if (saveEnchantedTotem.get()) {
-            int normal = findByEnchanted(false);
-            return normal != -1 ? normal : findByEnchanted(true);
+    private boolean finishPlacementConfirmation() {
+        if (this.placementServerConfirmed) {
+            this.clearPlacementConfirmation();
+            return true;
         }
-        return getItemSlot();
+
+        if (this.placementServerRejected) {
+            this.clearPlacementConfirmation();
+            this.lastSwapTime = System.currentTimeMillis();
+            return false;
+        }
+
+        if (System.currentTimeMillis() < this.placementConfirmationDeadline) {
+            return false;
+        }
+
+        boolean var1 = this.hasTotemInOffhand();
+        this.clearPlacementConfirmation();
+        if (!var1) {
+            this.lastSwapTime = System.currentTimeMillis();
+        }
+
+        return true;
     }
 
-    /** InventoryUtil.getItemSlot quirk: -2 when a totem item lies on the ground. */
-    private int getItemSlot() {
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity instanceof ItemEntity item && item.getStack().isOf(Items.TOTEM_OF_UNDYING)) {
-                return -2;
+    private InventorySlotResult findPreviousItem() {
+        if (mc.player != null && !this.itemHistory.isEmpty()) {
+            ItemStack var1 = this.itemHistory.peek();
+            ItemStack var2 = this.getStackAtScreenSlot(this.rememberedItemSlot);
+            if (this.isRememberedSlotItem(var2, var1)) {
+                return InventorySlotResult.of(this.rememberedItemSlot, var2);
             }
-        }
-        for (int i = 0; i < 36; i++) {
-            if (mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
-                return i < 9 ? i + 36 : i;
+
+            for (int var3 = 9; var3 < 36; var3++) {
+                ItemStack var4 = mc.player.getInventory().getStack(var3);
+                if (this.isExactRememberedItem(var4, var1)) {
+                    return InventorySlotResult.of(var3, var4);
+                }
             }
+
+            for (int var8 = 0; var8 < 9; var8++) {
+                ItemStack var9 = mc.player.getInventory().getStack(var8);
+                if (this.isExactRememberedItem(var9, var1)) {
+                    return InventorySlotResult.of(var8 + 36, var9);
+                }
+            }
+
+            return InventorySlotResult.notFound();
+        } else {
+            return InventorySlotResult.notFound();
         }
-        return -1;
     }
 
-    private int findByEnchanted(boolean enchanted) {
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (stack.isOf(Items.TOTEM_OF_UNDYING) && stack.hasEnchantments() == enchanted) {
-                return i;
-            }
+    private float getEffectiveHealth() {
+        float var1 = mc.player.getHealth();
+        if (this.check("Золотые сердца")) {
+            var1 += mc.player.getAbsorptionAmount();
         }
-        return -1;
+
+        return var1;
     }
 
-    /** Sphere scan like RealClient's TotemUtil.getBlock (y range asymmetric: [y0-r, y0+r)). */
-    private boolean blockNearby(Block block, float radius) {
-        int r = (int) radius;
-        BlockPos center = mc.player.getBlockPos();
-        for (int x = center.getX() - r; x <= center.getX() + r; x++) {
-            for (int z = center.getZ() - r; z <= center.getZ() + r; z++) {
-                for (int y = center.getY() - r; y < center.getY() + r; y++) {
-                    int dx = x - center.getX();
-                    int dy = y - center.getY();
-                    int dz = z - center.getZ();
-                    if (dx * dx + dy * dy + dz * dz >= radius * radius) continue;
-                    if (mc.world.getBlockState(new BlockPos(x, y, z)).isOf(block)) return true;
+    private void cleanupAfterSwap() {
+        this.totemSlot = -1;
+        this.lastSwapTime = System.currentTimeMillis();
+    }
+
+    @EventInit
+    public void onPacket(EventPacket var1) {
+        if (var1.isReceive() && this.placementAwaitingConfirmation && mc.player != null) {
+            Packet<?> var3 = var1.getPacket();
+            if (var3 instanceof ScreenHandlerSlotUpdateS2CPacket) {
+                ScreenHandlerSlotUpdateS2CPacket var2 = (ScreenHandlerSlotUpdateS2CPacket) var3;
+                if (var2.getSyncId() == mc.player.playerScreenHandler.syncId && var2.getSlot() == 45) {
+                    this.observeServerOffhand(var2.getStack(), true);
+                    return;
+                }
+            }
+
+            var3 = var1.getPacket();
+            if (var3 instanceof InventoryS2CPacket) {
+                InventoryS2CPacket var7 = (InventoryS2CPacket) var3;
+                if (var7.syncId() == mc.player.playerScreenHandler.syncId && var7.contents().size() > 45) {
+                    this.observeServerOffhand(var7.contents().get(45), true);
+                    return;
+                }
+            }
+
+            var3 = var1.getPacket();
+            if (var3 instanceof EntityEquipmentUpdateS2CPacket) {
+                EntityEquipmentUpdateS2CPacket var8 = (EntityEquipmentUpdateS2CPacket) var3;
+                if (var8.getEntityId() == mc.player.getId()) {
+                    var8.getEquipmentList().forEach(var1x -> {
+                        if (var1x.getFirst() == EquipmentSlot.OFFHAND) {
+                            this.observeServerOffhand((ItemStack) var1x.getSecond(), false);
+                        }
+                    });
                 }
             }
         }
-        return false;
     }
 
-    // --- Compatibility with the rest of the client ---
+    private float getEffectiveThreshold() {
+        float var1 = this.healthThreshold.get().floatValue();
+        if (this.check("Не полная броня")) {
+            int var2 = this.getArmorPoints();
+            if (var2 < 20) {
+                var1 += this.armorBonusHealth.get().floatValue();
+            }
+        }
+
+        return var1;
+    }
+
+    private void flushFastSwap() {
+        if (this.mode.is("Быстрый")) {
+            SwapManager.tick();
+            SwapManager.tick();
+        }
+    }
+
+    private boolean hasEntityNearby(Predicate<Entity> var1, double var2) {
+        if (mc.world != null && mc.player != null) {
+            Box var4 = mc.player.getBoundingBox().expand(var2);
+
+            for (Entity var6 : mc.world.getOtherEntities(mc.player, var4)) {
+                if (var1.test(var6) && mc.player.distanceTo(var6) <= var2) {
+                    return true;
+                }
+            }
+
+            return false;
+        } else {
+            return false;
+        }
+    }
+
+    private void executeTotemSwap() {
+        if (this.totemSlot != -1 && this.ensurePlayerInventoryHandler()) {
+            int var1 = this.totemSlot;
+            if (!this.isValidTotem(this.getStackAtScreenSlot(var1), true)) {
+                InventorySlotResult var2 = this.findTotem(true);
+                if (!var2.found()) {
+                    return;
+                }
+
+                var1 = var2.slot();
+                this.totemSlot = var1;
+            }
+
+            if (this.awaitingInitialDisplacement) {
+                this.rememberedItemSlot = var1;
+            }
+
+            // Via InventoryUtils.click: standStill first — ReallyWorld cancels
+            // inventory clicks made while moving, which made every swap get
+            // rejected and retriggered the swap flag endlessly.
+            InventoryUtils.click(var1, 40, SlotActionType.SWAP);
+            this.placementAwaitingConfirmation = true;
+            this.placementServerConfirmed = false;
+            this.placementServerRejected = false;
+            this.placementConfirmationDeadline = System.currentTimeMillis() + this.getServerConfirmationDelay() + 250L;
+            if (this.awaitingInitialDisplacement
+                    && !this.itemHistory.isEmpty()
+                    && this.isRememberedSlotItem(this.getStackAtScreenSlot(var1), this.itemHistory.peek())) {
+                this.awaitingInitialDisplacement = false;
+            }
+        }
+    }
+
+    private boolean hasSpecialProperties(ItemStack var1) {
+        if (var1.hasEnchantments()) {
+            return true;
+        } else if (var1.contains(DataComponentTypes.CUSTOM_NAME)) {
+            return true;
+        } else {
+            return var1.contains(DataComponentTypes.LORE) ? true : var1.contains(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+        }
+    }
+
+    private boolean canRevert() {
+        if (!this.revertItem.get()) {
+            return false;
+        }
+
+        if (this.itemHistory.isEmpty()) {
+            return false;
+        }
+
+        ItemStack var1 = mc.player.getOffHandStack();
+        boolean var2 = var1.isEmpty() || var1.getItem() == Items.TOTEM_OF_UNDYING;
+        if (!var2) {
+            return false;
+        }
+
+        float var3 = this.getEffectiveHealth();
+        float var4 = this.healthThreshold.get().floatValue();
+        float var5 = 1.0F;
+        return var3 <= var4 + var5 ? false : !this.hasImmediateThreat();
+    }
+
+    private boolean hasTntNearby() {
+        return this.hasEntityNearby(var0 -> var0 instanceof TntEntity, this.tntDistance.get().floatValue());
+    }
+
+    private boolean ensurePlayerInventoryHandler() {
+        if (mc.player != null && mc.interactionManager != null) {
+            if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
+                mc.player.closeHandledScreen();
+            }
+
+            return mc.player.currentScreenHandler == mc.player.playerScreenHandler;
+        } else {
+            return false;
+        }
+    }
+
+    private void cleanupAfterRevert() {
+        this.totemSlot = -1;
+        if (!this.pendingRevertItem.isEmpty() && this.pendingRevertSourceSlot != -1) {
+            this.revertAwaitingConfirmation = true;
+            this.revertConfirmationAt = System.currentTimeMillis() + this.getServerConfirmationDelay();
+        }
+
+        this.revertSucceeded = false;
+    }
+
+    private void startTotemPlacement(boolean var1) {
+        InventorySlotResult var2 = this.findTotem(false);
+        if (!var2.found() && var1) {
+            var2 = this.findTotem(true);
+        }
+
+        if (var2.found()) {
+            if (this.revertItem.get() && this.itemHistory.isEmpty()) {
+                ItemStack var3 = mc.player.getOffHandStack();
+                if (!var3.isEmpty() && (var3.getItem() != Items.TOTEM_OF_UNDYING || this.hasSpecialProperties(var3))) {
+                    this.itemHistory.push(var3.copy());
+                    this.rememberedItemSlot = var2.slot();
+                    this.awaitingInitialDisplacement = true;
+                }
+            }
+
+            this.totemSlot = var2.slot();
+            SwapManager.queueSwap(SWAP_ID, 0, this::executeTotemSwap, this.createSwapSettings(), this::cleanupAfterSwap);
+            this.flushFastSwap();
+        }
+    }
+
+    private void clearPlacementConfirmation() {
+        this.placementAwaitingConfirmation = false;
+        this.placementServerConfirmed = false;
+        this.placementServerRejected = false;
+        this.placementConfirmationDeadline = 0L;
+    }
+
+    private boolean isExactRememberedItem(ItemStack var1, ItemStack var2) {
+        return var1 != null && var2 != null && !var1.isEmpty() && !var2.isEmpty() && ItemStack.areItemsAndComponentsEqual(var1, var2);
+    }
+
+    private ItemStack getStackAtScreenSlot(int var1) {
+        if (mc.player == null) {
+            return ItemStack.EMPTY;
+        } else if (var1 >= 9 && var1 < 36) {
+            return mc.player.getInventory().getStack(var1);
+        } else {
+            return var1 >= 36 && var1 < 45 ? mc.player.getInventory().getStack(var1 - 36) : ItemStack.EMPTY;
+        }
+    }
+
+    private boolean isRememberedSlotItem(ItemStack var1, ItemStack var2) {
+        return var1 != null && var2 != null && !var1.isEmpty() && !var2.isEmpty() && ItemStack.areItemsEqual(var1, var2);
+    }
+
+    // --- Compatibility with the rest of the client (previous public API) ---
 
     public boolean hasPendingTotemSwap() {
-        return this.enable && System.currentTimeMillis() - lastSwapAt < 200L;
+        return this.enable && (this.placementAwaitingConfirmation || SwapManager.isSwapQueued(SWAP_ID));
     }
 
     public boolean isInventorySwapPending() {
@@ -405,26 +739,41 @@ public final class AutoTotem extends Module {
     }
 
     public boolean isProtectingNow() {
-        return this.enable && mc.player != null && (locked || hasPendingTotemSwap());
+        return this.enable && mc.player != null && (this.needsTotem() || hasPendingTotemSwap());
     }
 
     /** Lets other automatic inventory features yield before they submit a click in the same tick. */
     public boolean shouldPrioritizeInventorySwap() {
-        return this.enable && mc.player != null && mc.world != null
-                && !hasTotemInHand() && locked && findTotemSlot() != -1;
+        ClientPlayerEntity player = mc.player;
+        return this.enable && player != null && mc.world != null
+                && !player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
+                && this.needsTotem() && this.findTotem(true).found();
     }
 
     public boolean allowsCrystalAuraDamage(float selfDamage) {
-        if (!this.enable || mc.player == null || selfDamage <= 0.0F
-                || hasTotemInHand() || hasPendingTotemSwap()) {
+        ClientPlayerEntity player = mc.player;
+        if (!this.enable || player == null || selfDamage <= 0.0F
+                || player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) || hasPendingTotemSwap()) {
             return true;
         }
-        float effective = mc.player.getHealth()
-                + (absorptionCheck.get() ? mc.player.getAbsorptionAmount() : 0.0F);
-        return effective - selfDamage > hp.get().floatValue() || findTotemSlot() == -1;
+        return this.getEffectiveHealth() - selfDamage > this.healthThreshold.get().floatValue() || !this.findTotem(true).found();
+    }
+
+    public boolean shouldForceCrystalAuraSilentSwap() {
+        return false;
     }
 
     public boolean isEnabled() {
         return this.enable;
+    }
+
+    /** Effective HP threshold incl. armor bonus (used by CrystalAura's offhand gate). */
+    public float effectiveThreshold() {
+        return this.getEffectiveThreshold();
+    }
+
+    /** Блок-тип для BlockESP-подсказок: в Silent тотем не блокирует кристаллы по имени. */
+    public static boolean isTotemBlockType(Object blockName) {
+        return false;
     }
 }

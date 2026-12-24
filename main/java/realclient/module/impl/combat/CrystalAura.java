@@ -335,7 +335,7 @@ public final class CrystalAura extends Module {
         if (!useOffhandCrystals.get()) return false;
         AutoTotem totem = AutoTotem.INSTANCE;
         if (totem != null && totem.enable && mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
-                && mc.player.getHealth() < totem.hp.get().floatValue()) {
+                && mc.player.getHealth() < totem.effectiveThreshold()) {
             return false;
         }
         return true;
