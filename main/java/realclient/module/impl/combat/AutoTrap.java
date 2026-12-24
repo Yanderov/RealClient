@@ -30,6 +30,7 @@ import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.impl.combat.newreleon.aura.NEWTargetFollow;
+import realclient.utils.player.InventoryActionUtil;
 import realclient.utils.silentrot.SilentRotation;
 import realclient.utils.swap.InventoryUtils;
 
@@ -59,6 +60,7 @@ public final class AutoTrap extends Module {
     private boolean trappingEnemy;
     private BlockHitResult pendingHit;
     private int pendingSlot = -1;
+    private int pendingWebInvSlot = -1;
     private boolean pendingPlace;
     private float rotYaw;
     private boolean correctionActive;
@@ -74,6 +76,9 @@ public final class AutoTrap extends Module {
     public void noteAttacked(LivingEntity target) {
         if (target != null && target != mc.player) {
             lastAttacked = target;
+            if (active && trapEnemy.get() && !trappingEnemy) {
+                buildPlacements();
+            }
         }
     }
 
@@ -195,6 +200,9 @@ public final class AutoTrap extends Module {
             }
             placeIndex = placements.size();
         } else if (!(trappingEnemy && placeWeb.get() && tryPlaceWeb())) {
+            if (trapEnemy.get() && !trappingEnemy && lastAttacked == null) {
+                return; // waiting for the first hit to trap
+            }
             if (autoDisable.get()) {
                 finishAndRestore();
                 setState(false);
@@ -213,6 +221,10 @@ public final class AutoTrap extends Module {
             mc.player.swingHand(Hand.MAIN_HAND);
         }
         InventoryUtils.selectSlot(prev);
+        if (pendingWebInvSlot >= 0) {
+            InventoryActionUtil.swapWithHotbar(pendingWebInvSlot, pendingSlot);
+            pendingWebInvSlot = -1;
+        }
         pendingHit = null;
         pendingSlot = -1;
     }
@@ -224,6 +236,12 @@ public final class AutoTrap extends Module {
         }
         int slot = findWebSlot();
         if (slot == -1) return false;
+        int invSlot = -1;
+        if (slot >= 9) {
+            invSlot = slot;
+            slot = mc.player.getInventory().getSelectedSlot();
+            if (!InventoryActionUtil.swapWithHotbar(invSlot, slot)) return false;
+        }
         BlockPos[] cells = new BlockPos[]{lastAttacked.getBlockPos(), lastAttacked.getBlockPos().up()};
         for (BlockPos pos : cells) {
             if (!mc.world.getBlockState(pos).isAir()) continue;
@@ -239,8 +257,12 @@ public final class AutoTrap extends Module {
             correctionActive = movementCorrection.get();
             pendingHit = new BlockHitResult(hitVec, dir.getOpposite(), supportPos, false);
             pendingSlot = slot;
+            pendingWebInvSlot = invSlot;
             pendingPlace = true;
             return true;
+        }
+        if (invSlot >= 0) {
+            InventoryActionUtil.swapWithHotbar(invSlot, slot);
         }
         return false;
     }
@@ -319,7 +341,7 @@ public final class AutoTrap extends Module {
     }
 
     private int findWebSlot() {
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < 36; i++) {
             var stack = mc.player.getInventory().getStack(i);
             if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() == Blocks.COBWEB) {
                 return i;

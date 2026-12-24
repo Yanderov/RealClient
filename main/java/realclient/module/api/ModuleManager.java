@@ -32,7 +32,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.delta.DeltaSprint());
       this.module.add(new realclient.module.impl.movement.GuiMove());
       this.module.add(new realclient.module.impl.delta.DeltaNoDelay());
-      this.module.add(new realclient.module.impl.delta.DeltaWindHop());
       this.module.add(new realclient.module.impl.visuals.ThemeModule());
       this.module.add(new Hud());
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Music", "Music"));

@@ -14,7 +14,6 @@ import realclient.RealClient;
 import realclient.event.EventInit;
 import realclient.event.impl.EventUpdate;
 import realclient.mixin.ClientPlayerInteractionManagerAccessor;
-import realclient.module.impl.delta.DeltaWindHop;
 import realclient.module.impl.combat.newreleon.NEWAttackAura;
 import realclient.module.impl.combat.newreleon.aura.NEWAngleConnection;
 import realclient.utils.rotation.impl.Rotation;
@@ -191,9 +190,8 @@ public final class DeltaUseableHandler {
     }
 
     private static boolean shouldRotateWindCharge() {
-        if (RealClient.get == null || RealClient.get.manager == null) return false;
-        DeltaWindHop windHop = RealClient.get.manager.get(DeltaWindHop.class);
-        return windHop != null && windHop.enable && windHop.shouldRotateHeadDown();
+        // WindHop removed: wind-charge uses no longer force a head-down rotation or a jump.
+        return false;
     }
 
     public static final class Task {

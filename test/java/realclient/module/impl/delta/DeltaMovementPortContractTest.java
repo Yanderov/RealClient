@@ -18,14 +18,9 @@ final class DeltaMovementPortContractTest {
 
     @Test
     void exposesTheDonorNamesCategoriesAndSettings() {
-        DeltaWindHop windHop = new DeltaWindHop();
         DeltaNoDelay noDelay = new DeltaNoDelay();
         DeltaNoCrouch noCrouch = new DeltaNoCrouch();
         DeltaSprint sprint = new DeltaSprint();
-
-        assertEquals("Wind Hop", windHop.name);
-        assertEquals(Category.MOVEMENT, windHop.category);
-        assertTrue(((BooleanSetting) windHop.getSettings().getFirst()).get());
 
         assertEquals("NoDelay", noDelay.name);
         assertEquals(Category.MOVEMENT, noDelay.category);
@@ -59,13 +54,7 @@ final class DeltaMovementPortContractTest {
     }
 
     @Test
-    void keepsTheOtherThreeDonorStateMachines() throws Exception {
-        String windHop = source("DeltaWindHop.java");
-        assertTrue(windHop.contains("jumpTicks = 2"));
-        assertTrue(windHop.contains("if (jumpTicks > 0) jumpTicks--"));
-        assertTrue(windHop.contains("if (jumpTicks == 0)"));
-        assertTrue(windHop.contains("event.setJump(true)"));
-
+    void keepsTheOtherDonorStateMachines() throws Exception {
         String sprint = source("DeltaSprint.java");
         assertTrue(sprint.contains("getMovementInput().y > 0.0F"));
         assertTrue(sprint.contains("StatusEffects.BLINDNESS"));
@@ -84,7 +73,7 @@ final class DeltaMovementPortContractTest {
                 "main/java/realclient/module/api/ModuleManager.java"));
 
         for (String type : List.of(
-                "DeltaWindHop", "DeltaNoDelay", "DeltaSprint")) {
+                "DeltaNoDelay", "DeltaSprint")) {
             assertTrue(manager.contains("new realclient.module.impl.delta." + type + "()"));
         }
         // NoJumpDelay was merged into NoDelay (its "Прыжки" toggle): no separate module anymore.
