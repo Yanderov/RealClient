@@ -106,7 +106,7 @@ public class NEWAttackAura extends NEWModule {
     public final NEWModeSetting deltaMoveFix = register(new NEWModeSetting(
             "Коррекция движения", "Режим коррекции движения для FunTime.", "Lite", "Lite", "Strong"));
     public final NEWBooleanSetting autoMace = register(new NEWBooleanSetting("AutoMace", "Подготавливает булаву над целью и возвращает предыдущий слот.", true));
-    public final NEWNumberSetting autoMaceHeight = register(new NEWNumberSetting("Высота AutoMace", "Минимальная высота для подготовки булавы.", 2.0, 0.5, 6.0, 0.1));
+    public final NEWNumberSetting autoMaceHeight = register(new NEWNumberSetting("Высота AutoMace", "Минимальная высота для подготовки булавы.", 1.0, 0.5, 6.0, 0.1));
     public final NEWBooleanSetting onlyWeapon = new NEWBooleanSetting("Только с оружием", "Атаковать только с мечом или топором.", false);
     public final NEWBooleanSetting noHitEatingOffhand = new NEWBooleanSetting("Не бить если ешь", "Не атаковать во время использования еды или другого предмета.", true);
     public final NEWBooleanSetting noHitInGuis = new NEWBooleanSetting("Не бить в гуишках", "Не атаковать в серверных контейнерах.", false);

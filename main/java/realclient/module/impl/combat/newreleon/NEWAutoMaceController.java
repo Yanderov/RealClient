@@ -142,9 +142,7 @@ final class NEWAutoMaceController {
         boolean maceAlreadyPrepared = preparedMace != null
                 || maceSwapScheduled
                 || player.getMainHandStack().isOf(Items.MACE);
-        double requiredHeight = maceAlreadyPrepared ? 0.0D : aura.autoMaceHeight.getValue();
-        double heightAboveTarget = player.getY() - living.getY();
-        if (heightAboveTarget < requiredHeight
+        if ((!maceAlreadyPrepared && !heightAllowsDive(player, living))
                 || living.getBoundingBox().maxY >= player.getEyeY()) {
             return false;
         }
@@ -214,7 +212,10 @@ final class NEWAutoMaceController {
             Rotation predictedRotation = RotationMath.INSTANCE.fromVec3d(
                     predictedAimPoint.subtract(predictedEyePosition));
             if (Float.isFinite(predictedRotation.getPitch())) {
-                return Optional.of(predictedRotation.getPitch());
+                // Only a pitch for right now is usable: applying a future-tick pitch
+                // makes this tick's smash raycast aim past the target, so the smash
+                // never connects. Future impact ticks keep the normal dive aim.
+                return tick == 0 ? Optional.of(predictedRotation.getPitch()) : Optional.empty();
             }
             break;
         }
@@ -234,7 +235,7 @@ final class NEWAutoMaceController {
                 || System.currentTimeMillis() < maceSwapCooldownUntil) {
             return;
         }
-        if (player.getY() - target.getY() < aura.autoMaceHeight.getValue()) {
+        if (!heightAllowsDive(player, target)) {
             return;
         }
         if (player.getMainHandStack().isOf(Items.MACE)) {
@@ -347,6 +348,21 @@ final class NEWAutoMaceController {
         }
     }
 
+    /** Height gate for starting a dive: current height above the target, or the predicted jump apex while rising. */
+    private boolean heightAllowsDive(ClientPlayerEntity player, LivingEntity target) {
+        double required = aura.autoMaceHeight.getValue();
+        double above = player.getY() - target.getY();
+        if (above >= required) {
+            return true;
+        }
+        double vy = player.getVelocity().y;
+        if (vy > 0.0D) {
+            double apex = above + vy * vy / 0.16D;
+            return apex >= required;
+        }
+        return false;
+    }
+
     private boolean isDivePhysics(ClientPlayerEntity player, LivingEntity target,
                                   int predictionTicks, boolean requireSmashDistance) {
         if (!aura.autoMace.getValue() || player == null || target == null || player.isGliding()) {
@@ -356,7 +372,7 @@ final class NEWAutoMaceController {
             return target.getBoundingBox().maxY < player.getEyeY()
                     && (preparedMace != null
                     || player.getMainHandStack().isOf(Items.MACE)
-                    || player.getY() - target.getY() >= aura.autoMaceHeight.getValue());
+                    || heightAllowsDive(player, target));
         }
         if (predictionTicks <= 0) {
             return !player.isOnGround()
