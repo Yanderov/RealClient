@@ -22,6 +22,7 @@ public final class PackPriority {
 
     private static int counter;
     private static String lastAttemptedOrder;
+    private static int attemptedCount;
     private static long lastReloadAt;
     private static long violationSince;
 
@@ -38,34 +39,47 @@ public final class PackPriority {
         realclient.bots.BotManager bots = realclient.bots.BotManager.peek();
         if (bots != null && bots.isSwitching()) return;
         if (client.currentScreen instanceof realclient.bots.ui.BotsScreen) return;
+        // While the pack screen is open the user is ordering packs by hand; enforce after it closes.
+        if (client.currentScreen instanceof net.minecraft.client.gui.screen.pack.PackScreen) return;
 
         List<ResourcePackProfile> enabled = new ArrayList<>(client.getResourcePackManager().getEnabledProfiles());
         if (enabled.isEmpty()) return;
 
-        int lastServerIndex = -1;
         List<String> ids = new ArrayList<>(enabled.size());
-        for (int i = 0; i < enabled.size(); i++) {
-            ResourcePackProfile profile = enabled.get(i);
+        for (ResourcePackProfile profile : enabled) {
             ids.add(profile.getId());
-            if (profile.getSource() == ResourcePackSource.SERVER) {
-                lastServerIndex = i;
-            }
         }
-        if (lastServerIndex < 0) {
+
+        // Our packs must be enabled and on top of every other pack (server-downloaded or
+        // manually added): main-pack sword/item models live in the minecraft namespace and
+        // lose to any pack placed above them. The main pack can also go missing from the
+        // enabled list entirely (dropped on some path), which silently kills custom swords.
+        java.util.Set<String> available = new java.util.HashSet<>();
+        for (ResourcePackProfile profile : client.getResourcePackManager().getProfiles()) {
+            available.add(profile.getId());
+        }
+        List<String> ours = new ArrayList<>(2);
+        if (available.contains(MAIN_PACK)) ours.add(MAIN_PACK);
+        if (available.contains(FONT_PACK)) ours.add(FONT_PACK);
+        if (ours.isEmpty()) {
             violationSince = 0L;
             return;
         }
-
-        List<String> ours = new ArrayList<>(2);
+        boolean missing = false;
         int maxOurIndex = -1;
+        int lastOtherIndex = -1;
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
-            if (id.equals(MAIN_PACK) || id.equals(FONT_PACK)) {
-                ours.add(id);
+            if (ours.contains(id)) {
                 maxOurIndex = i;
+            } else if (!id.equals("vanilla")) {
+                lastOtherIndex = i;
             }
         }
-        if (ours.isEmpty() || maxOurIndex > lastServerIndex) {
+        for (String our : ours) {
+            if (!ids.contains(our)) missing = true;
+        }
+        if (!missing && (maxOurIndex < 0 || maxOurIndex > lastOtherIndex)) {
             violationSince = 0L;
             return;
         }
@@ -88,8 +102,12 @@ public final class PackPriority {
         if (now - violationSince < 1000L || now - lastReloadAt < RELOAD_COOLDOWN_MS) return;
 
         String signature = String.join(",", desired) + "@" + System.identityHashCode(client.world);
-        if (signature.equals(lastAttemptedOrder)) return; // manager reverted it on this world; don't reload-loop
-        lastAttemptedOrder = signature;
+        if (signature.equals(lastAttemptedOrder) && attemptedCount >= 3) return; // reverted repeatedly on this world; stop reload-looping
+        if (!signature.equals(lastAttemptedOrder)) {
+            lastAttemptedOrder = signature;
+            attemptedCount = 0;
+        }
+        attemptedCount++;
         lastReloadAt = now;
         violationSince = 0L;
 
