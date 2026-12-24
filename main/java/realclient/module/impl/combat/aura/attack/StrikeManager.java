@@ -24,7 +24,10 @@ import realclient.module.impl.combat.aura.TriggerBot;
 import realclient.module.impl.combat.aura.context.AutoRegressionContext;
 import realclient.module.impl.combat.aura.target.RaycastAngle;
 import realclient.module.impl.combat.aura.util.MathUtils;
+import realclient.module.impl.combat.ElytraTarget;
 import realclient.module.impl.combat.aura.FreeCam;
+import realclient.module.impl.movement.AirStuck;
+import realclient.module.impl.movement.ElytraMotion;
 import realclient.mixin.aura.LivingEntityAccessor;
 import realclient.module.impl.combat.aura.PlayerInteractionHelper;
 import realclient.module.impl.combat.aura.PlayerSimulation;
@@ -503,6 +506,17 @@ public class StrikeManager implements IMinecraft {
                 observeFunTimeRecharge(config, ticks);
                 return false;
             }
+        }
+
+        // Skycore by.canAttack: gliding with ElytraTarget, AirStuck frozen or ElytraMotion
+        // bypass-frozen attacks skip the crit-only checks (cooldown already verified above).
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        AirStuck airStuck = AirStuck.getInstance();
+        ElytraMotion elytraMotion = ElytraMotion.getInstance();
+        if ((elytraTarget != null && elytraTarget.enable && mc.player.isGliding())
+                || (airStuck != null && airStuck.isFrozen())
+                || (elytraMotion != null && elytraMotion.isBypassFrozen())) {
+            return true;
         }
 
         if (mc.player.isUsingItem()) {

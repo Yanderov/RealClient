@@ -167,8 +167,17 @@ public class AutoTool extends Module {
         mc.player.getInventory().setSelectedSlot(slot);
     }
 
-    /** Skycore clears the held-item overlay/highlight timers here; Yarn exposes no setter, so this is a no-op. */
+    /** Skycore suppressHeldItemTooltip: zero the overlay-message and held-item highlight timers. */
     private void suppressHeldItemTooltip() {
+        try {
+            if (mc.inGameHud != null) {
+                realclient.mixin.InGameHudSuppressAccessor hud =
+                        (realclient.mixin.InGameHudSuppressAccessor) (Object) mc.inGameHud;
+                hud.setOverlayRemaining(0);
+                hud.setHeldItemTooltipFade(0);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static boolean shouldSuppressHeldItemTooltip() {

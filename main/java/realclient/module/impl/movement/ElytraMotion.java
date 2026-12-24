@@ -14,10 +14,13 @@ import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.world.ClientWorld;
 import realclient.event.EventInit;
 import realclient.event.impl.EventPacket;
 import realclient.event.impl.EventUpdate;
 import realclient.event.player.EventInput;
+import realclient.event.player.EventPreMotion;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
@@ -56,6 +59,9 @@ public class ElytraMotion extends Module {
     private boolean improveFreezeLatch;
     private Packet<?> allowedPacket;
     private boolean correctionPending;
+    private ClientPlayerEntity owner;
+    private ClientWorld levelIdentity;
+    private ClientPlayNetworkHandler connectionIdentity;
 
     public ElytraMotion() {
         INSTANCE = this;
@@ -89,6 +95,15 @@ public class ElytraMotion extends Module {
         savedVelocity = Vec3d.ZERO;
         improveFreezeLatch = false;
         correctionPending = false;
+        owner = null;
+        levelIdentity = null;
+        connectionIdentity = null;
+    }
+
+    /** gj.hold.matches(player, level, connection): the hold only applies to the captured session. */
+    private boolean matches(ClientPlayerEntity player) {
+        return anchor != null && player != null && player == owner
+                && mc.world == levelIdentity && mc.getNetworkHandler() == connectionIdentity;
     }
 
     private LivingEntity auraTarget() {
@@ -168,6 +183,9 @@ public class ElytraMotion extends Module {
             if (anchor == null) {
                 anchor = player.getEntityPos();
                 savedVelocity = player.getVelocity();
+                owner = player;
+                levelIdentity = mc.world;
+                connectionIdentity = mc.getNetworkHandler();
             }
             savedDelta = player.getVelocity();
             freezeClientState(player);
@@ -175,6 +193,9 @@ public class ElytraMotion extends Module {
     }
 
     private void beginHold(ClientPlayerEntity player) {
+        owner = player;
+        levelIdentity = mc.world;
+        connectionIdentity = mc.getNetworkHandler();
         anchor = player.getEntityPos();
         savedVelocity = player.getVelocity();
         savedDelta = player.getVelocity();
@@ -188,7 +209,8 @@ public class ElytraMotion extends Module {
 
     private void freezeClientState(ClientPlayerEntity player) {
         if (player == null || anchor == null) return;
-        if (bypass.get() && !holdActive && !freezing) return;
+        if (bypass.get() && !matches(player)) return;
+        if (!bypass.get() && !freezing) return;
         player.setVelocity(Vec3d.ZERO);
         player.setPos(anchor.x, anchor.y, anchor.z);
         player.lastX = anchor.x;
@@ -242,9 +264,19 @@ public class ElytraMotion extends Module {
         }
     }
 
+    /** Skycore gi pre-motion hook (bi event): re-apply the freeze right before movement packets. */
+    @EventInit
+    public void onPreMotion(EventPreMotion event) {
+        if (!enable || mc.player == null) return;
+        if (freezing || holdActive) {
+            freezeClientState(mc.player);
+        }
+    }
+
     public boolean interceptOutgoing(Packet<?> packet) {
         if (!enable) return false;
         if (!holdActive || !bypass.get()) return false;
+        if (mc.player == null || !matches(mc.player)) return false;
         if (packet == allowedPacket) return false;
         if (packet instanceof PlayerMoveC2SPacket || packet instanceof PlayerInputC2SPacket) {
             return true;

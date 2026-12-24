@@ -27,6 +27,8 @@ import realclient.module.impl.combat.aura.AngleConnection;
 import realclient.module.impl.combat.aura.MathAngle;
 import realclient.module.impl.combat.aura.attack.StrikeManager;
 import realclient.module.impl.combat.aura.attack.StrikerConstructor;
+import realclient.module.impl.combat.ElytraTarget;
+import realclient.module.impl.movement.AirStuck;
 import realclient.module.impl.combat.aura.crit.AuraUtil;
 import realclient.module.impl.combat.aura.crit.CritEngine;
 import realclient.module.impl.combat.aura.crit.MaceUtil;
@@ -596,6 +598,12 @@ public class AttackAura extends AuraModule {
     }
 
     public float finalDistance() {
+        // Skycore getMaxAimRange: gliding with ElytraTarget searches the whole area.
+        MinecraftClient client = MinecraftClient.getInstance();
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (client.player != null && client.player.isGliding() && elytraTarget != null && elytraTarget.enable) {
+            return 106.0F;
+        }
         if (isCritPath()) {
             return critAttackRange.getFloat() + critExtraRange.getFloat();
         }
@@ -606,6 +614,16 @@ public class AttackAura extends AuraModule {
     }
 
     public float attackDistance() {
+        // Skycore by.attackDistance: AirStuck extra distance wins, then ElytraTarget range while gliding.
+        AirStuck airStuck = AirStuck.getInstance();
+        if (airStuck != null && airStuck.usesExtraAttackDistance()) {
+            return (float) airStuck.extraAttackDistance();
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (client.player != null && client.player.isGliding() && elytraTarget != null && elytraTarget.enable) {
+            return elytraTarget.attackRange.get().floatValue();
+        }
         return isCritPath() ? critAttackRange.getFloat() : attackRange.getFloat();
     }
 
@@ -950,6 +968,10 @@ public class AttackAura extends AuraModule {
             targetSelector.releaseTarget();
             return null;
         }
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (elytraTarget != null && elytraTarget.enable && client.player != null && client.player.isGliding()) {
+            return findSkycoreTarget(client);
+        }
         TargetFinder.NEWEntityFilter filter = new TargetFinder.NEWEntityFilter(targetType.getValue(), true);
         java.util.function.Predicate<LivingEntity> targetFilter = entity -> filter.isValid(entity) && !isIgnoredNaked(entity);
         if (autoMaceController.canStartDiveTargeting(client.player, client.world.getEntities(), targetFilter)) {
@@ -962,6 +984,57 @@ public class AttackAura extends AuraModule {
         }
         targetSelector.validateTarget(targetFilter);
         return targetSelector.getCurrentTarget();
+    }
+
+    /** Skycore by.findSkycoreTarget: target search used while gliding with ElytraTarget enabled (range 106). */
+    private LivingEntity findSkycoreTarget(MinecraftClient client) {
+        if (client.world == null || client.player == null) return null;
+        TargetFinder.NEWEntityFilter filter = new TargetFinder.NEWEntityFilter(targetType.getValue(), true);
+        java.util.List<LivingEntity> candidates = new java.util.ArrayList<>();
+        for (net.minecraft.entity.Entity entity : client.world.getEntities()) {
+            if (!(entity instanceof LivingEntity living) || living == client.player) continue;
+            if (!living.isAlive()) continue;
+            if (client.player.distanceTo(living) > 106.0F) continue;
+            if (living instanceof PlayerEntity player) {
+                if (AntiBot.shouldIgnore(player) || RealClientIntegration.isBot(player)) {
+                    continue;
+                }
+                boolean friend = RealClientIntegration.isFriend(player);
+                if (friend) {
+                    if (!targetType.getValue().contains("Friends")) continue;
+                } else if (living.getArmor() == 0) {
+                    if (isIgnoredNaked(living)) continue;
+                } else if (!targetType.getValue().contains("Players")) {
+                    continue;
+                }
+            } else {
+                if (!(living instanceof net.minecraft.entity.mob.MobEntity)) continue;
+                if (!targetType.getValue().contains("Mobs") && !targetType.getValue().contains("Animals")) continue;
+            }
+            candidates.add(living);
+        }
+        if (candidates.isEmpty()) return null;
+        for (LivingEntity candidate : candidates) {
+            if (filter.isValid(candidate) && !isIgnoredNaked(candidate)) {
+                return candidate;
+            }
+        }
+        java.util.Comparator<LivingEntity> comparator =
+                java.util.Comparator.comparing((LivingEntity e) -> e != target);
+        String priority = targetPriority.getValue();
+        if ("Distance".equals(priority)) {
+            comparator = comparator.thenComparingDouble(e -> client.player.distanceTo(e));
+        } else if ("Armor".equals(priority)) {
+            comparator = comparator.thenComparingDouble(e -> e.getArmor());
+        } else if ("Health".equals(priority)) {
+            comparator = comparator.thenComparingDouble(e -> e.getHealth());
+        } else {
+            comparator = comparator.thenComparingDouble(e -> e.getArmor())
+                    .thenComparingDouble(e -> e.getHealth())
+                    .thenComparingDouble(e -> client.player.distanceTo(e));
+        }
+        comparator = comparator.thenComparingInt(e -> e.getId());
+        return candidates.stream().min(comparator).orElse(null);
     }
 
     public boolean isAutoMaceActionPending() {

@@ -21,6 +21,7 @@ import realclient.event.EventInit;
 import realclient.event.impl.EventChangeWorld;
 import realclient.event.impl.EventPacket;
 import realclient.event.impl.EventUpdate;
+import realclient.event.player.EventPreMotion;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
@@ -66,6 +67,8 @@ public class AirStuck extends Module {
     private ClientPlayNetworkHandler connectionIdentity;
     private double peakY = Double.NEGATIVE_INFINITY;
     private boolean correctionPending;
+    private boolean swapped;
+    private int swappedScreenSlot = -1;
 
     public AirStuck() {
         instance = this;
@@ -103,6 +106,8 @@ public class AirStuck extends Module {
         connectionIdentity = null;
         peakY = Double.NEGATIVE_INFINITY;
         correctionPending = false;
+        swapped = false;
+        swappedScreenSlot = -1;
     }
 
     private boolean validFor(ClientPlayerEntity player) {
@@ -171,7 +176,17 @@ public class AirStuck extends Module {
             clearState();
             return;
         }
+        if (swapChestplate.get() && !swapped && wearingElytra(player)) {
+            startChestSwap(player);
+        }
         hold(player);
+    }
+
+    /** Skycore gc post-tick hook (bi event): re-hold the anchor right before movement packets. */
+    @EventInit
+    public void onPreMotion(EventPreMotion event) {
+        if (!enable || mc.player == null || !frozen) return;
+        hold(mc.player);
     }
 
     @EventInit
@@ -219,6 +234,7 @@ public class AirStuck extends Module {
 
     private void restoreMotion(ClientPlayerEntity player) {
         if (!frozen || player == null) return;
+        swapChestBack(player);
         player.setVelocity(storedMotion);
         PlayerInput input = player.input != null ? player.input.playerInput : PlayerInput.DEFAULT;
         NetworkUtils.sendSilentPacket(new PlayerInputC2SPacket(input));
@@ -330,6 +346,29 @@ public class AirStuck extends Module {
         mc.interactionManager.clickSlot(syncId, foundScreenSlot, 0, SlotActionType.PICKUP, player);
         mc.interactionManager.clickSlot(syncId, 6, 0, SlotActionType.PICKUP, player);
         mc.interactionManager.clickSlot(syncId, foundScreenSlot, 0, SlotActionType.PICKUP, player);
+        swapped = true;
+        swappedScreenSlot = foundScreenSlot;
+    }
+
+    /** Symmetric swap-back on release: elytra from the inventory slot into the chest slot again. */
+    private void swapChestBack(ClientPlayerEntity player) {
+        if (!swapped || swappedScreenSlot < 0) return;
+        swapped = false;
+        if (mc.interactionManager == null || player.currentScreenHandler == null
+                || player.currentScreenHandler.syncId != 0) {
+            swappedScreenSlot = -1;
+            return;
+        }
+        ItemStack chest = player.getInventory().getStack(38);
+        if (chest != null && chest.isOf(Items.ELYTRA)) {
+            swappedScreenSlot = -1;
+            return;
+        }
+        int syncId = player.currentScreenHandler.syncId;
+        mc.interactionManager.clickSlot(syncId, swappedScreenSlot, 0, SlotActionType.PICKUP, player);
+        mc.interactionManager.clickSlot(syncId, 6, 0, SlotActionType.PICKUP, player);
+        mc.interactionManager.clickSlot(syncId, swappedScreenSlot, 0, SlotActionType.PICKUP, player);
+        swappedScreenSlot = -1;
     }
 
     private static int toScreenSlot(int inventorySlot) {

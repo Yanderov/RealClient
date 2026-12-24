@@ -168,6 +168,10 @@ public final class Beautify extends Module {
 
     /** Runs every client tick (registered in RealClient), so the font switch also works while Beautify is off. */
     public static void tickFont() {
+        if (mc == null) {
+            mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (mc == null) return;
+        }
         if (mc.getResourcePackManager() != null) {
             realclient.utils.font.GameFontScale.applyPackEnabled(CUSTOM_FONT.get());
             realclient.utils.resource.PackPriority.tick();

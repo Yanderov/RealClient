@@ -92,6 +92,16 @@ public class RealClient implements ClientModInitializer {
         TtfStartupPreloader.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(
                 realclient.utils.debug.NarratorFreezeFix::apply);
+        // Module.mc (and the other cached-client statics) may have captured null if their
+        // classes initialized before the MinecraftClient instance existed (mixin-driven
+        // early class loading). Rebind them to the real instance once the client started.
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            realclient.module.api.Module.mc = client;
+            realclient.renderengine.render.Renderer2D.mc = client;
+            realclient.module.api.GuiManager.mc = client;
+            realclient.utils.config.GuiManager.mc = client;
+            realclient.renderengine.utils.MathHelper.mc = client;
+        });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
                 client -> realclient.module.impl.visuals.Beautify.tickFont());
         if (Boolean.getBoolean("realclient.auditMixins") || Boolean.getBoolean("realclient.auditMixins")) {

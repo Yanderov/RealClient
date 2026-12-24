@@ -14,8 +14,11 @@ import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -38,8 +41,9 @@ import realclient.module.impl.combat.aura.AttackAura;
  * gliding (look-vector, movement-delta or Bravoffa head-rotation modes), keeps
  * motion-compatibility gating for ElytraMotion, and renders the predicted
  * position as a square or player-sized box with a smoothed visual position.
- * Velocity response limiting (tz flight simulation in Skycore) is not ported;
- * {@link #onGlidingVelocity(Vec3d)} keeps the branch structure as a pass-through.
+ * The gliding-velocity slowdown uses the exact tz flight simulation
+ * (flightRaw/flightStep/limitResponseSpeed, constants decoded) hooked into
+ * LivingEntity.calcGlidingVelocity; hh/hi booster branches stay inactive.
  */
 @IModule(name = "ElytraTarget", description = "Преследует игрока на элитрах", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -202,36 +206,75 @@ public class ElytraTarget extends Module {
 
     public Vec3d onGlidingVelocity(Vec3d velocity) {
         if (!enable || mc.player == null || !mc.player.isGliding()) return velocity;
+        if (!responsePending) return velocity;
+        responsePending = false;
+
         AttackAura aura = aura();
         LivingEntity target = aura != null ? aura.getTarget() : null;
-        if (target == null) return velocity;
-        if (responsePending) return velocity;
+        Vec3d look = Vec3d.fromPolar(mc.player.getPitch(), mc.player.getYaw());
+        double scaleH = 1.7;
+        double scaleY = 1.7;
 
-        Vec3d predictedEye = target.getEyePos().add(target.getVelocity());
-        if (mc.player.getEyePos().distanceTo(predictedEye) < 2.0) return velocity;
-        if (slowdown.get()
-                && mc.player.getEyePos().distanceTo(predictedEye) < 4.5
+        if (slowdown.get() && target != null) {
+            Vec3d eye = mc.player.getEyePos();
+            Vec3d targetEye = target.getEyePos();
+            if (eye.distanceTo(targetEye.add(target.getVelocity())) < 2.0) {
+                float len = (float) target.getVelocity().length();
+                scaleH = len;
+                scaleY = len;
+            }
+            Vec3d desired = flightStep(mc.player, look.multiply(scaleH, scaleY, scaleH), 1.0);
+            return limitResponseSpeed(velocity, desired);
+        }
+
+        if (target == null) return velocity;
+        Vec3d stepped = flightStep(mc.player, mc.player.getVelocity(), 3.2);
+        Vec3d tiny = target.getVelocity().multiply(1.0E-5);
+        if (mc.player.getEyePos().distanceTo(target.getEyePos().add(target.getVelocity())) < 4.5
                 && target.isGliding()
-                && isBelowMotionLimit(speedBps(target))) {
-            return limitResponseSpeed(velocity, flightStep(mc.player, velocity, 3.2).add(target.getVelocity().multiply(1.0E-5)));
+                && Math.hypot(target.getVelocity().x, target.getVelocity().z) != 0.0) {
+            return limitResponseSpeed(velocity, stepped.add(tiny));
         }
         return velocity;
     }
 
-    /** One simulated gliding step (tz.flightStep analogue): keeps the current velocity, damped toward the look direction. */
-    private Vec3d flightStep(LivingEntity player, Vec3d velocity, double scale) {
-        return velocity.multiply(0.99).add(player.getRotationVector().multiply(0.001 * scale));
+    /** tz.flightStep: flightRaw(player, velocity, scale, 0.04) with vanilla drag factors. */
+    public Vec3d flightStep(ClientPlayerEntity player, Vec3d velocity, double scale) {
+        Vec3d raw = flightRaw(player, velocity, scale, 0.04);
+        return raw.multiply(0.9900000095367432, 0.9800000190734863, 0.9900000095367432);
     }
 
-    /** Clamps the per-call velocity change (tz.limitResponseSpeed analogue). */
-    private Vec3d limitResponseSpeed(Vec3d current, Vec3d desired) {
-        Vec3d delta = desired.subtract(current);
-        double length = delta.length();
-        double maxDelta = 0.5;
-        if (length > maxDelta && length > 1.0E-9) {
-            delta = delta.multiply(maxDelta / length);
+    /** tz.flightRaw: one vanilla gliding physics step with thrust scale parameters. */
+    public Vec3d flightRaw(ClientPlayerEntity player, Vec3d velocity, double scaleA, double scaleB) {
+        Vec3d look = player.getRotationVector();
+        float pitchRad = player.getPitch() * 0.017453292F;
+        double lookH = Math.sqrt(look.x * look.x + look.z * look.z);
+        double velH = velocity.horizontalLength();
+        double gravity = player.getAttributeValue(EntityAttributes.GRAVITY);
+        if (player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
+            gravity = Math.min(gravity, 0.01);
         }
-        return current.add(delta);
+        double cosSq = MathHelper.square(Math.cos(pitchRad));
+        Vec3d v = velocity.add(0.0, gravity * (-1.0 + cosSq * 0.75), 0.0);
+        if (v.y < 0.0 && lookH > 0.0) {
+            double lift = v.y * -0.1 * cosSq;
+            v = v.add(look.x * lift / lookH, lift, look.z * lift / lookH);
+        }
+        if (pitchRad < 0.0F && lookH > 0.0) {
+            double thrust = velH * (-MathHelper.sin(pitchRad)) * scaleB;
+            v = v.add(-look.x * thrust / lookH, thrust * scaleA, -look.z * thrust / lookH);
+        }
+        if (!(lookH > 0.0)) return v;
+        return v.add((look.x / lookH * velH - v.x) * 0.1, 0.0, (look.z / lookH * velH - v.z) * 0.1);
+    }
+
+    /** tz.limitResponseSpeed: scale desired horizontal velocity down to the current speed when faster. */
+    public static Vec3d limitResponseSpeed(Vec3d current, Vec3d desired) {
+        double currentH = current.horizontalLength();
+        double desiredH = desired.horizontalLength();
+        if (desiredH <= currentH) return desired;
+        double scale = currentH / desiredH;
+        return new Vec3d(desired.x * scale, desired.y, desired.z * scale);
     }
 
     public void renderPredictCube(EventRender3D event) {
@@ -276,7 +319,7 @@ public class ElytraTarget extends Module {
 
             boolean showFilled = marker.is("Квадрат") && filled.get();
             if (showFilled) {
-                int fillColor = withAlpha(color, (int) Math.round(fillOpacity.get()));
+                int fillColor = withAlpha(color, (int) Math.round(fillOpacity.get() * 2.549999952316284));
                 VertexConsumer fillBuffer = immediate.getBuffer(FILL_LAYER);
                 emitFilledBox(fillBuffer, matrix, box, camera, fillColor);
             }
