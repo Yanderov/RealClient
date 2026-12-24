@@ -88,7 +88,7 @@ public class TriggerBot extends AuraModule {
     // Before the shared rotation handler (NORMAL): session reset and timing upkeep must be
     // current when the PRE/POST rotation callbacks run in the same tick.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    private void onPreTick(TickEvent.NEWPre event) {
+    private void onPreTick(TickEvent.Pre event) {
         MinecraftClient client = event.getClient();
         if (client == null || client.player == null || client.world == null) {
             targetSelector.releaseTarget();

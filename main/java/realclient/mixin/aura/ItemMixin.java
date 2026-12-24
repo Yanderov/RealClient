@@ -11,14 +11,14 @@ import realclient.module.impl.combat.aura.AngleConnection;
 public abstract class ItemMixin {
     @Redirect(method = "raycast", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/player/PlayerEntity;getPitch()F"), require = 0)
-    private static float aura$pitch(PlayerEntity player) {
+    private static float realclient$pitch(PlayerEntity player) {
         return AngleConnection.INSTANCE.shouldApplyPacketRotation()
                 ? AngleConnection.INSTANCE.getPacketPitch() : player.getPitch();
     }
 
     @Redirect(method = "raycast", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/entity/player/PlayerEntity;getYaw()F"), require = 0)
-    private static float aura$yaw(PlayerEntity player) {
+    private static float realclient$yaw(PlayerEntity player) {
         return AngleConnection.INSTANCE.shouldApplyPacketRotation()
                 ? AngleConnection.INSTANCE.getPacketYaw() : player.getYaw();
     }

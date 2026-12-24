@@ -32,12 +32,14 @@ import realclient.mixin.PlayerListHudAccessor;
 import realclient.mixin.aura.ClientPlayerEntityAccessor;
 import realclient.mixin.aura.MinecraftClientInvoker;
 import realclient.module.impl.combat.aura.AttackAura;
+import realclient.module.impl.combat.ElytraTarget;
 import realclient.module.impl.combat.aura.attack.ShieldBreaker;
 import realclient.module.impl.combat.aura.Angle;
 import realclient.module.impl.combat.aura.AngleConnection;
 import realclient.module.impl.extra.assistant.InventoryHandler;
 import realclient.module.impl.extra.assistant.StopHandler;
 import realclient.module.impl.extra.assistant.UseableHandler;
+
 import realclient.event.player.EventInput;
 import realclient.utils.chat.ClientChat;
 import realclient.utils.friends.FriendStorage;
@@ -51,7 +53,7 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 /**
- * Isolated execution port of donor Aura's target/critical/attack path.
+ * Isolated execution port of Delta Aura's target/critical/attack path.
  * The only RealClient-owned input is the already-computed FunTime packet rotation.
  */
 public final class CritEngine {
@@ -59,7 +61,7 @@ public final class CritEngine {
     private static final ThreadLocal<Integer> ATTACK_DISPATCH_DEPTH = ThreadLocal.withInitial(() -> 0);
 
     private final AttackAura aura;
-    private final DeltaMaceState mace = new DeltaMaceState();
+    private final CritMaceState mace = new CritMaceState();
     private final ShieldBreaker shieldBreaker = new ShieldBreaker();
     private LivingEntity target;
     private int ticksSinceAttack;
@@ -118,7 +120,7 @@ public final class CritEngine {
         return target;
     }
 
-    /** donor's first u() call, before its w() aim sampling and rotation update. */
+    /** Delta's first u() call, before its w() aim sampling and rotation update. */
     public void beforeRotation() {
         if (target == null) {
             rotationPreparation = false;
@@ -127,7 +129,7 @@ public final class CritEngine {
         tryAttack();
     }
 
-    /** donor Aura.w() state work after aim sampling and before rotation dispatch. */
+    /** Delta Aura.w() state work after aim sampling and before rotation dispatch. */
     public void prepareRotation() {
         if (target == null) {
             rotationPreparation = false;
@@ -142,7 +144,7 @@ public final class CritEngine {
         }
     }
 
-    /** donor's second u() call, after its w() rotation update. */
+    /** Delta's second u() call, after its w() rotation update. */
     public void afterRotation() {
         if (target != null) {
             tryAttack();
@@ -216,7 +218,7 @@ public final class CritEngine {
             event.setForward(corrected.forward());
             event.setStrafe(corrected.strafe());
         }
-        // donor Aura and the global StopHandler are separate InputEvent listeners.
+        // Delta Aura and the global StopHandler are separate InputEvent listeners.
         // Aura's one-tick stop is consumed even while the global handler also owns input.
         boolean auraMovementStop = consumeAuraMovementStop();
         if (StopHandler.INSTANCE.active()) {
@@ -310,7 +312,7 @@ public final class CritEngine {
         lastAttackTimeMs = System.currentTimeMillis();
     }
 
-    /** donor Aura.w() manual-crosshair attack branch, before critical preparation. */
+    /** Delta Aura.w() manual-crosshair attack branch, before critical preparation. */
     private void tryManualCrosshairAttack() {
         if (MC.player == null || target == null || ticksSinceAttack < 2) {
             return;
@@ -334,7 +336,7 @@ public final class CritEngine {
                 ATTACK_DISPATCH_DEPTH.set(depth);
             }
         }
-        ClientChat.info("Crit 1.21.4", Boolean.toString(manualCrosshairGate));
+        ClientChat.info("Delta 1.21.4", Boolean.toString(manualCrosshairGate));
         if (Math.random() > 0.5D) {
             manualCrosshairGate = !manualCrosshairGate;
         }
@@ -428,6 +430,10 @@ public final class CritEngine {
     }
 
     private boolean isInDynamicRange(LivingEntity entity) {
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (elytraTarget != null && elytraTarget.enable && MC.player.isGliding()) {
+            return true;
+        }
         int maceSlot = findItem(Items.MACE);
         double reach = aura.attackDistance()
                 + aura.critExtraRange.getValue()
@@ -508,7 +514,7 @@ public final class CritEngine {
         });
     }
 
-    private final class DeltaMaceState {
+    private final class CritMaceState {
         private int windChargeTicks;
         private boolean prepared;
         private int restoreSlot = -1;

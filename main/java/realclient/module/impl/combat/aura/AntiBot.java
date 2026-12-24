@@ -28,15 +28,10 @@ public class AntiBot extends AuraModule {
 
     private final Set<UUID> suspectSet = new HashSet<>();
 
-    // The mode itself stays (ReallyWorld filtering below is built around it), but it
-    // is locked: there is exactly one option and nothing to configure, so the setting
-    // is hidden from every GUI and cannot be clicked/right-clicked at all.
     @SuppressWarnings("unused")
     private final realclient.module.impl.combat.aura.setting.ModeSetting mode = register(
             new realclient.module.impl.combat.aura.setting.ModeSetting(
-                    "Режим", "Режим фильтрации ботов.", "ReallyWorld", "ReallyWorld"))
-            .visibleWhen(() -> false);
-
+                    "Режим", "Режим фильтрации ботов.", "ReallyWorld", "ReallyWorld"));
 
     public AntiBot() {
         super("AntiBot", "Фильтрует поддельные серверные сущности.", Category.COMBAT);

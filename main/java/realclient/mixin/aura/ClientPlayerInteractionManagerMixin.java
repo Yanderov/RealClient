@@ -20,27 +20,27 @@ import realclient.utils.player.ServerAssistUseGuard;
 @Mixin(ClientPlayerInteractionManager.class)
 public abstract class ClientPlayerInteractionManagerMixin {
     @Inject(method = "attackEntity", at = @At("HEAD"), cancellable = true)
-    private void aura$attack(PlayerEntity player, Entity target, CallbackInfo ci) {
+    private void realclient$attack(PlayerEntity player, Entity target, CallbackInfo ci) {
         AttackEvent event = CombatRuntime.postEvent(new AttackEvent(target));
         if (event.isCancelled()) ci.cancel();
     }
 
     @Inject(method = "interactItem", at = @At("HEAD"), cancellable = true)
-    private void aura$item(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
+    private void realclient$item(PlayerEntity player, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
         if (ServerAssistUseGuard.isActive()) return;
         AttackAura aura = AttackAura.getInstance();
         if (aura != null && aura.shouldCancelInteractItem(hand)) cir.setReturnValue(ActionResult.PASS);
     }
 
     @Inject(method = "interactBlock", at = @At("HEAD"), cancellable = true)
-    private void aura$block(ClientPlayerEntity player, Hand hand, BlockHitResult hit,
+    private void realclient$block(ClientPlayerEntity player, Hand hand, BlockHitResult hit,
                                  CallbackInfoReturnable<ActionResult> cir) {
         AttackAura aura = AttackAura.getInstance();
         if (aura != null && aura.shouldCancelInteractBlock()) cir.setReturnValue(ActionResult.PASS);
     }
 
     @Inject(method = "interactEntity", at = @At("HEAD"), cancellable = true)
-    private void aura$entity(PlayerEntity player, Entity target, Hand hand,
+    private void realclient$entity(PlayerEntity player, Entity target, Hand hand,
                                   CallbackInfoReturnable<ActionResult> cir) {
         AttackAura aura = AttackAura.getInstance();
         if (aura != null && aura.shouldCancelEntityInteraction()) cir.setReturnValue(ActionResult.PASS);

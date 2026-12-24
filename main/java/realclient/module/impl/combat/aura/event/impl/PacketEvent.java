@@ -4,20 +4,20 @@ import net.minecraft.network.packet.Packet;
 import realclient.module.impl.combat.aura.event.CancellableEvent;
 
 public final class PacketEvent extends CancellableEvent {
-    public enum NEWType {
+    public enum Type {
         SEND,
         RECEIVE
     }
 
-    private final NEWType type;
+    private final Type type;
     private final Packet<?> packet;
 
-    public PacketEvent(NEWType type, Packet<?> packet) {
+    public PacketEvent(Type type, Packet<?> packet) {
         this.type = type;
         this.packet = packet;
     }
 
-    public NEWType getType() {
+    public Type getType() {
         return type;
     }
 
@@ -26,10 +26,10 @@ public final class PacketEvent extends CancellableEvent {
     }
 
     public boolean isSend() {
-        return type == NEWType.SEND;
+        return type == Type.SEND;
     }
 
     public boolean isReceive() {
-        return type == NEWType.RECEIVE;
+        return type == Type.RECEIVE;
     }
 }

@@ -15,7 +15,7 @@ import realclient.module.impl.combat.aura.event.impl.KeyEvent;
 @Mixin(Keyboard.class)
 public abstract class KeyboardMixin {
     @Inject(method = "onKey", at = @At("HEAD"))
-    private void aura$key(long window, int action, KeyInput input, CallbackInfo ci) {
+    private void realclient$key(long window, int action, KeyInput input, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (input.key() != GLFW.GLFW_KEY_UNKNOWN
                 && window == client.getWindow().getHandle()

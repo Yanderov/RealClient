@@ -231,12 +231,12 @@ public final class BotSession {
         mc.world.runQueuedChunkUpdates();
         mc.world.getChunkManager().getLightingProvider().doLightUpdates();
         EventManager.call(new ClientTickEvent(mc));
-        CombatRuntime.postEvent(new TickEvent.NEWPre(mc));
+        CombatRuntime.postEvent(new TickEvent.Pre(mc));
         driveBotInput(mc);
         if (mc.player != null) {
             mc.player.tick();
         }
-        CombatRuntime.postEvent(new TickEvent.NEWPost(mc));
+        CombatRuntime.postEvent(new TickEvent.Post(mc));
         active.send(ClientTickEndC2SPacket.INSTANCE);
     }
 

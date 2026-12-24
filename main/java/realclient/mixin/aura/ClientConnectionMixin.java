@@ -13,17 +13,17 @@ import realclient.module.impl.combat.aura.event.impl.PacketEvent;
 @Mixin(ClientConnection.class)
 public abstract class ClientConnectionMixin {
     @Inject(method = "handlePacket", at = @At("HEAD"), cancellable = true)
-    private static <T extends PacketListener> void aura$receive(
+    private static <T extends PacketListener> void realclient$receive(
             Packet<T> packet, PacketListener listener, CallbackInfo ci) {
         PacketEvent event = CombatRuntime.postEvent(
-                new PacketEvent(PacketEvent.NEWType.RECEIVE, packet));
+                new PacketEvent(PacketEvent.Type.RECEIVE, packet));
         if (event.isCancelled()) ci.cancel();
     }
 
     @Inject(method = "send(Lnet/minecraft/network/packet/Packet;)V", at = @At("HEAD"), cancellable = true)
-    private void aura$send(Packet<?> packet, CallbackInfo ci) {
+    private void realclient$send(Packet<?> packet, CallbackInfo ci) {
         PacketEvent event = CombatRuntime.postEvent(
-                new PacketEvent(PacketEvent.NEWType.SEND, packet));
+                new PacketEvent(PacketEvent.Type.SEND, packet));
         if (event.isCancelled()) ci.cancel();
     }
 }

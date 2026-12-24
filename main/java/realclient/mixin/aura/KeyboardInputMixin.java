@@ -18,7 +18,7 @@ import realclient.module.impl.combat.aura.event.impl.InputEvent;
 public abstract class KeyboardInputMixin {
     @ModifyExpressionValue(method = "tick",
             at = @At(value = "NEW", target = "(ZZZZZZZ)Lnet/minecraft/util/PlayerInput;"))
-    private PlayerInput aura$input(PlayerInput original) {
+    private PlayerInput realclient$input(PlayerInput original) {
         InputEvent event = CombatRuntime.postEvent(new InputEvent(original));
         PlayerInput input = event.getInput();
         MinecraftClient client = MinecraftClient.getInstance();
@@ -28,10 +28,10 @@ public abstract class KeyboardInputMixin {
                 || !plan.isMoveCorrection() || !plan.isFreeCorrection()) {
             return TriggerSprintCoordinator.INSTANCE.apply(input);
         }
-        float deltaYaw = client.player.getYaw() - angle.getYaw();
+        float critYaw = client.player.getYaw() - angle.getYaw();
         float z = input.forward() == input.backward() ? 0.0F : input.forward() ? 1.0F : -1.0F;
         float x = input.left() == input.right() ? 0.0F : input.left() ? 1.0F : -1.0F;
-        float radians = deltaYaw * MathHelper.RADIANS_PER_DEGREE;
+        float radians = critYaw * MathHelper.RADIANS_PER_DEGREE;
         int sideways = Math.round(x * MathHelper.cos(radians) - z * MathHelper.sin(radians));
         int forward = Math.round(z * MathHelper.cos(radians) + x * MathHelper.sin(radians));
         PlayerInput corrected = new PlayerInput(forward > 0, forward < 0, sideways > 0, sideways < 0,

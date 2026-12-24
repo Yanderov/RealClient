@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
 
-/** 1.21.11 mapping of the two private collision helpers used by donor MaceUtil. */
+/** 1.21.11 mapping of the two private collision helpers used by Delta MaceUtil. */
 @Mixin(Entity.class)
 public interface EntityCollisionPredictionInvoker {
     @Invoker("findCollisionsForMovement")

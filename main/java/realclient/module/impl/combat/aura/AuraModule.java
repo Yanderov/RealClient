@@ -29,22 +29,6 @@ public abstract class AuraModule extends Module {
     @Override
     public void setState(boolean enabled) {
         if (this.enable == enabled) return;
-        if (Module.PROFILE_SWAP_MODE) {
-            // Profile swap during a background tick: flip registrations only, so subclass
-            // lifecycle resets (target release, attack timing) do not fire every bot tick.
-            this.enable = enabled;
-            try {
-                if (enabled) {
-                    realclient.event.EventManager.register(this);
-                    CombatRuntime.getEventBus().register(this);
-                } else {
-                    CombatRuntime.getEventBus().unregister(this);
-                    realclient.event.EventManager.unregister(this);
-                }
-            } catch (Throwable ignored) {
-            }
-            return;
-        }
         super.setState(enabled);
     }
 

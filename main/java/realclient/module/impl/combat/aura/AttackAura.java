@@ -27,20 +27,17 @@ import realclient.module.impl.combat.aura.AngleConnection;
 import realclient.module.impl.combat.aura.MathAngle;
 import realclient.module.impl.combat.aura.attack.StrikeManager;
 import realclient.module.impl.combat.aura.attack.StrikerConstructor;
-import realclient.module.impl.combat.ElytraTarget;
-import realclient.module.impl.movement.AirStuck;
 import realclient.module.impl.combat.aura.crit.AuraUtil;
 import realclient.module.impl.combat.aura.crit.CritEngine;
 import realclient.module.impl.combat.aura.crit.MaceUtil;
 import realclient.module.impl.combat.aura.context.AutoRegressionContext;
 import realclient.module.impl.combat.aura.impl.LinearConstructor;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
-import realclient.module.impl.combat.aura.rotations.GrimAngle;
-import realclient.module.impl.combat.aura.rotations.NeuroAngle;
-import realclient.module.impl.combat.aura.rotations.NoiseAngle;
+import realclient.module.impl.combat.aura.rotations.MatrixAngle;
 import realclient.module.impl.combat.aura.target.MultiPoint;
 import realclient.module.impl.combat.aura.target.TargetFinder;
 import realclient.module.impl.combat.aura.util.TaskPriority;
+import realclient.module.impl.combat.ElytraTarget;
 import realclient.module.impl.combat.aura.setting.BooleanSetting;
 import realclient.module.impl.combat.aura.setting.ModeSetting;
 import realclient.module.impl.combat.aura.setting.MultiModeSetting;
@@ -62,24 +59,11 @@ public class AttackAura extends AuraModule {
     private final AutoMaceController autoMaceController = new AutoMaceController(this, pointFinder);
     private final CritEngine critEngine = new CritEngine(this);
 
-    // Cached rotation instances: Neuro/Snap keep per-mode state between ticks.
-    private final RotateConstructor cachedGrimAngle = new GrimAngle();
-    private final RotateConstructor cachedNoiseAngle = new NoiseAngle();
-    private final RotateConstructor cachedSmoothAngle =
-            new realclient.module.impl.combat.aura.rotations.SmoothAngle();
-    private final RotateConstructor cachedRwNeuroAngle =
-            new realclient.module.impl.combat.aura.rotations.RwNeuroAngle();
-    private final NeuroAngle cachedNeuroAngle = new NeuroAngle(this);
-    private final RotateConstructor cachedRw2Angle =
-            new realclient.module.impl.combat.aura.rotations.ReallyWorldAngle();
-    private final RotateConstructor cachedSnapAngle =
-            new realclient.module.impl.combat.aura.rotations.SnapAngle(() -> this.snapSpeed.getValue());
-
     public final ModeSetting mode = register(new ModeSetting(
             "Режим",
             "Режим ротации ауры.",
-            "Grim",
-            "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2", "Snap"
+            "Matrix",
+            "Matrix", "RW Neuro", "Smooth"
     ));
     public final BooleanSetting wallBypass = register(new BooleanSetting("Бить сквозь стены (RW)",
             "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
@@ -88,18 +72,6 @@ public class AttackAura extends AuraModule {
     public final NumberSetting legitSpeed = register(new NumberSetting("Скорость Legit", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
     public final NumberSetting aimAssistSpeed = register(new NumberSetting("Скорость AimAssist", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
     public final NumberSetting aimAssistSmoothness = register(new NumberSetting("Плавность AimAssist", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
-    public final NumberSetting snapSpeed = register(new NumberSetting("Скорость снапов", "Окно снапа в миллисекундах.", 150.0, 50.0, 300.0, 50.0));
-    public final NumberSetting neuroPoints = register(new NumberSetting("Кол-во точек", "Точки паттерна наведения Neuro.", 100.0, 10.0, 1000.0, 10.0));
-    public final ModeSetting neuroPattern = register(new ModeSetting("Фигура наведения", "Форма паттерна наведения Neuro.", "Облако", "Облако", "Круг", "Овал", "Ромб", "Восьмёрка", "Спираль"));
-    public final NumberSetting neuroAimTicks = register(new NumberSetting("Тиков на наведение", "Период обновления точки Neuro в тиках.", 1.0, 1.0, 10.0, 1.0));
-    public final NumberSetting neuroPatrolMin = register(new NumberSetting("Время точки мин (мс)", "Минимальное время между точками Neuro.", 300.0, 50.0, 2000.0, 10.0));
-    public final NumberSetting neuroPatrolMax = register(new NumberSetting("Время точки макс (мс)", "Максимальное время между точками Neuro.", 800.0, 50.0, 2000.0, 10.0));
-    public final NumberSetting neuroYawJitterSpeed = register(new NumberSetting("Джитер yaw скорость", "Скорость джитера yaw в Neuro.", 1.0, 0.0, 3.0, 0.05));
-    public final NumberSetting neuroYawJitterAmount = register(new NumberSetting("Джитер yaw сила", "Сила джитера yaw в Neuro.", 1.0, 0.0, 3.0, 0.05));
-    public final NumberSetting neuroPitchJitterSpeed = register(new NumberSetting("Джитер pitch скорость", "Скорость джитера pitch в Neuro.", 1.0, 0.0, 3.0, 0.05));
-    public final NumberSetting neuroPitchJitterAmount = register(new NumberSetting("Джитер pitch сила", "Сила джитера pitch в Neuro.", 1.0, 0.0, 3.0, 0.05));
-    public final NumberSetting neuroSeqLength = register(new NumberSetting("Длина движения", "Длина последовательности движения Neuro.", 24.0, 1.0, 96.0, 1.0));
-    public final BooleanSetting neuroDeterministic = register(new BooleanSetting("Повтор движений", "Детерминированные движения Neuro.", false));
     public final NumberSetting attackRange = register(new NumberSetting("Дистанция удара", "Максимальная дистанция удара.", 3.0, 2.5, 6.0, 0.1));
     public final NumberSetting lookRange = register(new NumberSetting("Дистанция поиска", "Дополнительная дистанция поиска цели.", 1.5, 0.5, 10.0, 0.1));
     public final MultiModeSetting targetType = register(new MultiModeSetting("Цели", "Фильтр типов целей.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players"));
@@ -120,7 +92,6 @@ public class AttackAura extends AuraModule {
             noHitInGuis, breakShield, unpressShield));
     public final BooleanSetting onlyCriticals = new BooleanSetting("Только критами", "Атаковать только критическими ударами.", true);
     public final BooleanSetting smartCriticals = new BooleanSetting("Умные криты", "Форсировать умные криты только во время прыжка.", false);
-    public final BooleanSetting elytraNoCrits = new BooleanSetting("Без критов на элитрах", "На элитрах не ждать крит-окно и бить сразу по кулдауну.", true);
     public final BooleanSetting keepSprint = new BooleanSetting("Сохранять спринт когда возможно", "Не сбрасывать спринт, когда удар допускает это.", false);
     /** How sprint is dropped before a hit: quick-style legit (key release a tick early), dimasik-style packet, or never. */
     public final ModeSetting sprintReset = register(new ModeSetting(
@@ -130,7 +101,7 @@ public class AttackAura extends AuraModule {
     public final BooleanSetting tpsSync = new BooleanSetting("Синхронизация с TPS", "Синхронизировать задержку атаки с TPS сервера.", false);
     public final MultiBooleanSetting advanced = register(new MultiBooleanSetting(
             "Дополнительно",
-            onlyCriticals, smartCriticals, elytraNoCrits, keepSprint,
+            onlyCriticals, smartCriticals, keepSprint,
             ignoreNaked, tpsSync));
     public final BooleanSetting legitPitchCorrecting = register(new BooleanSetting("Вертикаль Legit", "Наводиться по вертикали в режиме Legit.", false));
     public final NumberSetting critExtraRange = register(new NumberSetting(
@@ -196,18 +167,6 @@ public class AttackAura extends AuraModule {
         aimAssistSpeed.visibleWhen(() -> mode.is("AimAssist"));
         aimAssistSmoothness.visibleWhen(() -> mode.is("AimAssist"));
         legitPitchCorrecting.visibleWhen(() -> mode.is("Legit"));
-        snapSpeed.visibleWhen(() -> mode.is("Snap"));
-        neuroPoints.visibleWhen(() -> mode.is("Neuro"));
-        neuroPattern.visibleWhen(() -> mode.is("Neuro"));
-        neuroAimTicks.visibleWhen(() -> mode.is("Neuro"));
-        neuroPatrolMin.visibleWhen(() -> mode.is("Neuro"));
-        neuroPatrolMax.visibleWhen(() -> mode.is("Neuro"));
-        neuroYawJitterSpeed.visibleWhen(() -> mode.is("Neuro"));
-        neuroYawJitterAmount.visibleWhen(() -> mode.is("Neuro"));
-        neuroPitchJitterSpeed.visibleWhen(() -> mode.is("Neuro"));
-        neuroPitchJitterAmount.visibleWhen(() -> mode.is("Neuro"));
-        neuroSeqLength.visibleWhen(() -> mode.is("Neuro"));
-        neuroDeterministic.visibleWhen(() -> mode.is("Neuro"));
         autoMaceHeight.visibleWhen(autoMace::getValue);
         autoMace.visibleWhen(() -> !isCritPath());
         autoMaceHeight.visibleWhen(() -> !isCritPath() && autoMace.getValue());
@@ -222,7 +181,6 @@ public class AttackAura extends AuraModule {
         breakShield.visibleWhen(() -> !isCritPath());
         unpressShield.visibleWhen(() -> !isCritPath());
         onlyCriticals.visibleWhen(() -> !isCritPath());
-        elytraNoCrits.visibleWhen(() -> !isCritPath());
         smartCriticals.visibleWhen(() -> !isCritPath());
         keepSprint.visibleWhen(() -> !isCritPath());
         sprintReset.visibleWhen(() -> !isCritPath());
@@ -254,26 +212,26 @@ public class AttackAura extends AuraModule {
     public void load(JsonObject object) {
         super.load(object);
         if (mode.is("RW bypass")) {
-            setMode(mode, "Grim");
+            setMode(mode, "Matrix");
         }
         if (object == null || !object.has("Settings")
                 || !object.get("Settings").isJsonObject()) return;
         JsonObject settings = object.getAsJsonObject("Settings");
-        boolean previousCritPort = settings.entrySet().stream()
-                .anyMatch(entry -> entry.getKey().startsWith("Crit "));
+        boolean previousDeltaPort = settings.entrySet().stream()
+                .anyMatch(entry -> entry.getKey().startsWith("Delta "));
 
-        migrateNumber(settings, "Дополнительная дистанция", "Crit дополнительная дистанция", critExtraRange);
-        migrateNumber(settings, "Дистанция атаки", "Crit дистанция атаки", critAttackRange);
-        migrateMode(settings, "Приоритет#2", "Crit приоритет", critTargetPriority);
-        migrateBoolean(settings, "Адаптивные удары", "Crit адаптивные удары", critAdaptiveHits);
-        migrateBoolean(settings, "Умный спринт", "Crit умный спринт", critSmartSprint);
-        migrateBoolean(settings, "Не бить в контейнерах", "Crit не бить в контейнерах", critBlockContainers);
-        migrateBoolean(settings, "Пробитие щита", "Crit пробитие щита", critBreakShield);
-        migrateBoolean(settings, "Mace Helper", "Crit Mace Helper", critMaceHelper);
-        migrateBoolean(settings, "AutoMace#2", "Crit AutoMace", critAutoMace);
-        migrateBoolean(settings, "Усиление булавы", "Crit усиление булавы", critMaceDamageBoost);
+        migrateNumber(settings, "Дополнительная дистанция", "Delta дополнительная дистанция", critExtraRange);
+        migrateNumber(settings, "Дистанция атаки", "Delta дистанция атаки", critAttackRange);
+        migrateMode(settings, "Приоритет#2", "Delta приоритет", critTargetPriority);
+        migrateBoolean(settings, "Адаптивные удары", "Delta адаптивные удары", critAdaptiveHits);
+        migrateBoolean(settings, "Умный спринт", "Delta умный спринт", critSmartSprint);
+        migrateBoolean(settings, "Не бить в контейнерах", "Delta не бить в контейнерах", critBlockContainers);
+        migrateBoolean(settings, "Пробитие щита", "Delta пробитие щита", critBreakShield);
+        migrateBoolean(settings, "Mace Helper", "Delta Mace Helper", critMaceHelper);
+        migrateBoolean(settings, "AutoMace#2", "Delta AutoMace", critAutoMace);
+        migrateBoolean(settings, "Усиление булавы", "Delta усиление булавы", critMaceDamageBoost);
 
-        if (previousCritPort) {
+        if (previousDeltaPort) {
             if (!settings.has("Коррекция движения#2")) {
                 setMode(critMoveFix, moveFix.is("Strong") ? "Strong" : "Lite");
             }
@@ -393,7 +351,7 @@ public class AttackAura extends AuraModule {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    private void onPreTick(TickEvent.NEWPre event) {
+    private void onPreTick(TickEvent.Pre event) {
         MinecraftClient client = event.getClient();
         if (client == null || client.player == null || client.world == null) {
             return;
@@ -598,10 +556,15 @@ public class AttackAura extends AuraModule {
     }
 
     public float finalDistance() {
-        // Skycore getMaxAimRange: gliding with ElytraTarget searches the whole area.
+        float airStuckDistance = realclient.module.impl.movement.AirStuck.auraDistance();
+        if (airStuckDistance > 0.0F) {
+            return airStuckDistance;
+        }
         MinecraftClient client = MinecraftClient.getInstance();
         ElytraTarget elytraTarget = ElytraTarget.getInstance();
-        if (client.player != null && client.player.isGliding() && elytraTarget != null && elytraTarget.enable) {
+        if (client.player != null
+                && client.player.isGliding()
+                && elytraTarget != null && elytraTarget.enable) {
             return 106.0F;
         }
         if (isCritPath()) {
@@ -614,14 +577,14 @@ public class AttackAura extends AuraModule {
     }
 
     public float attackDistance() {
-        // Skycore by.attackDistance: AirStuck extra distance wins, then ElytraTarget range while gliding.
-        AirStuck airStuck = AirStuck.getInstance();
-        if (airStuck != null && airStuck.usesExtraAttackDistance()) {
-            return (float) airStuck.extraAttackDistance();
+        float airStuckDistance = realclient.module.impl.movement.AirStuck.auraDistance();
+        if (airStuckDistance > 0.0F) {
+            return airStuckDistance;
         }
         MinecraftClient client = MinecraftClient.getInstance();
         ElytraTarget elytraTarget = ElytraTarget.getInstance();
-        if (client.player != null && client.player.isGliding() && elytraTarget != null && elytraTarget.enable) {
+        if (client.player != null && client.player.isGliding()
+                && elytraTarget != null && elytraTarget.enable) {
             return elytraTarget.attackRange.get().floatValue();
         }
         return isCritPath() ? critAttackRange.getFloat() : attackRange.getFloat();
@@ -689,12 +652,11 @@ public class AttackAura extends AuraModule {
             Vec3d targetVelocity = target.getVelocity();
             double targetSpeed = targetVelocity.horizontalLength();
             ElytraTarget elytraTarget = ElytraTarget.getInstance();
-            boolean useElytraPredict = elytraTarget != null && elytraTarget.enable;
-            if (targetSpeed > 0.35D || useElytraPredict) {
-                Vec3d predictedPos = useElytraPredict
-                        ? elytraTarget.predict(target, target.getEntityPos())
-                        : target.getEntityPos();
-                if (predictedPos == null) predictedPos = target.getEntityPos();
+            Vec3d overtake = elytraTarget != null && elytraTarget.enable
+                    ? elytraTarget.predict(target, target.getEntityPos())
+                    : null;
+            if (targetSpeed > 0.35D) {
+                Vec3d predictedPos = overtake != null ? overtake : target.getEntityPos();
                 computedPoint = predictedPos.add(0.0D, target.getHeight() / 2.0D, 0.0D);
                 box = adjustAttackBox(new Box(
                         predictedPos.x - target.getWidth() / 2.0D,
@@ -714,6 +676,7 @@ public class AttackAura extends AuraModule {
                 angle = new Angle(angle.getYaw(), predictedMacePitch.get());
             }
         }
+
         boolean bothGliding = client.player.isGliding() && target.isGliding();
         float configuredRayRange = resolveSpookyAnkaRayRange(attackDistance(), spookyAnka, bothGliding);
         return new StrikerConstructor.NEWAttackPerpetratorConfigurable(
@@ -730,15 +693,18 @@ public class AttackAura extends AuraModule {
     }
 
     public RotateConstructor getSmoothMode() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (!mode.is("SpookyAnka")
+                && client.player != null && client.player.isGliding()
+                && elytraTarget != null && elytraTarget.enable) {
+            return new LinearConstructor();
+        }
         return switch (mode.getValue()) {
-            case "Grim" -> cachedGrimAngle;
-            case "Noise" -> cachedNoiseAngle;
-            case "Neuro" -> cachedNeuroAngle;
-            case "RW2" -> cachedRw2Angle;
-            case "RW Neuro" -> cachedRwNeuroAngle;
-            case "Smooth" -> cachedSmoothAngle;
-            case "Snap" -> cachedSnapAngle;
-            default -> cachedGrimAngle; // a mode removed from the list (old config, e.g. Matrix)
+            case "Matrix" -> new MatrixAngle();
+            case "RW Neuro" -> new realclient.module.impl.combat.aura.rotations.RwNeuroAngle();
+            case "Smooth" -> new realclient.module.impl.combat.aura.rotations.SmoothAngle();
+            default -> new MatrixAngle(); // a mode removed from the list (old config)
         };
     }
 
@@ -853,13 +819,13 @@ public class AttackAura extends AuraModule {
         }
     }
 
-    public void tickCritPlayerHandlers() {
+    public void tickDeltaPlayerHandlers() {
         if (isEnabled() && isCritPath()) {
             critEngine.playerTick();
         }
     }
 
-    public void applyCritInput(realclient.event.player.EventInput event) {
+    public void applyDeltaInput(realclient.event.player.EventInput event) {
         if (isEnabled() && isCritPath()) {
             critEngine.applyInput(event, critMoveFix.is("Strong"));
         }
@@ -973,10 +939,6 @@ public class AttackAura extends AuraModule {
             targetSelector.releaseTarget();
             return null;
         }
-        ElytraTarget elytraTarget = ElytraTarget.getInstance();
-        if (elytraTarget != null && elytraTarget.enable && client.player != null && client.player.isGliding()) {
-            return findSkycoreTarget(client);
-        }
         TargetFinder.NEWEntityFilter filter = new TargetFinder.NEWEntityFilter(targetType.getValue(), true);
         java.util.function.Predicate<LivingEntity> targetFilter = entity -> filter.isValid(entity) && !isIgnoredNaked(entity);
         if (autoMaceController.canStartDiveTargeting(client.player, client.world.getEntities(), targetFilter)) {
@@ -989,57 +951,6 @@ public class AttackAura extends AuraModule {
         }
         targetSelector.validateTarget(targetFilter);
         return targetSelector.getCurrentTarget();
-    }
-
-    /** Skycore by.findSkycoreTarget: target search used while gliding with ElytraTarget enabled (range 106). */
-    private LivingEntity findSkycoreTarget(MinecraftClient client) {
-        if (client.world == null || client.player == null) return null;
-        TargetFinder.NEWEntityFilter filter = new TargetFinder.NEWEntityFilter(targetType.getValue(), true);
-        java.util.List<LivingEntity> candidates = new java.util.ArrayList<>();
-        for (net.minecraft.entity.Entity entity : client.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living) || living == client.player) continue;
-            if (!living.isAlive()) continue;
-            if (client.player.distanceTo(living) > 106.0F) continue;
-            if (living instanceof PlayerEntity player) {
-                if (AntiBot.shouldIgnore(player) || RealClientIntegration.isBot(player)) {
-                    continue;
-                }
-                boolean friend = RealClientIntegration.isFriend(player);
-                if (friend) {
-                    if (!targetType.getValue().contains("Friends")) continue;
-                } else if (living.getArmor() == 0) {
-                    if (isIgnoredNaked(living)) continue;
-                } else if (!targetType.getValue().contains("Players")) {
-                    continue;
-                }
-            } else {
-                if (!(living instanceof net.minecraft.entity.mob.MobEntity)) continue;
-                if (!targetType.getValue().contains("Mobs") && !targetType.getValue().contains("Animals")) continue;
-            }
-            candidates.add(living);
-        }
-        if (candidates.isEmpty()) return null;
-        for (LivingEntity candidate : candidates) {
-            if (filter.isValid(candidate) && !isIgnoredNaked(candidate)) {
-                return candidate;
-            }
-        }
-        java.util.Comparator<LivingEntity> comparator =
-                java.util.Comparator.comparing((LivingEntity e) -> e != target);
-        String priority = targetPriority.getValue();
-        if ("Distance".equals(priority)) {
-            comparator = comparator.thenComparingDouble(e -> client.player.distanceTo(e));
-        } else if ("Armor".equals(priority)) {
-            comparator = comparator.thenComparingDouble(e -> e.getArmor());
-        } else if ("Health".equals(priority)) {
-            comparator = comparator.thenComparingDouble(e -> e.getHealth());
-        } else {
-            comparator = comparator.thenComparingDouble(e -> e.getArmor())
-                    .thenComparingDouble(e -> e.getHealth())
-                    .thenComparingDouble(e -> client.player.distanceTo(e));
-        }
-        comparator = comparator.thenComparingInt(e -> e.getId());
-        return candidates.stream().min(comparator).orElse(null);
     }
 
     public boolean isAutoMaceActionPending() {
@@ -1073,6 +984,13 @@ public class AttackAura extends AuraModule {
     }
     private void finishRotationOnRelease(MinecraftClient client) {
         AngleConnection controller = AngleConnection.INSTANCE;
+
+        if (mode.is("Matrix") && client != null && client.player != null && controller.getCurrentAngle() != null) {
+            // Do not copy the aura's last rotation onto the player: the camera must stay
+            // where the player was looking before the aura was turned off.
+            controller.restoreVanillaLook();
+            return;
+        }
 
         controller.startReturning();
     }

@@ -18,7 +18,7 @@ public abstract class PlayerInteractItemC2SPacketMixin {
     @Mutable @Shadow @Final private float pitch;
 
     @Inject(method = "<init>(Lnet/minecraft/util/Hand;IFF)V", at = @At("RETURN"), require = 0)
-    private void aura$rotation(Hand hand, int sequence, float yaw, float pitch, CallbackInfo ci) {
+    private void realclient$rotation(Hand hand, int sequence, float yaw, float pitch, CallbackInfo ci) {
         if (ServerAssistUseGuard.isActive()) return;
         if (AngleConnection.INSTANCE.shouldApplyPacketRotation()) {
             this.yaw = AngleConnection.INSTANCE.getPacketYaw();

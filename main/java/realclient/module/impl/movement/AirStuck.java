@@ -305,6 +305,13 @@ public class AirStuck extends Module {
         return frozen;
     }
 
+    /** Compat for aura distance overrides: extra attack distance while frozen, else 0. */
+    public static float auraDistance() {
+        AirStuck instance = getInstance();
+        return instance != null && instance.usesExtraAttackDistance()
+                ? (float) instance.extraAttackDistance() : 0.0F;
+    }
+
     public boolean usesExtraAttackDistance() {
         return enable && extraDistance.get() && isFrozen();
     }

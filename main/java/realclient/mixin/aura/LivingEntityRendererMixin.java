@@ -18,7 +18,7 @@ public abstract class LivingEntityRendererMixin<S extends LivingEntityRenderStat
         M extends EntityModel<? super S>> {
     @Inject(method = "updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V",
             at = @At("TAIL"), require = 0)
-    private void aura$state(LivingEntity entity, S state, float tickDelta, CallbackInfo ci) {
+    private void realclient$state(LivingEntity entity, S state, float tickDelta, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || entity != client.player || client.currentScreen instanceof HandledScreen) return;
         AngleConnection controller = AngleConnection.INSTANCE;

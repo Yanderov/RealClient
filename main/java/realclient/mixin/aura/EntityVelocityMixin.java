@@ -14,24 +14,24 @@ import realclient.module.impl.combat.aura.event.impl.PlayerVelocityStrafeEvent;
 @Mixin(Entity.class)
 public abstract class EntityVelocityMixin {
     @Unique
-    private Vec3d aura$velocityBefore;
+    private Vec3d realclient$velocityBefore;
 
     @Inject(method = "updateVelocity", at = @At("HEAD"))
-    private void aura$velocityHead(float speed, Vec3d movementInput, CallbackInfo ci) {
+    private void realclient$velocityHead(float speed, Vec3d movementInput, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        aura$velocityBefore = self == MinecraftClient.getInstance().player ? self.getVelocity() : null;
+        realclient$velocityBefore = self == MinecraftClient.getInstance().player ? self.getVelocity() : null;
     }
 
     @Inject(method = "updateVelocity", at = @At("TAIL"))
-    private void aura$velocityTail(float speed, Vec3d movementInput, CallbackInfo ci) {
-        if (aura$velocityBefore == null) return;
+    private void realclient$velocityTail(float speed, Vec3d movementInput, CallbackInfo ci) {
+        if (realclient$velocityBefore == null) return;
         Entity self = (Entity) (Object) this;
-        Vec3d appliedVelocity = self.getVelocity().subtract(aura$velocityBefore);
+        Vec3d appliedVelocity = self.getVelocity().subtract(realclient$velocityBefore);
         PlayerVelocityStrafeEvent event = CombatRuntime.postEvent(
                 new PlayerVelocityStrafeEvent(movementInput, speed, self.getYaw(), appliedVelocity));
         if (!event.getVelocity().equals(appliedVelocity)) {
-            self.setVelocity(aura$velocityBefore.add(event.getVelocity()));
+            self.setVelocity(realclient$velocityBefore.add(event.getVelocity()));
         }
-        aura$velocityBefore = null;
+        realclient$velocityBefore = null;
     }
 }

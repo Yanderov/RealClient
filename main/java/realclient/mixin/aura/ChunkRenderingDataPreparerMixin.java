@@ -10,7 +10,7 @@ import realclient.module.impl.combat.aura.event.impl.ChunkOcclusionEvent;
 @Mixin(ChunkRenderingDataPreparer.class)
 public abstract class ChunkRenderingDataPreparerMixin {
     @ModifyVariable(method = "updateSectionOcclusionGraph", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private boolean aura$disableAdvancedCulling(boolean advancedCulling) {
+    private boolean realclient$disableAdvancedCulling(boolean advancedCulling) {
         ChunkOcclusionEvent event = CombatRuntime.postEvent(new ChunkOcclusionEvent());
         return event.isCancelled() ? false : advancedCulling;
     }

@@ -1,7 +1,5 @@
 package realclient.module.impl.combat.aura;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.effect.StatusEffects;
@@ -14,42 +12,17 @@ public final class TriggerSprintCoordinator {
     private static final int RELEASE_TICKS = 3;
     private static final int FORWARD_RELEASE_TICKS = 1;
     private static final int MAX_HOLD_TICKS = 4;
+
+    private Object playerContext;
+    private Object worldContext;
+    private int targetId = Integer.MIN_VALUE;
+    private int armedAtAge = Integer.MIN_VALUE;
+    private int releaseUntilAge = Integer.MIN_VALUE;
     /** Consecutive windows armed for the same target; a failed hit cannot hold sprint forever. */
+    private int armedWindows;
     private static final int MAX_ARMED_WINDOWS = 4;
 
-    /** Sprint-suppression window of one player session. Background and foreground players
-     *  alternate every client tick, so a single shared context reset the window on every
-     *  flip and crit windows for TriggerBot never actually armed. */
-    private static final class Window {
-        private Object world;
-        private int targetId = Integer.MIN_VALUE;
-        private int armedAtAge = Integer.MIN_VALUE;
-        private int releaseUntilAge = Integer.MIN_VALUE;
-        private int armedWindows;
-    }
-
-    private final Map<Object, Window> windows = new IdentityHashMap<>();
-
     private TriggerSprintCoordinator() {
-    }
-
-    private Window windowFor(Object player, Object world, boolean create) {
-        if (player == null) return null;
-        Window window = this.windows.get(player);
-        if (window == null) {
-            if (!create) return null;
-            window = new Window();
-            window.world = world;
-            this.windows.put(player, window);
-            return window;
-        }
-        if (window.world != world) {
-            if (!create) return null;
-            clearWindow(window);
-            window.armedWindows = 0;
-            window.world = world;
-        }
-        return window;
     }
 
     public void update(TriggerBot triggerBot, MinecraftClient client, StrikeManager strikeManager) {
@@ -57,18 +30,18 @@ public final class TriggerSprintCoordinator {
             reset();
             return;
         }
-        Window window = windowFor(client.player, client.world, true);
+        ensureContext(client);
 
         if (!isEligible(triggerBot, client.player)) {
-            clearWindow(window);
+            clearWindow();
             return;
         }
 
         int age = client.player.age;
         int currentTargetId = triggerBot.target.getId();
-        if (isArmed(window)) {
-            if (currentTargetId != window.targetId || age > window.releaseUntilAge) {
-                clearWindow(window);
+        if (isArmed()) {
+            if (currentTargetId != targetId || age > releaseUntilAge) {
+                clearWindow();
             } else {
                 return;
             }
@@ -83,16 +56,16 @@ public final class TriggerSprintCoordinator {
         boolean attackWindowPredicted = strikeManager != null
                 && strikeManager.isTriggerAttackReadyWithin(triggerBot, RELEASE_TICKS);
         if (attackWindowPredicted) {
-            if (currentTargetId == window.targetId && window.armedWindows >= MAX_ARMED_WINDOWS) {
+            if (currentTargetId == targetId && armedWindows >= MAX_ARMED_WINDOWS) {
                 return; // give the sprint back; the actual hit check decides the rest
             }
-            if (currentTargetId != window.targetId) {
-                window.armedWindows = 0;
+            if (currentTargetId != targetId) {
+                armedWindows = 0;
             }
-            window.armedWindows++;
-            window.targetId = currentTargetId;
-            window.armedAtAge = age;
-            window.releaseUntilAge = age + MAX_HOLD_TICKS;
+            armedWindows++;
+            targetId = currentTargetId;
+            armedAtAge = age;
+            releaseUntilAge = age + MAX_HOLD_TICKS;
         }
     }
 
@@ -106,27 +79,22 @@ public final class TriggerSprintCoordinator {
     }
 
     public boolean shouldReleaseForward() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null) return false;
-        Window window = windowFor(client.player, client.world, false);
-        if (window == null || !isArmed(window)) {
+        if (!shouldSuppressSprint()) {
             return false;
         }
-        int readyAge = window.armedAtAge + RELEASE_TICKS - 1;
+        MinecraftClient client = MinecraftClient.getInstance();
+        int readyAge = armedAtAge + RELEASE_TICKS - 1;
         int releaseFromAge = readyAge - FORWARD_RELEASE_TICKS + 1;
         return client.player.age >= releaseFromAge && client.player.age <= readyAge;
     }
 
     public boolean shouldSuppressSprint() {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null || client.world == null) {
+        if (!isArmed() || client.player == null || client.world == null
+                || client.player != playerContext || client.world != worldContext) {
             return false;
         }
-        Window window = windowFor(client.player, client.world, false);
-        if (window == null || !isArmed(window)) {
-            return false;
-        }
-        return client.player.age <= window.releaseUntilAge;
+        return client.player.age <= releaseUntilAge;
     }
 
     public boolean isAttackReady(TriggerBot triggerBot) {
@@ -134,7 +102,7 @@ public final class TriggerSprintCoordinator {
         if (triggerBot == null || !triggerBot.isOnlyCrits()) {
             return true;
         }
-        if (client == null || client.player == null) {
+        if (client.player == null) {
             return false;
         }
         // No sprint reset can help in water/lava/elytra/vehicle states; blocking the hit
@@ -146,26 +114,30 @@ public final class TriggerSprintCoordinator {
         if (triggerBot.isSmartCritsEnabled() && client.player.isOnGround() && !jumpIntent) {
             return true;
         }
-        Window window = windowFor(client.player, client.world, false);
-        return window != null
-                && isArmed(window)
+        return isArmed()
                 && triggerBot.target != null
-                && triggerBot.target.getId() == window.targetId
-                && client.player.age >= window.armedAtAge + RELEASE_TICKS - 1
-                && client.player.age <= window.releaseUntilAge;
+                && triggerBot.target.getId() == targetId
+                && client.player.age >= armedAtAge + RELEASE_TICKS - 1
+                && client.player.age <= releaseUntilAge;
     }
 
     public void onAttackCompleted() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null) return;
-        Window window = windowFor(client.player, client.world, false);
-        if (window == null) return;
-        window.armedWindows = 0;
-        clearWindow(window);
+        armedWindows = 0;
+        clearWindow();
     }
 
     public void reset() {
-        this.windows.clear();
+        playerContext = null;
+        worldContext = null;
+        clearWindow();
+    }
+
+    private void ensureContext(MinecraftClient client) {
+        if (playerContext != client.player || worldContext != client.world) {
+            playerContext = client.player;
+            worldContext = client.world;
+            clearWindow();
+        }
     }
 
     private boolean isEligible(TriggerBot triggerBot, ClientPlayerEntity player) {
@@ -190,13 +162,13 @@ public final class TriggerSprintCoordinator {
                 || player.hasStatusEffect(StatusEffects.LEVITATION);
     }
 
-    private boolean isArmed(Window window) {
-        return window != null && window.armedAtAge != Integer.MIN_VALUE;
+    private boolean isArmed() {
+        return armedAtAge != Integer.MIN_VALUE;
     }
 
-    private void clearWindow(Window window) {
-        window.targetId = Integer.MIN_VALUE;
-        window.armedAtAge = Integer.MIN_VALUE;
-        window.releaseUntilAge = Integer.MIN_VALUE;
+    private void clearWindow() {
+        targetId = Integer.MIN_VALUE;
+        armedAtAge = Integer.MIN_VALUE;
+        releaseUntilAge = Integer.MIN_VALUE;
     }
 }

@@ -45,18 +45,7 @@ public final class FriendUtils {
 
     public static void addFriend(PlayerEntity player) { if (player != null) addFriend(player.getName().getString()); }
     public static boolean isFriend(Entity entity) { return entity instanceof PlayerEntity player && isFriend(player.getName().getString()); }
-    public static boolean isFriend(String name) {
-        // The stream lambda spins Friend on first use: if that class file cannot be read
-        // (e.g. the jar was replaced under the running game), the bootstrap fails on EVERY
-        // call and took the whole aura target filter down with it. Friends check must never
-        // be able to brick target selection.
-        try {
-            String normalized = normalizeName(name);
-            return !normalized.isEmpty() && FRIENDS.stream().anyMatch(friend -> friend.name.equalsIgnoreCase(normalized));
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
+    public static boolean isFriend(String name) { String normalized=normalizeName(name); return !normalized.isEmpty()&&FRIENDS.stream().anyMatch(friend->friend.name.equalsIgnoreCase(normalized)); }
     public static void addFriend(String name) { String normalized=normalizeName(name); if(!normalized.isEmpty()&&!isFriend(normalized))FRIENDS.add(new Friend(normalized)); }
     public static void addFriendAndSave(String name) { addFriend(name); save(); }
     public static void removeFriend(PlayerEntity player) { if(player!=null)removeFriend(player.getName().getString()); }

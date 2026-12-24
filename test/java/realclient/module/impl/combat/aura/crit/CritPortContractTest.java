@@ -13,7 +13,7 @@ class CritPortContractTest {
             "main/java/realclient/module/impl/combat/aura/crit");
 
     @Test
-    void deltaEngineOwnsTargetReadinessAndPacketOrder() throws Exception {
+    void critEngineOwnsTargetReadinessAndPacketOrder() throws Exception {
         String source = Files.readString(ROOT.resolve("CritEngine.java"));
         assertTrue(source.contains("search(false).or(() -> search(true))"));
         assertTrue(source.contains("public void beforeRotation()"));
@@ -58,18 +58,18 @@ class CritPortContractTest {
         assertTrue(aura.contains("critEngine.beforeRotation()"));
         assertTrue(aura.contains("critEngine.prepareRotation()"));
         assertTrue(aura.contains("critEngine.afterRotation()"));
-        int deltaPre = aura.indexOf("if (isCritPath()) {", aura.indexOf("EventPhase.PRE"));
-        int deltaPreReturn = aura.indexOf("return;", aura.indexOf("target = critEngine.updateTarget()", deltaPre));
-        int transferredState = aura.indexOf("syncTransferredRotationState();", deltaPre);
-        assertTrue(deltaPre < deltaPreReturn && deltaPreReturn < transferredState);
+        int critPre = aura.indexOf("if (isCritPath()) {", aura.indexOf("EventPhase.PRE"));
+        int critPreReturn = aura.indexOf("return;", aura.indexOf("target = critEngine.updateTarget()", critPre));
+        int transferredState = aura.indexOf("syncTransferredRotationState();", critPre);
+        assertTrue(critPre < critPreReturn && critPreReturn < transferredState);
         assertTrue(aura.contains("? critEngine.isRotationReady()"));
-        assertTrue(aura.contains("public void applyCritInput(realclient.event.player.EventInput event)"));
+        assertTrue(aura.contains("public void applyDeltaInput(realclient.event.player.EventInput event)"));
         assertTrue(aura.contains("critEngine.applyInput(event, critMoveFix.is(\"Strong\"))"));
         assertTrue(aura.contains("!isCritPath() && RealClientIntegration.isCombatActionBlocked()"));
         assertTrue(aura.contains("!isCritPath() && BaritoneMovementHelper.isBaritoneActive"));
         assertTrue(aura.contains("return !isCritPath() && tpsSync.getValue()"));
         assertTrue(aura.contains("migrateNumber(settings, \"Дистанция атаки\", "
-                + "\"Crit дистанция атаки\", critAttackRange)"));
+                + "\"Delta дистанция атаки\", critAttackRange)"));
         assertFalse(aura.contains("migrateNumber(settings, \"Дистанция атаки#2\""));
         assertTrue(aura.contains("if (event.getPhase() == EventPhase.POST)"));
         assertTrue(aura.contains("public void tickCritGlobalCounter() {\n"
@@ -79,14 +79,14 @@ class CritPortContractTest {
                 + "    }"));
         int critConfig = aura.indexOf("if (isCritPath()) {", aura.indexOf("getConfig()"));
         int donorAimVector = aura.indexOf("AuraUtil.findAimVector(", critConfig);
-        int deltaConfigReturn = aura.indexOf("return new StrikerConstructor.NEWAttackPerpetratorConfigurable(",
+        int critConfigReturn = aura.indexOf("return new StrikerConstructor.NEWAttackPerpetratorConfigurable(",
                 donorAimVector);
-        int realclientPointFinder = aura.indexOf("pointFinder.computeVector(", deltaConfigReturn);
-        assertTrue(critConfig < donorAimVector && donorAimVector < deltaConfigReturn
-                && deltaConfigReturn < realclientPointFinder);
-        assertTrue(aura.substring(donorAimVector, deltaConfigReturn)
+        int pointFinderCall = aura.indexOf("pointFinder.computeVector(", critConfigReturn);
+        assertTrue(critConfig < donorAimVector && donorAimVector < critConfigReturn
+                && critConfigReturn < pointFinderCall);
+        assertTrue(aura.substring(donorAimVector, critConfigReturn)
                 .contains("MaceUtil.isHoldingMace()"));
-        assertTrue(aura.substring(donorAimVector, deltaConfigReturn)
+        assertTrue(aura.substring(donorAimVector, critConfigReturn)
                 .contains("? MathAngle.cameraAngle()"));
 
         String source = Files.readString(ROOT.resolve("CritEngine.java"));
@@ -101,7 +101,7 @@ class CritPortContractTest {
         assertTrue(source.contains("if (auraTicks <= 1 || landing == null"));
         assertTrue(source.contains("InventoryHandler.INSTANCE.tasks()"));
         assertTrue(source.contains("restoreSlot, sourceSlot, 1"));
-        assertFalse(source.contains("class DeltaInventoryQueue"));
+        assertFalse(source.contains("class CritInventoryQueue"));
 
         String runtime = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/CombatRuntime.java"));
@@ -117,7 +117,7 @@ class CritPortContractTest {
 
         String playerBridge = Files.readString(ROOT.resolve("CritPlayerTickBridge.java"));
         assertTrue(playerBridge.contains("public void onInput(EventInput event)"));
-        assertTrue(playerBridge.contains("aura.applyCritInput(event)"));
+        assertTrue(playerBridge.contains("aura.applyDeltaInput(event)"));
         String newInputBranch = slice(aura, "private void onInput(InputEvent event)",
                 "private void followTargetHeading");
         assertFalse(newInputBranch.contains("critEngine.applyInput"));
@@ -178,18 +178,18 @@ class CritPortContractTest {
 
         int visible = source.indexOf("search(false).or(() -> search(true))");
         int directBehindWalls = source.indexOf(": search(true).orElse(null)", visible);
-        // shield breaking moved to the shared Silent ShieldBreaker (restores the slot itself)
+        // shield breaking moved to the shared Silentrot ShieldBreaker (restores the slot itself)
         assertTrue(visible >= 0 && visible < directBehindWalls);
     }
 
     @Test
-    void anglePipelineDoesNotReintroduceRealClientCombatGuards() throws Exception {
+    void anglePipelineDoesNotReintroduceLegacyCombatGuards() throws Exception {
         String source = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/AngleConnection.java"));
-        assertTrue(source.contains("isCritAuraProvider(provider)"));
-        assertTrue(source.contains("isCritAuraPathActive() || shouldYieldToBaritone"));
-        assertTrue(source.contains("&& !isCritAuraPathActive()"));
-        assertTrue(source.contains("if (isCritAuraPathActive() && currentAngle != null) {\n"
+        assertTrue(source.contains("isDeltaAuraProvider(provider)"));
+        assertTrue(source.contains("isDeltaAuraPathActive() || shouldYieldToBaritone"));
+        assertTrue(source.contains("&& !isDeltaAuraPathActive()"));
+        assertTrue(source.contains("if (isDeltaAuraPathActive() && currentAngle != null) {\n"
                 + "            event.setVelocity(fixVelocity(event.getVelocity(), event.getMovementInput(), event.getSpeed()));\n"
                 + "            return;\n"
                 + "        }"));
@@ -203,7 +203,7 @@ class CritPortContractTest {
     }
 
     @Test
-    void deltaSettingsKeepTheDonorDefaultsAndRanges() throws Exception {
+    void critSettingsKeepTheDonorDefaultsAndRanges() throws Exception {
         String aura = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/AttackAura.java"));
 
@@ -302,6 +302,8 @@ class CritPortContractTest {
         assertTrue(search.contains("AuraUtil.hasVisibleSurfacePoint(eye, entity, reach)"));
 
         String range = slice(engine, "private boolean isInDynamicRange", "private boolean isValidTarget");
+        assertTrue(range.contains("ElytraTarget.getInstance()"));
+        assertTrue(range.contains("elytraTarget.enable && MC.player.isGliding()"));
         assertTrue(range.contains("MC.player.getVelocity().length() * 3.0D"));
         assertTrue(range.contains("MC.player.fallDistance <= 1.5F ? 0.0D : 1.5D"));
         assertTrue(range.contains("? 10.0D : 0.0D"));
@@ -322,7 +324,7 @@ class CritPortContractTest {
         int increment = attack.indexOf("attackCount++", reset);
         int timestamp = attack.indexOf("lastAttackTimeMs = System.currentTimeMillis()", increment);
         assertTrue(sequence >= 0 && sequence < reset && reset < increment && increment < timestamp);
-        // Before the normal sequence the counters may only be reset by a completed Silent shield break
+        // Before the normal sequence the counters may only be reset by a completed Silentrot shield break
         // (that hit IS the attack of this tick and returns right after updating them).
         String beforeSequence = attack.substring(0, sequence);
         int shieldBranch = beforeSequence.indexOf("shieldBreaker.tryBreakShield(");
@@ -337,10 +339,10 @@ class CritPortContractTest {
         assertFalse(manual.contains("attackCount++"));
         assertTrue(manual.indexOf("crit$invokeDoAttack()")
                 < manual.indexOf("attackCount = (int) random(-10.0F, 10.0F)"));
-        assertTrue(manual.contains("ClientChat.info(\"Crit 1.21.4\", Boolean.toString(manualCrosshairGate))"));
+        assertTrue(manual.contains("ClientChat.info(\"Delta 1.21.4\", Boolean.toString(manualCrosshairGate))"));
         assertFalse(manual.contains("airborneAttackGate"));
 
-        // Silent shield breaking: axe found by WEAPON component / axe tag, slot restored even if the attack throws
+        // Silentrot shield breaking: axe found by WEAPON component / axe tag, slot restored even if the attack throws
         String breaker = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/attack/ShieldBreaker.java"));
         assertTrue(breaker.contains("disableBlockingForSeconds() > 0.0F"));

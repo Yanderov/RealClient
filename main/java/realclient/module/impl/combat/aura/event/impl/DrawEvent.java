@@ -3,9 +3,9 @@ package realclient.module.impl.combat.aura.event.impl;
 import net.minecraft.client.gui.DrawContext;
 import realclient.module.impl.combat.aura.event.AuraEvent;
 
-public record DrawEvent(DrawContext graphics, float partialTicks, NEWLayer layer) implements AuraEvent {
+public record DrawEvent(DrawContext graphics, float partialTicks, Layer layer) implements AuraEvent {
     public DrawEvent(DrawContext graphics, float partialTicks) {
-        this(graphics, partialTicks, NEWLayer.GAME);
+        this(graphics, partialTicks, Layer.GAME);
     }
 
     public DrawContext getGraphics() {
@@ -16,15 +16,15 @@ public record DrawEvent(DrawContext graphics, float partialTicks, NEWLayer layer
         return partialTicks;
     }
 
-    public NEWLayer getLayer() {
+    public Layer getLayer() {
         return layer;
     }
 
     public boolean isScreenBackgroundLayer() {
-        return layer == NEWLayer.SCREEN_BACKGROUND;
+        return layer == Layer.SCREEN_BACKGROUND;
     }
 
-    public enum NEWLayer {
+    public enum Layer {
         GAME,
         SCREEN_BACKGROUND,
         CHAT_OVERLAY

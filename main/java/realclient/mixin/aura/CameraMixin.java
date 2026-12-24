@@ -22,19 +22,19 @@ public abstract class CameraMixin {
 
     @ModifyExpressionValue(method = "update",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getYaw(F)F"))
-    private float aura$yaw(float original) {
-        Angle angle = aura$legitAngle();
+    private float realclient$yaw(float original) {
+        Angle angle = realclient$legitAngle();
         return angle != null ? angle.getYaw() : original;
     }
 
     @ModifyExpressionValue(method = "update",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getPitch(F)F"))
-    private float aura$pitch(float original) {
-        Angle angle = aura$legitAngle();
+    private float realclient$pitch(float original) {
+        Angle angle = realclient$legitAngle();
         return angle != null ? angle.getPitch() : original;
     }
 
-    private Angle aura$legitAngle() {
+    private Angle realclient$legitAngle() {
         if (RealClientIntegration.isFreeLookActive()) {
             return null;
         }
@@ -44,7 +44,7 @@ public abstract class CameraMixin {
     }
 
     @Inject(method = "setPos(Lnet/minecraft/util/math/Vec3d;)V", at = @At("HEAD"), cancellable = true, require = 0)
-    private void aura$cameraPosition(Vec3d pos, CallbackInfo ci) {
+    private void realclient$cameraPosition(Vec3d pos, CallbackInfo ci) {
         CameraPositionEvent event = CombatRuntime.postEvent(new CameraPositionEvent(pos));
         Vec3d nextPos = event.getPos();
         if (nextPos == null || !Double.isFinite(nextPos.x) || !Double.isFinite(nextPos.y) || !Double.isFinite(nextPos.z)) return;

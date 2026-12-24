@@ -29,14 +29,14 @@ public abstract class TickEvent implements AuraEvent {
         return phase == EventPhase.POST;
     }
 
-    public static final class NEWPre extends TickEvent {
-        public NEWPre(MinecraftClient client) {
+    public static final class Pre extends TickEvent {
+        public Pre(MinecraftClient client) {
             super(client, EventPhase.PRE);
         }
     }
 
-    public static final class NEWPost extends TickEvent {
-        public NEWPost(MinecraftClient client) {
+    public static final class Post extends TickEvent {
+        public Post(MinecraftClient client) {
             super(client, EventPhase.POST);
         }
     }

@@ -25,9 +25,9 @@ import realclient.module.impl.combat.aura.context.AutoRegressionContext;
 import realclient.module.impl.combat.aura.target.RaycastAngle;
 import realclient.module.impl.combat.aura.util.MathUtils;
 import realclient.module.impl.combat.ElytraTarget;
-import realclient.module.impl.combat.aura.FreeCam;
 import realclient.module.impl.movement.AirStuck;
 import realclient.module.impl.movement.ElytraMotion;
+import realclient.module.impl.combat.aura.FreeCam;
 import realclient.mixin.aura.LivingEntityAccessor;
 import realclient.module.impl.combat.aura.PlayerInteractionHelper;
 import realclient.module.impl.combat.aura.PlayerSimulation;
@@ -130,8 +130,8 @@ public class StrikeManager implements IMinecraft {
         }
 
         // Check the hit with the rotation applied this tick (it goes out in this tick's movement packet,
-        // which is what Grim-style checks use). Also requiring the previously sent angle delayed gradual Neuro
-        // rotations by a tick and the attack missed the falling (critical) window.
+        // which is what Grim-style checks use). Also requiring the previously sent angle delayed gradual rotations
+        // by a tick and the attack missed the falling (critical) window.
         boolean raytrace = RaycastAngle.rayTrace(config);
         boolean sprint = mc.player.isSprinting();
         if (mc.player.isSwimming()) {
@@ -411,13 +411,7 @@ public class StrikeManager implements IMinecraft {
         // Only an Aura attack may advance Aura's rotation/mace state; TriggerBot hits are its own.
         if (aura != null && aura.isEnabled() && config != null && config.getAimMode() != null) {
             aura.onAuraAttackIssued();
-            if (aura.mode.is("Neuro")
-                    && aura.getSmoothMode() instanceof realclient.module.impl.combat.aura.rotations.NeuroAngle neuro) {
-                neuro.notifyHit();
-            }
         }
-        realclient.module.impl.combat.AutoTrap autoTrap = realclient.module.impl.combat.AutoTrap.INSTANCE;
-        if (autoTrap != null && config != null) autoTrap.noteAttacked(config.getTarget());
         attackTimer.reset();
         count++;
         if (isRandomAttackDelayMode(config)) {
@@ -508,8 +502,7 @@ public class StrikeManager implements IMinecraft {
             }
         }
 
-        // Skycore by.canAttack: gliding with ElytraTarget, AirStuck frozen or ElytraMotion
-        // bypass-frozen attacks skip the crit-only checks (cooldown already verified above).
+        // ElytraTarget/AirStuck/ElytraMotion: cooldown-ready hits skip crit-only checks while gliding/frozen.
         ElytraTarget elytraTarget = ElytraTarget.getInstance();
         AirStuck airStuck = AirStuck.getInstance();
         ElytraMotion elytraMotion = ElytraMotion.getInstance();
@@ -538,17 +531,12 @@ public class StrikeManager implements IMinecraft {
                 && !isFunTimeCycleReady(config, ticks, simulated, donorCooldownReady)) {
             return false;
         }
-        // Elytra: a crit window basically never opens while gliding, so with only-crits
-        // on the aura would wait forever and never hit. Hit on cooldown instead.
-        if (mc.player.isGliding() && aura != null && aura.elytraNoCrits.getValue()) {
-            return true;
-        }
         if (config.isOnlyCritical() && !hasCriticalAttackStrength(ticks)) {
             return false;
         }
         realclient.module.impl.combat.Criticals criticals = realclient.module.impl.combat.Criticals.getInstance();
         if (criticals != null && criticals.allowsAuraCritical(mc.player)) {
-            // Silent Criticals: в паутине и при плавном падении в воздухе удар считается критическим
+            // Silentrot Criticals: в паутине и при плавном падении в воздухе удар считается критическим
             return true;
         }
         if (!config.isOnlyCritical()) {
@@ -866,10 +854,10 @@ public class StrikeManager implements IMinecraft {
             return true;
         }
         LivingEntityAccessor accessor = (LivingEntityAccessor) mc.player;
-        if (accessor.aura$isJumping()) {
+        if (accessor.realclient$isJumping()) {
             return true;
         }
-        if (accessor.aura$getJumpingCooldown() > 0 && !mc.player.isOnGround()) {
+        if (accessor.realclient$getJumpingCooldown() > 0 && !mc.player.isOnGround()) {
             return true;
         }
         return !mc.player.isOnGround() && mc.player.getVelocity().y > 0.08D;

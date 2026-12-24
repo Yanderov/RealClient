@@ -63,8 +63,8 @@ public class TargetFinder {
     public void searchTargetsDynamic(Iterable<Entity> entities, float maxFov, boolean ignoreWalls,
                                      Predicate<LivingEntity> predicate,
                                      ToDoubleFunction<LivingEntity> maxDistanceResolver) {
-        NEWSortMode sortMode = resolveSortMode();
-        boolean needsFov = maxFov < 360.0F || sortMode == NEWSortMode.FOV || sortMode == NEWSortMode.COMBINED;
+        SortMode sortMode = resolveSortMode();
+        boolean needsFov = maxFov < 360.0F || sortMode == SortMode.FOV || sortMode == SortMode.COMBINED;
         float currentDistance = currentTarget == null
                 ? 0.0F
                 : (float) Math.max(0.0D, maxDistanceResolver.applyAsDouble(currentTarget));
@@ -88,7 +88,7 @@ public class TargetFinder {
 
     private List<LivingEntity> createTargets(Iterable<Entity> entities, float maxDistance, float maxFov,
                                              boolean ignoreWalls, Predicate<LivingEntity> predicate,
-                                             NEWSortMode sortMode, boolean needsFov) {
+                                             SortMode sortMode, boolean needsFov) {
         return createTargetsDynamic(
                 entities, maxFov, ignoreWalls, predicate,
                 entity -> maxDistance, sortMode, needsFov);
@@ -97,8 +97,8 @@ public class TargetFinder {
     private List<LivingEntity> createTargetsDynamic(Iterable<Entity> entities, float maxFov,
                                                     boolean ignoreWalls, Predicate<LivingEntity> predicate,
                                                     ToDoubleFunction<LivingEntity> maxDistanceResolver,
-                                                    NEWSortMode sortMode, boolean needsFov) {
-        List<NEWTargetCandidate> candidates = new ArrayList<>();
+                                                    SortMode sortMode, boolean needsFov) {
+        List<TargetCandidate> candidates = new ArrayList<>();
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) {
             return List.of();
@@ -122,12 +122,12 @@ public class TargetFinder {
                     continue;
                 }
             }
-            candidates.add(new NEWTargetCandidate(living, living.distanceTo(client.player), living.getHealth() + living.getAbsorptionAmount(), living.getArmor(), fov));
+            candidates.add(new TargetCandidate(living, living.distanceTo(client.player), living.getHealth() + living.getAbsorptionAmount(), living.getArmor(), fov));
         }
-        NEWPriorityBounds bounds = NEWPriorityBounds.of(candidates);
+        PriorityBounds bounds = PriorityBounds.of(candidates);
         candidates.sort(getComparator(sortMode, bounds));
         List<LivingEntity> result = new ArrayList<>(candidates.size());
-        for (NEWTargetCandidate candidate : candidates) {
+        for (TargetCandidate candidate : candidates) {
             result.add(candidate.entity());
         }
         return result;
@@ -137,44 +137,44 @@ public class TargetFinder {
         return potentialTargets.stream().filter(predicate).findFirst();
     }
 
-    private NEWSortMode resolveSortMode() {
+    private SortMode resolveSortMode() {
         AttackAura aura = AttackAura.getInstance();
         if (aura == null || aura.getTargetPriority() == null) {
-            return NEWSortMode.DISTANCE;
+            return SortMode.DISTANCE;
         }
         return switch (aura.getTargetPriority().getValue()) {
-            case "Health" -> NEWSortMode.HEALTH;
-            case "Armor" -> NEWSortMode.ARMOR;
-            case "FOV" -> NEWSortMode.FOV;
-            case "Combined" -> NEWSortMode.COMBINED;
-            default -> NEWSortMode.DISTANCE;
+            case "Health" -> SortMode.HEALTH;
+            case "Armor" -> SortMode.ARMOR;
+            case "FOV" -> SortMode.FOV;
+            case "Combined" -> SortMode.COMBINED;
+            default -> SortMode.DISTANCE;
         };
     }
 
-    private Comparator<NEWTargetCandidate> getComparator(NEWSortMode sortMode, NEWPriorityBounds bounds) {
+    private Comparator<TargetCandidate> getComparator(SortMode sortMode, PriorityBounds bounds) {
         return switch (sortMode) {
-            case HEALTH -> Comparator.<NEWTargetCandidate>comparingDouble(NEWTargetCandidate::health)
-                    .thenComparing(Comparator.comparingInt(NEWTargetCandidate::armor).reversed())
-                    .thenComparingDouble(NEWTargetCandidate::distance)
-                    .thenComparingDouble(NEWTargetCandidate::fov);
-            case ARMOR -> Comparator.<NEWTargetCandidate>comparingInt(NEWTargetCandidate::armor).reversed()
-                    .thenComparingDouble(NEWTargetCandidate::health)
-                    .thenComparingDouble(NEWTargetCandidate::distance)
-                    .thenComparingDouble(NEWTargetCandidate::fov);
-            case FOV -> Comparator.<NEWTargetCandidate>comparingDouble(NEWTargetCandidate::fov)
-                    .thenComparingDouble(NEWTargetCandidate::distance)
-                    .thenComparingDouble(NEWTargetCandidate::health)
-                    .thenComparing(Comparator.comparingInt(NEWTargetCandidate::armor).reversed());
-            case COMBINED -> Comparator.<NEWTargetCandidate>comparingDouble(bounds::combinedScore)
-                    .thenComparingDouble(NEWTargetCandidate::distance)
-                    .thenComparingDouble(NEWTargetCandidate::health)
-                    .thenComparing(Comparator.comparingInt(NEWTargetCandidate::armor).reversed())
-                    .thenComparingDouble(NEWTargetCandidate::fov);
-            case DISTANCE -> Comparator.comparingDouble(NEWTargetCandidate::distance);
+            case HEALTH -> Comparator.<TargetCandidate>comparingDouble(TargetCandidate::health)
+                    .thenComparing(Comparator.comparingInt(TargetCandidate::armor).reversed())
+                    .thenComparingDouble(TargetCandidate::distance)
+                    .thenComparingDouble(TargetCandidate::fov);
+            case ARMOR -> Comparator.<TargetCandidate>comparingInt(TargetCandidate::armor).reversed()
+                    .thenComparingDouble(TargetCandidate::health)
+                    .thenComparingDouble(TargetCandidate::distance)
+                    .thenComparingDouble(TargetCandidate::fov);
+            case FOV -> Comparator.<TargetCandidate>comparingDouble(TargetCandidate::fov)
+                    .thenComparingDouble(TargetCandidate::distance)
+                    .thenComparingDouble(TargetCandidate::health)
+                    .thenComparing(Comparator.comparingInt(TargetCandidate::armor).reversed());
+            case COMBINED -> Comparator.<TargetCandidate>comparingDouble(bounds::combinedScore)
+                    .thenComparingDouble(TargetCandidate::distance)
+                    .thenComparingDouble(TargetCandidate::health)
+                    .thenComparing(Comparator.comparingInt(TargetCandidate::armor).reversed())
+                    .thenComparingDouble(TargetCandidate::fov);
+            case DISTANCE -> Comparator.comparingDouble(TargetCandidate::distance);
         };
     }
 
-    public enum NEWSortMode {
+    public enum SortMode {
         DISTANCE,
         HEALTH,
         ARMOR,
@@ -182,13 +182,13 @@ public class TargetFinder {
         COMBINED
     }
 
-    private record NEWTargetCandidate(LivingEntity entity, float distance, float health, int armor, double fov) {
+    private record TargetCandidate(LivingEntity entity, float distance, float health, int armor, double fov) {
     }
 
-    private record NEWPriorityBounds(float minDistance, float maxDistance, float minHealth, float maxHealth, int minArmor, int maxArmor, double minFov, double maxFov) {
-        private static NEWPriorityBounds of(List<NEWTargetCandidate> candidates) {
+    private record PriorityBounds(float minDistance, float maxDistance, float minHealth, float maxHealth, int minArmor, int maxArmor, double minFov, double maxFov) {
+        private static PriorityBounds of(List<TargetCandidate> candidates) {
             if (candidates.isEmpty()) {
-                return new NEWPriorityBounds(0, 0, 0, 0, 0, 0, 0, 0);
+                return new PriorityBounds(0, 0, 0, 0, 0, 0, 0, 0);
             }
             float minDistance = Float.MAX_VALUE;
             float maxDistance = -Float.MAX_VALUE;
@@ -198,7 +198,7 @@ public class TargetFinder {
             int maxArmor = Integer.MIN_VALUE;
             double minFov = Double.MAX_VALUE;
             double maxFov = -Double.MAX_VALUE;
-            for (NEWTargetCandidate candidate : candidates) {
+            for (TargetCandidate candidate : candidates) {
                 minDistance = Math.min(minDistance, candidate.distance());
                 maxDistance = Math.max(maxDistance, candidate.distance());
                 minHealth = Math.min(minHealth, candidate.health());
@@ -208,10 +208,10 @@ public class TargetFinder {
                 minFov = Math.min(minFov, candidate.fov());
                 maxFov = Math.max(maxFov, candidate.fov());
             }
-            return new NEWPriorityBounds(minDistance, maxDistance, minHealth, maxHealth, minArmor, maxArmor, minFov, maxFov);
+            return new PriorityBounds(minDistance, maxDistance, minHealth, maxHealth, minArmor, maxArmor, minFov, maxFov);
         }
 
-        private double combinedScore(NEWTargetCandidate candidate) {
+        private double combinedScore(TargetCandidate candidate) {
             return normalize(candidate.distance(), minDistance, maxDistance)
                     + normalize(candidate.health(), minHealth, maxHealth)
                     + 1.0 - normalize(candidate.armor(), minArmor, maxArmor)

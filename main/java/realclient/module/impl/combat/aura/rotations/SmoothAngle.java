@@ -9,7 +9,7 @@ import realclient.module.impl.combat.aura.MathAngle;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
 
 /**
- * Silent Aura rotation "Плавный" (Smooth): every tick the head is turned straight onto the aim point, the turn being
+ * Silentrot Aura rotation "Плавный" (Smooth): every tick the head is turned straight onto the aim point, the turn being
  * quantised to the mouse step (GCD of the current sensitivity) the way a real mouse movement would be:
  * {@code newAngle = current + (delta - delta % mouseStep)}.
  */

@@ -18,7 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** Condition-for-condition port of donor AuraUtil's non-rotation combat helpers. */
+/** Condition-for-condition port of Delta AuraUtil's non-rotation combat helpers. */
 public final class AuraUtil {
     private static final MinecraftClient MC = MinecraftClient.getInstance();
     private static final double[] SURFACE_STEPS = {

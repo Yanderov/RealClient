@@ -15,25 +15,25 @@ import realclient.module.impl.combat.aura.AngleConstructor;
 public abstract class LivingEntityMovementMixin {
     @ModifyExpressionValue(method = "jump",
             at = @At(value = "NEW", target = "(DDD)Lnet/minecraft/util/math/Vec3d;"), require = 0)
-    private Vec3d aura$jump(Vec3d original) {
-        if (!aura$correcting()) return original;
+    private Vec3d realclient$jump(Vec3d original) {
+        if (!realclient$correcting()) return original;
         float yaw = AngleConnection.INSTANCE.getMoveRotation().getYaw() * MathHelper.RADIANS_PER_DEGREE;
         return new Vec3d(-MathHelper.sin(yaw) * 0.2F, 0.0D, MathHelper.cos(yaw) * 0.2F);
     }
 
     @ModifyExpressionValue(method = "calcGlidingVelocity",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getPitch()F"), require = 0)
-    private float aura$glidingPitch(float original) {
-        return aura$correcting() ? AngleConnection.INSTANCE.getRotation().getPitch() : original;
+    private float realclient$glidingPitch(float original) {
+        return realclient$correcting() ? AngleConnection.INSTANCE.getRotation().getPitch() : original;
     }
 
     @ModifyExpressionValue(method = "calcGlidingVelocity",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getRotationVector()Lnet/minecraft/util/math/Vec3d;"), require = 0)
-    private Vec3d aura$glidingVector(Vec3d original) {
-        return aura$correcting() ? AngleConnection.INSTANCE.getRotation().toVector() : original;
+    private Vec3d realclient$glidingVector(Vec3d original) {
+        return realclient$correcting() ? AngleConnection.INSTANCE.getRotation().toVector() : original;
     }
 
-    private boolean aura$correcting() {
+    private boolean realclient$correcting() {
         if ((Object) this != MinecraftClient.getInstance().player) return false;
         Angle rotation = AngleConnection.INSTANCE.getRotation();
         AngleConstructor plan = AngleConnection.INSTANCE.getCurrentRotationPlan();

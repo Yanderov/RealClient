@@ -20,41 +20,41 @@ public abstract class ClientPlayerEntityMixin {
     @Shadow private float lastYawClient;
     @Shadow private float lastPitchClient;
     @Shadow @Final public ClientPlayNetworkHandler networkHandler;
-    @Unique private double aura$prevX;
-    @Unique private double aura$prevZ;
-    @Unique private float aura$prevBodyYaw;
+    @Unique private double realclient$prevX;
+    @Unique private double realclient$prevZ;
+    @Unique private float realclient$prevBodyYaw;
 
     @ModifyExpressionValue(method = {"sendMovementPackets", "tick"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;getYaw()F"), require = 0)
-    private float aura$packetYaw(float original) {
+    private float realclient$packetYaw(float original) {
         ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
         AngleConnection controller = AngleConnection.INSTANCE;
         if (!controller.shouldApplyPacketRotation()) {
-            aura$prevBodyYaw = original;
-            aura$prevX = player.getX();
-            aura$prevZ = player.getZ();
+            realclient$prevBodyYaw = original;
+            realclient$prevX = player.getX();
+            realclient$prevZ = player.getZ();
             return original;
         }
         float yaw = controller.getPacketYaw();
-        float bodyYaw = MoveUtil.calculateBodyYaw(yaw, aura$prevBodyYaw,
-                aura$prevX, aura$prevZ, player.getX(), player.getZ(),
+        float bodyYaw = MoveUtil.calculateBodyYaw(yaw, realclient$prevBodyYaw,
+                realclient$prevX, realclient$prevZ, player.getX(), player.getZ(),
                 player.getHandSwingProgress(1.0F));
-        aura$prevBodyYaw = bodyYaw;
-        aura$prevX = player.getX();
-        aura$prevZ = player.getZ();
+        realclient$prevBodyYaw = bodyYaw;
+        realclient$prevX = player.getX();
+        realclient$prevZ = player.getZ();
         player.setBodyYaw(bodyYaw);
         return yaw;
     }
 
     @ModifyExpressionValue(method = {"sendMovementPackets", "tick"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;getPitch()F"), require = 0)
-    private float aura$packetPitch(float original) {
+    private float realclient$packetPitch(float original) {
         return AngleConnection.INSTANCE.shouldApplyPacketRotation()
                 ? AngleConnection.INSTANCE.getPacketPitch() : original;
     }
 
     @Inject(method = "sendMovementPackets", at = @At("TAIL"))
-    private void aura$ensureRotationPacket(CallbackInfo ci) {
+    private void realclient$ensureRotationPacket(CallbackInfo ci) {
         AngleConnection controller = AngleConnection.INSTANCE;
         AttackAura aura = AttackAura.getInstance();
         boolean queued = aura != null && aura.hasQueuedAttack();

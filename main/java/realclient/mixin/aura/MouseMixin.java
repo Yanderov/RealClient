@@ -15,7 +15,7 @@ import realclient.module.impl.combat.aura.event.impl.KeyEvent;
 @Mixin(Mouse.class)
 public abstract class MouseMixin {
     @Inject(method = "onMouseButton", at = @At("HEAD"))
-    private void aura$mouse(long window, MouseInput buttonInfo, int action, CallbackInfo ci) {
+    private void realclient$mouse(long window, MouseInput buttonInfo, int action, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         int button = buttonInfo.button();
         if (button != GLFW.GLFW_KEY_UNKNOWN && window == client.getWindow().getHandle() && client.currentScreen == null) {

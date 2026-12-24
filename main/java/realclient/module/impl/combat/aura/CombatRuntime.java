@@ -57,11 +57,11 @@ public final class CombatRuntime {
     }
 
     private static void onStartTick(MinecraftClient client) {
-        EVENT_BUS.post(new TickEvent.NEWPre(client));
+        EVENT_BUS.post(new TickEvent.Pre(client));
     }
 
     private static void onEndTick(MinecraftClient client) {
-        EVENT_BUS.post(new TickEvent.NEWPost(client));
+        EVENT_BUS.post(new TickEvent.Post(client));
         for (AuraModule module : MODULES) {
             if (module.isEnabled()) module.onTick(client);
         }
