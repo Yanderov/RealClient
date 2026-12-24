@@ -34,9 +34,6 @@ final class GuiSurface {
                         ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
             }
             RenderUtils.drawRoundedRect(m, x, y, w, h, radius, tint(Math.max(0, (int) (alpha * 0.55f)), alphaMul));
-            int glassEdge = ColorUtil.theme(Math.max(0, Math.min(255, (int) (130 * alphaMul))));
-            RenderUtils.drawRoundedRectOutline(m, x, y, w, h, radius, 1f,
-                    glassEdge, glassEdge, glassEdge, glassEdge);
             return;
         }
         if (blur) {

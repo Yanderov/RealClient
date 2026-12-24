@@ -49,7 +49,9 @@ public final class ContainerStyle {
                     r.blur(px, py, pw, ph, 10f, radius, appear);
                     r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (165 * appear)), 0.42f));
                 }
-                r.rectOutline(px, py, pw, ph, radius, ColorUtil.theme((int) (110 * appear)), sf);
+                if (!realclient.module.impl.visuals.Beautify.isGlass()) {
+                    r.rectOutline(px, py, pw, ph, radius, ColorUtil.theme((int) (110 * appear)), sf);
+                }
                 if (doll != null) {
                     r.rect((x + doll[0]) * sf, (y + doll[1]) * sf, doll[2] * sf, doll[3] * sf, 4f * sf,
                             ColorUtil.getColor(0, 0, 0, (int) (70 * appear)));
