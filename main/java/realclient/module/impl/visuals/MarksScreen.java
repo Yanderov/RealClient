@@ -411,7 +411,7 @@ public final class MarksScreen extends Screen {
                 if (rowY + 19 < y || rowY > y + h) continue;
                 boolean hover = inside(mx, my, x + 3, rowY, w - 6, 19);
                 if (hover) rect(x + 3, rowY, w - 6, 19, 4, accent(18));
-                text(fit(name, 8, w - 76), x + 9, rowY + 5, 8, WHITE);
+                textHover(name, x + 9, rowY + 5, 8, w - 76, WHITE, hover);
                 button(x + w - 62, rowY + 2.5F, 54, 14, "Remove", 0, true, mx, my,
                         () -> module.marksRemoveFriend(name, message -> say(message, !looksOk(message))));
             }
@@ -448,8 +448,8 @@ public final class MarksScreen extends Screen {
                 String line1 = mark.owner() + (own ? " (you)" : "") + " · " + mark.label();
                 String line2 = String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f · %s",
                         mark.x(), mark.y(), mark.z(), shortDim(mark.dim()));
-                text(fit(line1, 8, w - (own ? 76 : 24)), x + 9, rowY + 2.5F, 8, WHITE);
-                text(fit(line2, 7, w - (own ? 76 : 24)), x + 9, rowY + 13.5F, 7, GRAY);
+                textHover(line1, x + 9, rowY + 2.5F, 8, w - (own ? 76 : 24), WHITE, hover);
+                textHover(line2, x + 9, rowY + 13.5F, 7, w - (own ? 76 : 24), GRAY, hover);
                 if (own) {
                     button(x + w - 62, rowY + 4, 54, 15, "Delete", 0, true, mx, my,
                             () -> module.marksDeleteMark(mark.id(), message -> say(message, !looksOk(message))));
@@ -544,7 +544,7 @@ public final class MarksScreen extends Screen {
         rect(x, y, w, h, 4, fill);
         outline(x, y, w, h, 4, enabled ? accent(hover ? 190 : 85) : accent(30));
         float size = h >= 18 ? 8 : 7.5F;
-        textCenter(fit(label, size, w - 6), x + w / 2, y + (h - size) / 2 + 0.5F, size, enabled ? WHITE : DIM);
+        textCenterHover(label, x + w / 2, y + (h - size) / 2 + 0.5F, size, w - 6, enabled ? WHITE : DIM, hover);
         if (enabled) hit(x, y, w, h, action);
     }
 
@@ -702,6 +702,58 @@ public final class MarksScreen extends Screen {
         String cut = text;
         while (cut.length() > 1 && textWidth(cut + "...", size) > width) cut = cut.substring(0, cut.length() - 1);
         return cut + "...";
+    }
+
+    /** Ping-pong scroll offset (panel px) for overflowing text, same easing as the ClickGUI marquee. */
+    private static float marqueeOffset(String key, float overflow) {
+        float speed = 14f;
+        float pause = 1.1f;
+        float travel = overflow / speed;
+        float cycle = (travel + pause) * 2f;
+        float shift = (Math.abs(key.hashCode()) % 1000) / 1000f * 0.6f;
+        float t = (float) ((System.nanoTime() / 1_000_000_000.0 + shift) % cycle);
+        float p;
+        if (t < pause) p = 0f;
+        else if (t < pause + travel) p = (t - pause) / travel;
+        else if (t < pause * 2f + travel) p = 1f;
+        else p = 1f - (t - pause * 2f - travel) / travel;
+        float eased = p * p * (3f - 2f * p);
+        return overflow * eased;
+    }
+
+    /** Left-aligned text: truncated normally, animatedly slides to the full text on hover. */
+    private void textHover(String label, float x, float y, float size, float maxWidth, int color, boolean hovered) {
+        float tw = textWidth(label, size);
+        if (tw <= maxWidth) {
+            text(label, x, y, size, color);
+        } else if (!hovered) {
+            text(fit(label, size, maxWidth), x, y, size, color);
+        } else {
+            this.r.pushClipRect(x * k, (y - 2f) * k, maxWidth * k, (size + 4f) * k);
+            try {
+                text(label, x - marqueeOffset(label, tw - maxWidth), y, size, color);
+            } finally {
+                this.r.popClipRect();
+            }
+        }
+    }
+
+    /** Centered variant of {@link #textHover}. */
+    private void textCenterHover(String label, float centerX, float y, float size, float maxWidth, int color, boolean hovered) {
+        float tw = textWidth(label, size);
+        if (tw <= maxWidth) {
+            textCenter(label, centerX, y, size, color);
+        } else if (!hovered) {
+            textCenter(fit(label, size, maxWidth), centerX, y, size, color);
+        } else {
+            float x = centerX - maxWidth / 2f;
+            this.r.pushClipRect(x * k, (y - 2f) * k, maxWidth * k, (size + 4f) * k);
+            try {
+                text(label, x - marqueeOffset(label, tw - maxWidth), y, size, color);
+            } finally {
+                this.r.popClipRect();
+            }
+        }
     }
 
     private static boolean inside(double mx, double my, float x, float y, float w, float h) {

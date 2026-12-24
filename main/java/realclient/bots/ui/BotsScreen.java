@@ -291,8 +291,8 @@ public final class BotsScreen extends Screen {
                 boolean hover = inside(mx, my, x + 5, rowY, w - 10, 34) && my >= this.clipTop && my <= this.clipBottom;
                 if (chosen || hover) rect(x + 5, rowY, w - 10, 34, 5, accent(chosen ? 44 : 20));
                 rect(x + 12, rowY + 10.5F, 4, 4, 2, statusColor(session));
-                text(fit(displayName(session), 8.5F, w - 32), x + 21, rowY + 8, 8.5F, WHITE);
-                text(fit(subtitle(session), 7, w - 32), x + 21, rowY + 19.5F, 7, manager.isForeground(session) ? GRAY : DIM);
+                textHover(displayName(session), x + 21, rowY + 8, 8.5F, w - 32, WHITE, hover);
+                textHover(subtitle(session), x + 21, rowY + 19.5F, 7, w - 32, manager.isForeground(session) ? GRAY : DIM, hover);
                 hit(x + 5, rowY, w - 10, 34, () -> {
                     this.selected = session;
                     this.adding = false;
@@ -328,7 +328,7 @@ public final class BotsScreen extends Screen {
         float x = panelX + 10;
         float w = panelWidth - 20;
         float y = top + 9;
-        text(fit(displayName(session), 10, w - 90), x, y, 10, WHITE);
+        textHover(displayName(session), x, y, 10, w - 90, WHITE, inside(mx, my, x, y, Math.max(w - 90, 1f), 14));
         String state = viewing ? "On screen" : stateText(session);
         text(state, x + w - textWidth(state, 7.5F), y + 1.5F, 7.5F, DIM);
         y += 17;
@@ -661,7 +661,7 @@ public final class BotsScreen extends Screen {
         rect(x, y, w, h, 4, fill);
         outline(x, y, w, h, 4, enabled ? accent(hover ? 190 : 85) : accent(30));
         float size = h >= 18 ? 8 : 7.5F;
-        textCenter(fit(label, size, w - 6), x + w / 2, y + (h - size) / 2 + 0.5F, size, enabled ? WHITE : DIM);
+        textCenterHover(label, x + w / 2, y + (h - size) / 2 + 0.5F, size, w - 6, enabled ? WHITE : DIM, hover);
         if (enabled) hit(x, y, w, h, action);
     }
 
@@ -1007,6 +1007,58 @@ public final class BotsScreen extends Screen {
         String cut = text;
         while (cut.length() > 1 && textWidth(cut + "...", size) > width) cut = cut.substring(0, cut.length() - 1);
         return cut + "...";
+    }
+
+    /** Ping-pong scroll offset (panel px) for overflowing text, same easing as the ClickGUI marquee. */
+    private static float marqueeOffset(String key, float overflow) {
+        float speed = 14f;
+        float pause = 1.1f;
+        float travel = overflow / speed;
+        float cycle = (travel + pause) * 2f;
+        float shift = (Math.abs(key.hashCode()) % 1000) / 1000f * 0.6f;
+        float t = (float) ((System.nanoTime() / 1_000_000_000.0 + shift) % cycle);
+        float p;
+        if (t < pause) p = 0f;
+        else if (t < pause + travel) p = (t - pause) / travel;
+        else if (t < pause * 2f + travel) p = 1f;
+        else p = 1f - (t - pause * 2f - travel) / travel;
+        float eased = p * p * (3f - 2f * p);
+        return overflow * eased;
+    }
+
+    /** Left-aligned text: truncated normally, animatedly slides to the full text on hover. */
+    private void textHover(String label, float x, float y, float size, float maxWidth, int color, boolean hovered) {
+        float tw = textWidth(label, size);
+        if (tw <= maxWidth) {
+            text(label, x, y, size, color);
+        } else if (!hovered) {
+            text(fit(label, size, maxWidth), x, y, size, color);
+        } else {
+            this.r.pushClipRect(x * k, (y - 2f) * k, maxWidth * k, (size + 4f) * k);
+            try {
+                text(label, x - marqueeOffset(label, tw - maxWidth), y, size, color);
+            } finally {
+                this.r.popClipRect();
+            }
+        }
+    }
+
+    /** Centered variant of {@link #textHover}. */
+    private void textCenterHover(String label, float centerX, float y, float size, float maxWidth, int color, boolean hovered) {
+        float tw = textWidth(label, size);
+        if (tw <= maxWidth) {
+            textCenter(label, centerX, y, size, color);
+        } else if (!hovered) {
+            textCenter(fit(label, size, maxWidth), centerX, y, size, color);
+        } else {
+            float x = centerX - maxWidth / 2f;
+            this.r.pushClipRect(x * k, (y - 2f) * k, maxWidth * k, (size + 4f) * k);
+            try {
+                text(label, x - marqueeOffset(label, tw - maxWidth), y, size, color);
+            } finally {
+                this.r.popClipRect();
+            }
+        }
     }
 
     private static boolean inside(double mx, double my, float x, float y, float w, float h) {

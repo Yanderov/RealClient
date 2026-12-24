@@ -7,6 +7,7 @@ import realclient.module.api.Module;
 import realclient.module.impl.player.autobp.*;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.SliderSetting;
 
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
@@ -112,6 +113,8 @@ public class AutoBp extends Module {
     public static Pattern f_ZE4cTXMwop = Pattern.compile("(\\d+)");
     public static int f_22QZLviU2o;
     public BooleanSetting f_CCV9nz7Y8L;
+    public SliderSetting f_griefFrom;
+    public SliderSetting f_griefTo;
     public static String f_GUKGRXFu71 = "что угодно";
     public int f_VKGT0qpPRb;
     public static String f_v379oaxIzy = "предмет";
@@ -1979,6 +1982,8 @@ public class AutoBp extends Module {
 
     public AutoBp() {
         this.f_CCV9nz7Y8L = new BooleanSetting("Рандомный гриф", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
+        this.f_griefFrom = new SliderSetting("Гриф с", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
+        this.f_griefTo = new SliderSetting("Гриф по", 88.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
         this.f_lwpCjCHGNv = new Bp0145();
         this.f_LaamoPNndA = new BooleanSetting("Уведомление на компьютер", false);
         this.f_Ng00qK1Jr6 = new ArrayDeque();
@@ -1998,7 +2003,7 @@ public class AutoBp extends Module {
         this.f_86N0HIi46a = new HashSet();
         this.f_ysja7r9ABL = -1;
         this.f_fcexzGrqat = -1;
-        addSettings(this.f_Dtzd7G7eQB, this.f_4ew31L1Im4, this.f_khMrBQJaQ3, this.f_0CecHcKdfe, this.f_CCV9nz7Y8L, this.f_LaamoPNndA);
+        addSettings(this.f_Dtzd7G7eQB, this.f_4ew31L1Im4, this.f_khMrBQJaQ3, this.f_0CecHcKdfe, this.f_CCV9nz7Y8L, this.f_griefFrom, this.f_griefTo, this.f_LaamoPNndA);
     }
 
     public void kw_do() {
@@ -2888,7 +2893,8 @@ public class AutoBp extends Module {
             }
 
             if (this.f_Dtzd7G7eQB.is("Проверить награды")) {
-                this.f_lwpCjCHGNv.a(this.f_khMrBQJaQ3.get(), this.f_0CecHcKdfe.get(), this.f_CCV9nz7Y8L.get(), this::L);
+                this.f_lwpCjCHGNv.a(this.f_khMrBQJaQ3.get(), this.f_0CecHcKdfe.get(), this.f_CCV9nz7Y8L.get(),
+                        (int) this.f_griefFrom.get().doubleValue(), (int) this.f_griefTo.get().doubleValue(), this::L);
             } else {
                 this.N();
                 this.f_zYPcG2LSqM = AutoBp.Kw_false.WAITING_BP;

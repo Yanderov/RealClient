@@ -310,13 +310,19 @@ public class Bp0145 {
     }
 
     public void a(boolean bl, boolean bl2, boolean bl3, Runnable runnable) {
+        this.a(bl, bl2, bl3, 1, 88, runnable);
+    }
+
+    public void a(boolean bl, boolean bl2, boolean bl3, int from, int to, Runnable runnable) {
         this.f_TEnFp5Onwj = bl;
         this.f_l6OET2zmXT = bl2;
         this.f_mfRI5Zb8QS = runnable;
         this.f_POxXuMboYy.clear();
         this.f_a7DZxd9r1r.clear();
 
-        for (int var5 = 1; var5 <= 88; var5++) {
+        int lo = Math.max(1, Math.min(from, to));
+        int hi = Math.min(88, Math.max(from, to));
+        for (int var5 = lo; var5 <= hi; var5++) {
             this.f_a7DZxd9r1r.add(var5);
         }
 
@@ -329,7 +335,7 @@ public class Bp0145 {
         this.f_cxHLWrpLwP = 0;
         this.f_15eJziNOZf = Bp0145.Kw_goto.NEXT;
         this.f_9qtQONrhl9 = 0;
-        a("§fПроверка наград §7— грифы §f#1–#88" + (bl3 ? "§7 в случайном порядке" : ""));
+        a("§fПроверка наград §7— грифы §f#" + lo + "–#" + hi + (bl3 ? "§7 в случайном порядке" : ""));
     }
 
     public static boolean a(ScreenHandler screenHandler) {

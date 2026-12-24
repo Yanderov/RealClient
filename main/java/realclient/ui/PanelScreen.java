@@ -198,6 +198,59 @@ boolean glass = realclient.module.impl.visuals.Beautify.menuGlass();
         return cut + "..";
     }
 
+    /** Ping-pong scroll offset (panel px) for overflowing text, same easing as the ClickGUI marquee. */
+    protected static float marqueeOffset(String key, float overflow) {
+        float speed = 14f;
+        float pause = 1.1f;
+        float travel = overflow / speed;
+        float cycle = (travel + pause) * 2f;
+        float shift = (Math.abs(key.hashCode()) % 1000) / 1000f * 0.6f;
+        float t = (float) ((System.nanoTime() / 1_000_000_000.0 + shift) % cycle);
+        float p;
+        if (t < pause) p = 0f;
+        else if (t < pause + travel) p = (t - pause) / travel;
+        else if (t < pause * 2f + travel) p = 1f;
+        else p = 1f - (t - pause * 2f - travel) / travel;
+        float eased = p * p * (3f - 2f * p);
+        return overflow * eased;
+    }
+
+    /** Left-aligned text: truncated normally, animatedly slides to the full text on hover. */
+    protected void textHover(String label, float x, float y, float size, float maxWidth, int color, boolean hovered) {
+        float tw = textWidth(label, size);
+        if (tw <= maxWidth) {
+            text(label, x, y, size, color);
+        } else if (!hovered) {
+            text(fit(label, size, maxWidth), x, y, size, color);
+        } else {
+            this.r.pushClipRect(x * k, (y - 2f) * k, maxWidth * k, (size + 4f) * k);
+            try {
+                text(label, x - marqueeOffset(label, tw - maxWidth), y, size, color);
+            } finally {
+                this.r.popClipRect();
+            }
+        }
+    }
+
+    /** Centered variant of {@link #textHover}. */
+    protected void textCenterHover(String label, float centerX, float y, float size, float maxWidth, int color, boolean hovered) {
+        float tw = textWidth(label, size);
+        if (tw <= maxWidth) {
+            text(label, centerX - tw / 2f, y, size, color);
+        } else if (!hovered) {
+            String shown = fit(label, size, maxWidth);
+            text(shown, centerX - textWidth(shown, size) / 2f, y, size, color);
+        } else {
+            float x = centerX - maxWidth / 2f;
+            this.r.pushClipRect(x * k, (y - 2f) * k, maxWidth * k, (size + 4f) * k);
+            try {
+                text(label, x - marqueeOffset(label, tw - maxWidth), y, size, color);
+            } finally {
+                this.r.popClipRect();
+            }
+        }
+    }
+
     /** A 16×16 item icon; skipped when it would stick out of the current clip. */
     protected void item(ItemStack stack, float x, float y) {
         if (stack.isEmpty() || y < this.clipTop || y + 16 > this.clipBottom) return;
@@ -252,8 +305,7 @@ boolean glass = realclient.module.impl.visuals.Beautify.menuGlass();
                 ? ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.55f), 0.75f)
                 : ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.45f), 0.55f));
         outline(x, y, w, h, 4, accent(hover ? 190 : 85));
-        String shown = fit(label, 7.5F, w - 6);
-        text(shown, x + (w - textWidth(shown, 7.5F)) / 2, y + (h - 7.5F) / 2 + 0.5F, 7.5F, WHITE);
+        textCenterHover(label, x + w / 2, y + (h - 7.5F) / 2 + 0.5F, 7.5F, w - 6, WHITE, hover);
         hit(x, y, w, h, action);
     }
 
