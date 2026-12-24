@@ -4,6 +4,8 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -16,7 +18,6 @@ import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BindSettings;
 import realclient.utils.friends.FriendStorage;
 import realclient.utils.player.InventoryActionUtil;
-import realclient.utils.swap.NamedTaskScheduler;
 
 /**
  * Quick actions by bind: add/remove the looked-at player from friends, and throw an
@@ -25,9 +26,10 @@ import realclient.utils.swap.NamedTaskScheduler;
  * <p>Pearl throwing is immediate and local: the previous slot is remembered, the pearl
  * slot is really selected (local + packet, not a silent packet only - with a silent
  * packet the client would "use" whatever the currently selected slot holds), the pearl
- * is thrown, and the previous slot is restored. Pearls from the main inventory are
- * SWAP-clicked into the next hotbar slot first and swapped back afterwards. No
- * movement-wait scheduling: the old legit scheduler deadlocked while WASD was held.
+ * is thrown, and the previous slot is restored. Pearls from the main inventory follow
+ * the ClickPearl step sequence: SWAP into the selected hotbar slot now, throw two
+ * ticks later, SWAP back two ticks after that (+ container close sync). Doing
+ * swap+throw+swapback in a single tick gets the throw rejected by the server.
  */
 @IModule(name = "ClickAction", description = "Действия по отдельным кнопкам", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -37,7 +39,12 @@ public class ClickAction extends Module {
 
    private boolean friendWasDown;
    private boolean pearlWasDown;
-   private final NamedTaskScheduler scheduler = new NamedTaskScheduler();
+
+   // Inventory-pearl sequence state (stage 1 = waiting to throw, 2 = waiting to swap back).
+   private int pendingStage;
+   private int pendingInvSlot = -1;
+   private int pendingHotbarSlot = -1;
+   private int pendingAtTick;
 
    public ClickAction() {
       addSettings(new Setting[]{friendBind, pearlBind});
@@ -47,12 +54,17 @@ public class ClickAction extends Module {
    public void onDisable() {
       friendWasDown = false;
       pearlWasDown = false;
+      clearPending();
       super.onDisable();
    }
 
    @EventInit
    public void onTick(ClientTickEvent event) {
-      if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
+      if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+         clearPending();
+         return;
+      }
+      tickPendingPearl();
       boolean friendDown = mc.currentScreen == null && friendBind.isPressed();
       if (friendDown && !friendWasDown) onFriendPressed();
       friendWasDown = friendDown;
@@ -60,6 +72,39 @@ public class ClickAction extends Module {
       boolean pearlDown = mc.currentScreen == null && pearlBind.isPressed();
       if (pearlDown && !pearlWasDown) throwPearl();
       pearlWasDown = pearlDown;
+   }
+
+   private void clearPending() {
+      this.pendingStage = 0;
+      this.pendingInvSlot = -1;
+      this.pendingHotbarSlot = -1;
+   }
+
+   private void tickPendingPearl() {
+      if (this.pendingStage == 0) return;
+      if (mc.currentScreen != null) {
+         clearPending();
+         return;
+      }
+      if (mc.player.age < this.pendingAtTick) return;
+      if (this.pendingStage == 1) {
+         boolean heldPearl = mc.player.getMainHandStack().isOf(Items.ENDER_PEARL);
+         boolean cooling = mc.player.getItemCooldownManager()
+                 .isCoolingDown(Items.ENDER_PEARL.getDefaultStack());
+         if (heldPearl && !cooling) {
+            mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+         }
+         this.pendingStage = 2;
+         this.pendingAtTick = mc.player.age + 2;
+      } else {
+         int syncId = mc.player.playerScreenHandler.syncId;
+         mc.interactionManager.clickSlot(syncId, this.pendingInvSlot, this.pendingHotbarSlot,
+                 SlotActionType.SWAP, mc.player);
+         if (mc.player.networkHandler != null) {
+            mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(syncId));
+         }
+         clearPending();
+      }
    }
 
    private void onFriendPressed() {
@@ -75,6 +120,7 @@ public class ClickAction extends Module {
    }
 
    private void throwPearl() {
+      if (this.pendingStage != 0) return;
       int slot = findPearlSlot();
       if (slot < 0) return;
       int prevSlot = mc.player.getInventory().getSelectedSlot();
@@ -85,19 +131,15 @@ public class ClickAction extends Module {
             InventoryActionUtil.selectSlot(prevSlot);
          }
       } else {
-         int next = nextHotbarSlot(prevSlot);
-         this.scheduler.queueTask(next, slot);
-         InventoryActionUtil.selectSlot(next);
-         mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
-         if (next != prevSlot) {
-            InventoryActionUtil.selectSlot(prevSlot);
-         }
-         this.scheduler.queueTask(next, slot);
+         // ClickPearl steps: swap the pearl into the currently selected hotbar slot
+         // now, throw it at +2 ticks, swap back (and close-sync) at +4 ticks.
+         mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, prevSlot,
+                 SlotActionType.SWAP, mc.player);
+         this.pendingInvSlot = slot;
+         this.pendingHotbarSlot = prevSlot;
+         this.pendingStage = 1;
+         this.pendingAtTick = mc.player.age + 2;
       }
-   }
-
-   private int nextHotbarSlot(int selected) {
-      return selected + 1 > 8 ? selected - 1 : selected + 1;
    }
 
    /** @return inventory index 0-35 of the first ender pearl stack, or -1. */
