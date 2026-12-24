@@ -134,8 +134,11 @@ public final class CrystalChams extends Module {
         return (s * s + s) * bobAmplitude.get().floatValue() - 1.4F;
     }
 
+    private final List<EndCrystalEntity> crystalsBuffer = new ArrayList<>();
+
     private List<EndCrystalEntity> crystalsInRange(Vec3d cameraPos) {
-        List<EndCrystalEntity> out = new ArrayList<>();
+        List<EndCrystalEntity> out = this.crystalsBuffer;
+        out.clear();
         double maxH = maxHorizontalDistance.get();
         double maxV = maxVerticalDistance.get();
         for (var entity : FrameEntityIndex.entities(mc.world)) {

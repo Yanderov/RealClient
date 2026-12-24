@@ -41,6 +41,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
 import org.lwjgl.system.MemoryStack;
+import realclient.RealClient;
 import realclient.access.ILivingEntityRendererAccess;
 import realclient.event.EventInit;
 import realclient.event.render.EventRender3D;
@@ -125,7 +126,13 @@ public final class Chams extends Module {
     private final java.util.Set<LivingEntity> activeEntities = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final Map<Integer, ChamsAnimation> animations = new HashMap<>();
     private final List<LivingEntity> frameEntities = new ArrayList<>();
+    private final java.util.Set<Integer> activeIds = new java.util.HashSet<>();
     private final Quaternionf partRotation = new Quaternionf();
+
+    // Reused GPU buffers: creating/destroying them per entity per frame was pure driver churn.
+    private GpuBuffer uniformBuffer;
+    private GpuBuffer vertexBuffer;
+    private int vertexCapacity;
 
     private int frameMode;
     private float frameDepthPass;
@@ -145,8 +152,21 @@ public final class Chams extends Module {
                 autoColorUnder, topAccent, bottomAccent, intensity, opacity, refraction});
     }
 
+    private void closeGpuBuffers() {
+        if (this.uniformBuffer != null) {
+            this.uniformBuffer.close();
+            this.uniformBuffer = null;
+        }
+        if (this.vertexBuffer != null) {
+            this.vertexBuffer.close();
+            this.vertexBuffer = null;
+            this.vertexCapacity = 0;
+        }
+    }
+
     @Override
     public void onDisable() {
+        closeGpuBuffers();
         if (chamsAllocator != null) {
             chamsAllocator.close();
             chamsAllocator = null;
@@ -165,6 +185,7 @@ public final class Chams extends Module {
         } catch (Throwable error) {
             // A chams failure must never take the whole frame with it (black screen).
             System.err.println("[RealClient] Chams frame error: " + error);
+            closeGpuBuffers();
             if (chamsAllocator != null) {
                 chamsAllocator.close();
                 chamsAllocator = null;
@@ -199,7 +220,11 @@ public final class Chams extends Module {
             activeEntities.add(living);
         }
         playerStates.keySet().retainAll(activeEntities);
-        animations.keySet().retainAll(activeEntities.stream().map(Entity::getId).collect(java.util.stream.Collectors.toSet()));
+        this.activeIds.clear();
+        for (LivingEntity living : activeEntities) {
+            this.activeIds.add(living.getId());
+        }
+        animations.keySet().retainAll(this.activeIds);
         if (frameEntities.isEmpty()) return;
 
         Framebuffer framebuffer = mc.getFramebuffer();
@@ -262,23 +287,26 @@ public final class Chams extends Module {
             float[] entityScreen = projectToFramebuffer(center);
 
             var device = RenderSystem.getDevice();
-            GpuBuffer vertexBuffer = device.createBuffer(() -> "realclient-prismatic-chams-verts",
-                    GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, built.getBuffer().duplicate());
+            ByteBuffer verts = built.getBuffer().duplicate();
+            int vertsBytes = verts.remaining();
+            if (this.vertexBuffer == null || this.vertexCapacity < vertsBytes) {
+                if (this.vertexBuffer != null) this.vertexBuffer.close();
+                this.vertexBuffer = device.createBuffer(() -> "realclient-prismatic-chams-verts",
+                        GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, vertsBytes);
+                this.vertexCapacity = vertsBytes;
+            }
+            device.createCommandEncoder().writeToBuffer(this.vertexBuffer.slice(), verts);
             var sequential = RenderSystem.getSequentialBuffer(params.mode());
             GpuBuffer indexBuffer = sequential.getIndexBuffer(params.indexCount());
-            try {
-                // Depth encoding: scene=0 (visible only), through-walls=1 (depth only), hybrid=2 (both).
-                boolean hybrid = frameDepthPass > 1.5F;
-                if (frameDepthPass > 0.5F) {
-                    drawPass(device, framebuffer, DEPTH_PIPELINE, vertexBuffer, indexBuffer, params,
-                            top, bottom, camera, hybrid ? 1.0F : frameDepthPass, entity, progress, entityScreen);
-                }
-                if (frameDepthPass < 0.5F || hybrid) {
-                    drawPass(device, framebuffer, VISIBLE_PIPELINE, vertexBuffer, indexBuffer, params,
-                            top, bottom, camera, 0.0F, entity, progress, entityScreen);
-                }
-            } finally {
-                vertexBuffer.close();
+            // Depth encoding: scene=0 (visible only), through-walls=1 (depth only), hybrid=2 (both).
+            boolean hybrid = frameDepthPass > 1.5F;
+            if (frameDepthPass > 0.5F) {
+                drawPass(device, framebuffer, DEPTH_PIPELINE, this.vertexBuffer, indexBuffer, params,
+                        top, bottom, camera, hybrid ? 1.0F : frameDepthPass, entity, progress, entityScreen);
+            }
+            if (frameDepthPass < 0.5F || hybrid) {
+                drawPass(device, framebuffer, VISIBLE_PIPELINE, this.vertexBuffer, indexBuffer, params,
+                        top, bottom, camera, 0.0F, entity, progress, entityScreen);
             }
         } finally {
             matrices.pop();
@@ -304,27 +332,26 @@ public final class Chams extends Module {
                     .putVec4(entityScreen[0], entityScreen[1], 0.0F, 0.0F);
             uniformBytes = builder.get().duplicate();
         }
-        GpuBuffer uniformBuffer = device.createBuffer(() -> "realclient-prismatic-chams-uniforms",
-                GpuBuffer.USAGE_UNIFORM, uniformBytes);
+        if (this.uniformBuffer == null) {
+            this.uniformBuffer = device.createBuffer(() -> "realclient-prismatic-chams-uniforms",
+                    GpuBuffer.USAGE_UNIFORM, 112L);
+        }
+        CommandEncoder encoder = device.createCommandEncoder();
+        encoder.writeToBuffer(this.uniformBuffer.slice(), uniformBytes);
+        RenderPass renderPass = encoder.createRenderPass(() -> "prismaticChams",
+                framebuffer.getColorAttachmentView(), OptionalInt.empty(),
+                framebuffer.getDepthAttachmentView(), OptionalDouble.empty());
         try {
-            CommandEncoder encoder = device.createCommandEncoder();
-            RenderPass renderPass = encoder.createRenderPass(() -> "prismaticChams",
-                    framebuffer.getColorAttachmentView(), OptionalInt.empty(),
-                    framebuffer.getDepthAttachmentView(), OptionalDouble.empty());
-            try {
-                RenderSystem.bindDefaultUniforms(renderPass);
-                renderPass.setPipeline(pipeline);
-                renderPass.setUniform("PrismaticChams", uniformBuffer.slice());
-                renderPass.bindTexture("Sampler0", snapshotView,
-                        RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
-                renderPass.setVertexBuffer(0, vertexBuffer);
-                renderPass.setIndexBuffer(indexBuffer, sequentialIndexType(params));
-                renderPass.drawIndexed(params.indexCount(), 1, 0, 0);
-            } finally {
-                renderPass.close();
-            }
+            RenderSystem.bindDefaultUniforms(renderPass);
+            renderPass.setPipeline(pipeline);
+            renderPass.setUniform("PrismaticChams", this.uniformBuffer.slice());
+            renderPass.bindTexture("Sampler0", snapshotView,
+                    RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
+            renderPass.setVertexBuffer(0, vertexBuffer);
+            renderPass.setIndexBuffer(indexBuffer, sequentialIndexType(params));
+            renderPass.drawIndexed(params.indexCount(), 1, 0, 0);
         } finally {
-            uniformBuffer.close();
+            renderPass.close();
         }
     }
 
@@ -366,6 +393,23 @@ public final class Chams extends Module {
     }
 
     private float animationProgress(int entityId, boolean target) {
+        // The hide-model mixins query this several times per entity per frame; the
+        // spring integrates at most once per render frame, later queries reuse it.
+        ChamsAnimation existing = animations.get(entityId);
+        long frame = RealClient.getRenderFrameId();
+        if (existing != null && existing.computedFrame == frame) {
+            return existing.computedValue;
+        }
+        float value = computeAnimationProgress(entityId, target);
+        ChamsAnimation updated = animations.get(entityId);
+        if (updated != null) {
+            updated.computedFrame = frame;
+            updated.computedValue = value;
+        }
+        return value;
+    }
+
+    private float computeAnimationProgress(int entityId, boolean target) {
         ChamsAnimation animation = animations.get(entityId);
         if (animation == null && !target) {
             return 0.0F;
@@ -515,6 +559,8 @@ public final class Chams extends Module {
         private float value;
         private float velocity;
         private long time;
+        private long computedFrame = -1L;
+        private float computedValue;
     }
 
     private static int red(int color) {
