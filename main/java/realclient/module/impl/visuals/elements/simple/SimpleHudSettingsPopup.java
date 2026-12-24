@@ -43,6 +43,8 @@ public final class SimpleHudSettingsPopup {
     private float lastViewportHeight = MAX_CONTENT_HEIGHT;
     private float maxScroll;
     private Renderer2D layoutRenderer;
+    private List<Object> cachedSettings;
+    private long cachedSettingsFrame = -1L;
     private float hoverX = -1f;
     private float hoverY = -1f;
 
@@ -242,7 +244,11 @@ public final class SimpleHudSettingsPopup {
         renderer.rect(trackX, thumbY, 3f, thumbH, 1.5f, ColorUtil.replAlpha(ColorUtil.theme(255), 170));
     }
 
-    private static List<Object> settings(HudElement owner) {
+    private List<Object> settings(HudElement owner) {
+        long frame = RealClient.getRenderFrameId();
+        if (this.cachedSettings != null && this.cachedSettingsFrame == frame) {
+            return this.cachedSettings;
+        }
         List<Object> result = new ArrayList<>();
         // Every element gets its scale here even if it never registered one explicitly.
         addVisible(result, List.of(owner.scaleSetting));
@@ -255,6 +261,8 @@ public final class SimpleHudSettingsPopup {
         addVisible(result, owner.bottomModeSettings);
         addVisible(result, owner.bottomMultiBooleanSettings);
         addVisible(result, owner.bottomSliderSettings);
+        this.cachedSettings = result;
+        this.cachedSettingsFrame = frame;
         return result;
     }
 

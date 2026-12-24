@@ -47,6 +47,10 @@ public class Animation2 {
 
    public boolean update() {
       this.setPrevValue(this.getValue());
+      if (this.start == 0L && this.finishAction == null) {
+         // Settled (or never started): value is already the target, skip the clock math.
+         return false;
+      }
       boolean alive = this.isAlive();
       if (alive) {
          this.setValue(this.interpolate(this.getFromValue(), this.getToValue(), this.getEasing().ease(this.calculatePart())));

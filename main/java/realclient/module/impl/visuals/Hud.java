@@ -95,6 +95,7 @@ public class Hud extends Module {
     private boolean elementsMenuOpen;
     private float elementsMenuX, elementsMenuY;
     private final Animation2 elementsMenuAnim = new Animation2();
+    private List<String> elementNamesCache;
     private static final float ELEMENTS_MENU_W = 260f;
     private static final float ELEMENTS_MENU_HEADER = 32f;
     private static final float ELEMENTS_MENU_ROW = 26f;
@@ -330,10 +331,14 @@ public class Hud extends Module {
     }
 
     public List<String> getElementNames() {
+        if (this.elementNamesCache != null) {
+            return this.elementNamesCache;
+        }
         List<String> names = new ArrayList<>();
         for (BooleanSetting bs : elements.settings) {
             names.add(bs.name);
         }
+        this.elementNamesCache = names;
         return names;
     }
 

@@ -219,6 +219,8 @@ public final class BotsScreen extends Screen {
         for (Runnable action : this.models) action.run();
     }
 
+    private final java.util.List<BotSession> sessionsBuffer = new java.util.ArrayList<>();
+
     private void draw(int mouseX, int mouseY) {
         BotManager manager = BotManager.get();
         float screenWidth = this.width / this.zoom;
@@ -247,7 +249,8 @@ public final class BotsScreen extends Screen {
             text(fit(this.status, 7.5F, room), from, y + 12.5F, 7.5F, this.statusError ? RED : GREEN);
         }
 
-        List<BotSession> sessions = new ArrayList<>();
+        List<BotSession> sessions = this.sessionsBuffer;
+        sessions.clear();
         sessions.add(manager.main());
         sessions.addAll(manager.bots());
         this.maps.keySet().removeIf(session -> {
