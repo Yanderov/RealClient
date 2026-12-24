@@ -78,9 +78,9 @@ public final class Beautify extends Module {
         return on();
     }
 
-    /** Glass panel surface chosen in Beautify settings. */
+    /** Glass panel surface chosen in Beautify settings. Glass is HUD-only now; Beautify surfaces always use blur. */
     public static boolean isGlass() {
-        return on() && shader.is("Glass");
+        return false;
     }
 
     /** Standalone menus (Bots, Marks, panels) opened from the GUI: glass when Beautify says Glass or the ClickGUI shader is Glass. */

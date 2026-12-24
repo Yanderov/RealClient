@@ -276,11 +276,12 @@ public class ClickGui extends Module {
     }
 
     public static boolean isGlassStyle() {
-        return shaderGUI.is("Glass");
+        // Glass lives on the HUD only (Hud shader type); ClickGUI and menus always use blur/flat surfaces.
+        return false;
     }
 
     public static boolean isGuiLiquidGlass() {
-        return guiStyle.is("Жидкое стекло") || isGlassStyle();
+        return false;
     }
 
     public static float getHudAlpha() {
