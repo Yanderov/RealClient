@@ -4,26 +4,29 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.resource.ResourcePackProfile;
-import net.minecraft.resource.ResourcePackSource;
 
 /**
- * Keeps the realclient resource packs above server packs in the priority order (end of the enabled
- * list wins), so downloaded server packs still apply but the client's custom sword/item models
- * from the realclient pack stay on top. Checked about once a second from the per-tick font hook;
- * reorders and reloads resources only when a server pack actually ended up above ours.
- * Reloads are debounced (sustained violation + cooldown) so rapid bot foreground
- * switches don't reload the packs on every switch, and skipped mid-switch / while
- * the Bots screen is open.
+ * Keeps the enabled realclient packs above other packs in the priority order
+ * (end of the enabled list wins), so custom sword/item models from the
+ * realclient pack win over server packs. Checked about once a second from the
+ * per-tick font hook.
+ *
+ * <p>Reordering only: this class never calls reloadResources. While connected,
+ * a manual reload makes the server re-send its pack, which reloads again with
+ * the server pack back on top — that pairing flashed "Changing resource
+ * packs" constantly. The stored order applies on the next natural reload
+ * (startup, server join, pack screen). The font pack's enabled state is owned
+ * solely by GameFontScale; the main pack is force-enabled at most once per
+ * session and only reordered afterwards.
  */
 public final class PackPriority {
     private static final String MAIN_PACK = "realclient";
     private static final String FONT_PACK = "realclient:realclient_font";
-    private static final long RELOAD_COOLDOWN_MS = 20000L;
+    private static final long REORDER_COOLDOWN_MS = 10000L;
 
     private static int counter;
-    private static String lastAttemptedOrder;
-    private static int attemptedCount;
-    private static long lastReloadAt;
+    private static boolean mainForceTried;
+    private static long lastReorderAt;
     private static long violationSince;
 
     private PackPriority() {
@@ -34,7 +37,7 @@ public final class PackPriority {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.getResourcePackManager() == null) return;
         // While a server pack is downloading/applying (loading overlay), reordering would
-        // restart the resource reload — the pack then visibly loads twice. Defer one second.
+        // fight the apply; defer one second.
         if (client.getOverlay() != null) return;
         realclient.bots.BotManager bots = realclient.bots.BotManager.peek();
         if (bots != null && bots.isSwitching()) return;
@@ -50,81 +53,69 @@ public final class PackPriority {
             ids.add(profile.getId());
         }
 
-        // Our packs must be enabled and on top of every other pack (server-downloaded or
-        // manually added): main-pack sword/item models live in the minecraft namespace and
-        // lose to any pack placed above them. The main pack can also go missing from the
-        // enabled list entirely (dropped on some path), which silently kills custom swords.
-        java.util.Set<String> available = new java.util.HashSet<>();
+        boolean mainAvailable = false;
+        boolean fontAvailable = false;
         for (ResourcePackProfile profile : client.getResourcePackManager().getProfiles()) {
-            available.add(profile.getId());
+            if (MAIN_PACK.equals(profile.getId())) mainAvailable = true;
+            if (FONT_PACK.equals(profile.getId())) fontAvailable = true;
         }
-        List<String> ours = new ArrayList<>(2);
-        if (available.contains(MAIN_PACK)) ours.add(MAIN_PACK);
-        if (available.contains(FONT_PACK)) ours.add(FONT_PACK);
-        if (ours.isEmpty()) {
-            violationSince = 0L;
-            return;
+
+        // Ensure the main pack is enabled once per session (silent, no reload);
+        // afterwards respect the enabled list and only reorder what is enabled.
+        if (!mainForceTried) {
+            mainForceTried = true;
+            if (mainAvailable && !ids.contains(MAIN_PACK)) {
+                if (client.getResourcePackManager().enable(MAIN_PACK)) {
+                    try {
+                        client.options.write();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                return;
+            }
         }
-        boolean missing = false;
-        int maxOurIndex = -1;
+
+        int mainIndex = ids.indexOf(MAIN_PACK);
+        int fontIndex = ids.indexOf(FONT_PACK);
         int lastOtherIndex = -1;
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
-            if (ours.contains(id)) {
-                maxOurIndex = i;
-            } else if (!id.equals("vanilla")) {
+            if (!id.equals(MAIN_PACK) && !id.equals(FONT_PACK) && !id.equals("vanilla")) {
                 lastOtherIndex = i;
             }
         }
-        for (String our : ours) {
-            if (!ids.contains(our)) missing = true;
-        }
-        if (!missing && (maxOurIndex < 0 || maxOurIndex > lastOtherIndex)) {
+        boolean violation = mainIndex >= 0 && mainIndex < lastOtherIndex
+                || fontIndex >= 0 && mainIndex >= 0 && fontIndex > mainIndex;
+        if (!violation) {
             violationSince = 0L;
             return;
         }
 
-        // Font pack below the main pack, both above every server pack.
-        ours.sort((a, b) -> a.equals(MAIN_PACK) ? 1 : b.equals(MAIN_PACK) ? -1 : 0);
-        List<String> desired = new ArrayList<>(ids.size());
-        for (String id : ids) {
-            if (!id.equals(MAIN_PACK) && !id.equals(FONT_PACK)) desired.add(id);
-        }
-        desired.addAll(ours);
-
         long now = System.currentTimeMillis();
-        // Require the violation to be sustained (~1s) and respect the reload cooldown,
-        // so FG bot switches don't retrigger a pack reload on every flip.
+        // Require the violation to be sustained (~2s) and respect the reorder
+        // cooldown, so bot foreground switches don't churn options.txt.
         if (violationSince == 0L) {
             violationSince = now;
             return;
         }
-        if (now - violationSince < 2000L || now - lastReloadAt < RELOAD_COOLDOWN_MS) return;
-
-        // Budget per pack SET (order/world independent): if vanilla keeps reverting the
-        // order, stop after 2 reloads until the enabled pack set itself changes.
-        // (Keying by order+world let bot foreground switches reset the budget forever,
-        // which presented as a constant "Changing resource packs" loop every ~6s.)
-        List<String> setKey = new ArrayList<>(ids);
-        java.util.Collections.sort(setKey);
-        String signature = String.join(",", setKey);
-        if (signature.equals(lastAttemptedOrder) && attemptedCount >= 2) return;
-        if (!signature.equals(lastAttemptedOrder)) {
-            lastAttemptedOrder = signature;
-            attemptedCount = 0;
-        }
-        attemptedCount++;
-        lastReloadAt = now;
+        if (now - violationSince < 2000L || now - lastReorderAt < REORDER_COOLDOWN_MS) return;
         violationSince = 0L;
+        lastReorderAt = now;
+
+        // Desired order: everything else first, then font (if enabled), then main (if enabled).
+        List<String> desired = new ArrayList<>(ids.size());
+        for (String id : ids) {
+            if (!id.equals(MAIN_PACK) && !id.equals(FONT_PACK)) desired.add(id);
+        }
+        if (ids.contains(FONT_PACK)) desired.add(FONT_PACK);
+        if (ids.contains(MAIN_PACK)) desired.add(MAIN_PACK);
+        if (desired.equals(ids)) return;
 
         client.getResourcePackManager().setEnabledProfiles(desired);
         try {
             client.options.write();
         } catch (Throwable ignored) {
         }
-        // Reload so the new order actually applies: our sword/item models live in the
-        // minecraft namespace, and a server pack on top overrides them (custom swords
-        // and their previews vanish).
-        client.reloadResources();
+        // Intentionally no reloadResources(): applies on the next natural reload.
     }
 }

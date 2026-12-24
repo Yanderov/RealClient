@@ -95,11 +95,10 @@ public class ClickAction extends Module {
             mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
          }
          this.pendingStage = 2;
-         this.pendingAtTick = mc.player.age + 2;
+         this.pendingAtTick = mc.player.age + 1;
       } else {
          int syncId = mc.player.playerScreenHandler.syncId;
-         mc.interactionManager.clickSlot(syncId, this.pendingInvSlot, this.pendingHotbarSlot,
-                 SlotActionType.SWAP, mc.player);
+         realclient.utils.swap.InventoryUtils.swapHotbar(this.pendingInvSlot, this.pendingHotbarSlot);
          if (mc.player.networkHandler != null) {
             mc.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(syncId));
          }
@@ -131,14 +130,15 @@ public class ClickAction extends Module {
             InventoryActionUtil.selectSlot(prevSlot);
          }
       } else {
-         // ClickPearl steps: swap the pearl into the currently selected hotbar slot
-         // now, throw it at +2 ticks, swap back (and close-sync) at +4 ticks.
-         mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, prevSlot,
-                 SlotActionType.SWAP, mc.player);
+         // ElytraSwap-style swap: InventoryUtils.swapHotbar stands still first
+         // (zero input + stop sprint), without which ReallyWorld anti-cheat
+         // cancels the click while moving and the pearl never reaches the hand.
+         // Throw 1 tick later, swap back 1 tick after that (ElytraSwap phases).
+         realclient.utils.swap.InventoryUtils.swapHotbar(slot, prevSlot);
          this.pendingInvSlot = slot;
          this.pendingHotbarSlot = prevSlot;
          this.pendingStage = 1;
-         this.pendingAtTick = mc.player.age + 2;
+         this.pendingAtTick = mc.player.age + 1;
       }
    }
 
