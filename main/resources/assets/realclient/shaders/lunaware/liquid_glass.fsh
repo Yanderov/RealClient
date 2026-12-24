@@ -44,55 +44,27 @@ void main() {
     vec2 pixel = 1.0 / max(screenSize, vec2(1.0));
     vec2 screenUv = gl_FragCoord.xy / screenSize;
     vec2 fromCenter = localPoint / max(halfSize, vec2(1.0));
-    float edgeWidth = max(edgeLight, 0.001);
-    float edge = smoothstep(-edgeWidth, 0.0, distance);
-    edge = edge * edge * (3.0 - 2.0 * edge);
-    float innerBandWidth = max(edgeWidth * 4.0, min(halfSize.x, halfSize.y) * 0.16);
-    float innerEdge = smoothstep(-innerBandWidth, 0.0, distance);
-    innerEdge = innerEdge * innerEdge * (3.0 - 2.0 * innerEdge);
     vec2 radial = normalize(fromCenter + vec2(0.0001));
-    float radialWeight = smoothstep(0.08, 0.38, length(fromCenter));
-    float innerWeight = innerEdge * radialWeight * step(0.5, innerBlur);
-    float perimeterWeight = edge * radialWeight;
-    float refraction = distortion * perimeterWeight + innerDistortion * innerWeight;
 
-    vec2 offset = vec2(0.0);
-    if (refraction > 0.0001) {
-        vec2 wave = vec2(sin(screenUv.y * 9.0 + screenUv.x * 6.0),
-                cos(screenUv.x * 8.0 - screenUv.y * 5.0));
-        offset = (wave * 0.24 + radial * 0.76) * refraction * pixel;
-        // Keep the liquid bend subtle: exosware's lens refraction never throws the
-        // backdrop more than a few pixels, the wavy thick rim came from unbounded offsets.
-        float offsetPx = length(offset * screenSize);
-        if (offsetPx > 6.0) {
-            offset *= 6.0 / offsetPx;
-        }
-    }
+    // exosware glass.fsh lens rim, ported 1:1 (LensRefraction 0.1, LensPow 0.5,
+    // LensSin 1.87 in every GUI/HUD call): the backdrop is pulled smoothly toward
+    // the rect center within the outer 10% of the height. No wave, no separate
+    // inner band, and no drawn outline — their Lighting is 0 in GUI/HUD calls,
+    // so the edge is formed by the lens bend and the tint boundary alone.
+    // Pull is capped at 3px (scaled by the strength slider, clamped) so the rim
+    // stays a soft bend instead of a wobbly frame; readability comes from the tint.
+    float refrPx = max(rectSize.y * 0.1, 1.0);
+    float lensT = clamp(-distance / refrPx, 0.0, 1.0);
+    float lensPull = (1.0 - sin(pow(lensT, 0.5) * 1.87)) * 3.0;
+    lensPull *= clamp(distortion / 30.0, 0.25, 1.75);
+    vec2 offset = -radial * lensPull * pixel;
 
     vec3 blurred = smoothBackdrop(clamp(screenUv + offset, vec2(0.0), vec2(1.0)), pixel);
-    if (innerEdge > 0.001 && innerBlur > 0.5) {
-        float edgeDistortion = innerDistortion * (0.28 + innerEdge * 0.72);
-        vec2 radialOffset = radial * (edgeDistortion * pixel) * radialWeight;
-        float radialPx = length(radialOffset * screenSize);
-        if (radialPx > 6.0) {
-            radialOffset *= 6.0 / radialPx;
-        }
-        vec3 edgeBlur = smoothBackdrop(clamp(screenUv + offset + radialOffset, vec2(0.0), vec2(1.0)), pixel);
-        edgeBlur += smoothBackdrop(clamp(screenUv + offset - radialOffset, vec2(0.0), vec2(1.0)), pixel);
-        blurred = mix(blurred, edgeBlur * 0.5, innerEdge * 0.70);
-    }
 
     float topShine = clamp(1.0 - (localPoint.y / max(halfSize.y, 1.0) + 1.0) * 0.5, 0.0, 1.0);
     vec3 color = mix(blurred, tintColor.rgb, tintColor.a);
-    // Border/highlight like exosware glass.fsh: a thin rim band just inside the
-    // SDF edge (their rb2 = difference of two box clamps ~1px apart) plus a soft
-    // vertical gradient wash — one crisp line, no thick glowing frame.
-    float ew = max(edgeLight, 0.5);
-    float depthIn = -distance;
-    float rimBand = smoothstep(0.0, ew * 0.6, depthIn) * (1.0 - smoothstep(ew * 0.6, ew * 1.4, depthIn));
-    float wideBand = smoothstep(0.0, ew * 1.75, depthIn) * (1.0 - smoothstep(ew * 1.75, ew * 4.0, depthIn));
-    float grad = topShine * 0.05 + (1.0 - topShine) * wideBand * 0.10;
-    vec3 rimColor = mix(vec3(1.0), tintColor.rgb, 0.35);
-    color += (rimColor * rimBand * 0.20 + vec3(grad)) * shine;
+    // exosware gradient wash at its real scale (~0.025-0.05): a whisper of sheen
+    // at the top, no rim line anywhere.
+    color += vec3(0.04) * topShine * shine;
     fragColor = vec4(clamp(color, 0.0, 1.0), mask * opacity);
 }
