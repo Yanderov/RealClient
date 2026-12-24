@@ -1498,7 +1498,7 @@ public final class Renderer2D {
                  18.0f, allowBlur && ClickGui.blurGui.get());
       }
       float userAlpha = Math.max(0.0f, Math.min(1.0f, ClickGui.guiAlpha.get().floatValue()));
-      float baseOverlay = (155.0f * minimalMix + 110.0f * glassMix) * userAlpha;
+      float baseOverlay = (155.0f * minimalMix + 80.0f * glassMix) * userAlpha;
       // The last 15% of the slider fades the overlay to fully opaque, so the
       // maximum setting really removes transparency (base overlay tops out at ~60%).
       float opaqueT = Math.max(0.0f, Math.min(1.0f, (userAlpha - 0.85f) / 0.15f));

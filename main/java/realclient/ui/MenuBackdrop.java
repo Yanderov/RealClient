@@ -1,6 +1,7 @@
 package realclient.ui;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.gui.screen.option.GameOptionsScreen;
@@ -23,7 +24,12 @@ public final class MenuBackdrop {
     }
 
     public static boolean applies(MinecraftClient client, Screen screen) {
-        if (client == null || client.world != null || !RealClient.isModInitialized()) return false;
+        if (client == null || !RealClient.isModInitialized()) return false;
+        // Pause (ESC) menu: glass backdrop only, and only in glass mode (vanilla blur otherwise).
+        if (screen instanceof GameMenuScreen) {
+            return realclient.module.impl.visuals.Beautify.menuGlass();
+        }
+        if (client.world != null) return false;
         return screen instanceof OptionsScreen
                 || screen instanceof GameOptionsScreen
                 || screen instanceof ConnectScreen
@@ -46,18 +52,27 @@ public final class MenuBackdrop {
             try {
                 FrameBlurCache.invalidateSourceSnapshot();
                 renderer.rect(0, 0, width, height, ColorUtil.getColor(0, 0, 0, 255));
-                Identifier frame = null;
-                VideoBackground video = VideoBackground.of(VIDEO_RESOURCE);
-                try {
-                    if (video != null && video.getWidth() > 0 && video.getHeight() > 0) frame = video.currentFrameId();
-                } catch (Throwable ignored) {
-                    frame = null;
+                boolean pause = client.currentScreen instanceof GameMenuScreen;
+                if (!pause) {
+                    Identifier frame = null;
+                    VideoBackground video = VideoBackground.of(VIDEO_RESOURCE);
+                    try {
+                        if (video != null && video.getWidth() > 0 && video.getHeight() > 0) frame = video.currentFrameId();
+                    } catch (Throwable ignored) {
+                        frame = null;
+                    }
+                    if (frame != null) renderer.drawImage(frame, 0, 0, width, height, -1, false, 0f);
+                    else renderer.drawImage(FALLBACK, 0, 0, width, height);
+                    renderer.gradient(0, 0, width, height, 0,
+                            ColorUtil.getColor(0, 0, 0, 60), ColorUtil.getColor(0, 0, 0, 60),
+                            ColorUtil.getColor(0, 0, 0, 170), ColorUtil.getColor(0, 0, 0, 170));
                 }
-                if (frame != null) renderer.drawImage(frame, 0, 0, width, height, -1, false, 0f);
-                else renderer.drawImage(FALLBACK, 0, 0, width, height);
-                renderer.gradient(0, 0, width, height, 0,
-                        ColorUtil.getColor(0, 0, 0, 60), ColorUtil.getColor(0, 0, 0, 60),
-                        ColorUtil.getColor(0, 0, 0, 170), ColorUtil.getColor(0, 0, 0, 170));
+                if (realclient.module.impl.visuals.Beautify.menuGlass()) {
+                    renderer.glass(0, 0, width, height, 0, ColorUtil.glassTint(), 1.0F,
+                            realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
+                    renderer.rect(0, 0, width, height, 0,
+                            ColorUtil.multDark(ColorUtil.theme(60), 0.30f));
+                }
             } finally {
                 renderer.end();
             }

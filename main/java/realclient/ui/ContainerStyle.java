@@ -44,7 +44,7 @@ public final class ContainerStyle {
                     r.glass(px, py, pw, ph, radius, ColorUtil.glassTint(), appear,
                             realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(),
                             2f, 1.0f, 0.2f, 35f, true);
-                    r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (105 * appear)), 0.42f));
+                    r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (65 * appear)), 0.30f));
                 } else {
                     r.blur(px, py, pw, ph, 10f, radius, appear);
                     r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (165 * appear)), 0.42f));

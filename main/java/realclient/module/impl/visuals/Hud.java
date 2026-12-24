@@ -94,10 +94,11 @@ public class Hud extends Module {
 
     private boolean elementsMenuOpen;
     private float elementsMenuX, elementsMenuY;
-    private static final float ELEMENTS_MENU_W = 200f;
-    private static final float ELEMENTS_MENU_HEADER = 24f;
-    private static final float ELEMENTS_MENU_ROW = 19f;
-    private static final float ELEMENTS_MENU_PAD = 8f;
+    private final Animation2 elementsMenuAnim = new Animation2();
+    private static final float ELEMENTS_MENU_W = 260f;
+    private static final float ELEMENTS_MENU_HEADER = 32f;
+    private static final float ELEMENTS_MENU_ROW = 26f;
+    private static final float ELEMENTS_MENU_PAD = 10f;
 
     private float panelAnimX = Float.NaN;
     private float panelAnimY = Float.NaN;
@@ -112,6 +113,7 @@ public class Hud extends Module {
 
     public Hud() {
         this.defaultEnabled = true;
+        this.elementsMenuAnim.set(0.0);
 
         simpleElements.add(new SimpleWatermarkElement());
         simpleElements.add(new SimpleCoordsElement());
@@ -505,14 +507,19 @@ public class Hud extends Module {
             }
         }
 
-        // Clicking empty editor space toggles the interface-elements menu.
-        if (isChatOpen && leftJustPressed && !consumedClick && hovered == null
+        // Right-clicking empty editor space toggles the interface-elements menu;
+        // left-clicking empty space while it is open closes it.
+        if (isChatOpen && rightJustPressed && !consumedClick && hovered == null
                 && !anyElementDragging && !anyEditorPopupOpen()) {
             elementsMenuOpen = !elementsMenuOpen;
             if (elementsMenuOpen) {
                 elementsMenuX = (float) mouseX;
                 elementsMenuY = (float) mouseY;
             }
+            consumedClick = true;
+        } else if (isChatOpen && leftJustPressed && !consumedClick && elementsMenuOpen
+                && hovered == null && !anyElementDragging && !anyEditorPopupOpen()) {
+            elementsMenuOpen = false;
             consumedClick = true;
         }
 
@@ -665,8 +672,12 @@ public class Hud extends Module {
             }
         }
 
-        if (isChatOpen && elementsMenuOpen) {
-            renderElementsMenu(renderer, font, screenW, screenH, mouseX, mouseY);
+        if (isChatOpen) {
+            this.elementsMenuAnim.update();
+            this.elementsMenuAnim.run(elementsMenuOpen ? 1.0 : 0.0, 0.18, Easings.CUBIC_OUT, true);
+            if (elementsMenuOpen || this.elementsMenuAnim.get() > 0.005) {
+                renderElementsMenu(renderer, font, screenW, screenH, mouseX, mouseY);
+            }
         }
 
         if (isGuiOpen) {
@@ -700,33 +711,55 @@ public class Hud extends Module {
 
     private void renderElementsMenu(Renderer2D renderer, FontObject font,
                                     int screenW, int screenH, double mouseX, double mouseY) {
+        float progress = Math.max(0f, Math.min(1f, (float) this.elementsMenuAnim.get()));
+        if (progress < 0.005f) return;
         float[] pos = elementsMenuPos(screenW, screenH);
         float x0 = pos[0];
         float y0 = pos[1];
         float h = pos[2];
         float w = ELEMENTS_MENU_W;
-        HudElement.drawHudShadow(renderer, x0, y0, w, h, 10f, 1f);
-        if (HudElement.isBlurEnabled()) {
-            renderer.blur(x0, y0, w, h, 16f, 10f, 1f);
-        }
-        renderer.rect(x0, y0, w, h, 10f, ColorUtil.multDark(ColorUtil.theme(145), 0.15f));
-        renderer.text(font, x0 + 10, y0 + 17, 20f, "Interface elements", ColorUtil.replAlpha(-1, 255));
-        java.util.List<String> names = getElementNames();
-        for (int i = 0; i < names.size(); i++) {
-            String name = names.get(i);
-            float ry = y0 + ELEMENTS_MENU_HEADER + ELEMENTS_MENU_PAD + i * ELEMENTS_MENU_ROW;
-            boolean on = elements.get(name);
-            boolean hover = mouseX >= x0 + 4 && mouseX <= x0 + w - 4
-                    && mouseY >= ry && mouseY <= ry + ELEMENTS_MENU_ROW - 2;
-            if (hover) {
-                renderer.rect(x0 + 4, ry, w - 8, ELEMENTS_MENU_ROW - 2, 5f,
-                        ColorUtil.getColor(255, 255, 255, 18));
+        renderer.pushAlpha(progress);
+        renderer.pushScale(0.88f + progress * 0.12f, x0, y0);
+        try {
+            HudElement.drawHudShadow(renderer, x0, y0, w, h, 10f, progress);
+            int tint = ColorUtil.multAlpha(ColorUtil.multDark(ColorUtil.theme(145), 0.15f), progress);
+            if (HudElement.isGlobalGlass()) {
+                renderer.glass(x0, y0, w, h, 10f, ColorUtil.glassTint(), progress,
+                        ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+                renderer.rect(x0, y0, w, h, 10f, tint);
+            } else if (HudElement.isBlurEnabled()) {
+                renderer.blur(x0, y0, w, h, 16f, 10f, progress);
+                renderer.rect(x0, y0, w, h, 10f, tint);
+            } else {
+                renderer.rect(x0, y0, w, h, 10f, tint);
             }
-            renderer.text(font, x0 + 10, ry + 13, 19f, name, ColorUtil.replAlpha(-1, on ? 255 : 140));
-            String state = on ? "ON" : "OFF";
-            float tw = renderer.measureText(font, state, 19f).width;
-            renderer.text(font, x0 + w - 10 - tw, ry + 13, 19f, state,
-                    on ? ColorUtil.getColor(80, 220, 120, 255) : ColorUtil.getColor(160, 160, 170, 255));
+            renderer.text(font, x0 + 12, y0 + 23, 24f, "Interface elements",
+                    ColorUtil.replAlpha(-1, Math.round(255f * progress)));
+            java.util.List<String> names = getElementNames();
+            for (int i = 0; i < names.size(); i++) {
+                String name = names.get(i);
+                float ry = y0 + ELEMENTS_MENU_HEADER + ELEMENTS_MENU_PAD + i * ELEMENTS_MENU_ROW;
+                boolean on = elements.get(name);
+                boolean hover = mouseX >= x0 + 4 && mouseX <= x0 + w - 4
+                        && mouseY >= ry && mouseY <= ry + ELEMENTS_MENU_ROW - 2;
+                float rowP = Math.max(0f, Math.min(1f, progress * 1.5f - i * 0.04f));
+                float eased = rowP * rowP * (3.0f - 2.0f * rowP);
+                float slideX = (1.0f - eased) * 12f;
+                if (hover) {
+                    renderer.rect(x0 + 4, ry, w - 8, ELEMENTS_MENU_ROW - 2, 5f,
+                            ColorUtil.getColor(255, 255, 255, Math.round(18f * progress)));
+                }
+                renderer.text(font, x0 + 12 + slideX, ry + 17, 22f, name,
+                        ColorUtil.replAlpha(-1, Math.round((on ? 255f : 140f) * eased)));
+                String state = on ? "ON" : "OFF";
+                float tw = renderer.measureText(font, state, 22f).width;
+                renderer.text(font, x0 + w - 12 - tw + slideX, ry + 17, 22f, state,
+                        on ? ColorUtil.getColor(80, 220, 120, Math.round(255f * eased))
+                           : ColorUtil.getColor(160, 160, 170, Math.round(255f * eased)));
+            }
+        } finally {
+            renderer.popScale();
+            renderer.popAlpha();
         }
     }
 

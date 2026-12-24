@@ -804,7 +804,12 @@ public class MainScreen extends Screen {
             float buttonRADIUS = 9;
             boolean isQuit = i == 4;
             String displayName = btn.name;
-            renderer.blur(bx, by, bw, bh, 15, buttonRADIUS, 1);
+            if (realclient.module.impl.visuals.Beautify.menuGlass()) {
+                renderer.glass(bx, by, bw, bh, buttonRADIUS, ColorUtil.glassTint(), 1.0F,
+                        realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+            } else {
+                renderer.blur(bx, by, bw, bh, 15, buttonRADIUS, 1);
+            }
             if (i == 4) {
                 renderer.rect(bx, by, bw, bh, buttonRADIUS, MonoColor.getColor(183,49,49, 125));
             } else {
@@ -901,7 +906,12 @@ public class MainScreen extends Screen {
             float vanillaPress = vanillaPressAnim.get();
             float vanillaRadius = 9f;
             int vanillaText = ColorUtil.overCol(MENU_TEXT_GRAY, MENU_TEXT_WHITE, vanillaHover);
-            renderer.blur(vanillaRenderX, vanillaRenderY, VANILLA_BTN_W, VANILLA_BTN_H, 15, vanillaRadius, 1);
+            if (realclient.module.impl.visuals.Beautify.menuGlass()) {
+                renderer.glass(vanillaRenderX, vanillaRenderY, VANILLA_BTN_W, VANILLA_BTN_H, vanillaRadius, ColorUtil.glassTint(), 1.0F,
+                        realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 18f, true);
+            } else {
+                renderer.blur(vanillaRenderX, vanillaRenderY, VANILLA_BTN_W, VANILLA_BTN_H, 15, vanillaRadius, 1);
+            }
             renderer.rect(vanillaRenderX, vanillaRenderY, VANILLA_BTN_W, VANILLA_BTN_H, vanillaRadius,
                     MonoColor.getColor(0, 0, 0, 100));
             int vanillaHoverAlpha = Math.round(25f * vanillaHover + 8f * vanillaPress);

@@ -36,7 +36,7 @@ public final class ColorUtil {
    /** Black-glass tint for liquid glass: client theme color darkened to near-black, so every theme recolors the glass. */
    public static java.awt.Color glassTint() {
       int c = multDark(theme(255), 0.22f);
-      return new java.awt.Color(red(c), green(c), blue(c), 140);
+      return new java.awt.Color(red(c), green(c), blue(c), 80);
    }
 
    /**
