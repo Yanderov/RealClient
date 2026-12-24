@@ -33,6 +33,12 @@ public final class ColorUtil {
       return Renderer2D.ColorUtil.getClientGradientColor(position, alpha);
    }
 
+   /** Black-glass tint for liquid glass: client theme color darkened to near-black, so every theme recolors the glass. */
+   public static java.awt.Color glassTint() {
+      int c = multDark(theme(255), 0.22f);
+      return new java.awt.Color(red(c), green(c), blue(c), 140);
+   }
+
    /**
     * Per-module color resolution: in "Тема" mode every color feature follows the
     * GUI-selected theme; only in "Свой"/"Свой градиент" mode does the module's own

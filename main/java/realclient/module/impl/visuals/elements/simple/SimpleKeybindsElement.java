@@ -204,13 +204,13 @@ public class SimpleKeybindsElement extends HudElement {
                 if(BLUR.get()) r.blur(rowX + 78 + nameWidth, rowTop, valueWidth + 26, 37, 10, 11, rowAlpha);
                 r.rect(rowX + 78 + nameWidth, rowTop, valueWidth + 26, 37, 11, ColorUtil.multDark(ColorUtil.theme((int) (85 * rowAlpha)), 0.15f));
             } else {
-                r.glass(rowX, rowTop, 37, 37, 11, new Color(255, 255, 255, 10), rowAlpha,
+                r.glass(rowX, rowTop, 37, 37, 11, ColorUtil.glassTint(), rowAlpha,
                         35, 2, 1, BLUR.get() ? 0.2f : 0.0f, BLUR.get() ? 25 : 0, true);
                 r.rect(rowX, rowTop, 37, 37, 11, ColorUtil.multDark(ColorUtil.theme((int) (75 * rowAlpha)), 0.15f));
-                r.glass(rowX + 47, rowTop, nameWidth + 20, 37, 11, new Color(255, 255, 255, 10), rowAlpha,
+                r.glass(rowX + 47, rowTop, nameWidth + 20, 37, 11, ColorUtil.glassTint(), rowAlpha,
                         35, 2, 1, BLUR.get() ? 0.2f : 0.0f, BLUR.get() ? 25 : 0, true);
                 r.rect(rowX + 47, rowTop, nameWidth + 20, 37, 11, ColorUtil.multDark(ColorUtil.theme((int) (75 * rowAlpha)), 0.15f));
-                r.glass(rowX + 78 + nameWidth, rowTop, valueWidth + 26, 37, 11, new Color(255, 255, 255, 10), rowAlpha,
+                r.glass(rowX + 78 + nameWidth, rowTop, valueWidth + 26, 37, 11, ColorUtil.glassTint(), rowAlpha,
                         35, 2, 1, BLUR.get() ? 0.2f : 0.0f, BLUR.get() ? 25 : 0, true);
                 r.rect(rowX + 78 + nameWidth, rowTop, valueWidth + 26, 37, 11, ColorUtil.multDark(ColorUtil.theme((int) (75 * rowAlpha)), 0.15f));
 

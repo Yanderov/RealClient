@@ -28,8 +28,10 @@ import realclient.utils.render.text.FontRegistry;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @IModule(name = "Interface", description = "Выводит разную информацию на экран", category = Category.VISUALS, bind = 0)
 public class Hud extends Module {
@@ -56,6 +58,9 @@ public class Hud extends Module {
             new BooleanSetting("Scoreboard", false),
             new BooleanSetting("Events", false)
     );
+
+    /** Elements removed via the editor popup stay hidden in the editor too (until re-enabled), instead of reappearing as examples. */
+    private final Set<String> editorHiddenElements = new HashSet<>();
 
     private final BooleanSetting armorWarnings = new BooleanSetting("Оповещения о броне", true);
     private final SliderSetting warningVolume = new SliderSetting("Громкость оповещений", 0.5, 0.1, 1.0, 0.1, false)
@@ -294,9 +299,9 @@ public class Hud extends Module {
         }
     }
 
-    /** With the chat open (T) every element is shown as an example so it can be placed. */
+    /** With the chat open (T) every element is shown as an example so it can be placed — except ones removed in this editor session. */
     private boolean shown(String name, boolean chatOpen) {
-        return elements.get(name) || chatOpen;
+        return elements.get(name) || (chatOpen && !this.editorHiddenElements.contains(name));
     }
 
     public boolean isElementEnabled(String name) {
@@ -304,12 +309,22 @@ public class Hud extends Module {
     }
 
     public void setElementEnabled(String name, boolean enabled) {
+        if (enabled) {
+            this.editorHiddenElements.remove(name);
+        }
         for (BooleanSetting bs : elements.settings) {
             if (bs.name.equals(name)) {
                 bs.set(enabled);
                 return;
             }
         }
+    }
+
+    /** Popup "Remove element": disable the element and hide it in the editor right away. */
+    public void removeElement(String name) {
+        this.editorHiddenElements.add(name);
+        this.setElementEnabled(name, false);
+        this.editorHiddenElements.add(name);
     }
 
     public List<String> getElementNames() {

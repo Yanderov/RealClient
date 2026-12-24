@@ -204,7 +204,7 @@ public abstract class PillListElement extends HudElement {
 
     private void pill(Renderer2D r, float px, float py, float w, float alpha, int color, boolean blur) {
         if (usesLiquidGlass()) {
-            r.glass(px, py, w, 37, 11, new Color(255, 255, 255, 10), alpha, 35, 2, 1, blur ? 0.2f : 0.0f, blur ? 25 : 0, true);
+            r.glass(px, py, w, 37, 11, ColorUtil.glassTint(), alpha, 35, 2, 1, blur ? 0.2f : 0.0f, blur ? 25 : 0, true);
         } else if (blur) {
             r.blur(px, py, w, 37, 10, 11, alpha);
         }

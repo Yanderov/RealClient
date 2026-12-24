@@ -35,13 +35,13 @@ public final class RenderUtil {
     }
 
     public static void glass(float x, float y, float width, float height, float radius, MatrixStack matrices) {
-        glass(x, y, width, height, radius, new Color(255, 255, 255, 18), 1.0F,
+        glass(x, y, width, height, radius, ColorUtil.glassTint(), 1.0F,
                 4.0F, 3.5F, 1.0F, 1.0F, matrices);
     }
 
     public static void glass(float x, float y, float width, float height, float radius,
                              float blurStrength, MatrixStack matrices) {
-        glass(x, y, width, height, radius, new Color(255, 255, 255, 18), 1.0F,
+        glass(x, y, width, height, radius, ColorUtil.glassTint(), 1.0F,
                 4.0F, 3.5F, 1.0F, blurStrength, matrices);
     }
 

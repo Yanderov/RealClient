@@ -597,7 +597,7 @@ public final class SimpleTargetHudElement extends HudElement {
 
     private void drawPanel(Renderer2D renderer, float px, float py, float width, float height, float alpha) {
         if (usesLiquidGlass()) {
-            renderer.glass(px, py, width, height, 15f, new Color(255, 255, 255, 10), alpha,
+            renderer.glass(px, py, width, height, 15f, ColorUtil.glassTint(), alpha,
                     65f, 2f, 1f, blurSetting.get() ? 0.2f : 0f, blurSetting.get() ? 35f : 0f, true);
         } else if (backgroundEffect.is("Размытие") && blurSetting.get()) {
             renderer.blurSquircle(px, py, width, height, ClickGui.blurStrengthHud.get().floatValue(),

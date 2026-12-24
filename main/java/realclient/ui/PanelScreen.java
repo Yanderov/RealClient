@@ -126,7 +126,7 @@ public abstract class PanelScreen extends Screen {
                 float y = (screenHeight - panelHeight()) / 2.0F;
                 rect(0, 0, screenWidth, screenHeight, 0, argb(0, 0, 0, 60));
 if (realclient.module.impl.misc.ClickGui.isGlassStyle()) {
-                    this.r.glass(x * k, y * k, panelWidth() * k, panelHeight() * k, 8 * k, new java.awt.Color(255, 255, 255, 10), 1.0F,
+                    this.r.glass(x * k, y * k, panelWidth() * k, panelHeight() * k, 8 * k, ColorUtil.glassTint(), 1.0F,
                             realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
                     rect(x, y, panelWidth(), panelHeight(), 8, ColorUtil.multAlpha(ColorUtil.multDark(accent(), 0.16f), 0.45f));
                 } else {

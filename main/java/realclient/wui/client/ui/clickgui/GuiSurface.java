@@ -30,11 +30,11 @@ final class GuiSurface {
         if (ClickGui.isGlassStyle()) {
             Renderer2D r = WRender.apply(m);
             if (r != null) {
-                r.glass(x, y, w, h, radius, new java.awt.Color(255, 255, 255, 10), alphaMul,
+                r.glass(x, y, w, h, radius, ColorUtil.glassTint(), alphaMul,
                         ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
             }
             RenderUtils.drawRoundedRect(m, x, y, w, h, radius, tint(Math.max(0, (int) (alpha * 0.55f)), alphaMul));
-            int glassEdge = ColorUtil.getColor(255, 255, 255, (int) (90 * alphaMul));
+            int glassEdge = ColorUtil.theme(Math.max(0, Math.min(255, (int) (130 * alphaMul))));
             RenderUtils.drawRoundedRectOutline(m, x, y, w, h, radius, 1f,
                     glassEdge, glassEdge, glassEdge, glassEdge);
             return;

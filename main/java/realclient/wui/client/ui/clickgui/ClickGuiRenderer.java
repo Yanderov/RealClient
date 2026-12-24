@@ -80,7 +80,7 @@ public class ClickGuiRenderer {
             float moduleHeight = ClickGuiLayout.getModuleHeight(module, openProgress);
 
             if (moduleY + moduleHeight + ClickGuiLayout.MODULE_GAP >= contentY && moduleY <= contentY + contentHeight) {
-                Module moduleHover = renderModule(context, mouseX, mouseY, panelX, moduleY, module, openProgress, moduleHeight, colorTheme, alphaMul, shadeColor);
+                Module moduleHover = renderModule(context, mouseX, mouseY, panelX, moduleY, module, openProgress, moduleHeight, colorTheme, alphaMul, shadeColor, contentY, contentY + contentHeight);
                 if (moduleHover != null) {
                     hoveredModule = moduleHover;
                 }
@@ -93,10 +93,10 @@ public class ClickGuiRenderer {
         return hoveredModule;
     }
 
-    private Module renderModule(WContext context, int mouseX, int mouseY, float panelX, float moduleY, Module module, float openProgress, float moduleHeight, int colorTheme, float alphaMul, int shadeColor) {
+    private Module renderModule(WContext context, int mouseX, int mouseY, float panelX, float moduleY, Module module, float openProgress, float moduleHeight, int colorTheme, float alphaMul, int shadeColor, float contentTop, float contentBottom) {
         List<Setting> settings = module.getSettings();
         float enableProgress = state.getEnableProgress(module);
-        renderModuleBackground(context, panelX, moduleY, moduleHeight, enableProgress, colorTheme, shadeColor);
+        renderModuleBackground(context, panelX, moduleY, moduleHeight, enableProgress, colorTheme, shadeColor, contentTop, contentBottom);
 
         String moduleName = Lang.tr(module.getName());
         String bindText = "";
@@ -134,12 +134,18 @@ public class ClickGuiRenderer {
         return null;
     }
 
-    private void renderModuleBackground(WContext context, float panelX, float moduleY, float moduleHeight, float enableProgress, int colorTheme, int shadeColor) {
+    private void renderModuleBackground(WContext context, float panelX, float moduleY, float moduleHeight, float enableProgress, int colorTheme, int shadeColor, float contentTop, float contentBottom) {
         // Same pill tint as HUD rows; an enabled module is a denser pill (like a HUD header).
         // The density follows the enable animation so toggling modules animates smoothly.
+        // Clamp to the panel content rect: an expanded module at the edge must not
+        // spill its pill below the panel (glass draws are not scissor-clipped).
+        float bgY = Math.max(moduleY - 0.5f, contentTop);
+        float bgBottom = Math.min(moduleY - 0.5f + moduleHeight + 1, contentBottom);
+        float bgHeight = bgBottom - bgY;
+        if (bgHeight <= 0.5f) return;
         int pillAlpha = Math.round(GuiSurface.ROW_ALPHA + (GuiSurface.ROW_ON_ALPHA - GuiSurface.ROW_ALPHA) * enableProgress);
-        GuiSurface.panel(context.getMatrices(), panelX + ClickGuiLayout.MODULE_PADDING, moduleY - 0.5f,
-                ClickGuiLayout.MODULE_INNER_WIDTH, moduleHeight + 1, 5,
+        GuiSurface.panel(context.getMatrices(), panelX + ClickGuiLayout.MODULE_PADDING, bgY,
+                ClickGuiLayout.MODULE_INNER_WIDTH, bgHeight, 5,
                 pillAlpha, alphaMul, false);
     }
 

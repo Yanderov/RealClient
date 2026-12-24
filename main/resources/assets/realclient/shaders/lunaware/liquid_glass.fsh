@@ -74,7 +74,7 @@ void main() {
 
     float topShine = clamp(1.0 - (localPoint.y / max(halfSize.y, 1.0) + 1.0) * 0.5, 0.0, 1.0);
     vec3 color = mix(blurred, tintColor.rgb, tintColor.a);
-    vec3 edgeColor = mix(vec3(1.0), tintColor.rgb, 0.28);
+    vec3 edgeColor = mix(vec3(0.9), tintColor.rgb, 0.55);
     color += edgeColor * edge * topShine * shine * 0.15;
     color -= vec3(0.04, 0.06, 0.10) * edge * (1.0 - topShine) * shine * 0.06;
     fragColor = vec4(clamp(color, 0.0, 1.0), mask * opacity);

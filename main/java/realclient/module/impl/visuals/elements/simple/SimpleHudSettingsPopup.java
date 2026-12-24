@@ -43,6 +43,8 @@ public final class SimpleHudSettingsPopup {
     private float lastViewportHeight = MAX_CONTENT_HEIGHT;
     private float maxScroll;
     private Renderer2D layoutRenderer;
+    private float hoverX = -1f;
+    private float hoverY = -1f;
 
     public SimpleHudSettingsPopup() {
         animation.set(0.0);
@@ -71,12 +73,12 @@ public final class SimpleHudSettingsPopup {
 
         float footerY = y + popupHeight - FOOTER_HEIGHT;
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                && inside(mouseX, mouseY, x + OUTER_PAD, footerY + 4f, WIDTH - OUTER_PAD * 2f, FOOTER_HEIGHT - 8f)) {
+                && inside(mouseX, mouseY, x + OUTER_PAD, footerY + 5f, WIDTH - OUTER_PAD * 2f, FOOTER_HEIGHT - 10f)) {
             if (realclient.RealClient.get != null && realclient.RealClient.get.manager != null) {
                 realclient.module.impl.visuals.Hud hud =
                         realclient.RealClient.get.manager.get(realclient.module.impl.visuals.Hud.class);
                 if (hud != null) {
-                    hud.setElementEnabled(owner.name, false);
+                    hud.removeElement(owner.name);
                     hud.savePersistentState();
                 }
             }
@@ -117,6 +119,8 @@ public final class SimpleHudSettingsPopup {
     }
 
     public void update(double mouseX, double mouseY, boolean leftDown, int screenWidth, int screenHeight, HudElement owner) {
+        hoverX = (float) mouseX;
+        hoverY = (float) mouseY;
         lastScreenHeight = screenHeight;
         animation.update();
         animation.run(open ? 1.0 : 0.0, 0.17, Easings.CUBIC_OUT, true);
@@ -165,7 +169,7 @@ public final class SimpleHudSettingsPopup {
         renderer.pushScale(0.94f + progress * 0.06f, x + WIDTH * 0.5f, y + popupHeight * 0.5f);
         try {
             if (owner.usesLiquidGlass()) {
-                renderer.glass(x, y, WIDTH, popupHeight, 14f, new java.awt.Color(255, 255, 255, 12), progress,
+                renderer.glass(x, y, WIDTH, popupHeight, 14f, ColorUtil.glassTint(), progress,
                         65f, 2f, 1f, owner.blurSetting.get() ? 0.2f : 0f,
                         owner.blurSetting.get() ? 35f : 0f, true);
                 renderer.rect(x, y, WIDTH, popupHeight, 14f, ColorUtil.multDark(ColorUtil.theme(115), 0.15f));
@@ -199,12 +203,20 @@ public final class SimpleHudSettingsPopup {
             float footerY = y + popupHeight - FOOTER_HEIGHT;
             float btnX = x + OUTER_PAD;
             float btnW = WIDTH - OUTER_PAD * 2f;
-            renderer.rect(btnX, footerY + 4f, btnW, FOOTER_HEIGHT - 8f, 8f,
-                    ColorUtil.getColor(200, 60, 60, Math.round(70f * progress)));
+            float btnY = footerY + 5f;
+            float btnH = FOOTER_HEIGHT - 10f;
+            boolean removeHovered = hoverX >= btnX && hoverX <= btnX + btnW && hoverY >= btnY && hoverY <= btnY + btnH;
+            renderer.rect(x + OUTER_PAD, footerY + 1f, WIDTH - OUTER_PAD * 2f, 1f, 0.5f,
+                    ColorUtil.getColor(255, 255, 255, Math.round(16f * progress)));
+            renderer.rect(btnX, btnY, btnW, btnH, 9f,
+                    ColorUtil.getColor(removeHovered ? 214 : 172, removeHovered ? 62 : 42, removeHovered ? 66 : 48,
+                            Math.round(235f * progress)));
+            renderer.rect(btnX + 6f, btnY + 1.5f, btnW - 12f, 1f, 0.5f,
+                    ColorUtil.getColor(255, 255, 255, Math.round((removeHovered ? 80f : 40f) * progress)));
             String removeLabel = "Remove element";
             float labelW = renderer.measureText(FontRegistry.SF_MEDIUM, removeLabel, 22f).width;
             renderer.text(FontRegistry.SF_MEDIUM, btnX + (btnW - labelW) / 2.0F,
-                    footerY + FOOTER_HEIGHT / 2.0F + 7f, 22f, removeLabel, ColorUtil.replAlpha(-1, 255));
+                    btnY + btnH / 2.0F + 7f, 22f, removeLabel, ColorUtil.replAlpha(-1, 255));
         } finally {
             renderer.popScale();
             renderer.popAlpha();

@@ -94,7 +94,7 @@ public abstract class HudElement {
 
         drawHudShadow(renderer, x, y, w, h, rounding, alpha);
         if (!isHudRectShader() && isGlobalGlass()) {
-            renderer.glass(x, y, w, h, rounding, new java.awt.Color(255, 255, 255, 10),
+            renderer.glass(x, y, w, h, rounding, ColorUtil.glassTint(),
                     alpha, ClickGui.silaBlurs.get().floatValue(), 2f, 1.0f, 0.2f, 35f, true);
         } else if (!isHudRectShader() && ClickGui.blur.get()) {
             renderer.blur(x, y, w, h, ClickGui.blurStrengthHud.get().floatValue(), rounding, alpha);
@@ -319,7 +319,7 @@ public abstract class HudElement {
             renderer.blur(px, py, width, height, blurRadius, radius, alpha * (1.0f - glassMix));
         }
         if (glassMix > 0.002f) {
-            renderer.glass(px, py, width, height, radius, new java.awt.Color(255, 255, 255, 10),
+            renderer.glass(px, py, width, height, radius, ColorUtil.glassTint(),
                     alpha * glassMix, ClickGui.silaBlurs.get().floatValue(), glassEdgeLight, 1.0f,
                     blurEnabled ? .2f : 0.0f, glassInnerDistortion, blurEnabled);
         }

@@ -127,7 +127,7 @@ public final class SimpleArmorHudElement extends HudElement {
     }
 
     private void drawGlassRowPart(Renderer2D renderer, float px, float py, float width) {
-        renderer.glass(px, py, width, ROW_H, 11f, new Color(255, 255, 255, 10), 1f,
+        renderer.glass(px, py, width, ROW_H, 11f, ColorUtil.glassTint(), 1f,
                 35f, 2f, 1f, blurSetting.get() ? .2f : 0f, blurSetting.get() ? 25f : 0f, true);
         renderer.rect(px, py, width, ROW_H, 11f, ColorUtil.multDark(ColorUtil.theme(75), .15f));
     }

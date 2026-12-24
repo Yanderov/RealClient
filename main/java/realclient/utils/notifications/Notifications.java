@@ -596,7 +596,7 @@ public class Notifications {
             float[][] pills = {{rowX, iconW}, {textPillX, textPillW}};
             for (float[] part : pills) {
                 if (liquidGlass) {
-                    renderer.glass(part[0], rowY, part[1], rowH, radius, new java.awt.Color(255, 255, 255, 10), alpha,
+                    renderer.glass(part[0], rowY, part[1], rowH, radius, ColorUtil.glassTint(), alpha,
                             35f, 2f, 1f, blurEnabled ? 0.2f : 0f, blurEnabled ? 25f : 0f, true);
                 } else if (blurEnabled) {
                     renderer.blur(part[0], rowY, part[1], rowH, 10f * scale, radius, alpha);

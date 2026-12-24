@@ -41,7 +41,7 @@ public final class ContainerStyle {
                 float ph = height * sf;
                 float radius = 6f * sf;
                 if (realclient.module.impl.visuals.Beautify.isGlass()) {
-                    r.glass(px, py, pw, ph, radius, new java.awt.Color(255, 255, 255, 10), appear,
+                    r.glass(px, py, pw, ph, radius, ColorUtil.glassTint(), appear,
                             realclient.module.impl.misc.ClickGui.silaBlurs.get().floatValue(),
                             2f, 1.0f, 0.2f, 35f, true);
                     r.rect(px, py, pw, ph, radius, ColorUtil.multDark(ColorUtil.theme((int) (105 * appear)), 0.42f));
