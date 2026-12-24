@@ -3,7 +3,10 @@ package realclient.ui;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.multiplayer.AddServerScreen;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
+import net.minecraft.client.gui.screen.multiplayer.DirectConnectScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.GameOptionsScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
@@ -29,11 +32,17 @@ public final class MenuBackdrop {
         if (screen instanceof GameMenuScreen) {
             return realclient.module.impl.visuals.Beautify.menuGlass();
         }
+        // Settings from the main menu always get the backdrop; in-world (from pause) only in glass mode,
+        // otherwise vanilla blur over the world stays.
+        if (screen instanceof OptionsScreen || screen instanceof GameOptionsScreen) {
+            return client.world == null || realclient.module.impl.visuals.Beautify.menuGlass();
+        }
         if (client.world != null) return false;
-        return screen instanceof OptionsScreen
-                || screen instanceof GameOptionsScreen
-                || screen instanceof ConnectScreen
-                || screen instanceof DisconnectedScreen;
+        return screen instanceof ConnectScreen
+                || screen instanceof DisconnectedScreen
+                || screen instanceof MultiplayerScreen
+                || screen instanceof AddServerScreen
+                || screen instanceof DirectConnectScreen;
     }
 
     public static void draw(MinecraftClient client) {
@@ -52,7 +61,7 @@ public final class MenuBackdrop {
             try {
                 FrameBlurCache.invalidateSourceSnapshot();
                 renderer.rect(0, 0, width, height, ColorUtil.getColor(0, 0, 0, 255));
-                boolean pause = client.currentScreen instanceof GameMenuScreen;
+                boolean pause = client.currentScreen instanceof GameMenuScreen || client.world != null;
                 if (!pause) {
                     Identifier frame = null;
                     VideoBackground video = VideoBackground.of(VIDEO_RESOURCE);
