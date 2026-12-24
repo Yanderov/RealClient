@@ -76,6 +76,13 @@ public class ModeSetting extends Setting {
       return this.currentMode.equalsIgnoreCase(mode);
    }
 
+   public void set(String mode) {
+      if (mode != null && this.modes.contains(mode)) {
+         this.currentMode = mode;
+         this.index = this.modes.indexOf(mode);
+      }
+   }
+
    public boolean isFavorite(String mode) {
       if (mode == null) return false;
       for (String favorite : this.favoriteModes) {

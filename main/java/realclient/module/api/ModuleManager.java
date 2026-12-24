@@ -101,6 +101,9 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.misc.EventHelper());
       this.module.add(new AutoEat());
       this.module.add(new realclient.module.impl.player.AutoFish());
+      this.module.add(new AutoBp());
+      this.module.add(new AutoDuel());
+      this.module.add(new RwJoiner());
       this.module.add(new AutoArmor());
       this.module.add(new FreeLook());
             this.module.add(new AntiAfk());
