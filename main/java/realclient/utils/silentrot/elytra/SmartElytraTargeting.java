@@ -73,7 +73,7 @@ public final class SmartElytraTargeting {
         this.strength.visibleWhen(() -> owner.isRwNew() && this.overtake.getValue());
         this.attackMode = owner.addRwNew(new ModeSetting("Бить когда", "Перегнал", "Перегнал", "Всегда"));
         this.smart = owner.addRwNew(new BooleanSetting("Умный", true));
-        this.slowdown = owner.addRwNew(new BooleanSetting("Замедление рядом с целью", true));
+        this.slowdown = owner.addBravo(new BooleanSetting("Замедление рядом с целью", true));
         this.autoRocket = owner.addRwNew(new BooleanSetting("Автоматически использовать фейверк", true));
         this.slowdown.setChangeListener(() -> {
             this.clearSlowdown();
@@ -104,6 +104,13 @@ public final class SmartElytraTargeting {
     public static SmartElytraTargeting active() {
         ElytraTarget elytraTargetModule = ElytraTarget.active();
         return elytraTargetModule != null && elytraTargetModule.isRwNew() ? elytraTargetModule.rwNew() : null;
+    }
+
+    /** Slowdown is a standalone ElytraTarget feature (all bypass modes), not tied to the rwNew predictor. */
+    public static SmartElytraTargeting slowdownActive() {
+        ElytraTarget elytraTargetModule = ElytraTarget.active();
+        return elytraTargetModule != null && elytraTargetModule.rwNew().slowdown.getValue()
+            ? elytraTargetModule.rwNew() : null;
     }
 
     public double detectionRange(double var1) {
@@ -229,28 +236,45 @@ public final class SmartElytraTargeting {
     }
 
     public Vec3d applyFlightVelocity(ClientPlayerEntity player, Vec3d vector) {
-        LivingEntity entity = this.target();
-        boolean var4 = player == this.slowdownPlayer && 
-            entity == this.slowdownTarget && 
-            player.age >= this.slowdownTick && 
-            (long) player.age - this.slowdownTick <= 1L;
-        this.clearSlowdown();
-        if (var4 && 
-            this.slowdown.getValue() && 
-            this.flightActive() && 
-            player == MinecraftClient.getInstance().player && 
-            entity != null && 
-            entity.isAlive() && 
-            !entity.isRemoved() && 
-            entity.getEntityWorld() == player.getEntityWorld()) {
-            Vec3d deltaMovement = entity.getVelocity();
-            return player.getEyePos()
-                .distanceTo(entity.getEyePos()
-                .add(deltaMovement)) >= 2.0 ? vector : ElytraPrediction.flightStep(player, Vec3d.fromPolar(player.getPitch(), player.getYaw())
-                .multiply(deltaMovement.length()), 1.0);
-        } else {
+        // Reworked slowdown: continuous chase cap instead of the old one-tick
+        // post-firework window. While pursuing a gliding target we cap our glide
+        // speed to the target's speed (+ closing headroom that shrinks near the
+        // target), so instead of blowing past in one tick we ride in attack
+        // range and the aura gets a hit opportunity on every cooldown.
+        if (!this.slowdown.getValue()
+            || !this.owner.isEnabled()
+            || player == null
+            || player != MinecraftClient.getInstance().player
+            || !player.isGliding()
+            || NEWFreeCam.isActive()) {
             return vector;
         }
+        LivingEntity entity = this.target();
+        if (entity == null
+            || !entity.isAlive()
+            || entity.isRemoved()
+            || !entity.isGliding()
+            || entity.getEntityWorld() != player.getEntityWorld()) {
+            return vector;
+        }
+        Vec3d targetVelocity = entity.getVelocity();
+        double targetSpeed = targetVelocity.length();
+        if (targetSpeed < 1.0E-4) {
+            return vector;
+        }
+        double distance = player.getEyePos().distanceTo(entity.getEyePos().add(targetVelocity));
+        double startDist = 6.0;
+        double fullDist = 2.6;
+        if (distance >= startDist) {
+            return vector;
+        }
+        double t = MathHelper.clamp((distance - fullDist) / (startDist - fullDist), 0.0, 1.0);
+        double capSpeed = targetSpeed * (1.0 + t * 0.6) + 0.05;
+        if (vector.length() <= capSpeed) {
+            return vector;
+        }
+        return ElytraPrediction.flightStep(player, Vec3d.fromPolar(player.getPitch(), player.getYaw())
+            .multiply(capSpeed), 1.0);
     }
 
     public Vec3d aim(LivingEntity entity, double var2, boolean var4) {

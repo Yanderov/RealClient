@@ -20,7 +20,7 @@ public abstract class ElytraTargetGlideMixin {
         if (!(((Object) this) instanceof ClientPlayerEntity player)) {
             return vector;
         }
-        SmartElytraTargeting smart = SmartElytraTargeting.active();
+        SmartElytraTargeting smart = SmartElytraTargeting.slowdownActive();
         return smart != null ? smart.applyFlightVelocity(player, vector) : vector;
     }
 }

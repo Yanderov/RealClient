@@ -51,7 +51,7 @@ public abstract class ElytraTargetFireworkMixin {
         }
         FireworkBoostEvent event = new FireworkBoostEvent(1.5F, 1.5F, this.silentrot$fireworkAge++);
         ElytraPursuit.observeRocket(client.player, (FireworkRocketEntity) (Object) this, event);
-        SmartElytraTargeting smart = SmartElytraTargeting.active();
+        SmartElytraTargeting smart = SmartElytraTargeting.slowdownActive();
         if (smart != null) {
             smart.notifyFirework();
         }
