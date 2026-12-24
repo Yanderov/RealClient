@@ -715,6 +715,16 @@ public class ElytraBooster extends Module {
     public void load(com.google.gson.JsonObject object) {
         super.load(object);
         if (mod.is("Тестовый")) mod.set("ReallyWorld");
+        if (mod.is("ReallyWorld 1.16.5")) mod.set("ReallyWorld");
+        if (mod.is("ReallyWorld 1.21.11")) mod.set("ReallyWorld");
+    }
+
+    /** Source measure(): synthetic firework event factor (value field after table lookup). */
+    public float measure() {
+        if (mc.player == null || mc.world == null) {
+            return 1.5F;
+        }
+        return fireworkBoostFactors(mc.player.getYaw(), mc.player.getPitch())[0];
     }
 
     /** Firework boost factor table (verbatim BravoHvH/Custom logic). */

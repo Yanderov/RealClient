@@ -290,8 +290,9 @@ public final class PendingPredictionState {
         return null;
     }
 
+    /** Source PendingPredictionState.scan: interactive/menu-provider check (sneaking bypasses). */
     public static boolean scan(BlockPos pos) {
-        return mc.world != null && (mc.world.getBlockState(pos).isOf(net.minecraft.block.Blocks.OBSIDIAN) || mc.world.getBlockState(pos).isOf(net.minecraft.block.Blocks.BEDROCK));
+        return mc.world != null && mc.player != null && isInteractive(pos);
     }
 
     public static NeighborEntry pickNeighborEntry(BlockPos pos, Vec3d vec, double value) {
@@ -299,7 +300,7 @@ public final class PendingPredictionState {
     }
 
     public static NeighborEntry gatherNeighborEntry(BlockPos pos, Vec3d vec, double value, boolean flag) {
-        if (!scan(pos)) {
+        if (!CandidatesState.scan(pos)) {
             return null;
         }
         NeighborEntry entry = scanFace(pos, Direction.UP, vec, measure(value), flag);
@@ -311,7 +312,7 @@ public final class PendingPredictionState {
     }
 
     public static NeighborEntry computeNeighborEntry(BlockPos pos, Vec3d vec, double value, boolean flag, Vec3d preferred) {
-        if (mc.world == null || mc.player == null || !scan(pos)) {
+        if (mc.world == null || mc.player == null || !CandidatesState.scan(pos)) {
             return null;
         }
         if (!flag && isPosValid(pos)) {

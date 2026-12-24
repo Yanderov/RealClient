@@ -300,6 +300,10 @@ public final class WallActionBypass extends Module {
     public void onPacketReceive(EventPacket event) {
         if (!event.isReceive()) return;
         if (this.targetCandidate != null) {
+            if (event.getPacket() instanceof net.minecraft.network.packet.s2c.play.PlayerActionResponseS2CPacket ackPacket
+                && ackPacket.sequence() >= this.targetCandidate.elapsed) {
+                this.targetCandidate.running = true;
+            }
             if (event.getPacket() instanceof net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket) {
                 // block updates arrive via ChunkDelta/BlockUpdate below
             }
@@ -594,9 +598,12 @@ public final class WallActionBypass extends Module {
 
     @EventInit
     public void onPlayerMove(EventMotion event) {
+        // Source PlayerMoveEvent.setVec(ZERO) zeroes the pre-move displacement;
+        // RealClient has no pre-move vec event, so velocity is zeroed here instead.
         if (this.isReady() && this.isValid()) {
             event.setYaw(mc.player.getYaw());
             event.setPitch(mc.player.getPitch());
+            mc.player.setVelocity(Vec3d.ZERO);
         }
     }
 

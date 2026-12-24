@@ -129,6 +129,7 @@ public class CrystalAura extends Module {
     private BlockTarget blockTarget;
     private int capacity = -1;
     private final List<CrystalAuraPosTargetState> crystalAuraPosTargetStates = new ArrayList<>();
+    private final CrystalAuraModelState crystalAuraModelState = new CrystalAuraModelState();
     private Vec3d lastVec3;
     private long elapsedMs;
     private BlockPos nextBlockPos;
@@ -147,6 +148,7 @@ public class CrystalAura extends Module {
 
     public CrystalAura() {
         instance = this;
+        realclient.module.impl.misc.CrystalOptimizer.crystalAuraActive = () -> instance != null && instance.enable;
         bypassRw.hidden(() -> !shouldApply());
         bypassCherezWalls.hidden(() -> !shouldApply());
         this.addSettings(
@@ -861,7 +863,7 @@ public class CrystalAura extends Module {
     private void createPos(BlockPos pos, boolean flag) {
         if (this.renderPozitsii.get() && pos != null) {
             if (flag) {
-                // model-state render omitted (CrystalAuraModelState has no Yarn equivalent hook)
+                this.crystalAuraModelState.calculate(Vec3d.ofBottomCenter(pos));
             } else {
                 long time = System.currentTimeMillis();
                 long otherTime = time - 180L;
@@ -1463,6 +1465,9 @@ public class CrystalAura extends Module {
                                                     this.crystalAuraConfig.update(endCrystal.getId(), mc.player.age, this.interpolate());
                                                 }
                                                 this.handleBlockTarget(otherBlockTarget);
+                                                if (this.renderPozitsii.get()) {
+                                                    this.crystalAuraModelState.calculateVec(endCrystal.getEntityPos());
+                                                }
                                                 mc.player.swingHand(Hand.MAIN_HAND);
                                                 this.stopWatchUpdate();
                                                 if (this.matches()) {
@@ -1655,6 +1660,7 @@ public class CrystalAura extends Module {
             if (!this.renderPozitsii.get()) {
                 this.crystalAuraPosTargetStates.clear();
                 this.nextBlockPos = null;
+                this.crystalAuraModelState.clear();
             } else {
                 long time = System.currentTimeMillis();
                 Iterator<CrystalAuraPosTargetState> iterator = this.crystalAuraPosTargetStates.iterator();
@@ -1669,6 +1675,7 @@ public class CrystalAura extends Module {
                         this.renderPosBox(obj, targetState.pos(), alpha, 0xFF2D7DFF);
                     }
                 }
+                this.crystalAuraModelState.onRender3DEvent(obj);
                 this.renderNextBox(obj, time);
             }
         }
@@ -1706,7 +1713,7 @@ public class CrystalAura extends Module {
     }
 
     public boolean render(double delta, double alpha, double scale) {
-        return this.enable && this.renderPozitsii.get();
+        return this.enable && this.renderPozitsii.get() && this.crystalAuraModelState.isValid(delta, alpha, scale);
     }
 
     private void handleBlockTarget(BlockTarget otherBlockTarget) {
@@ -1726,6 +1733,7 @@ public class CrystalAura extends Module {
         this.worldEntry.tick();
         this.uuid = null;
         this.enabled = false;
+        this.crystalAuraModelState.clear();
         this.lastVec3 = null;
         this.elapsedMs = 0L;
         this.crystalAuraSpec.clear();
@@ -1833,6 +1841,7 @@ public class CrystalAura extends Module {
         this.running = false;
         this.locked = false;
         this.clear();
+        this.crystalAuraModelState.clear();
         this.timingEntry = null;
         this.visible = false;
         super.onDisable();
@@ -2021,21 +2030,4 @@ public class CrystalAura extends Module {
         DIG;
     }
 
-    /** CrystalAuraData port (AutoTrap handoff). */
-    static final class CrystalAuraData {
-        private CrystalAuraData() {
-        }
-
-        static boolean isValid() {
-            AutoTrap autoTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                    ? null : realclient.RealClient.get.manager.get(AutoTrap.class);
-            return autoTrapModule != null && autoTrapModule.isValid();
-        }
-
-        static PlayerEntity resolvePlayer() {
-            AutoTrap autoTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                    ? null : realclient.RealClient.get.manager.get(AutoTrap.class);
-            return autoTrapModule == null ? null : autoTrapModule.resolvePlayer();
-        }
-    }
 }

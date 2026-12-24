@@ -74,7 +74,7 @@ public class ElytraTarget extends Module {
     public ElytraTarget() {
         instance = this;
         settings.selected = new ArrayList<>(List.of("Перегон", "Проверять наводку перегона"));
-        this.addSettings(rotation, settings, modPeregona, distance, distancePeredAttakoi, tikiPredikta, znacheniePeregona);
+        this.addSettings(rotation, settings, modPeregona, distance, distancePeredAttakoi, tikiPredikta);
     }
 
     public static ElytraTarget getInstance() {
@@ -285,51 +285,14 @@ public class ElytraTarget extends Module {
         if (entity == mc.player) {
             return entity.getYaw();
         }
-        return entity.getYaw();
+        return entity.getYaw(1.0F);
     }
 
     private float calculateLiving(LivingEntity entity) {
         if (entity == mc.player) {
             return entity.getPitch();
         }
-        return entity.getPitch();
-    }
-
-    /** Entity.collideBoundingBox equivalent: clamp velocity axes against the world. */
-    private Vec3d moveWithCollisions(LivingEntity entity, Vec3d velocity, Box box) {
-        double dx = clampAxis(entity, velocity.x, box, net.minecraft.util.math.Direction.Axis.X);
-        box = box.offset(dx, 0.0, 0.0);
-        double dy = clampAxis(entity, velocity.y, box, net.minecraft.util.math.Direction.Axis.Y);
-        box = box.offset(0.0, dy, 0.0);
-        double dz = clampAxis(entity, velocity.z, box, net.minecraft.util.math.Direction.Axis.Z);
-        return new Vec3d(dx, dy, dz);
-    }
-
-    private double clampAxis(LivingEntity entity, double amount, Box box, net.minecraft.util.math.Direction.Axis axis) {
-        Box moved = switch (axis) {
-            case X -> box.offset(amount, 0.0, 0.0);
-            case Y -> box.offset(0.0, amount, 0.0);
-            case Z -> box.offset(0.0, 0.0, amount);
-        };
-        if (mc.world.isSpaceEmpty(entity, moved)) {
-            return amount;
-        }
-        double lo = 0.0;
-        double hi = amount;
-        for (int i = 0; i < 12; i++) {
-            double mid = (lo + hi) / 2.0;
-            Box trial = switch (axis) {
-                case X -> box.offset(mid, 0.0, 0.0);
-                case Y -> box.offset(0.0, mid, 0.0);
-                case Z -> box.offset(0.0, 0.0, mid);
-            };
-            if (mc.world.isSpaceEmpty(entity, trial)) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        return lo;
+        return entity.getPitch(1.0F);
     }
 
     /** PredictionTicksMustTracker.findVec equivalent. */
@@ -448,20 +411,30 @@ public class ElytraTarget extends Module {
         }
     }
 
-    /** ElytraTargetState.isBoxValid equivalent (block-clipped ray vs box). */
+    /** ElytraTargetState.isBoxValid port: direction from current yaw/pitch, block-clipped reach. */
     private boolean isBoxValid(Box box, float value) {
         Vec3d eye = mc.player.getEyePos();
-        Vec3d direction = mc.player.getRotationVec(1.0F);
+        Vec3d direction = Vec3d.fromPolar(mc.player.getPitch(), mc.player.getYaw());
         Vec3d end = eye.add(direction.multiply(value));
         var hit = mc.world.raycast(new net.minecraft.world.RaycastContext(eye, end,
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player));
         double reach = value;
+        double alpha = MathHelper.square(reach);
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) {
-            reach = Math.sqrt(eye.squaredDistanceTo(hit.getPos()));
+            alpha = eye.squaredDistanceTo(hit.getPos());
+            reach = Math.sqrt(alpha);
             end = eye.add(direction.multiply(reach));
         }
-        return box.contains(eye) || box.raycast(eye, end).isPresent();
+        if (box.contains(eye)) {
+            return alpha >= 0.0;
+        }
+        var clip = box.raycast(eye, end);
+        if (clip.isPresent()) {
+            double distSqr = eye.squaredDistanceTo(clip.get());
+            return distSqr < alpha || alpha == 0.0;
+        }
+        return false;
     }
 
     private Box resolveBounds(LivingEntity otherEntity, Vec3d otherVec) {
