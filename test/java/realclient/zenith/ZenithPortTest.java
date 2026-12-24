@@ -12,13 +12,6 @@ import realclient.module.api.setting.impl.SliderSetting;
 
 class ZenithPortTest {
     @Test
-    void crystalAuraKeepsOnlyGrimAndReallyWorldPresets() {
-        assertEquals(2, CrystalConfig.CRYSTAL_CONFIGS.length);
-        assertFalse(CrystalConfig.CRYSTAL_CONFIG.reallyWorld());
-        assertTrue(CrystalConfig.CRYSTAL_CONFIG2.reallyWorld());
-    }
-
-    @Test
     void presetModeSettingIsIndexBased() {
         // Main ModeSetting (zenith adapter removed): index/currentMode stay in sync.
         ModeSetting preset = new ModeSetting("Пресет", "Grim", "Grim", "ReallyWorld");

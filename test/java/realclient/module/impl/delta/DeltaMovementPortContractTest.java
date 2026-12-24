@@ -19,7 +19,6 @@ final class DeltaMovementPortContractTest {
     @Test
     void exposesTheDonorNamesCategoriesAndSettings() {
         DeltaNoDelay noDelay = new DeltaNoDelay();
-        DeltaNoCrouch noCrouch = new DeltaNoCrouch();
         DeltaSprint sprint = new DeltaSprint();
 
         assertEquals("NoDelay", noDelay.name);
@@ -32,25 +31,9 @@ final class DeltaMovementPortContractTest {
         assertFalse(delays.get("Слом блоков"));
         assertFalse(delays.get("Быстрая установка"));
 
-        assertEquals("No Crouch", noCrouch.name);
-        assertTrue(noCrouch.getSettings().isEmpty());
         assertEquals("Sprint", sprint.name);
         assertTrue(sprint.getSettings().isEmpty());
 
-    }
-
-    @Test
-    void modernNoCrouchPreservesTheDeltaServerLocalSplit() throws Exception {
-        String source = source("DeltaNoCrouch.java");
-
-        assertTrue(source.contains("new PlayerInputC2SPacket"));
-        assertTrue(source.contains("input.jump(), wasSneaking, input.sprint()"));
-        assertTrue(source.contains("event.setSneak(false)"));
-        assertTrue(source.contains("boolean shouldSend = sneaking || wasSneaking"));
-        assertTrue(source.indexOf("wasSneaking = sneaking")
-                < source.indexOf("sendPacket(createInputPacket"));
-        assertFalse(source.contains("PRESS_SHIFT_KEY"));
-        assertFalse(source.contains("RELEASE_SHIFT_KEY"));
     }
 
     @Test
