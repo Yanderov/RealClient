@@ -13,7 +13,11 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -24,6 +28,8 @@ import realclient.event.impl.EventPacket;
 import realclient.event.impl.EventPacketPostSend;
 import realclient.event.impl.EventUpdate;
 import realclient.event.player.EventOnTravelPost;
+import realclient.event.player.EventPostMotion;
+import realclient.event.render.RenderEvent;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
@@ -33,6 +39,8 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.api.setting.impl.StringSetting;
 import realclient.module.impl.combat.AutoMaceTarget;
 import realclient.module.impl.combat.aura.AttackAura;
+import realclient.renderengine.render.Renderer2D;
+import realclient.utils.render.text.FontObject;
 
 /**
  * Dimasik ElytraBooster port: replaces the vanilla firework glide velocity with a
@@ -485,6 +493,10 @@ public class ElytraBooster extends Module {
     public final SliderSetting fallbackSliderSetting = customSlider("40-45 По Y");
 
     private final GrimState grimState = new GrimState();
+    private final GrimGlideState grimGlideState = new GrimGlideState();
+    private final CacheEntry cacheEntry = new CacheEntry();
+    private final CacheEntry cacheEntryValue = new CacheEntry();
+    private static final Logger BOOST_LOGGER = LoggerFactory.getLogger("Dimasik/ElytraTrace");
     private final ArrayDeque<String> queue = new ArrayDeque<>();
     private Object obj;
     private long timestamp;
@@ -553,6 +565,7 @@ public class ElytraBooster extends Module {
 
     @Override
     public void onEnable() {
+        grimGlideState.update();
         grimState.update();
         queue.clear();
         obj = null;
@@ -562,6 +575,7 @@ public class ElytraBooster extends Module {
 
     @Override
     public void onDisable() {
+        grimGlideState.update();
         grimState.refresh();
         queue.clear();
         obj = null;
@@ -570,18 +584,19 @@ public class ElytraBooster extends Module {
 
     @EventInit
     public void onTick(EventUpdate event) {
-        if (!shouldApply()) {
+        if (!shouldApply() && !isVisibleMode()) {
             if (mod.is("GroundedGrim")) {
                 grimState.update();
             } else {
                 grimState.refresh();
             }
-            if (mc.player != null && mc.world != null && mc.player.isGliding()) {
-                if (hasTarget()) {
-                    // grim glide handlePlayer equivalent: nothing extra on tick in source
-                }
+            if (!matches() || mc.player == null || mc.world == null || !mc.player.isGliding()) {
+                grimGlideState.update();
+            } else if (hasTarget()) {
+                grimGlideState.handlePlayer(mc.player);
             }
         } else {
+            grimGlideState.update();
             grimState.refresh();
         }
     }
@@ -590,6 +605,12 @@ public class ElytraBooster extends Module {
     public void onPostPacketSend(EventPacketPostSend event) {
         if (mod.is("GroundedGrim")) {
             grimState.handlePacket(event.getPacket());
+        }
+        if (mc.isOnThread() && event.getPacket() instanceof PlayerMoveC2SPacket playerPacket && playerPacket.changesPosition()) {
+            clearText(
+                "sent-position packetYaw=" + playerPacket.getYaw(Float.NaN) + " packetPitch=" + playerPacket.getPitch(Float.NaN),
+                mc.player == null ? null : mc.player.getVelocity(),
+                new Vec3d(playerPacket.getX(0.0), playerPacket.getY(0.0), playerPacket.getZ(0.0)));
         }
     }
 
@@ -600,7 +621,21 @@ public class ElytraBooster extends Module {
             grimState.processPacket(event.getPacket());
         }
         if (event.getPacket() instanceof PlayerPositionLookS2CPacket) {
-            mc.execute(() -> grimState.update());
+            mc.execute(() -> grimGlideState.update());
+        }
+        if (event.getPacket() instanceof GameMessageS2CPacket chatPacket) {
+            String text = chatPacket.content().getString();
+            String otherText = text.replaceAll("§.", "").toLowerCase(Locale.ROOT);
+            if (otherText.contains("grim") && otherText.contains("failed simulation")) {
+                mc.execute(() -> handleText(text));
+            }
+        }
+    }
+
+    @EventInit
+    public void onPostMotion(EventPostMotion event) {
+        if (!shouldApply() && matches() && mc.player != null) {
+            grimGlideState.handlePlayer(mc.player, event);
         }
     }
 
@@ -608,29 +643,35 @@ public class ElytraBooster extends Module {
     public Vec3d onGlidingVelocity(Vec3d velocity) {
         if (!enable || mc.player == null || mc.world == null) return velocity;
         if (shouldApply() || isVisibleMode()) {
-            grimState.update();
             return velocity;
         }
         if (!matches() || mc.player == null || hasTarget()) {
             if (adaptatsiyaSkorosti.get()) {
                 double value = calculate();
                 if (value >= 0.0) {
-                    grimState.update();
-                    return resolveVec(velocity, value);
+                    grimGlideState.update();
+                    grimState.refresh();
+                    Vec3d adapted = resolveVec(velocity, value);
+                    clearText("travel", velocity, adapted);
+                    return adapted;
                 }
                 if (!canRun()) {
-                    grimState.update();
+                    grimGlideState.update();
+                    grimState.refresh();
                     return velocity;
                 }
             }
             if (mod.is("GroundedGrim")) {
-                return grimState.onElytraMove(velocity);
+                Vec3d grounded = grimState.onElytraMove(velocity);
+                clearText("travel", velocity, grounded);
+                return grounded;
             }
             if (matches() && mc.player != null) {
-                Vec3d boosted = velocity;
+                Vec3d boosted = grimGlideState.applyElytraMove(mc.player, velocity);
                 if (isValidMode()) {
                     boosted = interpolateVec(boosted, mc.player.getYaw(), mc.player.getPitch());
                 }
+                clearText("travel", velocity, boosted);
                 return boosted;
             }
         }
@@ -703,10 +744,11 @@ public class ElytraBooster extends Module {
     private boolean hasTarget() {
         boolean flag = mod.is("ReallyWorldNew");
         if (!flag || !mc.player.isTouchingWater() && (!(mc.player.getPitch() < 3.0F) || mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING))) {
-            grimState.update();
+            grimGlideState.update(!flag);
+            grimGlideState.update(!flag && naborThroughRazgon.get(), razgonBlokTik.get().floatValue());
             return true;
         } else {
-            grimState.update();
+            grimGlideState.update();
             return false;
         }
     }
@@ -794,8 +836,30 @@ public class ElytraBooster extends Module {
                 queue.clear();
                 obj = mc.world;
             }
-            if (queue.size() == 80) {
-                queue.removeFirst();
+            if (mc.player.isGliding()) {
+                if (queue.size() == 80) {
+                    queue.removeFirst();
+                }
+                AttackAura attackAuraModule = AttackAura.getInstance();
+                LivingEntity entity = attackAuraModule == null ? null : attackAuraModule.getTarget();
+                queue.addLast(
+                    "tick=" + mc.player.age
+                        + " stage=" + text
+                        + " mode=" + mod.get()
+                        + " adaptation=" + adaptatsiyaSkorosti.get()
+                        + " limit=" + calculate()
+                        + " range=" + distanceDoTargets.get()
+                        + " aura=" + (attackAuraModule != null && attackAuraModule.enable)
+                        + " target=" + (entity == null ? "none" : entity.getId())
+                        + " distance=" + (entity == null ? -1.0F : mc.player.distanceTo(entity))
+                        + " yaw=" + mc.player.getYaw()
+                        + " pitch=" + mc.player.getPitch()
+                        + " position=" + mc.player.getEntityPos()
+                        + " motion=" + mc.player.getVelocity()
+                        + " input=" + vec
+                        + " output=" + otherVec
+                        + " water=" + mc.player.isTouchingWater()
+                        + " collision=" + mc.player.horizontalCollision);
             }
         } else {
             queue.clear();
@@ -810,7 +874,144 @@ public class ElytraBooster extends Module {
                 long time = System.nanoTime();
                 if (timestamp == 0L || time - timestamp >= 1000000000L) {
                     timestamp = time;
+                    List<String> list = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
+                        ? List.of()
+                        : realclient.RealClient.get.manager.getModules().stream().filter(module -> module.enable).map(module -> module.name).toList();
+                    BOOST_LOGGER.info("[BOOST-SIMULATION] alert={} activeModules={}", text, list);
+                    for (String nextText : queue) {
+                        BOOST_LOGGER.info("[BOOST-TRACE] {}", nextText);
+                    }
                 }
+            }
+        }
+    }
+
+    @EventInit
+    public void onRender2D(RenderEvent event) {
+        if (risovatTekuschiyYaw.get() && mc.player != null && mc.world != null) {
+            int count = (int) this.calculate(mc.player.getYaw());
+            int index = (int) this.calculate(mc.player.getPitch());
+            this.cacheEntry.update(count);
+            this.cacheEntryValue.update(index);
+            float value = event.viewportWidth() / 2.0F;
+            float delta = event.viewportHeight() / 2.0F;
+            drawCacheText(event, "Yaw: ", this.cacheEntry, value, delta + 40.0F);
+            drawCacheText(event, "Pitch: ", this.cacheEntryValue, value, delta + 70.0F);
+        }
+    }
+
+    private void drawCacheText(RenderEvent event, String text, CacheEntry otherCacheEntry, float value, float delta) {
+        String otherText = otherCacheEntry.readText();
+        String nextText = text + otherText + "°";
+        Renderer2D renderer = event.renderer();
+        FontObject font = event.defaultFont();
+        float alpha = value - renderer.measureText(font, nextText, 20.0F).width / 2.0F;
+        int count = 0xFFEBEBEB;
+        renderer.text(font, alpha, delta, 20.0F, text, count);
+        float scale = alpha + renderer.measureText(font, text, 20.0F).width;
+        long time = System.nanoTime();
+        for (int i = 0; i < otherCacheEntry.states.size(); i++) {
+            State state = otherCacheEntry.states.get(i);
+            float offset = scale + renderer.measureText(font, otherText.substring(0, i), 20.0F).width;
+            float factor = state.computeTime(time);
+            float ratio = 1.0F - (float) Math.pow(1.0F - factor, 3.0);
+            if (factor < 1.0F) {
+                // Source also mixes the incoming char toward the theme MAIN colour; plain fade here.
+                renderer.text(font, offset, delta + ratio * 6.0F, 20.0F, state.text, fadeColor(count, 1.0F - ratio));
+                renderer.text(font, offset, delta - 6.0F + ratio * 6.0F, 20.0F, state.label, fadeColor(count, ratio));
+            } else {
+                renderer.text(font, offset, delta, 20.0F, state.label, count);
+            }
+        }
+        float coord = scale + renderer.measureText(font, otherText, 20.0F).width;
+        renderer.text(font, coord, delta, 20.0F, "°", count);
+    }
+
+    private static int fadeColor(int argb, float alpha) {
+        int a = MathHelper.clamp(Math.round(alpha * 255.0F), 0, 255);
+        return (a << 24) | (argb & 0xFFFFFF);
+    }
+
+    private static final class State {
+        private String text;
+        private String label;
+        private long elapsedMs;
+
+        private void update(char ch, long time) {
+            String otherText = Character.toString(ch);
+            if (!this.label.equals(otherText)) {
+                this.text = this.label;
+                this.label = otherText;
+                this.elapsedMs = time;
+            }
+        }
+
+        private State(char ch) {
+            this.text = Character.toString(ch);
+            this.label = this.text;
+            this.elapsedMs = 0L;
+        }
+
+        private float computeTime(long time) {
+            if (this.elapsedMs == 0L) {
+                return 1.0F;
+            }
+            float value = (float) (time - this.elapsedMs) / 1.9E8F;
+            return Math.max(0.0F, Math.min(1.0F, value));
+        }
+    }
+
+    private static final class CacheEntry {
+        private final List<State> states = new ArrayList<>();
+        private String text = "";
+        private Integer count;
+
+        private void processText(String otherText) {
+            if (otherText.length() != this.states.size()) {
+                this.text = otherText;
+                this.clearText(otherText);
+            } else {
+                long time = System.nanoTime();
+                for (int i = 0; i < otherText.length(); i++) {
+                    this.states.get(i).update(otherText.charAt(i), time);
+                }
+                this.text = otherText;
+            }
+        }
+
+        private void update(int index) {
+            String otherText = Integer.toString(index);
+            if (this.text.isEmpty()) {
+                this.text = otherText;
+                this.clearText(otherText);
+            } else {
+                this.count = this.text.equals(otherText) ? null : index;
+                if (!this.matches() && this.count != null) {
+                    String nextText = Integer.toString(this.count);
+                    this.count = null;
+                    this.processText(nextText);
+                }
+            }
+        }
+
+        private boolean matches() {
+            long time = System.nanoTime();
+            for (State state : this.states) {
+                if (state.computeTime(time) < 1.0F) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private String readText() {
+            return this.text;
+        }
+
+        private void clearText(String otherText) {
+            this.states.clear();
+            for (int i = 0; i < otherText.length(); i++) {
+                this.states.add(new State(otherText.charAt(i)));
             }
         }
     }
