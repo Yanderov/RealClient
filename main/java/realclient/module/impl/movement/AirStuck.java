@@ -1,26 +1,36 @@
 package realclient.module.impl.movement;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.EntityPosition;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientTickEndC2SPacket;
+import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import realclient.event.EventInit;
-import realclient.event.impl.EventChangeWorld;
 import realclient.event.impl.EventPacket;
+import realclient.event.impl.EventPacketPostSend;
 import realclient.event.impl.EventUpdate;
+import realclient.event.player.EventInput;
+import realclient.event.player.EventMotion;
 import realclient.event.player.EventPreMotion;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
@@ -28,358 +38,924 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.utils.network.NetworkUtils;
+import realclient.module.impl.combat.CrystalAura;
+import realclient.module.impl.movement.guimove.InventoryPacketHolder;
+import realclient.utils.swap.InventoryUtils;
 
 /**
- * Skycore AirStuck port (gc + rt runtime): freezes the player model in the air.
- * With "Ловить момент" the freeze triggers at the jump peak when descent
- * starts; otherwise it freezes immediately once airborne. In ReallyWorld
- * (network) mode outgoing movement/input packets are intercepted while frozen
- * and silent empty-input / stop-sprint packets are sent instead; server
- * corrections are folded into the anchor and re-held. Optionally swaps the
- * elytra for a chestplate from the inventory at freeze time.
+ * Dimasik AirStuck port: freezes the local player model in air on ReallyWorld —
+ * movement/action packets are queued in AirStuckState and replayed with correct
+ * rotations when an action packet is due. Modes Обычный/ReallyWorld/RwTest.
+ * Compat API kept: onMove/interceptOutgoing/isFrozen/frozenPosition/auraDistance.
  */
 @IModule(name = "AirStuck", description = "Замораживает модель игрока в воздухе", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AirStuck extends Module {
 
-    public static final String NORMAL = "Обычный";
-    public static final String REALLY_WORLD = "ReallyWorld";
+    /** AirStuckState port: queued packets with the yaw/pitch they were captured at. */
+    static final class AirStuckQueue {
+        private record Rotation(Packet<?> packet, float yaw, float pitch) {
+        }
+
+        record Angles(float yaw, float pitch) {
+        }
+
+        private static final List<Rotation> ROTATION_LIST = new ArrayList<>();
+        private static Object obj;
+        private static Object object;
+        private static Object currentObject;
+        private static int count = -1;
+
+        static boolean isValidPacket(Packet<?> packet) {
+            if (packet instanceof PlayerActionC2SPacket actionPacket) {
+                return actionPacket.getAction() == PlayerActionC2SPacket.Action.START_DESTROY_BLOCK
+                    || actionPacket.getAction() == PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK;
+            } else {
+                return packet instanceof PlayerInteractEntityC2SPacket || packet instanceof PlayerInteractBlockC2SPacket;
+            }
+        }
+
+        private static boolean isPacketValid(Packet<?> packet) {
+            return isValidPacket(packet)
+                || packet instanceof PlayerActionC2SPacket actionPacket
+                    && (actionPacket.getAction() == PlayerActionC2SPacket.Action.DROP_ITEM
+                        || actionPacket.getAction() == PlayerActionC2SPacket.Action.DROP_ALL_ITEMS);
+        }
+
+        private static void update(Object otherObj, Object nextObj, Object prevObj, int index) {
+            if (obj != otherObj || object != nextObj || currentObject != prevObj || index < count) {
+                clear();
+            }
+            obj = otherObj;
+            object = nextObj;
+            currentObject = prevObj;
+            count = index;
+        }
+
+        static synchronized Angles computeAngles() {
+            for (Rotation rotation : ROTATION_LIST) {
+                if (isPacketValid(rotation.packet)) {
+                    return new Angles(rotation.yaw, rotation.pitch);
+                }
+            }
+            return null;
+        }
+
+        static synchronized boolean isValid() {
+            return !ROTATION_LIST.isEmpty();
+        }
+
+        static synchronized boolean matchesPacket(Object otherObj, Object nextObj, Object prevObj, int index, Packet<?> packet, float value, float delta) {
+            update(otherObj, nextObj, prevObj, index);
+            if (ROTATION_LIST.size() >= 128) {
+                return false;
+            }
+            ROTATION_LIST.add(new Rotation(packet, value, delta));
+            return true;
+        }
+
+        static synchronized List<Packet<?>> clearPacketList(Object otherObj, Object nextObj, Object prevObj, int index, float value, float delta, boolean flag, boolean active) {
+            update(otherObj, nextObj, prevObj, index);
+            ArrayList<Packet<?>> list = new ArrayList<>();
+            int size = 0;
+            for (Rotation rotation : ROTATION_LIST) {
+                if (isPacketValid(rotation.packet)
+                    && (!Float.isFinite(value) || !Float.isFinite(delta)
+                        || Math.abs(MathHelper.wrapDegrees(rotation.yaw - value)) > 0.001F
+                        || Math.abs(rotation.pitch - delta) > 0.001F)) {
+                    break;
+                }
+                list.add(rotation.packet);
+                size++;
+            }
+            ROTATION_LIST.subList(0, size).clear();
+            return list;
+        }
+
+        static synchronized List<Packet<?>> resolveItems(Object otherObj, Object nextObj, Object prevObj, int index, float value, float delta, boolean flag, boolean active, BooleanSupplier booleanSupplier) {
+            update(otherObj, nextObj, prevObj, index);
+            ArrayList<Packet<?>> list = new ArrayList<>();
+            for (Rotation rotation : ROTATION_LIST) {
+                boolean valid = rotation.packet instanceof PlayerActionC2SPacket actionPacket
+                    && (actionPacket.getAction() == PlayerActionC2SPacket.Action.DROP_ITEM
+                        || actionPacket.getAction() == PlayerActionC2SPacket.Action.DROP_ALL_ITEMS);
+                boolean ready = (isValidPacket(rotation.packet) || valid) && booleanSupplier.getAsBoolean();
+                if (ready
+                    && (!Float.isFinite(value) || !Float.isFinite(delta)
+                        || Math.abs(MathHelper.wrapDegrees(rotation.yaw - value)) > 0.001F
+                        || Math.abs(rotation.pitch - delta) > 0.001F)) {
+                    list.add(new PlayerMoveC2SPacket.LookAndOnGround(rotation.yaw, rotation.pitch, flag, active));
+                    value = rotation.yaw;
+                    delta = rotation.pitch;
+                }
+                list.add(rotation.packet);
+            }
+            ROTATION_LIST.clear();
+            return list;
+        }
+
+        static synchronized void clear() {
+            ROTATION_LIST.clear();
+            currentObject = null;
+            object = null;
+            obj = null;
+            count = -1;
+        }
+    }
+
+    private static final String TEXT = "Свап нагрудника";
+    private static final int OO_ = Integer.MIN_VALUE;
+    private static final float VALUE = 0.001F;
+    private static final int COUNT = Integer.MIN_VALUE;
 
     private static AirStuck instance;
 
-    private final ModeSetting mode = new ModeSetting("Режим", NORMAL, NORMAL, REALLY_WORLD);
-    private final BooleanSetting swapChestplate = new BooleanSetting("Свап нагрудника", false);
-    private final BooleanSetting catchMoment = new BooleanSetting("Ловить момент", true);
-    private final BooleanSetting extraDistance = new BooleanSetting("Доп. дистанция", false);
-    private final SliderSetting attackDistance = new SliderSetting("Дистанция атаки", 3.0, 3.0, 6.0, 0.1)
-            .hidden(() -> !extraDistance.get());
-
-    private boolean frozen;
-    private Vec3d anchor;
-    private Vec3d storedMotion = Vec3d.ZERO;
-    private Vec3d serverPosition;
-    private float serverYaw;
-    private float serverPitch;
-    private float eyeHeight;
-    private ClientPlayerEntity owner;
-    private ClientWorld levelIdentity;
-    private ClientPlayNetworkHandler connectionIdentity;
-    private double peakY = Double.NEGATIVE_INFINITY;
-    private boolean correctionPending;
-    private boolean swapped;
-    private int swappedScreenSlot = -1;
+    private final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный", "ReallyWorld", "RwTest");
+    private final BooleanSetting testFood = new BooleanSetting("Тест еда", false)
+            .hidden(() -> mode.is("ReallyWorld"));
+    private final BooleanSetting air360 = new BooleanSetting("360 AirStuck", false);
+    private final BooleanSetting currentBooleanSetting;
+    private final BooleanSetting lastBooleanSetting;
+    private final SliderSetting currentSliderSetting;
+    private Vec3d vec;
+    private ClientPlayerEntity player;
+    private ClientPlayerEntity localPlayer;
+    private Object obj;
+    private Object object;
+    private Vec3d vec3;
+    private Vec3d currentVec3;
+    private boolean enabled;
+    private boolean running;
+    private boolean ready;
+    private float value;
+    private float amount;
+    private int count;
+    private Packet<?> packet;
+    private int total;
+    private int limit;
+    private boolean visible;
+    private boolean dirty;
+    private boolean locked;
+    private int ticks;
+    private boolean pending;
+    private boolean initialized;
+    private boolean valid;
+    private boolean enabledCurrent;
+    private boolean enabledLast;
+    private int delay;
+    private boolean paused;
+    private boolean muted;
 
     public AirStuck() {
         instance = this;
-        addSettings(mode, swapChestplate, catchMoment, extraDistance, attackDistance);
+        this.currentBooleanSetting = new BooleanSetting(TEXT, false);
+        this.lastBooleanSetting = new BooleanSetting("Дополнительная дистанция", false);
+        this.currentSliderSetting = new SliderSetting("Дистанция", 6.0, 1.0, 6.0, 0.1)
+                .hidden(() -> !lastBooleanSetting.get());
+        this.vec = Vec3d.ZERO;
+        this.total = -1;
+        this.limit = -1;
+        this.ticks = OO_;
+        this.addSettings(mode, air360, testFood, currentBooleanSetting, lastBooleanSetting, currentSliderSetting);
     }
 
     public static AirStuck getInstance() {
         return instance;
     }
 
-    private boolean isNetworkMode() {
-        return mode.is(REALLY_WORLD);
+    public boolean canRun() {
+        return (this.enable || this.paused) && this.shouldApply() && !this.initialized && this.isReady();
+    }
+
+    private boolean shouldApply() {
+        return this.mode.is("ReallyWorld") || this.mode.is("RwTest");
+    }
+
+    private void sendPacket(Packet<?> otherPacket) {
+        Packet<?> nextPacket = this.packet;
+        this.packet = otherPacket;
+        try {
+            if (mc.getNetworkHandler() != null) {
+                mc.getNetworkHandler().sendPacket(otherPacket);
+            }
+            if (otherPacket instanceof ClientTickEndC2SPacket) {
+                this.running = false;
+                this.ready = true;
+            }
+        } finally {
+            this.packet = nextPacket;
+        }
+    }
+
+    private void prepare() {
+        if (this.isReady()) {
+            List<Packet<?>> list = AirStuckQueue.resolveItems(
+                mc.player, mc.world, mc.getNetworkHandler(), mc.player.age,
+                this.value, this.amount, this.enabled, mc.player.horizontalCollision,
+                () -> instance != null && instance.enable);
+            for (Packet<?> otherPacket : list) {
+                this.sendPacket(otherPacket);
+            }
+            if (!list.isEmpty()) {
+                this.sendPacket(new ClientTickEndC2SPacket());
+            }
+            Vec3d otherVec = this.currentVec3 == null ? this.vec3 : this.currentVec3;
+            mc.player.setPosition(otherVec.x, otherVec.y, otherVec.z);
+            mc.player.setVelocity(this.vec);
+            mc.player.setOnGround(this.vec.y <= 0.0 && !mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0.0, -0.05, 0.0)));
+            this.sendPacket(new PlayerInputC2SPacket(mc.player.input.playerInput));
+            boolean flag = sprintingState();
+            if (flag != mc.player.isSprinting()) {
+                this.sendPacket(new ClientCommandC2SPacket(mc.player, mc.player.isSprinting()
+                        ? ClientCommandC2SPacket.Mode.START_SPRINTING : ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+            }
+        }
+        if (this.count > 0) {
+            dispatchChat("Серверных откатов " + this.count);
+        }
+        this.vec3 = this.currentVec3 = null;
+        this.localPlayer = null;
+        this.obj = this.object = null;
+        this.packet = null;
+        this.muted = false;
+        AirStuckQueue.clear();
+        this.running = this.ready = false;
+    }
+
+    private void dispatchChat(String text) {
+        if (mc.player != null) {
+            mc.player.sendMessage(net.minecraft.text.Text.literal(text), false);
+        }
+    }
+
+    private boolean sprintingState() {
+        return mc.player != null && mc.player.isSprinting();
+    }
+
+    private void clear() {
+        this.vec3 = this.currentVec3 = null;
+        this.localPlayer = null;
+        this.obj = this.object = null;
+        this.count = 0;
+        this.packet = null;
+        this.muted = false;
+        AirStuckQueue.clear();
+        this.running = this.ready = false;
+        if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) {
+            this.localPlayer = mc.player;
+            this.obj = mc.world;
+            this.object = mc.getNetworkHandler();
+            this.vec3 = mc.player.getEntityPos();
+            this.vec = mc.player.getVelocity();
+            this.enabled = mc.player.isOnGround();
+            this.value = mc.player.getYaw();
+            this.amount = mc.player.getPitch();
+            this.sendPacket(new PlayerInputC2SPacket(net.minecraft.util.PlayerInput.DEFAULT));
+            if (sprintingState()) {
+                this.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+            }
+        }
+    }
+
+    private boolean isValidProtocol() {
+        return true;
+    }
+
+    private org.joml.Vector2f findVector2f() {
+        CrystalAura crystalAura = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
+                ? null : realclient.RealClient.get.manager.get(CrystalAura.class);
+        if (crystalAura != null && crystalAura.enable) {
+            return new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch());
+        }
+        return null;
+    }
+
+    @EventInit
+    public void onTick(EventUpdate event) {
+        this.ready = false;
+        if (this.initialized && (!this.isReady() || !this.mode.is("RwTest") || !mc.player.isAlive())) {
+            if (this.isReady() && mc.player.isAlive()) {
+                this.update(false, mc.player.getYaw(), mc.player.getPitch());
+            } else {
+                this.handle();
+            }
+            if (this.initialized && !this.mode.is("RwTest")) {
+                this.handle();
+            }
+        }
+        if (this.locked != this.shouldApply()) {
+            if (this.locked) {
+                this.tickPending();
+                this.prepare();
+            }
+            this.locked = this.shouldApply();
+            if (this.locked) {
+                this.clear();
+            } else {
+                this.vec = mc.player == null ? Vec3d.ZERO : mc.player.getVelocity();
+            }
+        }
+        if (this.shouldApply()) {
+            if (!this.isReady()) {
+                if (this.localPlayer != null && this.localPlayer != mc.player) {
+                    this.ticks = Integer.MIN_VALUE;
+                }
+                if (mc.player != null && mc.player.age <= this.ticks) {
+                    return;
+                }
+                this.ticks = Integer.MIN_VALUE;
+                this.apply();
+                this.clear();
+                this.tickPending();
+            }
+            if (!this.isReady() || !mc.player.isAlive()) {
+                return;
+            }
+            if (!this.initialized) {
+                this.dispatch();
+            }
+            if (this.currentBooleanSetting.get() && this.total < 0 && !this.visible && !this.dirty
+                    && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+                this.total = findElytraSlot();
+            }
+        }
+        this.select();
+    }
+
+    private void tickPending() {
+        this.pending = false;
+    }
+
+    private void handle() {
+        this.initialized = false;
+        this.valid = false;
+        this.enabledCurrent = this.enabledLast = false;
+        AirStuckQueue.clear();
+        this.tickPending();
+    }
+
+    private void rebuild() {
+        this.visible = false;
+        this.total = -1;
+    }
+
+    private void apply() {
+        this.rebuild();
+        this.limit = -1;
+        if (!this.enable) {
+            this.player = null;
+        }
+    }
+
+    private void select() {
+        if (this.total >= 0 || this.visible || this.dirty) {
+            if (mc.player == null || mc.player != this.player || mc.world == null || mc.interactionManager == null || !mc.player.isAlive()) {
+                this.apply();
+            } else if (!this.dirty && !this.currentBooleanSetting.get()) {
+                this.rebuild();
+            } else if (mc.currentScreen == null && mc.player.currentScreenHandler == mc.player.playerScreenHandler) {
+                if (!this.visible) {
+                    if (this.dirty) {
+                        if (mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA) || this.calculate() < 0) {
+                            this.apply();
+                            return;
+                        }
+                    } else {
+                        if (!mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+                            this.rebuild();
+                            return;
+                        }
+                        this.total = findElytraSlot();
+                        if (this.total < 0) {
+                            return;
+                        }
+                    }
+                }
+                this.reconcile();
+                if (this.dirty) {
+                    this.apply();
+                }
+            } else {
+                if (this.visible) {
+                    this.rebuild();
+                }
+            }
+        }
     }
 
     @Override
     public void onEnable() {
-        clearState();
+        this.handle();
+        this.ticks = COUNT;
+        this.tickPending();
+        this.rebuild();
+        this.player = mc.player;
+        this.vec = mc.player == null ? Vec3d.ZERO : mc.player.getVelocity();
+        this.locked = this.shouldApply();
+        if (this.locked) {
+            this.clear();
+        }
+        if (this.currentBooleanSetting.get() && mc.player != null && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)) {
+            this.total = findElytraSlot();
+            this.select();
+        }
         super.onEnable();
     }
 
     @Override
     public void onDisable() {
-        restoreMotion(mc.player);
-        clearState();
+        if (this.initialized && this.isReady()) {
+            this.update(false, mc.player.getYaw(), mc.player.getPitch());
+        }
+        this.handle();
+        this.ticks = Integer.MIN_VALUE;
+        this.tickPending();
+        this.rebuild();
+        if (this.locked) {
+            this.prepare();
+        } else if (mc.player != null && mc.player == this.player) {
+            mc.player.setVelocity(this.vec);
+        }
+        this.locked = false;
+        this.vec = Vec3d.ZERO;
+        if (this.limit >= 0 && mc.player != null && mc.player == this.player) {
+            this.dirty = true;
+            this.select();
+        } else {
+            this.apply();
+        }
         super.onDisable();
     }
 
-    private void clearState() {
-        frozen = false;
-        anchor = null;
-        storedMotion = Vec3d.ZERO;
-        serverPosition = null;
-        owner = null;
-        levelIdentity = null;
-        connectionIdentity = null;
-        peakY = Double.NEGATIVE_INFINITY;
-        correctionPending = false;
-        swapped = false;
-        swappedScreenSlot = -1;
-    }
-
-    private boolean validFor(ClientPlayerEntity player) {
-        if (anchor == null || player == null) return false;
-        if (player != owner) return false;
-        if (mc.world != levelIdentity) return false;
-        return mc.getNetworkHandler() == connectionIdentity;
-    }
-
-    private boolean validToFreeze(ClientPlayerEntity player) {
-        return player != null && player.isAlive()
-                && !player.isOnGround()
-                && !player.isGliding()
-                && !player.isTouchingWater()
-                && !player.getAbilities().flying;
-    }
-
-    private void rearm(ClientPlayerEntity player) {
-        if (player != null && player.isOnGround()) {
-            peakY = Double.NEGATIVE_INFINITY;
+    private void update(boolean flag, float delta, float alpha) {
+        if (this.initialized && this.isReady() && !this.muted) {
+            double scale = this.vec3.y;
+            if (!this.enabledCurrent) {
+                AirStuckQueue.Angles angles = AirStuckQueue.computeAngles();
+                if (angles != null) {
+                    delta = angles.yaw();
+                    alpha = angles.pitch();
+                }
+                this.sendPacket(new PlayerMoveC2SPacket.Full(
+                        mc.player.getX(), mc.player.getY(), mc.player.getZ(), delta, alpha, mc.player.isOnGround(), mc.player.horizontalCollision));
+                this.enabledCurrent = true;
+            }
+            List<Packet<?>> list = AirStuckQueue.clearPacketList(
+                mc.player, mc.world, mc.getNetworkHandler(), mc.player.age,
+                Float.NaN, Float.NaN, mc.player.isOnGround(), mc.player.horizontalCollision);
+            for (Packet<?> otherPacket : list) {
+                this.sendPacket(otherPacket);
+            }
+            this.sendPacket(new ClientTickEndC2SPacket());
+            if (AirStuckQueue.isValid()) {
+                this.valid = this.enabledCurrent = false;
+                this.delay = mc.player.age;
+            } else {
+                this.initialized = false;
+                this.valid = false;
+                this.enabledCurrent = this.enabledLast = false;
+                this.clear();
+                this.dispatch();
+                this.tickPending();
+            }
         }
-    }
-
-    private boolean reachedDescent(ClientPlayerEntity player) {
-        if (player.getVelocity().y > 0.001) {
-            peakY = Math.max(peakY, player.getY());
-            return false;
-        }
-        return peakY != Double.NEGATIVE_INFINITY
-                && player.getVelocity().y < 0.0
-                && player.getY() <= peakY + 1.0E-9;
     }
 
     @EventInit
-    public void onTick(EventUpdate event) {
-        ClientPlayerEntity player = mc.player;
-        if (player == null || mc.world == null || mc.getNetworkHandler() == null) {
-            if (frozen) {
-                clearState();
+    public void onMotionEvent(EventMotion motionEvent) {
+        if (this.initialized) {
+            AirStuckQueue.Angles angles = AirStuckQueue.computeAngles();
+            if (angles != null) {
+                motionEvent.setYaw(angles.yaw());
+                motionEvent.setPitch(angles.pitch());
             }
-            return;
         }
-
-        if (correctionPending) {
-            correctionPending = false;
-            restoreAfterServerCorrection(player);
-        }
-
-        if (!frozen) {
-            if (!validToFreeze(player)) {
-                rearm(player);
-                return;
-            }
-            if (catchMoment.get() && !isNetworkMode()) {
-                if (reachedDescent(player)) {
-                    freeze(player);
-                }
-                return;
-            }
-            freeze(player);
-            return;
-        }
-
-        if (!validFor(player)) {
-            restoreMotion(player);
-            clearState();
-            return;
-        }
-        if (swapChestplate.get() && !swapped && wearingElytra(player)) {
-            startChestSwap(player);
-        }
-        hold(player);
     }
 
-    /** Skycore gc post-tick hook (bi event): re-hold the anchor right before movement packets. */
     @EventInit
     public void onPreMotion(EventPreMotion event) {
-        if (!enable || mc.player == null || !frozen) return;
-        hold(mc.player);
-    }
-
-    @EventInit
-    public void onWorldChange(EventChangeWorld event) {
-        clearState();
-    }
-
-    private void freeze(ClientPlayerEntity player) {
-        owner = player;
-        levelIdentity = mc.world;
-        connectionIdentity = mc.getNetworkHandler();
-        anchor = player.getEntityPos();
-        eyeHeight = player.getStandingEyeHeight();
-        storedMotion = player.getVelocity();
-        serverPosition = null;
-        serverYaw = player.getYaw();
-        serverPitch = player.getPitch();
-        frozen = true;
-
-        if (isNetworkMode()) {
-            NetworkUtils.sendSilentPacket(new PlayerInputC2SPacket(PlayerInput.DEFAULT));
-            if (player.isSprinting()) {
-                NetworkUtils.sendSilentPacket(
-                        new ClientCommandC2SPacket(player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+        if (!this.initialized && this.canRun() && !this.muted) {
+            List<Packet<?>> list = AirStuckQueue.resolveItems(
+                mc.player, mc.world, mc.getNetworkHandler(), mc.player.age,
+                this.value, this.amount, this.enabled, mc.player.horizontalCollision,
+                () -> instance != null && instance.enable);
+            boolean flag = mc.player.isUsingItem();
+            if (!list.isEmpty() || flag) {
+                for (Packet<?> otherPacket : list) {
+                    this.sendPacket(otherPacket);
+                    if (otherPacket instanceof PlayerMoveC2SPacket playerPacket) {
+                        this.value = playerPacket.getYaw(this.value);
+                        this.amount = playerPacket.getPitch(this.amount);
+                    }
+                }
+                if (flag) {
+                    this.sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(this.enabled, mc.player.horizontalCollision));
+                }
+                this.sendPacket(new ClientTickEndC2SPacket());
             }
-            hold(player);
-        } else if (catchMoment.get()) {
-            hold(player);
-        }
-
-        if (swapChestplate.get() && wearingElytra(player)) {
-            startChestSwap(player);
-        }
-    }
-
-    private void hold(ClientPlayerEntity player) {
-        if (!frozen || anchor == null || player == null) return;
-        player.setVelocity(Vec3d.ZERO);
-        player.setPos(anchor.x, anchor.y, anchor.z);
-        player.lastX = anchor.x;
-        player.lastY = anchor.y;
-        player.lastZ = anchor.z;
-        player.fallDistance = 0.0;
-    }
-
-    private void restoreMotion(ClientPlayerEntity player) {
-        if (!frozen || player == null) return;
-        swapChestBack(player);
-        player.setVelocity(storedMotion);
-        PlayerInput input = player.input != null ? player.input.playerInput : PlayerInput.DEFAULT;
-        NetworkUtils.sendSilentPacket(new PlayerInputC2SPacket(input));
-        NetworkUtils.sendSilentPacket(new ClientCommandC2SPacket(player,
-                player.isSprinting() ? ClientCommandC2SPacket.Mode.START_SPRINTING
-                        : ClientCommandC2SPacket.Mode.STOP_SPRINTING));
-    }
-
-    /** Skycore rt.move(): frozen players do not move. */
-    public Vec3d onMove(ClientPlayerEntity player, Vec3d velocity) {
-        if (!frozen || !validFor(player)) return velocity;
-        hold(player);
-        return Vec3d.ZERO;
-    }
-
-    public boolean interceptOutgoing(Packet<?> packet) {
-        if (!enable || !frozen || !isNetworkMode()) return false;
-        if (mc.player == null || !validFor(mc.player)) return false;
-        return packet instanceof PlayerMoveC2SPacket || packet instanceof PlayerInputC2SPacket;
-    }
-
-    public void beforeServerCorrection(PlayerPositionLookS2CPacket packet) {
-        if (!frozen || mc.player == null) return;
-        try {
-            serverPosition = EntityPosition.apply(
-                    EntityPosition.fromEntity(mc.player), packet.change(), packet.relatives()).position();
-            anchor = serverPosition;
-            correctionPending = true;
-        } catch (Throwable ignored) {
-        }
-    }
-
-    public void restoreAfterServerCorrection(ClientPlayerEntity player) {
-        if (player != null && frozen) {
-            hold(player);
         }
     }
 
     @EventInit
-    public void onPacket(EventPacket event) {
-        if (event.isSend()) {
-            if (interceptOutgoing(event.getPacket())) {
-                event.cancel();
+    public void onInput(EventInput event) {
+        if (this.initialized && this.isReady()) {
+            if (!this.muted && !this.valid) {
+                this.valid = true;
+            } else {
+                event.setForward(0.0F);
+                event.setStrafe(0.0F);
+                event.setJump(false);
             }
-        } else if (event.getPacket() instanceof PlayerPositionLookS2CPacket correction) {
-            beforeServerCorrection(correction);
+        } else {
+            if (this.shouldApply() && !this.initialized && this.isReady()) {
+                event.setForward(0.0F);
+                event.setStrafe(0.0F);
+                event.setJump(false);
+                this.dispatch();
+            }
         }
     }
 
-    public boolean isFrozen() {
-        return enable && frozen && mc.player != null && validFor(mc.player);
+    private boolean isPacketListValid(Packet<?> otherPacket) {
+        boolean flag = otherPacket instanceof PlayerInteractEntityC2SPacket
+            || otherPacket instanceof PlayerInteractItemC2SPacket
+            || otherPacket instanceof PlayerInteractBlockC2SPacket
+            || otherPacket instanceof PlayerActionC2SPacket
+            || otherPacket instanceof HandSwingC2SPacket
+            || otherPacket instanceof UpdateSelectedSlotC2SPacket
+            || otherPacket instanceof net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
+        if (!flag) {
+            return false;
+        }
+        org.joml.Vector2f otherVec = otherPacket instanceof PlayerInteractEntityC2SPacket
+                ? resolveVector2f() : new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch());
+        org.joml.Vector2f nextVec = this.findVector2f();
+        if (nextVec != null && (otherPacket instanceof PlayerInteractEntityC2SPacket || otherPacket instanceof PlayerInteractBlockC2SPacket)) {
+            otherVec = nextVec;
+        }
+        if (!AirStuckQueue.matchesPacket(mc.player, mc.world, mc.getNetworkHandler(), mc.player.age, otherPacket, otherVec.x, otherVec.y)) {
+            this.update(false, mc.player.getYaw(), mc.player.getPitch());
+            return false;
+        } else {
+            return true;
+        }
     }
 
-    public Vec3d frozenPosition() {
-        return frozen ? anchor : null;
+    private org.joml.Vector2f resolveVector2f() {
+        realclient.module.impl.combat.aura.AttackAura aura = realclient.module.impl.combat.aura.AttackAura.getInstance();
+        return aura != null && aura.enable && aura.getTarget() != null
+            ? new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch())
+            : new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch());
     }
 
-    public Vec3d frozenCameraPosition() {
-        if (!frozen || anchor == null) return null;
-        return anchor.add(0.0, eyeHeight, 0.0);
+    public boolean sync() {
+        if (!this.paused) {
+            this.mode.set("ReallyWorld");
+            this.paused = true;
+            this.onEnable();
+            return true;
+        }
+        return false;
     }
 
-    public boolean shouldSuppressVanillaPosition() {
-        return frozen && isNetworkMode();
+    public void flush() {
+        if (this.paused) {
+            this.onDisable();
+            this.paused = false;
+        }
     }
 
-    public boolean isPausingSwap() {
-        return frozen;
+    public boolean isVisible() {
+        return this.enable && this.lastBooleanSetting.get();
     }
 
-    /** Compat for aura distance overrides: extra attack distance while frozen, else 0. */
+    /** Compat: extra attack distance while frozen-extra is on (used by AttackAura). */
     public static float auraDistance() {
-        AirStuck instance = getInstance();
-        return instance != null && instance.usesExtraAttackDistance()
-                ? (float) instance.extraAttackDistance() : 0.0F;
+        AirStuck stuck = instance;
+        return stuck != null && stuck.enable && stuck.lastBooleanSetting.get() ? stuck.currentSliderSetting.get().floatValue() : 0.0F;
     }
 
     public boolean usesExtraAttackDistance() {
-        return enable && extraDistance.get() && isFrozen();
+        return this.enable && this.lastBooleanSetting.get();
     }
 
-    public double extraAttackDistance() {
-        return attackDistance.get();
+    public float extraAttackDistance() {
+        return auraDistance();
     }
 
-    private boolean wearingElytra(ClientPlayerEntity player) {
-        ItemStack chest = player.getInventory().getStack(38);
-        return chest != null && chest.isOf(Items.ELYTRA);
+    /** Compat: freeze state queries used by StrikeManager/mixins. */
+    public boolean isFrozen() {
+        return this.enable && this.initialized && this.isReady();
     }
 
-    private void startChestSwap(ClientPlayerEntity player) {
-        if (mc.interactionManager == null || player.currentScreenHandler == null
-                || player.currentScreenHandler.syncId != 0) {
-            return;
+    public boolean isFreezing() {
+        return this.enable && this.initialized;
+    }
+
+    public Vec3d frozenPosition() {
+        return this.vec3;
+    }
+
+    public Vec3d frozenCameraPosition() {
+        return this.vec3;
+    }
+
+    public boolean shouldSuppressVanillaPosition() {
+        return isFrozen();
+    }
+
+    public boolean isPausingSwap() {
+        return this.paused;
+    }
+
+    public Vec3d onMove(ClientPlayerEntity player, Vec3d velocity) {
+        return velocity;
+    }
+
+    public boolean interceptOutgoing(Packet<?> packet) {
+        boolean result = matchesPacket(packet);
+        return !result;
+    }
+
+    private boolean isReady() {
+        return this.vec3 != null && mc.player == this.localPlayer && mc.world == this.obj && mc.getNetworkHandler() == this.object;
+    }
+
+    private void advance() {
+        this.initialized = true;
+        this.valid = false;
+        this.enabledCurrent = this.enabledLast = false;
+        this.delay = mc.player.age;
+        this.pending = true;
+        mc.player.setVelocity(this.vec);
+        mc.player.setOnGround(this.enabled);
+        this.sendPacket(new PlayerInputC2SPacket(mc.player.input.playerInput));
+    }
+
+    private void dispatch() {
+        if (this.isReady()) {
+            mc.player.setVelocity(Vec3d.ZERO);
+            mc.player.setPosition(this.vec3.x, this.vec3.y, this.vec3.z);
         }
-        Item[] chestplates = {
-                Items.NETHERITE_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.IRON_CHESTPLATE,
-                Items.GOLDEN_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, Items.LEATHER_CHESTPLATE
-        };
-        int foundScreenSlot = -1;
-        for (int slot = 0; slot < 36; slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
-            if (stack.isEmpty()) continue;
-            for (Item chestplate : chestplates) {
-                if (stack.isOf(chestplate)) {
-                    foundScreenSlot = toScreenSlot(slot);
-                    break;
+    }
+
+    private int calculate() {
+        return this.limit >= 0 && mc.player.playerScreenHandler.getSlot(this.limit).getStack().isOf(Items.ELYTRA)
+            ? this.limit
+            : findElytraSlot();
+    }
+
+    private int findElytraSlot() {
+        for (int i = 0; i < 36; i++) {
+            if (mc.player.getInventory().getStack(i).isOf(Items.ELYTRA)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void reconcile() {
+        this.total = -1;
+        boolean flag = mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+        if (this.dirty != flag) {
+            int index = this.dirty ? this.calculate() : findElytraSlot();
+            if (index >= 0) {
+                if (index >= 0 && index < 9) {
+                    InventoryUtils.click(index, 6, net.minecraft.screen.slot.SlotActionType.SWAP);
+                } else {
+                    InventoryUtils.click(index, 8, net.minecraft.screen.slot.SlotActionType.SWAP);
+                    InventoryUtils.click(6, 8, net.minecraft.screen.slot.SlotActionType.SWAP);
+                    InventoryUtils.click(index, 8, net.minecraft.screen.slot.SlotActionType.SWAP);
+                }
+                if (!this.dirty) {
+                    this.limit = index;
                 }
             }
-            if (foundScreenSlot != -1) break;
         }
-        if (foundScreenSlot == -1) return;
-
-        int syncId = player.currentScreenHandler.syncId;
-        // Pick the chestplate up, put it into the chest slot (6), drop the elytra back.
-        mc.interactionManager.clickSlot(syncId, foundScreenSlot, 0, SlotActionType.PICKUP, player);
-        mc.interactionManager.clickSlot(syncId, 6, 0, SlotActionType.PICKUP, player);
-        mc.interactionManager.clickSlot(syncId, foundScreenSlot, 0, SlotActionType.PICKUP, player);
-        swapped = true;
-        swappedScreenSlot = foundScreenSlot;
     }
 
-    /** Symmetric swap-back on release: elytra from the inventory slot into the chest slot again. */
-    private void swapChestBack(ClientPlayerEntity player) {
-        if (!swapped || swappedScreenSlot < 0) return;
-        swapped = false;
-        if (mc.interactionManager == null || player.currentScreenHandler == null
-                || player.currentScreenHandler.syncId != 0) {
-            swappedScreenSlot = -1;
+    @EventInit
+    public void onPacketSend(EventPacket event) {
+        if (!event.isSend()) {
             return;
         }
-        ItemStack chest = player.getInventory().getStack(38);
-        if (chest != null && chest.isOf(Items.ELYTRA)) {
-            swappedScreenSlot = -1;
+        Packet<?> otherPacket = event.getPacket();
+        if (otherPacket == this.packet) {
             return;
         }
-        int syncId = player.currentScreenHandler.syncId;
-        mc.interactionManager.clickSlot(syncId, swappedScreenSlot, 0, SlotActionType.PICKUP, player);
-        mc.interactionManager.clickSlot(syncId, 6, 0, SlotActionType.PICKUP, player);
-        mc.interactionManager.clickSlot(syncId, swappedScreenSlot, 0, SlotActionType.PICKUP, player);
-        swappedScreenSlot = -1;
+        if (this.initialized) {
+            if (!this.isReady()) {
+                event.cancel();
+                return;
+            }
+            if (otherPacket instanceof ClientTickEndC2SPacket) {
+                return;
+            }
+            if (otherPacket instanceof PlayerMoveC2SPacket playerPacket) {
+                if (this.enabledLast) {
+                    this.enabledLast = false;
+                    event.cancel();
+                } else if (this.valid && !this.enabledCurrent && !this.muted) {
+                    AirStuckQueue.Angles angles = AirStuckQueue.computeAngles();
+                    float delta = angles == null ? playerPacket.getYaw(mc.player.getYaw()) : angles.yaw();
+                    float alpha = angles == null ? playerPacket.getPitch(mc.player.getPitch()) : angles.pitch();
+                    this.enabledCurrent = true;
+                    this.sendPacket(new PlayerMoveC2SPacket.Full(
+                            playerPacket.getX(mc.player.getX()),
+                            playerPacket.getY(mc.player.getY()),
+                            playerPacket.getZ(mc.player.getZ()),
+                            delta, alpha, playerPacket.isOnGround(), mc.player.horizontalCollision));
+                    event.cancel();
+                }
+            } else {
+                if (!this.isPacketListValid(otherPacket)) {
+                    event.cancel();
+                }
+            }
+        } else {
+            if (!this.canRun() || otherPacket == this.packet) {
+                return;
+            }
+            if (this.mode.is("RwTest") && isValidActionPacket(otherPacket)) {
+                this.advance();
+                if (!this.isPacketListValid(otherPacket)) {
+                    event.cancel();
+                }
+                return;
+            }
+            if (isValidActionPacket(otherPacket)) {
+                this.ticks = mc.player.age;
+                this.prepare();
+                event.cancel();
+            } else {
+                if (otherPacket instanceof PlayerMoveC2SPacket && this.muted) {
+                    this.muted = false;
+                    event.cancel();
+                    return;
+                }
+                if (!(otherPacket instanceof PlayerInteractEntityC2SPacket)
+                    && !(otherPacket instanceof PlayerInteractItemC2SPacket)
+                    && !(otherPacket instanceof PlayerInteractBlockC2SPacket)
+                    && !(otherPacket instanceof HandSwingC2SPacket)
+                    && !(otherPacket instanceof UpdateSelectedSlotC2SPacket)
+                    && !(otherPacket instanceof PlayerActionC2SPacket)) {
+                    if (otherPacket instanceof PlayerMoveC2SPacket
+                        || otherPacket instanceof PlayerInputC2SPacket
+                        || otherPacket instanceof ClientCommandC2SPacket
+                        || otherPacket instanceof ClientTickEndC2SPacket) {
+                        return;
+                    }
+                    event.cancel();
+                    return;
+                }
+                org.joml.Vector2f otherVec = otherPacket instanceof PlayerInteractEntityC2SPacket
+                        ? this.resolveVector2f() : new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch());
+                org.joml.Vector2f nextVec = this.findVector2f();
+                if (nextVec != null && (otherPacket instanceof PlayerInteractEntityC2SPacket || otherPacket instanceof PlayerInteractBlockC2SPacket)) {
+                    otherVec = nextVec;
+                }
+                if (!AirStuckQueue.matchesPacket(mc.player, mc.world, mc.getNetworkHandler(), mc.player.age, otherPacket, otherVec.x, otherVec.y)) {
+                    event.cancel();
+                }
+            }
+        }
     }
 
-    private static int toScreenSlot(int inventorySlot) {
-        if (inventorySlot >= 0 && inventorySlot <= 8) return inventorySlot + 36;
-        return inventorySlot;
+    @EventInit
+    public void onPacketPostSend(EventPacketPostSend event) {
+        if (this.canRun() || this.initialized && this.isReady()) {
+            // trace hook: no-op in port
+        }
+        if (this.initialized && event.getPacket() instanceof TeleportConfirmC2SPacket) {
+            this.muted = false;
+        } else {
+            if (this.canRun() && event.getPacket() instanceof TeleportConfirmC2SPacket) {
+                mc.execute(this::dispatch);
+            }
+        }
+    }
+
+    private static boolean isValidActionPacket(Packet<?> otherPacket) {
+        return otherPacket instanceof PlayerActionC2SPacket actionPacket
+            ? actionPacket.getAction() == PlayerActionC2SPacket.Action.DROP_ITEM
+                || actionPacket.getAction() == PlayerActionC2SPacket.Action.DROP_ALL_ITEMS
+            : otherPacket instanceof PlayerInteractEntityC2SPacket
+                || otherPacket instanceof PlayerInteractItemC2SPacket
+                || otherPacket instanceof PlayerInteractBlockC2SPacket;
+    }
+
+    public boolean matchesPacket(Packet<?> otherPacket) {
+        if (otherPacket == this.packet) {
+            return false;
+        }
+        if (this.initialized) {
+            if (!this.isReady()) {
+                return false;
+            }
+            if (otherPacket instanceof ClientTickEndC2SPacket) {
+                return true;
+            }
+            if (otherPacket instanceof PlayerMoveC2SPacket playerPacket) {
+                if (this.enabledLast) {
+                    this.enabledLast = false;
+                    return false;
+                } else if (this.valid && !this.enabledCurrent && !this.muted) {
+                    AirStuckQueue.Angles angles = AirStuckQueue.computeAngles();
+                    float delta = angles == null ? playerPacket.getYaw(mc.player.getYaw()) : angles.yaw();
+                    float alpha = angles == null ? playerPacket.getPitch(mc.player.getPitch()) : angles.pitch();
+                    this.enabledCurrent = true;
+                    this.sendPacket(new PlayerMoveC2SPacket.Full(
+                            playerPacket.getX(mc.player.getX()),
+                            playerPacket.getY(mc.player.getY()),
+                            playerPacket.getZ(mc.player.getZ()),
+                            delta, alpha, playerPacket.isOnGround(), mc.player.horizontalCollision));
+                    return false;
+                } else {
+                    return true;
+                }
+            } else {
+                return this.isPacketListValid(otherPacket);
+            }
+        } else {
+            if (!this.canRun() || otherPacket == this.packet) {
+                return false;
+            }
+            if (this.mode.is("RwTest") && isValidActionPacket(otherPacket)) {
+                this.advance();
+                return this.isPacketListValid(otherPacket);
+            }
+            if (isValidActionPacket(otherPacket)) {
+                this.ticks = mc.player.age;
+                this.prepare();
+                return false;
+            } else {
+                if (otherPacket instanceof PlayerMoveC2SPacket && this.muted) {
+                    this.muted = false;
+                    return false;
+                }
+                if (!(otherPacket instanceof PlayerInteractEntityC2SPacket)
+                    && !(otherPacket instanceof PlayerInteractItemC2SPacket)
+                    && !(otherPacket instanceof PlayerInteractBlockC2SPacket)
+                    && !(otherPacket instanceof HandSwingC2SPacket)
+                    && !(otherPacket instanceof UpdateSelectedSlotC2SPacket)
+                    && !(otherPacket instanceof PlayerActionC2SPacket)) {
+                    return otherPacket instanceof PlayerMoveC2SPacket
+                        || otherPacket instanceof PlayerInputC2SPacket
+                        || otherPacket instanceof ClientCommandC2SPacket
+                        || otherPacket instanceof ClientTickEndC2SPacket;
+                }
+                org.joml.Vector2f otherVec = otherPacket instanceof PlayerInteractEntityC2SPacket
+                        ? this.resolveVector2f() : new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch());
+                org.joml.Vector2f nextVec = this.findVector2f();
+                if (nextVec != null && (otherPacket instanceof PlayerInteractEntityC2SPacket || otherPacket instanceof PlayerInteractBlockC2SPacket)) {
+                    otherVec = nextVec;
+                }
+                return AirStuckQueue.matchesPacket(mc.player, mc.world, mc.getNetworkHandler(), mc.player.age, otherPacket, otherVec.x, otherVec.y);
+            }
+        }
+    }
+
+    public Boolean handleValue(boolean flag) {
+        if (!this.mode.is("RwTest")
+            || !this.canRun()
+            || this.muted
+            || mc.interactionManager == null
+            || !mc.player.isAlive()
+            || mc.player.currentScreenHandler != mc.player.playerScreenHandler
+            || !mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+            return null;
+        }
+        if (mc.player.getMainHandStack().isEmpty()) {
+            return false;
+        }
+        int index = mc.player.getInventory().getSelectedSlot();
+        boolean active = true;
+        if (active) {
+            this.advance();
+            mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, 36 + index, flag ? 1 : 0, SlotActionType.THROW, mc.player);
+            return true;
+        }
+        mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, 36 + index, flag ? 1 : 0, SlotActionType.THROW, mc.player);
+        return true;
+    }
+
+    public void clearPositionMoveRotation(Vec3d position, Vec3d deltaMovement, java.util.Set<net.minecraft.network.packet.s2c.play.PositionFlag> flags) {
+        // Caller passes the absolute corrected position (Mojang PositionMoveRotation.calculateAbsolute equivalent).
+        if (this.canRun() || this.initialized && this.isReady()) {
+            Vec3d otherPos = position;
+            this.currentVec3 = otherPos;
+            this.vec3 = this.currentVec3;
+            this.vec = deltaMovement;
+            this.count++;
+            this.muted = true;
+            if (this.initialized) {
+                this.delay = mc.player.age;
+                this.valid = false;
+                this.enabledCurrent = false;
+                this.enabledLast = true;
+            } else {
+                AirStuckQueue.clear();
+            }
+        }
     }
 }

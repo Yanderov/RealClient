@@ -53,6 +53,8 @@
     "MouseScrollMixin",
     "MouseAccessor",
     "ClientPlayerInteractionManagerAccessor",
+    "KeyBindingAccessor",
+    "FireworkRocketShooterAccessor",
     "ClickSlotC2SPacketAccessor",
     "ScreenHandlerSlotUpdateS2CPacketAccessor",
     "ClientPlayerInteractionManagerMixin",

@@ -21,9 +21,14 @@ public abstract class ElytraTargetGlideMixin {
             return velocity;
         }
         ElytraTarget target = ElytraTarget.getInstance();
+        realclient.module.impl.movement.ElytraBooster booster = realclient.module.impl.movement.ElytraBooster.getInstance();
+        Vec3d result = velocity;
         if (target != null && target.enable) {
-            return target.onGlidingVelocity(velocity);
+            result = target.onGlidingVelocity(result);
         }
-        return velocity;
+        if (booster != null && booster.enable) {
+            result = booster.onGlidingVelocity(result);
+        }
+        return result;
     }
 }

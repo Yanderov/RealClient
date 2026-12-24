@@ -50,6 +50,7 @@ import realclient.module.api.IModule;
 import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.HueSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
@@ -99,28 +100,34 @@ public final class Chams extends Module {
 
     private BufferAllocator chamsAllocator;
 
+    // Настройки — verbatim из Dimasik ChamsModule (имена/дефолты/шаги). ColorSetting -> HueSetting,
+    // MultiSelect -> MultiBooleanSetting; видимость — оригинал computeSliderSetting(pred) прятал при pred=true,
+    // наш hidden(pred) делает то же, поэтому предикаты инвертированы относительно оригинала.
     private final MultiBooleanSetting targets = new MultiBooleanSetting("Цели",
             new BooleanSetting("Игроков", true),
             new BooleanSetting("Друзей", true),
             new BooleanSetting("Мобов", true),
             new BooleanSetting("Себя", false),
             new BooleanSetting("Невидимых", true));
-    private final ModeSetting mode = new ModeSetting("Режим", "Кристалл", "Кристалл", "Войд", "Обводка");
+    private final ModeSetting mode = new ModeSetting("Режим", "Свечение", "Свечение", "Войд", "Обводка");
     private final ModeSetting depth = new ModeSetting("Глубина", "Гибрид", "Гибрид", "По сцене", "Сквозь стены");
-    private final BooleanSetting hideArmorAndItems = new BooleanSetting("Скрывать броню и предметы", true);
+    private final BooleanSetting hideArmorAndItems = (BooleanSetting) new BooleanSetting("Скрывать броню и предметы", true)
+            .hidden(() -> !mode.is("Свечение"));
     private final BooleanSetting hideVanillaShadow = new BooleanSetting("Скрывать ванильную тень", true);
     private final SliderSetting distance = new SliderSetting("Дистанция", 96.0, 8.0, 256.0, 1.0);
     private final BooleanSetting autoColorUnder = new BooleanSetting("Авто цвет под тему", true);
-    private final ModeSetting topAccent = (ModeSetting) new ModeSetting("Верхний акцент", "Default",
-            "Default", "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
+    private final HueSetting topAccent = (HueSetting) new HueSetting("Верхний акцент", hueOf(-14757377), saturationOf(-14757377), brightnessOf(-14757377))
             .hidden(() -> autoColorUnder.get());
-    private final ModeSetting bottomAccent = (ModeSetting) new ModeSetting("Нижний акцент", "Default",
-            "Default", "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
-            .hidden(() -> autoColorUnder.get());
+    private final HueSetting bottomAccent = (HueSetting) new HueSetting("Нижний акцент", hueOf(-3068161), saturationOf(-3068161), brightnessOf(-3068161))
+            .hidden(() -> autoColorUnder.get() || mode.is("Свечение"));
+    private final SliderSetting glow = (SliderSetting) new SliderSetting("Свечение", 1.2, 0.0, 3.0, 0.05)
+            .hidden(() -> !mode.is("Свечение"));
+    private final SliderSetting glowRadius = (SliderSetting) new SliderSetting("Радиус свечения", 1.4, 0.5, 4.0, 0.1)
+            .hidden(() -> !mode.is("Свечение"));
     private final SliderSetting intensity = new SliderSetting("Интенсивность", 1.35, 0.35, 3.0, 0.05);
     private final SliderSetting opacity = new SliderSetting("Прозрачность", 1.0, 0.25, 1.0, 0.01);
     private final SliderSetting refraction = (SliderSetting) new SliderSetting("Преломление", 0.72, 0.35, 1.15, 0.01)
-            .hidden(() -> mode.is("Обводка"));
+            .hidden(() -> !mode.is("Войд"));
 
     private final Map<LivingEntity, LivingEntityRenderState> playerStates = new java.util.IdentityHashMap<>();
     private final java.util.Set<LivingEntity> activeEntities = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -149,7 +156,29 @@ public final class Chams extends Module {
 
     public Chams() {
         addSettings(new Setting[]{targets, mode, depth, hideArmorAndItems, hideVanillaShadow, distance,
-                autoColorUnder, topAccent, bottomAccent, intensity, opacity, refraction});
+                autoColorUnder, topAccent, bottomAccent, intensity, opacity, glow, glowRadius, refraction});
+    }
+
+    private static float[] hsbOf(int argb) {
+        return java.awt.Color.RGBtoHSB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, null);
+    }
+
+    private static float hueOf(int argb) {
+        return hsbOf(argb)[0] * 106.0F;
+    }
+
+    private static float saturationOf(int argb) {
+        return hsbOf(argb)[1];
+    }
+
+    private static float brightnessOf(int argb) {
+        return hsbOf(argb)[2];
+    }
+
+    private static int hueArgb(HueSetting setting) {
+        java.awt.Color c = setting.getColor();
+        int a = setting.getAlpha255();
+        return (a << 24) | (c.getRed() << 16) | (c.getGreen() << 8) | c.getBlue();
     }
 
     private void closeGpuBuffers() {
@@ -475,31 +504,28 @@ public final class Chams extends Module {
     }
 
     private void prepareFrameStyle() {
+        // Миграция старых режимов оригинала (refresh() в Dimasik): Void -> Войд, Crystal/Кристалл -> Свечение.
+        if ("Void".equals(mode.get())) {
+            mode.set("Войд");
+        } else if ("Crystal".equals(mode.get()) || "Кристалл".equals(mode.get())) {
+            mode.set("Свечение");
+        }
         frameMode = mode.is("Войд") ? 1 : mode.is("Обводка") ? 2 : 0;
         frameDepthPass = depth.is("По сцене") ? 0.0F : depth.is("Сквозь стены") ? 1.0F : 2.0F;
         frameIntensity = intensity.get().floatValue();
         frameOpacity = opacity.get().floatValue();
         frameRefraction = refraction.get().floatValue();
-        if (autoColorUnder.get()) {
+        // Оригинал: верх = MAIN (или цвет1), низ = MAIN_TWO (или цвет2); в Void/Outline оба = цвет2.
+        if (frameMode != 0) {
+            frameTopColor = autoColorUnder.get() ? Renderer2D.ColorUtil.getClientColor2() : hueArgb(bottomAccent);
+            frameBottomColor = frameTopColor;
+        } else if (autoColorUnder.get()) {
             frameTopColor = Renderer2D.ColorUtil.getClientColor();
             frameBottomColor = Renderer2D.ColorUtil.getClientColor2();
         } else {
-            frameTopColor = accentColor(topAccent.get(), Renderer2D.ColorUtil.getClientColor(), 0xFF1ED1FF);
-            frameBottomColor = accentColor(bottomAccent.get(), Renderer2D.ColorUtil.getClientColor2(), 0xFFD12EFF);
+            frameTopColor = hueArgb(topAccent);
+            frameBottomColor = hueArgb(bottomAccent);
         }
-    }
-
-    private int accentColor(String preset, int themeColor, int defaultColor) {
-        return switch (preset) {
-            case "Theme" -> themeColor;
-            case "Purple" -> 0xFFA855F7;
-            case "Red" -> 0xFFFF4D4D;
-            case "Green" -> 0xFF4DFF88;
-            case "Blue" -> 0xFF4DA6FF;
-            case "Gold" -> 0xFFFFC14D;
-            case "Cyan" -> 0xFF4DFFF2;
-            default -> defaultColor;
-        };
     }
 
     private void setupModelMatrix(MatrixStack matrices, LivingEntityRenderState state,

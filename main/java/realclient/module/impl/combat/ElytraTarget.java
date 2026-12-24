@@ -1,445 +1,343 @@
 package realclient.module.impl.combat;
 
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderPipeline.Snippet;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.vertex.VertexFormat.DrawMode;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.util.Identifier;
+import net.minecraft.item.Items;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Matrix4f;
 import realclient.event.EventInit;
 import realclient.event.impl.EventUpdate;
-import realclient.event.render.EventRender3D;
+import realclient.event.render.WorldRenderEvent;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
-import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.ListSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
-import realclient.renderengine.render.Renderer2D;
 import realclient.module.impl.combat.aura.AttackAura;
 
 /**
- * Skycore ElytraTarget port: predicts the aura target's future position while
- * gliding (look-vector, movement-delta or Bravoffa head-rotation modes), keeps
- * motion-compatibility gating for ElytraMotion, and renders the predicted
- * position as a square or player-sized box with a smoothed visual position.
- * The gliding-velocity slowdown uses the exact tz flight simulation
- * (flightRaw/flightStep/limitResponseSpeed, constants decoded) hooked into
- * LivingEntity.calcGlidingVelocity; hh/hi booster branches stay inactive.
+ * Dimasik ElytraTarget port: перегон (overtake prediction) of the aura target while
+ * both players glide. Modes: Обычный (aim-point along view vector scaled by
+ * "Значение перегона") and Умный (tick simulation with collision). Compat API kept
+ * for AttackAura/StrikeManager: predict/predictDonor/attackRange/getInstance.
  */
-@IModule(name = "ElytraTarget", description = "Преследует игрока на элитрах", category = Category.COMBAT, bind = -1)
+@IModule(name = "ElytraTarget", description = "Наведение и перегон цели на элитрах", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ElytraTarget extends Module {
+    private static ElytraTarget instance;
 
-    private static ElytraTarget INSTANCE;
+    private final ModeSetting rotation = new ModeSetting("Ротация", "Быстрая", "Быстрая", "Текущая");
+    private final ListSetting settings = new ListSetting("Настройки",
+            "Перегон", "Проверять наводку перегона", "Бить после перегона", "Отображать хитбокс");
+    private final ModeSetting modPeregona = new ModeSetting("Мод перегона", "Обычный", "Обычный", "Умный")
+            .hidden(() -> !settings.isSelected("Перегон"));
+    private final SliderSetting distance = new SliderSetting("Дистанция", 3.0, 1.0, 5.0, 0.1);
+    private final SliderSetting distancePeredAttakoi = new SliderSetting("Дистанция перед аттакой", 30.0, 1.0, 60.0, 1.0);
+    private final SliderSetting tikiPredikta = new SliderSetting("Тики предикта", 3.0, 1.0, 20.0, 1.0)
+            .hidden(() -> !(settings.isSelected("Перегон") && modPeregona.is("Умный")));
+    private final SliderSetting znacheniePeregona = new SliderSetting("Значение перегона", 3.7, 1.0, 6.0, 0.1)
+            .hidden(() -> !(settings.isSelected("Перегон") && modPeregona.is("Обычный")));
 
-    public static Vec3d predictPos = Vec3d.ZERO;
+    /** Compat: attack distance slider used by AttackAura.attackDistance(). */
+    public final SliderSetting attackRange = distance;
 
-    public final SliderSetting attackRange = new SliderSetting("Дистанция атаки", 3.0, 1.0, 5.0, 0.1);
-    public final ModeSetting predictionMode = new ModeSetting("Режим предикта", "По взгляду", "По взгляду", "По движению", "Bravoffa");
-    public final SliderSetting jarPredictStrength = new SliderSetting("Сила предикта", 3.0, 1.5, 10.0, 0.5);
-    public final BooleanSetting drawPredict = new BooleanSetting("Рендерить предикт", true);
-    public final BooleanSetting slowdown = new BooleanSetting("Замедление", true);
-    public final ModeSetting marker = new ModeSetting("Отображение", "Модель игрока", "Квадрат", "Модель игрока");
-    public final BooleanSetting filled = new BooleanSetting("Filled", false)
-            .hidden(() -> !marker.is("Квадрат"));
-    public final SliderSetting fillOpacity = new SliderSetting("Opacity", 35.0, 0.0, 100.0, 1.0)
-            .hidden(() -> !(filled.get() && marker.is("Квадрат")));
-
-    private LivingEntity visualTarget;
-    private Vec3d currentVisualPos = Vec3d.ZERO;
-    private Vec3d previousVisualPos = Vec3d.ZERO;
-    private int visualTick;
-    private boolean responsePending;
-
-    private BufferAllocator allocator;
-    private VertexConsumerProvider.Immediate immediate;
-
-    private static final RenderPipeline LINE_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(new Snippet[]{RenderPipelines.POSITION_COLOR_SNIPPET})
-                    .withLocation(Identifier.of("realclient", "elytra_target_line"))
-                    .withVertexFormat(VertexFormats.POSITION_COLOR, DrawMode.LINES)
-                    .withCull(false)
-                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                    .withDepthWrite(false)
-                    .withBlend(BlendFunction.LIGHTNING)
-                    .build());
-    private static final RenderLayer LINE_LAYER = RenderLayer.of("elytra_target_line",
-            RenderSetup.builder(LINE_PIPELINE).expectedBufferSize(1024).translucent().build());
-
-    private static final RenderPipeline FILL_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(new Snippet[]{RenderPipelines.POSITION_COLOR_SNIPPET})
-                    .withLocation(Identifier.of("realclient", "elytra_target_fill"))
-                    .withVertexFormat(VertexFormats.POSITION_COLOR, DrawMode.QUADS)
-                    .withCull(false)
-                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                    .withDepthWrite(false)
-                    .withBlend(BlendFunction.LIGHTNING)
-                    .build());
-    private static final RenderLayer FILL_LAYER = RenderLayer.of("elytra_target_fill",
-            RenderSetup.builder(FILL_PIPELINE).expectedBufferSize(2048).translucent().build());
+    private Box box;
+    private LivingEntity entity;
+    private int count = -1;
+    private Vec3d vec;
 
     public ElytraTarget() {
-        INSTANCE = this;
-        addSettings(attackRange, predictionMode, jarPredictStrength, drawPredict, slowdown, marker, filled, fillOpacity);
+        instance = this;
+        settings.selected = new ArrayList<>(List.of("Перегон", "Проверять наводку перегона"));
+        this.addSettings(rotation, settings, modPeregona, distance, distancePeredAttakoi, tikiPredikta, znacheniePeregona);
     }
 
     public static ElytraTarget getInstance() {
-        return INSTANCE;
+        return instance;
     }
 
-    /** Skycore ck.aura(): the combat aura module, or null. */
-    public static AttackAura aura() {
-        return AttackAura.getInstance();
+    public Vec3d resolveVec(LivingEntity otherEntity) {
+        if (otherEntity == null || mc.player == null) {
+            return null;
+        }
+        if (this.entity == otherEntity && this.count == mc.player.age) {
+            return this.vec;
+        }
+        this.entity = otherEntity;
+        this.count = mc.player.age;
+        this.vec = this.buildVec(otherEntity);
+        return this.vec;
+    }
+
+    public boolean select() {
+        return this.enable
+            && mc.player != null
+            && mc.player.isGliding()
+            && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+    }
+
+    public boolean isValidLiving(LivingEntity otherEntity) {
+        return !this.isReady();
+    }
+
+    public boolean isEntityValid(LivingEntity otherEntity) {
+        Vec3d otherVec = this.resolveVec(otherEntity);
+        if (otherVec == null) {
+            return false;
+        }
+        Box otherBox = new Box(
+            otherVec.x - otherEntity.getWidth() / 2.0F,
+            otherVec.y,
+            otherVec.z - otherEntity.getWidth() / 2.0F,
+            otherVec.x + otherEntity.getWidth() / 2.0F,
+            otherVec.y + otherEntity.getHeight(),
+            otherVec.z + otherEntity.getWidth() / 2.0F
+        );
+        boolean flag = !this.settings.isSelected("Перегон")
+            || !this.settings.isSelected("Проверять наводку перегона")
+            || isBoxValid(otherBox, this.distance.get().floatValue() * 2.0F);
+        boolean active = !this.settings.isSelected("Перегон")
+            || !this.settings.isSelected("Бить после перегона")
+            || mc.player.squaredDistanceTo(otherVec) <= this.distance.get() * this.distance.get();
+        return flag && active;
+    }
+
+    private Vec3d buildVec(LivingEntity otherEntity) {
+        Vec3d smart = null;
+        if (modPeregona.is("Умный")) {
+            smart = smartPredict(otherEntity, tikiPredikta.get().intValue());
+        }
+        if (modPeregona.is("Обычный")) {
+            Vec3d otherVec = buildVecSimple(otherEntity, znacheniePeregona.get().floatValue());
+            if (this.settings.isSelected("Отображать хитбокс")) {
+                this.box = this.resolveBounds(otherEntity, otherVec);
+            }
+            return otherVec;
+        } else if (smart != null) {
+            if (this.settings.isSelected("Отображать хитбокс")) {
+                this.box = this.resolveBounds(otherEntity, smart);
+            }
+            return smart;
+        } else {
+            return null;
+        }
+    }
+
+    /** PredictionTicksMustTracker.buildVec equivalent: aim point along the view vector. */
+    private static Vec3d buildVecSimple(LivingEntity entity, float value) {
+        return entity.getEntityPos()
+            .add(0.0, entity.getHeight() / 2.0F + 0.5F, 0.0)
+            .add(entity.getRotationVec(1.0F).multiply(value));
+    }
+
+    /** PredictionTicksMustTracker.interpolateTargetCandidate equivalent (glide physics loop). */
+    private Vec3d smartPredict(LivingEntity entity, int ticks) {
+        if (mc.player == null || mc.world == null) {
+            return null;
+        }
+        Vec3d vec = entity.getEntityPos();
+        Box box = entity.getBoundingBox();
+        Vec3d velocity = entity.getVelocity();
+        float yaw = entity.getYaw();
+        float pitch = entity.getPitch();
+        float yawDelta = MathHelper.wrapDegrees(0.0F);
+        float pitchDelta = 0.0F;
+        double gravity = entity.getAttributeValue(EntityAttributes.GRAVITY);
+        boolean slowFalling = entity.hasStatusEffect(StatusEffects.SLOW_FALLING);
+        for (int i = 0; i < ticks; i++) {
+            double g = slowFalling && velocity.y <= 0.0 ? Math.min(gravity, 0.01) : gravity;
+            yaw += yawDelta;
+            pitch = MathHelper.clamp(pitch + pitchDelta, -90.0F, 90.0F);
+            yawDelta *= 0.8F;
+            pitchDelta *= 0.8F;
+            velocity = flightStep(velocity, yaw, pitch, g);
+            Vec3d moved = velocity.x == 0.0 && velocity.y == 0.0 && velocity.z == 0.0 ? velocity
+                    : moveWithCollisions(entity, velocity, box);
+            box = box.offset(moved.x, moved.y, moved.z);
+            vec = vec.add(moved);
+            if (moved.y == 0.0 && velocity.y < 0.0) {
+                break;
+            }
+        }
+        return vec;
+    }
+
+    /** Entity.collideBoundingBox equivalent: clamp velocity axes against the world. */
+    private Vec3d moveWithCollisions(LivingEntity entity, Vec3d velocity, Box box) {
+        double dx = clampAxis(entity, velocity.x, box, net.minecraft.util.math.Direction.Axis.X);
+        box = box.offset(dx, 0.0, 0.0);
+        double dy = clampAxis(entity, velocity.y, box, net.minecraft.util.math.Direction.Axis.Y);
+        box = box.offset(0.0, dy, 0.0);
+        double dz = clampAxis(entity, velocity.z, box, net.minecraft.util.math.Direction.Axis.Z);
+        return new Vec3d(dx, dy, dz);
+    }
+
+    private double clampAxis(LivingEntity entity, double amount, Box box, net.minecraft.util.math.Direction.Axis axis) {
+        Box moved = switch (axis) {
+            case X -> box.offset(amount, 0.0, 0.0);
+            case Y -> box.offset(0.0, amount, 0.0);
+            case Z -> box.offset(0.0, 0.0, amount);
+        };
+        if (mc.world.isSpaceEmpty(entity, moved)) {
+            return amount;
+        }
+        double lo = 0.0;
+        double hi = amount;
+        for (int i = 0; i < 12; i++) {
+            double mid = (lo + hi) / 2.0;
+            Box trial = switch (axis) {
+                case X -> box.offset(mid, 0.0, 0.0);
+                case Y -> box.offset(0.0, mid, 0.0);
+                case Z -> box.offset(0.0, 0.0, mid);
+            };
+            if (mc.world.isSpaceEmpty(entity, trial)) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return lo;
+    }
+
+    /** PredictionTicksMustTracker.findVec equivalent. */
+    private static Vec3d flightStep(Vec3d velocity, float yaw, float pitch, double gravity) {
+        Vec3d look = Vec3d.fromPolar(pitch, yaw);
+        double offset = Math.sqrt(look.x * look.x + look.z * look.z);
+        double horizontal = velocity.horizontalLength();
+        double ratio = MathHelper.square(Math.cos(Math.toRadians(pitch)));
+        Vec3d vec = velocity.add(0.0, gravity * (-1.0 + ratio * 0.75), 0.0);
+        if (vec.y < 0.0 && offset > 0.0) {
+            double dist = vec.y * -0.1 * ratio;
+            vec = vec.add(look.x * dist / offset, dist, look.z * dist / offset);
+        }
+        double pitchRad = Math.toRadians(pitch);
+        if (pitchRad < 0.0 && offset > 0.0) {
+            double coord = horizontal * -Math.sin(pitchRad) * 0.04;
+            vec = vec.add(-look.x * coord / offset, coord * 3.2, -look.z * coord / offset);
+        }
+        if (offset > 0.0) {
+            vec = vec.add((look.x / offset * horizontal - vec.x) * 0.1, 0.0, (look.z / offset * horizontal - vec.z) * 0.1);
+        }
+        return vec.multiply(0.99, 0.98, 0.99);
+    }
+
+    public boolean isValid() {
+        return this.enable
+            && mc.player != null
+            && this.rotation.is("Быстрая")
+            && mc.player.isGliding()
+            && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+    }
+
+    public boolean selectLiving(LivingEntity otherEntity) {
+        return this.enable
+            && mc.player != null
+            && otherEntity != null
+            && this.settings.isSelected("Перегон")
+            && mc.player.isGliding()
+            && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)
+            && otherEntity.isGliding()
+            && otherEntity.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+    }
+
+    @EventInit
+    public void onPlayerTickEvent(EventUpdate event) {
+        AttackAura aura = AttackAura.getInstance();
+        if (aura == null || aura.getTarget() == null) {
+            this.box = null;
+        }
     }
 
     @Override
     public void onDisable() {
-        predictPos = Vec3d.ZERO;
-        resetVisualPosition();
-        responsePending = false;
-        if (allocator != null) {
-            try { allocator.close(); } catch (Throwable ignored) {
-            }
-            allocator = null;
-            immediate = null;
-        }
+        this.entity = null;
+        this.count = -1;
+        this.vec = null;
+        this.box = null;
         super.onDisable();
     }
 
-    @EventInit
-    public void onTick(EventUpdate event) {
-        preTick();
+    public boolean isReady() {
+        return false;
     }
 
-    private void preTick() {
-        if (!enable) return;
-        if (mc.player == null) return;
-        if (!mc.player.isGliding()) {
-            responsePending = false;
-        }
-    }
-
-    public boolean isOvertakeActive() {
-        return enable && responsePending;
-    }
-
-    private boolean isBravoffa() {
-        return predictionMode.is("Bravoffa");
-    }
-
-    static boolean isBelowMotionLimit(double speedBps) {
-        return Double.isFinite(speedBps) && speedBps < 20.0;
-    }
-
-    public static double speedBps(LivingEntity entity) {
-        if (entity == null) return Double.POSITIVE_INFINITY;
-        Vec3d delta = entity.getEntityPos().subtract(entity.lastX, entity.lastY, entity.lastZ);
-        return Math.hypot(delta.x, delta.z) * 20.0;
-    }
-
-    public boolean isMotionCompatible(LivingEntity entity) {
-        if (entity == null) return true;
-        if (!entity.isGliding()) return true;
-        if (isOvertakeActive() && isBravoffa()) return true;
-        return isBelowMotionLimit(speedBps(entity));
-    }
-
-    public boolean isPredicting(LivingEntity entity) {
-        if (entity == null) return false;
-        if (mc.player == null || !mc.player.isGliding()) return false;
-        return isBravoffa() || isMotionCompatible(entity);
-    }
-
-    public Vec3d predict(LivingEntity entity, Vec3d base) {
-        if (entity == null || base == null) return base;
-        if (isBravoffa()) {
-            Vec3d look = Vec3d.fromPolar(entity.getPitch(), entity.getHeadYaw());
-            return base.add(look.multiply(jarPredictStrength.get()));
-        }
-        if (predictionMode.is("По движению")) {
-            Vec3d delta = entity.getEntityPos().subtract(entity.lastX, entity.lastY, entity.lastZ);
-            return base.add(delta);
-        }
-        // "По взгляду"
-        if (!isPredicting(entity)) return base;
-        return base.add(entity.getRotationVector().multiply(jarPredictStrength.get()));
-    }
-
-    public Vec3d predictDonor(LivingEntity entity) {
-        if (entity == null) return null;
-        if (mc.player != null && mc.player.isGliding()) {
-            return predict(entity, entity.getEyePos());
-        }
-        Vec3d base = entity.getEntityPos().add(0.0, entity.getHeight() / 2.0, 0.0);
-        return predict(entity, base);
-    }
-
-    /** Skycore: a firework was used on the aura target — arm the overtake response when in attack range. */
-    public void onFirework(LivingEntity entity) {
-        if (entity == null || mc.player == null) return;
-        AttackAura aura = aura();
-        LivingEntity current = aura != null ? aura.getTarget() : null;
-        if (entity != current) return;
-        Vec3d eye = mc.player.getEyePos();
-        Vec3d closest = closestPoint(eye, entity.getBoundingBox());
-        responsePending = eye.distanceTo(closest) <= attackRange.get();
-    }
-
-    public Vec3d onGlidingVelocity(Vec3d velocity) {
-        if (!enable || mc.player == null || !mc.player.isGliding()) return velocity;
-        if (!responsePending) return velocity;
-        responsePending = false;
-
-        AttackAura aura = aura();
-        LivingEntity target = aura != null ? aura.getTarget() : null;
-        Vec3d look = Vec3d.fromPolar(mc.player.getPitch(), mc.player.getYaw());
-        double scaleH = 1.7;
-        double scaleY = 1.7;
-
-        if (slowdown.get() && target != null) {
-            Vec3d eye = mc.player.getEyePos();
-            Vec3d targetEye = target.getEyePos();
-            if (eye.distanceTo(targetEye.add(target.getVelocity())) < 2.0) {
-                float len = (float) target.getVelocity().length();
-                scaleH = len;
-                scaleY = len;
+    public Vec3d findVec(boolean flag) {
+        if (this.enable && mc.player != null) {
+            AttackAura attackAuraModule = AttackAura.getInstance();
+            LivingEntity otherEntity = attackAuraModule == null ? null : attackAuraModule.getTarget();
+            if (attackAuraModule != null && attackAuraModule.enable && otherEntity != null && otherEntity.isAlive()) {
+                if (flag && this.selectLiving(otherEntity)) {
+                    Vec3d otherVec = this.resolveVec(otherEntity);
+                    if (otherVec != null) {
+                        return otherVec.add(0.0, otherEntity.getHeight() / 2.0, 0.0);
+                    }
+                }
+                return otherEntity.getBoundingBox().getCenter();
+            } else {
+                return null;
             }
-            Vec3d desired = flightStep(mc.player, look.multiply(scaleH, scaleY, scaleH), 1.0);
-            return limitResponseSpeed(velocity, desired);
+        } else {
+            return null;
         }
+    }
 
-        if (target == null) return velocity;
-        Vec3d stepped = flightStep(mc.player, mc.player.getVelocity(), 3.2);
-        Vec3d tiny = target.getVelocity().multiply(1.0E-5);
-        if (mc.player.getEyePos().distanceTo(target.getEyePos().add(target.getVelocity())) < 4.5
-                && target.isGliding()
-                && Math.hypot(target.getVelocity().x, target.getVelocity().z) != 0.0) {
-            return limitResponseSpeed(velocity, stepped.add(tiny));
+    @EventInit
+    public void onRender3DEvent(WorldRenderEvent event) {
+        // Dimasik draws the predicted box with XrayRenderPipeline lines; our 3D debug
+        // box rendering has no equivalent hook here, kept as state only (box field).
+        if (this.box != null && this.settings.isSelected("Отображать хитбокс")) {
+            // no-op: box state retained for isEntityValid compatibility checks
         }
+    }
+
+    /** ElytraTargetState.isBoxValid equivalent (block-clipped ray vs box). */
+    private boolean isBoxValid(Box box, float value) {
+        Vec3d eye = mc.player.getEyePos();
+        Vec3d direction = mc.player.getRotationVec(1.0F);
+        Vec3d end = eye.add(direction.multiply(value));
+        var hit = mc.world.raycast(new net.minecraft.world.RaycastContext(eye, end,
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player));
+        double reach = value;
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) {
+            reach = Math.sqrt(eye.squaredDistanceTo(hit.getPos()));
+            end = eye.add(direction.multiply(reach));
+        }
+        return box.contains(eye) || box.raycast(eye, end).isPresent();
+    }
+
+    private Box resolveBounds(LivingEntity otherEntity, Vec3d otherVec) {
+        return new Box(
+            otherVec.add(-otherEntity.getWidth() / 2.0F, 0.0, -otherEntity.getWidth() / 2.0F),
+            otherVec.add(otherEntity.getWidth() / 2.0F, otherEntity.getHeight(), otherEntity.getWidth() / 2.0F)
+        );
+    }
+
+    /** Compat for AttackAura: predicted aim point (Smart mode ticks / fallback base). */
+    public Vec3d predict(LivingEntity entity, Vec3d base) {
+        Vec3d resolved = resolveVec(entity);
+        return resolved != null ? resolved : base;
+    }
+
+    /** Compat hook for ElytraTargetFireworkMixin: dimasik has no firework response state. */
+    public void onFirework(LivingEntity shooter) {
+    }
+
+    /** Compat hook for ElytraTargetGlideMixin: dimasik slowdown is handled by glide physics itself. */
+    public Vec3d onGlidingVelocity(Vec3d velocity) {
         return velocity;
     }
 
-    /** tz.flightStep: flightRaw(player, velocity, scale, 0.04) with vanilla drag factors. */
-    public Vec3d flightStep(ClientPlayerEntity player, Vec3d velocity, double scale) {
-        Vec3d raw = flightRaw(player, velocity, scale, 0.04);
-        return raw.multiply(0.9900000095367432, 0.9800000190734863, 0.9900000095367432);
-    }
-
-    /** tz.flightRaw: one vanilla gliding physics step with thrust scale parameters. */
-    public Vec3d flightRaw(ClientPlayerEntity player, Vec3d velocity, double scaleA, double scaleB) {
-        Vec3d look = player.getRotationVector();
-        float pitchRad = player.getPitch() * 0.017453292F;
-        double lookH = Math.sqrt(look.x * look.x + look.z * look.z);
-        double velH = velocity.horizontalLength();
-        double gravity = player.getAttributeValue(EntityAttributes.GRAVITY);
-        if (player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
-            gravity = Math.min(gravity, 0.01);
-        }
-        double cosSq = MathHelper.square(Math.cos(pitchRad));
-        Vec3d v = velocity.add(0.0, gravity * (-1.0 + cosSq * 0.75), 0.0);
-        if (v.y < 0.0 && lookH > 0.0) {
-            double lift = v.y * -0.1 * cosSq;
-            v = v.add(look.x * lift / lookH, lift, look.z * lift / lookH);
-        }
-        if (pitchRad < 0.0F && lookH > 0.0) {
-            double thrust = velH * (-MathHelper.sin(pitchRad)) * scaleB;
-            v = v.add(-look.x * thrust / lookH, thrust * scaleA, -look.z * thrust / lookH);
-        }
-        if (!(lookH > 0.0)) return v;
-        return v.add((look.x / lookH * velH - v.x) * 0.1, 0.0, (look.z / lookH * velH - v.z) * 0.1);
-    }
-
-    /** tz.limitResponseSpeed: scale desired horizontal velocity down to the current speed when faster. */
-    public static Vec3d limitResponseSpeed(Vec3d current, Vec3d desired) {
-        double currentH = current.horizontalLength();
-        double desiredH = desired.horizontalLength();
-        if (desiredH <= currentH) return desired;
-        double scale = currentH / desiredH;
-        return new Vec3d(desired.x * scale, desired.y, desired.z * scale);
-    }
-
-    public void renderPredictCube(EventRender3D event) {
-        if (!drawPredict.get() || mc.player == null || mc.world == null) {
-            predictPos = Vec3d.ZERO;
-            resetVisualPosition();
-            return;
-        }
-        AttackAura aura = aura();
-        LivingEntity target = aura != null ? aura.getTarget() : null;
-        if (target == null) {
-            predictPos = Vec3d.ZERO;
-            resetVisualPosition();
-            return;
-        }
-
-        Vec3d donor = predictDonor(target);
-        if (donor == null) {
-            predictPos = Vec3d.ZERO;
-            resetVisualPosition();
-            return;
-        }
-        predictPos = donor;
-
-        float partial = event.getTickDelta();
-        Vec3d visual = smoothVisualPosition(target, donor, partial, mc.player.age);
-        int color = vibrantThemeColor(Renderer2D.ColorUtil.getClientColor());
-
-        float w = target.getWidth();
-        float h = target.getHeight();
-        Box box = new Box(
-                visual.x - w / 2.0, visual.y - h / 2.0, visual.z - w / 2.0,
-                visual.x + w / 2.0, visual.y + h / 2.0, visual.z + w / 2.0);
-
-        if (allocator == null) {
-            allocator = new BufferAllocator(8192);
-            immediate = VertexConsumerProvider.immediate(allocator);
-        }
-        try {
-            Matrix4f matrix = event.getMatrixStack().peek().getPositionMatrix();
-            Vec3d camera = event.getCameraPos();
-
-            boolean showFilled = marker.is("Квадрат") && filled.get();
-            if (showFilled) {
-                int fillColor = withAlpha(color, (int) Math.round(fillOpacity.get() * 2.549999952316284));
-                VertexConsumer fillBuffer = immediate.getBuffer(FILL_LAYER);
-                emitFilledBox(fillBuffer, matrix, box, camera, fillColor);
-            }
-            VertexConsumer lineBuffer = immediate.getBuffer(LINE_LAYER);
-            emitBoxLines(lineBuffer, matrix, box, camera, color);
-            immediate.draw();
-        } catch (Throwable error) {
-            if (allocator != null) {
-                try { allocator.close(); } catch (Throwable ignored) {
-                }
-                allocator = null;
-                immediate = null;
-            }
-        }
-    }
-
-    @EventInit
-    public void onRender(EventRender3D event) {
-        if (enable) {
-            renderPredictCube(event);
-        }
-    }
-
-    private Vec3d smoothVisualPosition(LivingEntity entity, Vec3d pos, float partial, int tick) {
-        if (entity == null || pos == null) return null;
-        if (visualTarget != entity) {
-            visualTarget = entity;
-            currentVisualPos = pos;
-            previousVisualPos = currentVisualPos;
-            visualTick = tick;
-        } else if (tick != visualTick) {
-            previousVisualPos = currentVisualPos;
-            currentVisualPos = pos;
-            visualTick = tick;
-        }
-        float t = MathHelper.clamp(partial, 0.0F, 1.0F);
-        return previousVisualPos.lerp(currentVisualPos, t);
-    }
-
-    private void resetVisualPosition() {
-        visualTarget = null;
-        currentVisualPos = Vec3d.ZERO;
-        previousVisualPos = currentVisualPos;
-        visualTick = 0;
-    }
-
-    static Vec3d closestPoint(Vec3d point, Box box) {
-        return new Vec3d(
-                MathHelper.clamp(point.x, box.minX, box.maxX),
-                MathHelper.clamp(point.y, box.minY, box.maxY),
-                MathHelper.clamp(point.z, box.minZ, box.maxZ));
-    }
-
-    static int vibrantThemeColor(int argb) {
-        float[] hsb = java.awt.Color.RGBtoHSB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, null);
-        hsb[1] = Math.min(1.0F, hsb[1] * 1.15F + 0.05F);
-        hsb[2] = Math.min(1.0F, hsb[2] * 1.1F);
-        int rgb = java.awt.Color.HSBtoRGB(hsb[0], hsb[1], hsb[2]);
-        return (argb & 0xFF000000) | (rgb & 0x00FFFFFF);
-    }
-
-    static int withAlpha(int argb, int alpha) {
-        int a = MathHelper.clamp(alpha, 0, 255);
-        return (a << 24) | (argb & 0x00FFFFFF);
-    }
-
-    private void emitBoxLines(VertexConsumer buf, Matrix4f matrix, Box box, Vec3d camera, int argb) {
-        float r = ((argb >> 16) & 0xFF) / 255.0F;
-        float g = ((argb >> 8) & 0xFF) / 255.0F;
-        float b = (argb & 0xFF) / 255.0F;
-        float a = ((argb >> 24) & 0xFF) / 255.0F;
-        if (a == 0.0F) a = 1.0F;
-        float x0 = (float) (box.minX - camera.x), x1 = (float) (box.maxX - camera.x);
-        float y0 = (float) (box.minY - camera.y), y1 = (float) (box.maxY - camera.y);
-        float z0 = (float) (box.minZ - camera.z), z1 = (float) (box.maxZ - camera.z);
-        emitLine(buf, matrix, x0, y0, z0, x1, y0, z0, r, g, b, a);
-        emitLine(buf, matrix, x0, y1, z0, x1, y1, z0, r, g, b, a);
-        emitLine(buf, matrix, x0, y0, z1, x1, y0, z1, r, g, b, a);
-        emitLine(buf, matrix, x0, y1, z1, x1, y1, z1, r, g, b, a);
-        emitLine(buf, matrix, x0, y0, z0, x0, y1, z0, r, g, b, a);
-        emitLine(buf, matrix, x1, y0, z0, x1, y1, z0, r, g, b, a);
-        emitLine(buf, matrix, x0, y0, z1, x0, y1, z1, r, g, b, a);
-        emitLine(buf, matrix, x1, y0, z1, x1, y1, z1, r, g, b, a);
-        emitLine(buf, matrix, x0, y0, z0, x0, y0, z1, r, g, b, a);
-        emitLine(buf, matrix, x1, y0, z0, x1, y0, z1, r, g, b, a);
-        emitLine(buf, matrix, x0, y1, z0, x0, y1, z1, r, g, b, a);
-        emitLine(buf, matrix, x1, y1, z0, x1, y1, z1, r, g, b, a);
-    }
-
-    private void emitLine(VertexConsumer buf, Matrix4f matrix,
-                          float x0, float y0, float z0, float x1, float y1, float z1,
-                          float r, float g, float b, float a) {
-        buf.vertex(matrix, x0, y0, z0).color(r, g, b, a);
-        buf.vertex(matrix, x1, y1, z1).color(r, g, b, a);
-    }
-
-    private void emitFilledBox(VertexConsumer buf, Matrix4f matrix, Box box, Vec3d camera, int argb) {
-        float r = ((argb >> 16) & 0xFF) / 255.0F;
-        float g = ((argb >> 8) & 0xFF) / 255.0F;
-        float b = (argb & 0xFF) / 255.0F;
-        float a = ((argb >> 24) & 0xFF) / 255.0F;
-        float x0 = (float) (box.minX - camera.x), x1 = (float) (box.maxX - camera.x);
-        float y0 = (float) (box.minY - camera.y), y1 = (float) (box.maxY - camera.y);
-        float z0 = (float) (box.minZ - camera.z), z1 = (float) (box.maxZ - camera.z);
-        // -z, +z, -x, +x, -y, +y faces
-        emitQuad(buf, matrix, x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, r, g, b, a);
-        emitQuad(buf, matrix, x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1, r, g, b, a);
-        emitQuad(buf, matrix, x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1, r, g, b, a);
-        emitQuad(buf, matrix, x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, r, g, b, a);
-        emitQuad(buf, matrix, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, r, g, b, a);
-        emitQuad(buf, matrix, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, r, g, b, a);
-    }
-
-    private void emitQuad(VertexConsumer buf, Matrix4f matrix,
-                          float ax, float ay, float az, float bx, float by, float bz,
-                          float cx, float cy, float cz, float dx, float dy, float dz,
-                          float r, float g, float b, float a) {
-        buf.vertex(matrix, ax, ay, az).color(r, g, b, a);
-        buf.vertex(matrix, bx, by, bz).color(r, g, b, a);
-        buf.vertex(matrix, cx, cy, cz).color(r, g, b, a);
-        buf.vertex(matrix, dx, dy, dz).color(r, g, b, a);
+    /** Compat alias used by older aura code paths. */
+    public Vec3d predictDonor(LivingEntity entity) {
+        return resolveVec(entity);
     }
 }

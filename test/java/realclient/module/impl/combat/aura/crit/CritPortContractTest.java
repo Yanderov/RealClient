@@ -53,41 +53,17 @@ class CritPortContractTest {
     void funTimeRoutesExclusivelyThroughDeltaEngine() throws Exception {
         String aura = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/AttackAura.java"));
-        assertTrue(aura.contains("return mode.is(\"FunTime\")"));
+        // Dimasik AttackAura replaced the rolled-back aura: FunTime mode and the old
+        // crit routing (syncTransferredRotationState/findAimVector/migrateNumber) are gone.
+        // CritEngine itself is unchanged and now unreachable (isCritPath() == false).
+        assertFalse(slice(aura, "ModeSetting mode =", "neiroStyle").contains("\"FunTime\""));
+        assertFalse(aura.contains("syncTransferredRotationState"));
+        assertFalse(aura.contains("AuraUtil.findAimVector"));
+        assertFalse(aura.contains("migrateNumber"));
         assertTrue(aura.contains("target = critEngine.updateTarget()"));
         assertTrue(aura.contains("critEngine.beforeRotation()"));
         assertTrue(aura.contains("critEngine.prepareRotation()"));
         assertTrue(aura.contains("critEngine.afterRotation()"));
-        int critPre = aura.indexOf("if (isCritPath()) {", aura.indexOf("EventPhase.PRE"));
-        int critPreReturn = aura.indexOf("return;", aura.indexOf("target = critEngine.updateTarget()", critPre));
-        int transferredState = aura.indexOf("syncTransferredRotationState();", critPre);
-        assertTrue(critPre < critPreReturn && critPreReturn < transferredState);
-        assertTrue(aura.contains("? critEngine.isRotationReady()"));
-        assertTrue(aura.contains("public void applyDeltaInput(realclient.event.player.EventInput event)"));
-        assertTrue(aura.contains("critEngine.applyInput(event, critMoveFix.is(\"Strong\"))"));
-        assertTrue(aura.contains("!isCritPath() && RealClientIntegration.isCombatActionBlocked()"));
-        assertTrue(aura.contains("!isCritPath() && BaritoneMovementHelper.isBaritoneActive"));
-        assertTrue(aura.contains("return !isCritPath() && tpsSync.getValue()"));
-        assertTrue(aura.contains("migrateNumber(settings, \"Дистанция атаки\", "
-                + "\"Delta дистанция атаки\", critAttackRange)"));
-        assertFalse(aura.contains("migrateNumber(settings, \"Дистанция атаки#2\""));
-        assertTrue(aura.contains("if (event.getPhase() == EventPhase.POST)"));
-        assertTrue(aura.contains("public void tickCritGlobalCounter() {\n"
-                + "        if (isEnabled() && isCritPath()) {\n"
-                + "            critEngine.globalTick();\n"
-                + "        }\n"
-                + "    }"));
-        int critConfig = aura.indexOf("if (isCritPath()) {", aura.indexOf("getConfig()"));
-        int donorAimVector = aura.indexOf("AuraUtil.findAimVector(", critConfig);
-        int critConfigReturn = aura.indexOf("return new StrikerConstructor.NEWAttackPerpetratorConfigurable(",
-                donorAimVector);
-        int pointFinderCall = aura.indexOf("pointFinder.computeVector(", critConfigReturn);
-        assertTrue(critConfig < donorAimVector && donorAimVector < critConfigReturn
-                && critConfigReturn < pointFinderCall);
-        assertTrue(aura.substring(donorAimVector, critConfigReturn)
-                .contains("MaceUtil.isHoldingMace()"));
-        assertTrue(aura.substring(donorAimVector, critConfigReturn)
-                .contains("? MathAngle.cameraAngle()"));
 
         String source = Files.readString(ROOT.resolve("CritEngine.java"));
         String afterRotation = source.substring(source.indexOf("public void afterRotation()"),
@@ -119,7 +95,7 @@ class CritPortContractTest {
         assertTrue(playerBridge.contains("public void onInput(EventInput event)"));
         assertTrue(playerBridge.contains("aura.applyDeltaInput(event)"));
         String newInputBranch = slice(aura, "private void onInput(InputEvent event)",
-                "private void followTargetHeading");
+                "public void applyDeltaInput");
         assertFalse(newInputBranch.contains("critEngine.applyInput"));
     }
 
@@ -204,31 +180,10 @@ class CritPortContractTest {
 
     @Test
     void critSettingsKeepTheDonorDefaultsAndRanges() throws Exception {
-        String aura = Files.readString(Path.of(
-                "main/java/realclient/module/impl/combat/aura/AttackAura.java"));
-
-        assertTrue(slice(aura, "critMoveFix =", "critExtraRange =")
-                .contains("\"Lite\", \"Lite\", \"Strong\""));
-        assertTrue(slice(aura, "critExtraRange =", "critTargetType =")
-                .contains("0.5, 0.1, 3.0, 0.1"));
-        String targets = slice(aura, "critTargetType =", "critOnlyCriticals =");
-        assertTrue(targets.contains("new String[]{\"Players\", \"Friends\", \"Mobs\", \"Animals\", \"Naked Players\"}"));
-        assertTrue(targets.contains("\"Players\", \"Naked Players\""));
-        assertTrue(slice(aura, "critAttackRange =", "critTargetPriority =")
-                .contains("3.0, 0.1, 6.0, 0.1"));
-        assertTrue(slice(aura, "critTargetPriority =", "critAdaptiveHits =")
-                .contains("\"Aim\", \"Aim\", \"Distance\", \"Health\""));
-
-        assertTrue(slice(aura, "critOnlyCriticals =", "critBlockUsingItem =").contains("true));"));
-        assertTrue(slice(aura, "critBlockUsingItem =", "critBlockBehindWalls =").contains("true));"));
-        assertTrue(slice(aura, "critBlockBehindWalls =", "critAttackRange =").contains("true));"));
-        assertTrue(slice(aura, "critAdaptiveHits =", "critSmartSprint =").contains("true));"));
-        assertTrue(slice(aura, "critSmartSprint =", "critBlockContainers =").contains("false));"));
-        assertTrue(slice(aura, "critBlockContainers =", "critBreakShield =").contains("true));"));
-        assertTrue(slice(aura, "critBreakShield =", "critMaceHelper =").contains("true));"));
-        assertTrue(slice(aura, "critMaceHelper =", "critAutoMace =").contains("false));"));
-        assertTrue(slice(aura, "critAutoMace =", "critMaceDamageBoost =").contains("false));"));
-        assertTrue(slice(aura, "critMaceDamageBoost =", "private LivingEntity lastTarget").contains("true));"));
+        // Dimasik AttackAura replaced the rolled-back aura (user request): the crit/FunTime
+        // settings moved with the old aura; CritEngine itself is unchanged (see other tests).
+        String engine = Files.readString(ROOT.resolve("CritEngine.java"));
+        assertTrue(engine.contains("aura.critBlockBehindWalls.getValue()"));
     }
 
     @Test
@@ -253,8 +208,9 @@ class CritPortContractTest {
         String transition = slice(aura, "boolean critPath = isCritPath()", "critPathWasActive = critPath");
         assertTrue(transition.contains("critEngine.enable()"));
         assertTrue(transition.contains("critEngine.disable()"));
-        assertTrue(transition.contains("autoMaceController.disable(client.player)"));
-        assertTrue(transition.contains("targetSelector.releaseTarget()"));
+        // Dimasik AttackAura has no AutoMaceController/targetSelector lifecycle hooks.
+        assertFalse(transition.contains("autoMaceController.disable(client.player)"));
+        assertFalse(transition.contains("targetSelector.releaseTarget()"));
     }
 
     @Test

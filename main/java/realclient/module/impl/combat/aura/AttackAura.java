@@ -1,17 +1,30 @@
 package realclient.module.impl.combat.aura;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Items;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 import net.minecraft.util.Hand;
-import net.minecraft.util.Pair;
 import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import realclient.module.api.Category;
+import realclient.module.api.setting.impl.MultiBooleanSetting;
+import realclient.module.impl.combat.aura.attack.StrikeManager;
+import realclient.module.impl.combat.aura.attack.StrikerConstructor;
+import realclient.module.impl.combat.aura.crit.CritEngine;
 import realclient.module.impl.combat.aura.event.annotation.SubscribeEvent;
 import realclient.module.impl.combat.aura.event.impl.InputEvent;
 import realclient.module.impl.combat.aura.event.impl.PacketEvent;
@@ -19,188 +32,114 @@ import realclient.module.impl.combat.aura.event.impl.RotationUpdateEvent;
 import realclient.module.impl.combat.aura.event.impl.TickEvent;
 import realclient.module.impl.combat.aura.event.types.EventPhase;
 import realclient.module.impl.combat.aura.event.types.EventPriority;
-import realclient.module.impl.combat.aura.AuraModule;
-import realclient.module.api.Category;
-import realclient.module.impl.combat.aura.Angle;
-import realclient.module.impl.combat.aura.AngleConfig;
-import realclient.module.impl.combat.aura.AngleConnection;
-import realclient.module.impl.combat.aura.MathAngle;
-import realclient.module.impl.combat.aura.attack.StrikeManager;
-import realclient.module.impl.combat.aura.attack.StrikerConstructor;
-import realclient.module.impl.combat.aura.crit.AuraUtil;
-import realclient.module.impl.combat.aura.crit.CritEngine;
-import realclient.module.impl.combat.aura.crit.MaceUtil;
-import realclient.module.impl.combat.aura.context.AutoRegressionContext;
-import realclient.module.impl.combat.aura.impl.LinearConstructor;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
-import realclient.module.impl.combat.aura.rotations.MatrixAngle;
-import realclient.module.impl.combat.aura.target.MultiPoint;
-import realclient.module.impl.combat.aura.target.TargetFinder;
-import realclient.module.impl.combat.aura.util.TaskPriority;
-import realclient.module.impl.combat.ElytraTarget;
+import realclient.module.impl.combat.aura.rotations.NeuroAngle;
+import realclient.module.impl.combat.aura.rotations.SnapAngle;
+import realclient.module.impl.combat.aura.rotations.SmoothAngle;
 import realclient.module.impl.combat.aura.setting.BooleanSetting;
 import realclient.module.impl.combat.aura.setting.ModeSetting;
 import realclient.module.impl.combat.aura.setting.MultiModeSetting;
 import realclient.module.impl.combat.aura.setting.NumberSetting;
-import realclient.module.impl.combat.aura.BaritoneMovementHelper;
-import realclient.module.api.setting.impl.MultiBooleanSetting;
-import ru.zov.implement.features.modules.combat.killaura.util.EquipmentUtil;
+import realclient.module.impl.combat.aura.target.MultiPoint;
+import realclient.module.impl.combat.aura.target.RaycastAngle;
+import realclient.module.impl.combat.aura.util.TaskPriority;
+import realclient.module.impl.combat.ElytraTarget;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
-
+/**
+ * Dimasik AttackAura ported to RealClient (Yarn). Only three rotation modes are kept:
+ * "Плавная", "Снапы", "Нейро" (source names). All other source modes
+ * (Фантайм, AresMine, SpookyTime, Fov, FuntimeNew, Shard) are dropped.
+ */
 public class AttackAura extends AuraModule {
     private static AttackAura instance;
     public static LivingEntity target;
 
-    private final TargetFinder targetSelector = new TargetFinder();
-    private final MultiPoint pointFinder = new MultiPoint();
-    private final StrikerConstructor attackPerpetrator = new StrikerConstructor();
-    private final AutoMaceController autoMaceController = new AutoMaceController(this, pointFinder);
-    private final CritEngine critEngine = new CritEngine(this);
-
+    // ---- Dimasik settings (mapped 1:1 to RealClient aura wrappers) ----
     public final ModeSetting mode = register(new ModeSetting(
-            "Режим",
-            "Режим ротации ауры.",
-            "Matrix",
-            "Matrix", "RW Neuro", "Smooth"
-    ));
-    public final BooleanSetting wallBypass = register(new BooleanSetting("Бить сквозь стены (RW)",
-            "Цели за блоками и двойной удар. Лучше всего с режимом RW Neuro.", false));
-    public final NumberSetting timeOnTick = register(new NumberSetting("Удержание Snap", "Время удержания цели после удара.", 50.0, 1.0, 300.0, 1.0));
-    public final NumberSetting speedValue = register(new NumberSetting("Скорость Snap", "Скорость входа и возврата Snap.", 50.0, 15.0, 180.0, 1.0));
-    public final NumberSetting legitSpeed = register(new NumberSetting("Скорость Legit", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
-    public final NumberSetting aimAssistSpeed = register(new NumberSetting("Скорость AimAssist", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
-    public final NumberSetting aimAssistSmoothness = register(new NumberSetting("Плавность AimAssist", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
-    public final NumberSetting attackRange = register(new NumberSetting("Дистанция удара", "Максимальная дистанция удара.", 3.0, 2.5, 6.0, 0.1));
-    public final NumberSetting lookRange = register(new NumberSetting("Дистанция поиска", "Дополнительная дистанция поиска цели.", 1.5, 0.5, 10.0, 0.1));
-    public final MultiModeSetting targetType = register(new MultiModeSetting("Цели", "Фильтр типов целей.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players"));
-    public final ModeSetting targetPriority = register(new ModeSetting("Приоритет", "Приоритет сортировки целей.", "Distance", "Distance", "Health", "Armor", "FOV", "Combined"));
-    public final ModeSetting moveFix = register(new ModeSetting("Коррекция движения", "Lite: без коррекции, Strong: сильная, Target follow: W — к цели, S — от цели, A/D — вокруг цели.", "Lite", "Lite", "Strong", "Target follow"));
-    public final ModeSetting critMoveFix = register(new ModeSetting(
-            "Коррекция движения", "Режим коррекции движения для FunTime.", "Lite", "Lite", "Strong"));
-    public final BooleanSetting autoMace = register(new BooleanSetting("AutoMace", "Подготавливает булаву над целью и возвращает предыдущий слот.", true));
-    public final NumberSetting autoMaceHeight = register(new NumberSetting("Высота AutoMace", "Минимальная высота для подготовки булавы.", 1.0, 0.5, 6.0, 0.1));
-    public final BooleanSetting onlyWeapon = new BooleanSetting("Только с оружием", "Атаковать только с мечом или топором.", false);
-    public final BooleanSetting noHitEatingOffhand = new BooleanSetting("Не бить если ешь", "Не атаковать во время использования еды или другого предмета.", true);
-    public final BooleanSetting noHitInGuis = new BooleanSetting("Не бить в гуишках", "Не атаковать в серверных контейнерах.", false);
-    public final BooleanSetting breakShield = new BooleanSetting("Пробивать щит", "Пробивать активный щит топором.", false);
-    public final BooleanSetting unpressShield = new BooleanSetting("Отжимать щит", "Отпускать свой щит перед ударом.", false);
-    public final MultiBooleanSetting attackChecks = register(new MultiBooleanSetting(
-            "Проверки до удара",
-            onlyWeapon, noHitEatingOffhand,
-            noHitInGuis, breakShield, unpressShield));
-    public final BooleanSetting onlyCriticals = new BooleanSetting("Только критами", "Атаковать только критическими ударами.", true);
-    public final BooleanSetting smartCriticals = new BooleanSetting("Умные криты", "Форсировать умные криты только во время прыжка.", false);
-    public final BooleanSetting keepSprint = new BooleanSetting("Сохранять спринт когда возможно", "Не сбрасывать спринт, когда удар допускает это.", false);
-    /** How sprint is dropped before a hit: quick-style legit (key release a tick early), dimasik-style packet, or never. */
-    public final ModeSetting sprintReset = register(new ModeSetting(
-            "Сброс спринта", "Как сбрасывать спринт перед ударом.",
-            "Легитный", "Легитный", "Пакетный", "Нет"));
-    public final BooleanSetting ignoreNaked = new BooleanSetting("Игнорировать голых", "Не выбирать игроков без брони.", false);
-    public final BooleanSetting tpsSync = new BooleanSetting("Синхронизация с TPS", "Синхронизировать задержку атаки с TPS сервера.", false);
-    public final MultiBooleanSetting advanced = register(new MultiBooleanSetting(
-            "Дополнительно",
-            onlyCriticals, smartCriticals, keepSprint,
-            ignoreNaked, tpsSync));
-    public final BooleanSetting legitPitchCorrecting = register(new BooleanSetting("Вертикаль Legit", "Наводиться по вертикали в режиме Legit.", false));
-    public final NumberSetting critExtraRange = register(new NumberSetting(
-            "Дополнительная дистанция", "Дополнительная дистанция поиска.",
-            0.5, 0.1, 3.0, 0.1));
-    public final MultiModeSetting critTargetType = register(new MultiModeSetting(
-            "Цели", "Типы сущностей для атаки.",
-            new String[]{"Players", "Friends", "Mobs", "Animals", "Naked Players"},
-            "Players", "Naked Players"));
-    public final BooleanSetting critOnlyCriticals = register(new BooleanSetting(
-            "Только критические удары", "Показывает настройку адаптивных ударов.", true));
-    public final BooleanSetting critBlockUsingItem = register(new BooleanSetting(
-            "Не бить при использовании предмета", "Блокировка удара во время использования предмета.", true));
-    public final BooleanSetting critBlockBehindWalls = register(new BooleanSetting(
-            "Не бить за стеной", "Запрещает удар, если между игроком и целью есть стена.", true));
-    public final NumberSetting critAttackRange = register(new NumberSetting(
-            "Дистанция атаки", "Максимальная дистанция атаки.",
-            3.0, 0.1, 6.0, 0.1));
-    public final ModeSetting critTargetPriority = register(new ModeSetting(
-            "Приоритет", "Порядок выбора цели.",
-            "Aim", "Aim", "Distance", "Health"));
-    public final BooleanSetting critAdaptiveHits = register(new BooleanSetting(
-            "Адаптивные удары", "Наземный fallback для критического удара.", true));
-    public final BooleanSetting critSmartSprint = register(new BooleanSetting(
-            "Умный спринт", "Управление спринтом перед ударом.", false));
-    public final BooleanSetting critBlockContainers = register(new BooleanSetting(
-            "Не бить в контейнерах", "Блокировка атаки при открытом контейнере.", true));
-    public final BooleanSetting critBreakShield = register(new BooleanSetting(
-            "Пробитие щита", "Переключение на топор для пробития щита.", true));
-    public final BooleanSetting critMaceHelper = register(new BooleanSetting(
-            "Mace Helper", "Включает контур ударов булавой.", false));
-    public final BooleanSetting critAutoMace = register(new BooleanSetting(
-            "AutoMace", "Автоматическое переключение булавы.", false));
-    public final BooleanSetting critMaceDamageBoost = register(new BooleanSetting(
-            "Усиление булавы", "Ожидание усиленного удара булавой.", true));
+            "Mode", "Режим работы ауры.", "Плавная",
+            "Плавная", "Снапы", "Нейро"));
+    public final ModeSetting neiroStyle = register(new ModeSetting(
+            "Нейро: стиль", "Стиль нейро-ротации.", "Баланс",
+            "Легит", "Баланс", "Жёсткий"));
+    public final BooleanSetting neiroRandomUdara = register(new BooleanSetting(
+            "Нейро: рандом удара", "Случайная задержка удара в нейро-режиме.", true));
+    public final BooleanSetting cherezWallsBeypes = register(new BooleanSetting(
+            "Через стены бэйпэс", "Бить сквозь стены: дистанция 5 внутри блоков.", false));
+    public final NumberSetting distance = register(new NumberSetting(
+            "Дистанция", "Максимальная дистанция удара.", 3.0, 1.0, 5.0, 0.1));
+    public final NumberSetting distancePeredAttakoi = register(new NumberSetting(
+            "Дистанция перед аттакой", "Дополнительная дистанция поиска цели перед ударом.", 1.5, 0.0, 5.0, 0.1));
+    public final NumberSetting tikiSnapov = register(new NumberSetting(
+            "Тики снапов", "Сколько тиков держать снап-ротацию.", 1.0, 1.0, 20.0, 1.0));
+    public final BooleanSetting rasshirennyeCrits = register(new BooleanSetting(
+            "Расширенные криты", "Расширенные криты при усталости копания.", true));
+
+    private final MultiModeSetting settings = register(new MultiModeSetting(
+            "Настройки", "Проверки перед ударом.",
+            new String[]{"Только криты", "Только с пробелом", "Проверка на наводку", "Не бить через стены", "Не бить когда ешь", "Отжимать щит", "Синхронизация с тпс"},
+            "Только криты", "Проверка на наводку", "Не бить через стены", "Не бить когда ешь", "Отжимать щит", "Синхронизация с тпс"));
+    public final ModeSetting correction = register(new ModeSetting(
+            "Коррекция", "Коррекция движения.", "Фокус",
+            "Фокус", "Полная", "Сфокусированная", "Свободная"));
+    public final ModeSetting typeSortirovki = register(new ModeSetting(
+            "Тип сортировки", "Порядок выбора цели.", "Дистанция",
+            "Дистанция", "Здоровье", "Броня"));
+    public final MultiModeSetting targety = register(new MultiModeSetting(
+            "Таргеты", "Типы целей.",
+            new String[]{"Игроки", "Голые", "Друзья", "Мобы"},
+            "Игроки", "Голые", "Мобы"));
+    public final BooleanSetting rotationOtKlienta = register(new BooleanSetting(
+            "Ротация от клиента", "Серверная ротация только в dev-окружении.", false));
+
+    // ---- compat fields referenced by StrikeManager/CritEngine/AutoMaceController ----
+    @Deprecated public final BooleanSetting noHitInGuis = new BooleanSetting("Не бить в гуишках", "Пропущено.", false);
+    @Deprecated public final BooleanSetting onlyWeapon = new BooleanSetting("Только с оружием", "Пропущено.", false);
+    @Deprecated public final ModeSetting sprintReset = new ModeSetting("Сброс спринта", "Пропущено.", "Легитный", "Легитный", "Пакетный", "Нет");
+    @Deprecated public final BooleanSetting autoMace = new BooleanSetting("AutoMace", "Пропущено.", false);
+    @Deprecated public final NumberSetting autoMaceHeight = new NumberSetting("Высота AutoMace", "Пропущено.", 1.0, 0.5, 6.0, 0.1);
+    @Deprecated public final BooleanSetting critBlockBehindWalls = new BooleanSetting("Не бить за стеной", "Пропущено.", true);
+    @Deprecated public final BooleanSetting critBlockUsingItem = new BooleanSetting("Не бить при использовании предмета", "Пропущено.", true);
+    @Deprecated public final BooleanSetting critBlockContainers = new BooleanSetting("Не бить в контейнерах", "Пропущено.", true);
+    @Deprecated public final BooleanSetting critBreakShield = new BooleanSetting("Пробитие щита", "Пропущено.", true);
+    @Deprecated public final BooleanSetting critMaceHelper = new BooleanSetting("Mace Helper", "Пропущено.", false);
+    @Deprecated public final BooleanSetting critAutoMace = new BooleanSetting("AutoMace", "Пропущено.", false);
+    @Deprecated public final BooleanSetting critMaceDamageBoost = new BooleanSetting("Усиление булавы", "Пропущено.", true);
+    @Deprecated public final BooleanSetting critAdaptiveHits = new BooleanSetting("Адаптивные удары", "Пропущено.", true);
+    @Deprecated public final BooleanSetting critSmartSprint = new BooleanSetting("Умный спринт", "Пропущено.", false);
+    @Deprecated public final BooleanSetting critOnlyCriticals = new BooleanSetting("Только критические удары", "Пропущено.", true);
+    @Deprecated public final NumberSetting critAttackRange = new NumberSetting("Дистанция атаки", "Пропущено.", 3.0, 0.1, 6.0, 0.1);
+    @Deprecated public final NumberSetting critExtraRange = new NumberSetting("Дополнительная дистанция", "Пропущено.", 0.5, 0.1, 3.0, 0.1);
+    @Deprecated public final ModeSetting critTargetPriority = new ModeSetting("Приоритет", "Пропущено.", "Aim", "Aim", "Distance", "Health");
+    @Deprecated public final MultiModeSetting critTargetType = new MultiModeSetting("Цели", "Пропущено.", new String[]{"Players", "Friends", "Mobs", "Animals", "Naked Players"}, "Players", "Naked Players");
+
+    private final StrikerConstructor attackPerpetrator = new StrikerConstructor();
+    private final MultiPoint pointFinder = new MultiPoint();
+    private final CritEngine critEngine = new CritEngine(this);
+    private final RotateConstructor smoothAngle = new SmoothAngle();
+    private final RotateConstructor snapAngle = new SnapAngle();
+    private final NeuroAngle neuroAngle = new NeuroAngle(this::resolveLivingEntity, this::resolveColorSpec);
 
     private LivingEntity lastTarget;
-    private long activationTimeMs;
+    private boolean running;
+    private int count;
+    private int limit;
+    private boolean ready;
+    private int ticks;
+    private long timestamp;
     private float tps = 20.0F;
     private float adjustTicks;
-    private long timestamp;
-    private int reducedHitboxAttackCounter;
-    private boolean wasForwardPressed;
-    private boolean wasBackPressed;
-    private boolean wasLeftPressed;
-    private boolean wasRightPressed;
-    private boolean wasJumpPressed;
-    private boolean keysOverridden;
-    private boolean inventoryOpened;
-    private boolean packetsHeld;
-    private String activeTransferredRotationMode = "";
-    private boolean critPathWasActive;
-    /** Player/world the combat state belongs to; a bot switch or respawn starts clean. */
+    private long activationTimeMs;
     private Object sessionPlayer;
     private Object sessionWorld;
+    private boolean critPathWasActive;
 
     public AttackAura() {
         super("Aura", "Автоматически атакует ближайшие цели.", Category.COMBAT);
         this.displayName = "Aura";
-        timeOnTick.visibleWhen(() -> mode.is("Snap"));
-        speedValue.visibleWhen(() -> mode.is("Snap"));
-        legitSpeed.visibleWhen(() -> mode.is("Legit"));
-        aimAssistSpeed.visibleWhen(() -> mode.is("AimAssist"));
-        aimAssistSmoothness.visibleWhen(() -> mode.is("AimAssist"));
-        legitPitchCorrecting.visibleWhen(() -> mode.is("Legit"));
-        autoMaceHeight.visibleWhen(autoMace::getValue);
-        autoMace.visibleWhen(() -> !isCritPath());
-        autoMaceHeight.visibleWhen(() -> !isCritPath() && autoMace.getValue());
-        attackRange.visibleWhen(() -> !isCritPath());
-        lookRange.visibleWhen(() -> !isCritPath());
-        moveFix.visibleWhen(() -> !isCritPath());
-        targetType.visibleWhen(() -> !isCritPath());
-        targetPriority.visibleWhen(() -> !isCritPath());
-        onlyWeapon.visibleWhen(() -> !isCritPath());
-        noHitEatingOffhand.visibleWhen(() -> !isCritPath());
-        noHitInGuis.visibleWhen(() -> !isCritPath());
-        breakShield.visibleWhen(() -> !isCritPath());
-        unpressShield.visibleWhen(() -> !isCritPath());
-        onlyCriticals.visibleWhen(() -> !isCritPath());
-        smartCriticals.visibleWhen(() -> !isCritPath());
-        keepSprint.visibleWhen(() -> !isCritPath());
-        sprintReset.visibleWhen(() -> !isCritPath());
-        ignoreNaked.visibleWhen(() -> !isCritPath());
-        tpsSync.visibleWhen(() -> !isCritPath());
-        critMoveFix.visibleWhen(this::isCritPath);
-        critAttackRange.visibleWhen(this::isCritPath);
-        critExtraRange.visibleWhen(this::isCritPath);
-        critTargetType.visibleWhen(this::isCritPath);
-        critOnlyCriticals.visibleWhen(this::isCritPath);
-        critBlockUsingItem.visibleWhen(this::isCritPath);
-        critBlockBehindWalls.visibleWhen(this::isCritPath);
-        critTargetPriority.visibleWhen(this::isCritPath);
-        critAdaptiveHits.visibleWhen(() -> isCritPath() && critOnlyCriticals.getValue());
-        critSmartSprint.visibleWhen(this::isCritPath);
-        critBlockContainers.visibleWhen(this::isCritPath);
-        critBreakShield.visibleWhen(this::isCritPath);
-        critMaceHelper.visibleWhen(this::isCritPath);
-        critAutoMace.visibleWhen(() -> isCritPath() && critMaceHelper.getValue());
-        critMaceDamageBoost.visibleWhen(() -> isCritPath() && critMaceHelper.getValue());
+        neiroStyle.visibleWhen(() -> mode.is("Нейро"));
+        neiroRandomUdara.visibleWhen(() -> mode.is("Нейро"));
+        tikiSnapov.visibleWhen(() -> mode.is("Снапы"));
+        rotationOtKlienta.visibleWhen(() -> FabricLoader.getInstance().isDevelopmentEnvironment());
         instance = this;
     }
 
@@ -208,70 +147,19 @@ public class AttackAura extends AuraModule {
         return instance;
     }
 
+    public static float activeTps() {
+        return instance == null ? 20.0F : instance.tps;
+    }
+
     @Override
     public void load(JsonObject object) {
         super.load(object);
-        if (mode.is("RW bypass")) {
-            setMode(mode, "Matrix");
-        }
-        if (object == null || !object.has("Settings")
-                || !object.get("Settings").isJsonObject()) return;
-        JsonObject settings = object.getAsJsonObject("Settings");
-        boolean previousDeltaPort = settings.entrySet().stream()
-                .anyMatch(entry -> entry.getKey().startsWith("Delta "));
-
-        migrateNumber(settings, "Дополнительная дистанция", "Delta дополнительная дистанция", critExtraRange);
-        migrateNumber(settings, "Дистанция атаки", "Delta дистанция атаки", critAttackRange);
-        migrateMode(settings, "Приоритет#2", "Delta приоритет", critTargetPriority);
-        migrateBoolean(settings, "Адаптивные удары", "Delta адаптивные удары", critAdaptiveHits);
-        migrateBoolean(settings, "Умный спринт", "Delta умный спринт", critSmartSprint);
-        migrateBoolean(settings, "Не бить в контейнерах", "Delta не бить в контейнерах", critBlockContainers);
-        migrateBoolean(settings, "Пробитие щита", "Delta пробитие щита", critBreakShield);
-        migrateBoolean(settings, "Mace Helper", "Delta Mace Helper", critMaceHelper);
-        migrateBoolean(settings, "AutoMace#2", "Delta AutoMace", critAutoMace);
-        migrateBoolean(settings, "Усиление булавы", "Delta усиление булавы", critMaceDamageBoost);
-
-        if (previousDeltaPort) {
-            if (!settings.has("Коррекция движения#2")) {
-                setMode(critMoveFix, moveFix.is("Strong") ? "Strong" : "Lite");
-            }
-            if (!settings.has("Цели#2")) {
-                for (String mode : new String[]{"Players", "Friends", "Mobs", "Animals"}) {
-                    critTargetType.setSelected(mode, targetType.isSelected(mode));
-                }
-                critTargetType.setSelected("Naked Players", !ignoreNaked.getValue());
-            }
-            if (!settings.has("Только критические удары")) {
-                critOnlyCriticals.set(onlyCriticals.getValue());
-            }
-            if (!settings.has("Не бить при использовании предмета")) {
-                critBlockUsingItem.set(noHitEatingOffhand.getValue());
-            }
-            if (!settings.has("Не бить за стеной")) {
-                critBlockBehindWalls.set(true);
-            }
-        }
-    }
-
-    private static void migrateNumber(JsonObject settings, String currentKey, String legacyKey,
-                                      NumberSetting targetSetting) {
-        if (!settings.has(currentKey) && settings.has(legacyKey)) {
-            targetSetting.setValue(settings.get(legacyKey).getAsDouble());
-        }
-    }
-
-    private static void migrateBoolean(JsonObject settings, String currentKey, String legacyKey,
-                                       BooleanSetting targetSetting) {
-        if (!settings.has(currentKey) && settings.has(legacyKey)) {
-            targetSetting.set(settings.get(legacyKey).getAsBoolean());
-        }
-    }
-
-    private static void migrateMode(JsonObject settings, String currentKey, String legacyKey,
-                                    ModeSetting targetSetting) {
-        if (!settings.has(currentKey) && settings.has(legacyKey)) {
-            JsonElement element = settings.get(legacyKey);
-            if (element != null && element.isJsonPrimitive()) setMode(targetSetting, element.getAsString());
+        String cur = mode.getValue();
+        if (cur != null && ("Matrix".equals(cur) || "RW Neuro".equals(cur) || "Smooth".equals(cur)
+                || "Легит".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
+                || "SpookyTime".equals(cur) || "SPAngle".equals(cur) || "RW bypass".equals(cur)
+                || "Фантайм".equals(cur) || "AresMine".equals(cur) || "Fov".equals(cur))) {
+            setMode(mode, "Плавная");
         }
     }
 
@@ -285,54 +173,41 @@ public class AttackAura extends AuraModule {
         }
     }
 
-    public LivingEntity getTarget() {
-        return isEnabled() && target != null && target.isAlive() ? target : null;
-    }
-
-    public static float activeTps() {
-        return instance == null ? 20.0F : instance.tps;
-    }
-
     @Override
     public void onEnable() {
-        realclient.module.impl.combat.aura.rotations.RwNeuroAngle.resetState();
         activationTimeMs = System.currentTimeMillis();
         timestamp = System.nanoTime();
         tps = 20.0F;
         adjustTicks = 0.0F;
-        reducedHitboxAttackCounter = 0;
-        resetTransferredRotations();
-        AutoRegressionContext context = AutoRegressionContext.getInstance();
-        context.setCdMinecraft(1000L / 12L);
-        context.hitContentClear();
-        autoMaceController.resetState();
+        count = 0;
+        ready = false;
+        ticks = 0;
+        limit = 0;
         critEngine.enable();
         critPathWasActive = isCritPath();
-        if (critPathWasActive) {
-            autoMaceController.disable(MinecraftClient.getInstance().player);
-        }
+        NeuroAngle.resetState();
         super.onEnable();
     }
 
     @Override
     public void onDisable() {
-        realclient.module.impl.combat.aura.rotations.RwNeuroAngle.resetState();
         activationTimeMs = 0L;
         timestamp = 0L;
         tps = 20.0F;
         adjustTicks = 0.0F;
-        reducedHitboxAttackCounter = 0;
-        resetTransferredRotations();
-        targetSelector.releaseTarget();
+        running = false;
+        count = 0;
+        ready = false;
+        ticks = 0;
+        limit = 0;
         target = null;
         lastTarget = null;
         attackPerpetrator.getAttackHandler().resetPendingState();
-        autoMaceController.disable(MinecraftClient.getInstance().player);
         critEngine.disable();
         critPathWasActive = false;
-        AutoRegressionContext.getInstance().hitContentClear();
-        lastTarget = null;
-        finishRotationOnRelease(MinecraftClient.getInstance());
+        NeuroAngle.resetState();
+        MovementFixState.reset();
+        AngleConnection.INSTANCE.startReturning();
         super.onDisable();
     }
 
@@ -341,9 +216,6 @@ public class AttackAura extends AuraModule {
         if (client == null || client.player == null || client.world == null) {
             if (isCritPath()) {
                 critEngine.disable();
-            } else {
-                autoMaceController.disable(client == null ? null : client.player);
-                targetSelector.releaseTarget();
             }
             target = null;
             AngleConnection.INSTANCE.restoreVanillaLook();
@@ -361,27 +233,26 @@ public class AttackAura extends AuraModule {
             sessionWorld = client.world;
             target = null;
             lastTarget = null;
-            targetSelector.releaseTarget();
             attackPerpetrator.getAttackHandler().resetPendingState();
             attackPerpetrator.getAttackHandler().resetTriggerTiming();
-            autoMaceController.resetState();
-            TriggerSprintCoordinator.INSTANCE.reset();
             AngleConnection.INSTANCE.reset();
             timestamp = System.nanoTime();
             tps = 20.0F;
+            count = 0;
+            ready = false;
+            ticks = 0;
+            limit = 0;
+            MovementFixState.reset();
         }
         boolean critPath = isCritPath();
         if (critPath && !critPathWasActive) {
             attackPerpetrator.getAttackHandler().resetPendingState();
-            autoMaceController.disable(client.player);
-            targetSelector.releaseTarget();
             target = null;
             lastTarget = null;
             AngleConnection.INSTANCE.restoreVanillaLook();
             critEngine.enable();
         } else if (!critPath && critPathWasActive) {
             critEngine.disable();
-            autoMaceController.resetState();
             target = null;
             lastTarget = null;
             AngleConnection.INSTANCE.restoreVanillaLook();
@@ -389,7 +260,29 @@ public class AttackAura extends AuraModule {
         critPathWasActive = critPath;
         if (!critPath) {
             attackPerpetrator.tick();
-            autoMaceController.tick(client.player);
+        }
+        if (count > 0 && client.player.isOnGround()) {
+            count--;
+        }
+        if (rasshirennyeCrits.getValue() && !critPath) {
+            readExtendedCrits(client);
+        }
+    }
+
+    private void readExtendedCrits(MinecraftClient client) {
+        if (target == null || client.player == null || client.world == null) return;
+        if (!isEntityValidForAttack(target)) return;
+        if (settings.isSelected("Отжимать щит")
+                && client.player.getOffHandStack().isOf(Items.SHIELD)
+                && client.player.getActiveHand() == Hand.OFF_HAND) {
+            client.options.useKey.setPressed(false);
+        }
+        TimingEntry timing = computeTiming(target, client);
+        if (timing.jumpDelay() > 0) {
+            count = timing.jumpDelay();
+        }
+        if (timing.ready()) {
+            armMiningFatigue(client);
         }
     }
 
@@ -398,7 +291,8 @@ public class AttackAura extends AuraModule {
         if (!isCritPath()) {
             attackPerpetrator.onPacket(event);
         }
-        if (!isSyncWithTpsEnabled() || !event.isReceive() || !(event.getPacket() instanceof WorldTimeUpdateS2CPacket)) {
+        if (!settings.isSelected("Синхронизация с тпс") || !event.isReceive()
+                || !(event.getPacket() instanceof WorldTimeUpdateS2CPacket)) {
             return;
         }
         long currentTime = System.nanoTime();
@@ -412,7 +306,7 @@ public class AttackAura extends AuraModule {
             return;
         }
         float boundedTPS = MathHelper.clamp(20.0F * (1e9f / delay), 0.0F, 20.0F);
-        tps = (float) limitDecimals(boundedTPS, 2);
+        tps = (float) Math.round(boundedTPS * 100.0) / 100.0F;
         adjustTicks = boundedTPS - 20.0F;
         timestamp = currentTime;
     }
@@ -429,67 +323,22 @@ public class AttackAura extends AuraModule {
         if (BaritoneMovementHelper.isBaritoneActive(client.player)) {
             return;
         }
-
-        PlayerInput input = event.getInput();
         if (target == null || !target.isAlive()) {
             return;
         }
-
-        boolean inWater = client.player.isTouchingWater() || client.player.isSubmergedInWater();
-        if (!isCritPath()) {
-            getAttackHandlerRaw().syncShieldState();
+        if (isReady()) {
+            return;
         }
-
-        boolean targetFix = moveFix.is("Target follow");
-        boolean focusedFixSelected = moveFix.is("Strong");
-
-        StrikerConstructor.NEWAttackPerpetratorConfigurable config = getConfig();
-        float targetDistance = client.player.distanceTo(target);
-        boolean shouldPrepareAttack = isAttackReady(1)
-                && targetDistance <= attackDistance()
-                && !inWater;
-
-        if (focusedFixSelected && shouldPrepareAttack) {
-            event.setDirectionalLow(false, false, false, false);
+        String fix = correction.getValue();
+        if ("Фокус".equals(fix) || "Сфокусированная".equals(fix)) {
+            float viewYaw = AngleConnection.INSTANCE.getRotation().getYaw();
+            float targetYaw = MovementFixState.calculateLiving(target, viewYaw);
+            int targetId = target.getId();
+            MovementFixState.apply(event, client.player.getYaw(), targetYaw, targetId);
+        } else if ("Полная".equals(fix)) {
+            MovementFixState.applyFull(event, target);
         }
-        if (!focusedFixSelected && shouldPrepareAttack && sprintReset.is("Легитный")) {
-            event.setSprinting(false);
-            client.player.setSprinting(false);
-        }
-        if (target != null
-                && isAttackReady(1)
-                && client.player.distanceTo(target) <= attackDistance()
-                && !client.player.isSwimming()) {
-            event.setDirectionalLow(false, false, false, false);
-        }
-        if (!focusedFixSelected && !targetFix) {
-            PlayerInput patchedInput = event.getInput();
-            event.setInput(new PlayerInput(
-                    input.forward(),
-                    input.backward(),
-                    input.left(),
-                    input.right(),
-                    input.jump(),
-                    input.sneak(),
-                    patchedInput.sprint()
-            ));
-        }
-        if (focusedFixSelected && shouldPrepareAttack) {
-            event.setDirectionalLow(false, false, false, false);
-        }
-
-        boolean w = client.options.forwardKey.isPressed();
-        boolean s = client.options.backKey.isPressed();
-        boolean a = client.options.leftKey.isPressed();
-        boolean d = client.options.rightKey.isPressed();
-
-        // Target-follow heading correction must work in water too (swim movement is steered
-        // by the same input axes); returning early here left strafing relative to the camera
-        // yaw while the aura aimed at the target, which felt completely broken while swimming.
-        if (targetFix && (w || s || a || d)) {
-            // Movement is turned by the silent aura yaw (move correction), so the keys are picked relative to it.
-            followTargetHeading(event, client, target, AngleConnection.INSTANCE.getRotation().getYaw());
-        }
+        // Свободная: input axes untouched.
     }
 
     @SubscribeEvent
@@ -499,16 +348,12 @@ public class AttackAura extends AuraModule {
             return;
         }
         if (!isCritPath() && RealClientIntegration.isCombatActionBlocked()) {
-            autoMaceController.requestRestore(client.player, 0);
-            targetSelector.releaseTarget();
             target = null;
             lastTarget = null;
             AngleConnection.INSTANCE.startReturning();
             return;
         }
         if (!isCritPath() && BaritoneMovementHelper.isBaritoneActive(client.player)) {
-            autoMaceController.requestRestore(client.player, 0);
-            targetSelector.releaseTarget();
             target = null;
             lastTarget = null;
             return;
@@ -530,19 +375,33 @@ public class AttackAura extends AuraModule {
                 }
                 return;
             }
-            syncTransferredRotationState();
-            autoMaceController.updateFallState(client.player);
+            if (mode.is("Нейро")) {
+                NeuroAngle.tickModel();
+            }
+            LivingEntity previous = target;
             target = updateTarget();
-            if (target != null) {
-                autoMaceController.prepareForDive(client.player, target);
-                rotateToTarget(getConfig());
-                lastTarget = target;
-            } else {
-                autoMaceController.requestRestore(client.player, 0);
-                if (lastTarget != null) {
-                    lastTarget = null;
-                    AngleConnection.INSTANCE.startReturning();
+            if (target != previous) {
+                ready = false;
+                ticks = 0;
+            }
+            boolean snapActive = false;
+            if (mode.is("Снапы")) {
+                if (target != null && isEntityValidForAttack(target)) {
+                    limit = tikiSnapov.getInt();
                 }
+                if (limit > 0) {
+                    snapActive = true;
+                    limit--;
+                }
+            }
+            if (target != null) {
+                if (!mode.is("Снапы") || snapActive) {
+                    rotateToTarget(getConfig());
+                }
+                lastTarget = target;
+            } else if (lastTarget != null) {
+                lastTarget = null;
+                AngleConnection.INSTANCE.startReturning();
             }
             return;
         }
@@ -555,25 +414,28 @@ public class AttackAura extends AuraModule {
         }
     }
 
-    public float finalDistance() {
-        float airStuckDistance = realclient.module.impl.movement.AirStuck.auraDistance();
-        if (airStuckDistance > 0.0F) {
-            return airStuckDistance;
-        }
+    private float createValue() {
         MinecraftClient client = MinecraftClient.getInstance();
-        ElytraTarget elytraTarget = ElytraTarget.getInstance();
-        if (client.player != null
-                && client.player.isGliding()
-                && elytraTarget != null && elytraTarget.enable) {
-            return 106.0F;
+        if (cherezWallsBeypes.getValue() && client.player != null && client.world != null) {
+            Box box = client.player.getBoundingBox().contract(1.0E-7);
+            boolean empty = true;
+            for (var shape : client.world.getBlockCollisions(client.player, box)) {
+                if (!shape.isEmpty()) {
+                    empty = false;
+                    break;
+                }
+            }
+            if (empty) {
+                return 5.0F;
+            }
+            return distance.getFloat();
         }
-        if (isCritPath()) {
-            return critAttackRange.getFloat() + critExtraRange.getFloat();
-        }
-        if (mode.is("Legit")) {
-            return attackRange.getFloat() + 0.4F;
-        }
-        return attackRange.getFloat() + lookRange.getFloat();
+        return distance.getFloat();
+    }
+
+    /** Compat for tests/old callers: SpookyAnka ray range was attackRange + 0.25 outside both-gliding. */
+    public static float resolveSpookyAnkaRayRange(float attackRange, boolean spookyAnka, boolean bothGliding) {
+        return spookyAnka && !bothGliding ? attackRange + 0.25F : attackRange;
     }
 
     public float attackDistance() {
@@ -587,7 +449,28 @@ public class AttackAura extends AuraModule {
                 && elytraTarget != null && elytraTarget.enable) {
             return elytraTarget.attackRange.get().floatValue();
         }
-        return isCritPath() ? critAttackRange.getFloat() : attackRange.getFloat();
+        return createValue();
+    }
+
+    public float finalDistance() {
+        float airStuckDistance = realclient.module.impl.movement.AirStuck.auraDistance();
+        if (airStuckDistance > 0.0F) {
+            return airStuckDistance;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (client.player != null && client.player.isGliding()
+                && elytraTarget != null && elytraTarget.enable) {
+            return 106.0F;
+        }
+        return createValue() + distancePeredAttakoi.getFloat();
+    }
+
+    public boolean wallsIgnored() {
+        if (cherezWallsBeypes.getValue()) {
+            return true;
+        }
+        return !settings.isSelected("Не бить через стены");
     }
 
     public StrikerConstructor.NEWAttackPerpetratorConfigurable getConfig() {
@@ -595,146 +478,585 @@ public class AttackAura extends AuraModule {
         if (target == null || client.player == null) {
             Box fallbackBox = client.player != null ? client.player.getBoundingBox() : new Box(0, 0, 0, 0, 0, 0);
             return new StrikerConstructor.NEWAttackPerpetratorConfigurable(
-                    client.player,
-                    MathAngle.cameraAngle(),
-                    attackDistance(),
-                    attackOptions(),
-                    mode,
-                    fallbackBox,
-                    onlyCriticals.getValue(),
-                    tpsSync.getValue(),
-                    false,
-                    keepSprint.getValue()
-            );
+                    client.player, MathAngle.cameraAngle(), attackDistance(), attackOptions(), mode, fallbackBox,
+                    settings.isSelected("Только криты"), settings.isSelected("Синхронизация с тпс"), false, false);
         }
-
-        if (isCritPath()) {
-            Vec3d aimVector = AuraUtil.findAimVector(
-                    client.player.getEyePos(),
-                    target,
-                    attackDistance(),
-                    true,
-                    MaceUtil.isHoldingMace());
-            Angle angle = aimVector == Vec3d.ZERO
-                    ? MathAngle.cameraAngle()
-                    : MathAngle.fromVec3d(aimVector);
-            return new StrikerConstructor.NEWAttackPerpetratorConfigurable(
-                    target,
-                    angle,
-                    attackDistance(),
-                    attackOptions(),
-                    mode,
-                    target.getBoundingBox(),
-                    critOnlyCriticals.getValue(),
-                    false,
-                    false,
-                    false
-            );
-        }
-
-        float aimDistance = autoMaceController.isDiveAimActive(client.player, target)
-                ? autoMaceController.getAimDistance(client.player, target)
-                : attackDistance();
-        boolean spookyAnka = false;
-        Pair<Vec3d, Box> point = pointFinder.computeVector(target, aimDistance,
-                AngleConnection.INSTANCE.getRotation(), getSmoothMode().randomValue(),
-                wallsIgnored());
+        float aimDistance = attackDistance();
+        var point = pointFinder.computeVector(target, aimDistance, AngleConnection.INSTANCE.getRotation(),
+                getSmoothMode().randomValue(), wallsIgnored());
         Vec3d computedPoint = point.getLeft();
-        Box box = adjustAttackBox(point.getRight());
+        Box box = point.getRight();
         if (computedPoint == null) {
             computedPoint = target.getEyePos();
         }
         if (box == null) {
             box = target.getBoundingBox();
         }
-
-        if (!spookyAnka && client.player.isGliding() && target.isGliding()) {
-            Vec3d targetVelocity = target.getVelocity();
-            double targetSpeed = targetVelocity.horizontalLength();
+        if (client.player.isGliding() && target.isGliding()) {
+            double targetSpeed = target.getVelocity().horizontalLength();
             ElytraTarget elytraTarget = ElytraTarget.getInstance();
             Vec3d overtake = elytraTarget != null && elytraTarget.enable
-                    ? elytraTarget.predict(target, target.getEntityPos())
-                    : null;
+                    ? elytraTarget.predict(target, target.getEntityPos()) : null;
             if (targetSpeed > 0.35D) {
                 Vec3d predictedPos = overtake != null ? overtake : target.getEntityPos();
                 computedPoint = predictedPos.add(0.0D, target.getHeight() / 2.0D, 0.0D);
-                box = adjustAttackBox(new Box(
-                        predictedPos.x - target.getWidth() / 2.0D,
-                        predictedPos.y,
-                        predictedPos.z - target.getWidth() / 2.0D,
-                        predictedPos.x + target.getWidth() / 2.0D,
-                        predictedPos.y + target.getHeight(),
-                        predictedPos.z + target.getWidth() / 2.0D
-                ));
+                box = new Box(
+                        predictedPos.x - target.getWidth() / 2.0D, predictedPos.y, predictedPos.z - target.getWidth() / 2.0D,
+                        predictedPos.x + target.getWidth() / 2.0D, predictedPos.y + target.getHeight(), predictedPos.z + target.getWidth() / 2.0D);
             }
         }
-
         Angle angle = MathAngle.fromVec3d(computedPoint.subtract(client.player.getEyePos()));
-        if (!isCritPath()) {
-            var predictedMacePitch = autoMaceController.predictImpactPitch(client.player, target);
-            if (predictedMacePitch.isPresent()) {
-                angle = new Angle(angle.getYaw(), predictedMacePitch.get());
-            }
-        }
-
-        boolean bothGliding = client.player.isGliding() && target.isGliding();
-        float configuredRayRange = resolveSpookyAnkaRayRange(attackDistance(), spookyAnka, bothGliding);
         return new StrikerConstructor.NEWAttackPerpetratorConfigurable(
-                target, angle, configuredRayRange, attackOptions(), mode, box,
-                onlyCriticals.getValue(), tpsSync.getValue(), false, keepSprint.getValue());
+                target, angle, aimDistance, attackOptions(), mode, box,
+                settings.isSelected("Только криты"), settings.isSelected("Синхронизация с тпс"), false, false);
     }
 
     public AngleConfig getRotationConfig() {
-        if (mode.is("Legit")) {
-            return new AngleConfig(getSmoothMode(), true, false);
+        boolean moveCorrection = !"Свободная".equals(correction.getValue());
+        boolean freeCorrection = "Свободная".equals(correction.getValue());
+        if ("Полная".equals(correction.getValue())) {
+            moveCorrection = true;
+            freeCorrection = false;
         }
-        return new AngleConfig(getSmoothMode(), true,
-                isCritPath() ? false : moveFix.is("Lite"));
+        return new AngleConfig(getSmoothMode(), moveCorrection, freeCorrection);
     }
 
     public RotateConstructor getSmoothMode() {
         MinecraftClient client = MinecraftClient.getInstance();
         ElytraTarget elytraTarget = ElytraTarget.getInstance();
-        if (!mode.is("SpookyAnka")
-                && client.player != null && client.player.isGliding()
-                && elytraTarget != null && elytraTarget.enable) {
-            return new LinearConstructor();
+        if (client.player != null && client.player.isGliding()
+                && elytraTarget != null && elytraTarget.enable
+                && !mode.is("Нейро") && !mode.is("Снапы")) {
+            return new realclient.module.impl.combat.aura.impl.LinearConstructor();
         }
-        return switch (mode.getValue()) {
-            case "Matrix" -> new MatrixAngle();
-            case "RW Neuro" -> new realclient.module.impl.combat.aura.rotations.RwNeuroAngle();
-            case "Smooth" -> new realclient.module.impl.combat.aura.rotations.SmoothAngle();
-            default -> new MatrixAngle(); // a mode removed from the list (old config)
-        };
+        if (mode.is("Нейро")) {
+            return neuroAngle;
+        }
+        if (mode.is("Снапы")) {
+            return snapAngle;
+        }
+        return smoothAngle;
     }
 
-    /** Target follow: W walks to the target, S away from it, A/D circle around it (see TargetFollow). */
-    private void followTargetHeading(InputEvent event, MinecraftClient client, LivingEntity followed, float moveYaw) {
-        var in = event.getInput();
-        float forwardAxis = (in.forward() ? 1.0F : 0.0F) - (in.backward() ? 1.0F : 0.0F);
-        float leftAxis = (in.left() ? 1.0F : 0.0F) - (in.right() ? 1.0F : 0.0F);
-        if (forwardAxis == 0.0F && leftAxis == 0.0F) {
+    private LivingEntity resolveLivingEntity() {
+        return target;
+    }
+
+    private NeuroAngle.Post.ColorSpec resolveColorSpec() {
+        if (neiroStyle.is("Легит")) {
+            return NeuroAngle.Post.COLOR_SPEC;
+        }
+        return neiroStyle.is("Жёсткий")
+                ? NeuroAngle.Post.COLOR_SPEC_STATE
+                : NeuroAngle.Post.COLOR_SPEC_VALUE;
+    }
+
+    private LivingEntity updateTarget() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || client.player == null) {
+            return null;
+        }
+        List<LivingEntity> candidates = new ArrayList<>();
+        for (Entity entity : client.world.getEntities()) {
+            if (!(entity instanceof LivingEntity living)) continue;
+            if (entity == client.player) continue;
+            if (!isCacheEntryValid(living, client)) continue;
+            if (!isTypeAllowed(living)) continue;
+            candidates.add(living);
+        }
+        Comparator<LivingEntity> comparator = Comparator
+                .<LivingEntity, Boolean>comparing(e -> e != target)
+                .thenComparingDouble(this::sortKey);
+        return candidates.stream().min(comparator).orElse(null);
+    }
+
+    private boolean isCacheEntryValid(LivingEntity entity, MinecraftClient client) {
+        float range = finalDistance();
+        ElytraTarget elytraTarget = ElytraTarget.getInstance();
+        if (elytraTarget != null && elytraTarget.enable && client.player.isGliding()) {
+            range = Math.max(range, 106.0F);
+        }
+        boolean inRange = client.player.distanceTo(entity) <= range;
+        boolean alive = entity.isAlive();
+        boolean notBot = true;
+        try {
+            notBot = !AntiBot.isDetectedBot(entity);
+        } catch (Throwable ignored) {
+        }
+        return alive && inRange && notBot && isEntityValidForAttack(entity);
+    }
+
+    private boolean isEntityValidForAttack(LivingEntity entity) {
+        return true;
+    }
+
+    private boolean isTypeAllowed(LivingEntity entity) {
+        if (entity instanceof PlayerEntity player) {
+            if (FriendUtils.isFriend(player)) {
+                return targety.isSelected("Друзья");
+            }
+            boolean naked = player.getArmor() == 0;
+            if (naked) {
+                return targety.isSelected("Голые");
+            }
+            return targety.isSelected("Игроки");
+        }
+        if (entity instanceof MobEntity) {
+            return targety.isSelected("Мобы");
+        }
+        return false;
+    }
+
+    private double sortKey(LivingEntity entity) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return 0.0;
+        String sort = typeSortirovki.getValue();
+        if ("Здоровье".equals(sort)) {
+            return entity.getHealth() + entity.getAbsorptionAmount();
+        }
+        if ("Броня".equals(sort)) {
+            try {
+                return entity.getArmor();
+            } catch (Throwable ignored) {
+                return 0.0;
+            }
+        }
+        return client.player.squaredDistanceTo(entity);
+    }
+
+    private record TimingEntry(boolean ready, int jumpDelay) {
+    }
+
+    private TimingEntry computeTiming(LivingEntity entity, MinecraftClient client) {
+        boolean rangeOk = client.player.distanceTo(entity) <= createValue();
+        boolean cooldownOk = client.player.getAttackCooldownProgress(0.0F) > 0.92F;
+        boolean rayOk = true;
+        if (settings.isSelected("Проверка на наводку")) {
+            rayOk = RaycastAngle.rayTrace(createValue(), entity.getBoundingBox());
+        }
+        boolean wallOk = true;
+        if (settings.isSelected("Не бить через стены") && !cherezWallsBeypes.getValue()) {
+            wallOk = hasLineOfSight(client, entity);
+        }
+        boolean eatOk = !settings.isSelected("Не бить когда ешь") || !client.player.isUsingItem()
+                || (settings.isSelected("Отжимать щит") && client.player.getActiveHand() == Hand.OFF_HAND
+                && client.player.getOffHandStack().isOf(Items.SHIELD));
+        boolean critOk = couldCrit(client, entity);
+        int jumpDelay = 0;
+        if (settings.isSelected("Только криты") && rasshirennyeCrits.getValue()) {
+            double frac = Math.abs((int) client.player.getY() - client.player.getY());
+            if (frac == 0.43152384527073195) {
+                jumpDelay = 2;
+            } else if (frac == 0.0548933470320776) {
+                jumpDelay = 3;
+            }
+        }
+        boolean ready = rangeOk && cooldownOk && rayOk && wallOk && eatOk && critOk;
+        return new TimingEntry(ready, jumpDelay);
+    }
+
+    private boolean couldCrit(MinecraftClient client, LivingEntity entity) {
+        if (!settings.isSelected("Только криты")) {
+            return true;
+        }
+        var player = client.player;
+        boolean falling = !player.isOnGround() && player.fallDistance > 0.0;
+        boolean spaceCrit = false;
+        if (settings.isSelected("Только с пробелом")) {
+            spaceCrit = player.isOnGround() && !client.options.jumpKey.isPressed();
+        }
+        boolean waterOrClimbOrFly = player.isTouchingWater() || player.isSwimming()
+                || player.isClimbing() || player.getAbilities().flying;
+        if (waterOrClimbOrFly) {
+            return true;
+        }
+        return falling || spaceCrit;
+    }
+
+    private boolean hasLineOfSight(MinecraftClient client, LivingEntity entity) {
+        return client.player.canSee(entity);
+    }
+
+    private void armMiningFatigue(MinecraftClient client) {
+        if (!rasshirennyeCrits.getValue()) return;
+        var effect = client.player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.MINING_FATIGUE);
+        if (effect != null && effect.getAmplifier() < 3) {
+            int amp = effect.getAmplifier() + 1;
+            count = amp * 2 - amp / 2;
+            if (client.player.getVelocity().y < -0.15233518685055708) {
+                count++;
+            }
+        }
+    }
+
+    private void performAuraAttack(StrikerConstructor.NEWAttackPerpetratorConfigurable config) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || target == null) {
             return;
         }
-        Vec3d self = client.player.getEntityPos();
-        Vec3d center = followed.getBoundingBox().getCenter();
-        double dx = center.x - self.x;
-        double dz = center.z - self.z;
-        if (dx * dx + dz * dz < 0.04) {
-            return; // inside the target: the direction is undefined, keep the player's own keys
+        if (!isEntityValidForAttack(target)) {
+            return;
         }
-        boolean[] keys = realclient.module.impl.combat.aura.TargetFollow.keys(
-                realclient.module.impl.combat.aura.TargetFollow.heading(dx, dz, forwardAxis, leftAxis), moveYaw);
-        event.setDirectionalLow(keys[0], keys[1], keys[2], keys[3]);
+        if (settings.isSelected("Отжимать щит")
+                && client.player.getOffHandStack().isOf(Items.SHIELD)
+                && client.player.getActiveHand() == Hand.OFF_HAND) {
+            if (client.player.getAttackCooldownProgress(0.0F) > 0.92F) {
+                client.options.useKey.setPressed(false);
+            }
+        }
+        TimingEntry timing = computeTiming(target, client);
+        if (timing.jumpDelay() > 0) {
+            count = timing.jumpDelay();
+        }
+        if (mode.is("Нейро") && neiroRandomUdara.getValue()) {
+            if (timing.ready()) {
+                if (!ready) {
+                    double v = ThreadLocalRandom.current().nextDouble();
+                    ticks = v < 0.35 ? 0 : (v < 0.78 ? 1 : (v < 0.95 ? 2 : 3));
+                    ready = true;
+                }
+                boolean critHard = settings.isSelected("Только криты")
+                        && !client.player.isOnGround()
+                        && client.player.fallDistance > 0.0
+                        && client.player.getVelocity().y < -0.3;
+                boolean far = client.player.distanceTo(target) > createValue() - 0.18;
+                if (ticks > 0 && !critHard && !far) {
+                    ticks--;
+                    return;
+                }
+            } else {
+                ready = false;
+                ticks = 0;
+            }
+        } else {
+            ready = false;
+            ticks = 0;
+        }
+        if (!timing.ready()) {
+            running = false;
+            return;
+        }
+        int before = attackPerpetrator.getAttackHandler().getCount();
+        attackPerpetrator.performAttack(config);
+        int performed = attackPerpetrator.getAttackHandler().getCount() - before;
+        running = performed > 0;
+        if (running) {
+            ready = false;
+            ticks = 0;
+            armMiningFatigue(client);
+        }
+    }
+
+    private Set<String> attackOptions() {
+        Set<String> selected = new LinkedHashSet<>();
+        if (settings.isSelected("Отжимать щит")) selected.add("Release Shield");
+        if (settings.isSelected("Не бить когда ешь")) selected.add("Pause While Using");
+        if (wallsIgnored()) selected.add("Ignore Walls");
+        return selected;
+    }
+
+    private void rotateToTarget(StrikerConstructor.NEWAttackPerpetratorConfigurable config) {
+        AngleConnection controller = AngleConnection.INSTANCE;
+        Angle.NEWVecRotation rotation = new Angle.NEWVecRotation(config.getAngle(), config.getAngle().toVector());
+        controller.rotateTo(rotation, target, 1, getRotationConfig(), TaskPriority.HIGH_IMPORTANCE_1, this);
+    }
+
+    static final class MovementFixState {
+        private static final float[] FLOATS = {1.0F, 1.0F, 0.0F, -1.0F, -1.0F, -1.0F, 0.0F, 1.0F};
+        private static final float[] FLOATS_VALUE = {0.0F, -1.0F, -1.0F, -1.0F, 0.0F, 1.0F, 1.0F, 1.0F};
+        private static Object obj;
+        private static int count = Integer.MIN_VALUE;
+        private static int total = Integer.MIN_VALUE;
+        private static float value;
+        private static float progress;
+        private static int limit = -1;
+        private static int ticks;
+        private static int delay;
+
+        static void reset() {
+            obj = null;
+            count = Integer.MIN_VALUE;
+            total = Integer.MIN_VALUE;
+            value = 0.0F;
+            progress = 0.0F;
+            limit = -1;
+            ticks = 0;
+            delay = 0;
+        }
+
+        static float calculateLiving(LivingEntity entity, float delta) {
+            MinecraftClient client = MinecraftClient.getInstance();
+            var player = client.player;
+            if (player != null && entity != null && !player.isGliding()) {
+                Vec3d center = entity.getBoundingBox().getCenter();
+                double dx = center.x - player.getX();
+                double dz = center.z - player.getZ();
+                return dx * dx + dz * dz < 0.04000000000000001 ? Float.NaN
+                        : (float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+            }
+            return delta;
+        }
+
+        static void apply(InputEvent event, float viewYaw, float targetYaw, int targetId) {
+            MinecraftClient client = MinecraftClient.getInstance();
+            var player = client.player;
+            if (player == null) {
+                reset();
+                return;
+            }
+            PlayerInput input = event.getInput();
+            float scale = input.forward() ? 1.0F : input.backward() ? -1.0F : 0.0F;
+            float offset = input.left() ? 1.0F : input.right() ? -1.0F : 0.0F;
+            if (scale == 0.0F && offset == 0.0F) {
+                reset();
+                return;
+            }
+            int playerTick = player.age;
+            boolean same = obj == player && count == targetId && playerTick == total + 1 && limit >= 0;
+            if (!same) {
+                delay = 0;
+            } else if (delay > 0) {
+                delay--;
+            }
+            boolean nanTarget = Float.isNaN(targetYaw);
+            boolean changed = !same || scale != value || offset != progress;
+            int width;
+            if (!changed && nanTarget) {
+                width = limit;
+                ticks++;
+            } else {
+                float factor = !player.isGliding() && !nanTarget ? targetYaw : viewYaw;
+                double ratio = MathHelper.wrapDegrees(Math.toDegrees(calculate(factor, scale, offset)));
+                int best = 0;
+                double bestDist = Double.MAX_VALUE;
+                for (int i = 0; i < 8; i++) {
+                    double d = measure(ratio, viewYaw, i);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = i;
+                    }
+                }
+                if (changed) {
+                    width = same ? resolve(limit, best, value, progress, scale, offset) : best;
+                    ticks = 0;
+                } else {
+                    double cur = measure(ratio, viewYaw, limit);
+                    int need = evaluate(limit, best) <= 1 ? 1 : 0;
+                    if (!(cur - bestDist < 8.0) && ticks >= need) {
+                        int slot = estimate(limit, best, 2);
+                        if (isCountValid(limit, slot)) {
+                            slot = estimate(limit, best, 1);
+                        }
+                        if (scale > 0.0F && FLOATS[limit] <= 0.0F && FLOATS[slot] > 0.0F && delay > 0) {
+                            slot = limit;
+                        }
+                        width = slot;
+                        ticks = width == limit ? ticks + 1 : 0;
+                    } else {
+                        width = limit;
+                        ticks++;
+                    }
+                }
+            }
+            if (same && scale > 0.0F && FLOATS[limit] > 0.0F && FLOATS[width] <= 0.0F) {
+                delay = 3;
+            }
+            obj = player;
+            count = targetId;
+            total = playerTick;
+            value = scale;
+            progress = offset;
+            limit = width;
+            float w = FLOATS[width];
+            float x = FLOATS_VALUE[width];
+            event.setDirectionalLow(w > 0.0F, w < 0.0F, x > 0.0F, x < 0.0F);
+        }
+
+        static void applyFull(InputEvent event, LivingEntity target) {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client.player == null || target == null) return;
+            Vec3d eye = client.player.getEyePos();
+            Vec3d center = target.getEntityPos().add(0.0, target.getHeight() / 2.0, 0.0);
+            Vec3d dir = center.subtract(eye);
+            double len = dir.length();
+            if (len < 1.0E-6) return;
+            dir = dir.multiply(1.0 / len);
+            float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+            // Полная: AngleConnection move-correction handles axes; keep physical keys.
+        }
+
+        private static double measure(double delta, float alpha, int index) {
+            double scale = MathHelper.wrapDegrees(Math.toDegrees(calculate(alpha, FLOATS[index], FLOATS_VALUE[index])));
+            return Math.abs(MathHelper.wrapDegrees(delta - scale));
+        }
+
+        private static int estimate(int index, int size, int width) {
+            if (index == size) return size;
+            int height = size - index + 8 & 7;
+            int color = index - size + 8 & 7;
+            int slot = Math.min(width, Math.min(height, color));
+            return height <= color ? index + slot & 7 : index + 8 - slot & 7;
+        }
+
+        private static boolean isCountValid(int index, int size) {
+            return FLOATS[index] * FLOATS[size] < 0.0F || FLOATS_VALUE[index] * FLOATS_VALUE[size] < 0.0F;
+        }
+
+        private static int evaluate(int index, int size) {
+            int width = Math.abs(size - index);
+            return Math.min(width, 8 - width);
+        }
+
+        private static int resolve(int index, int size, float delta, float alpha, float scale, float offset) {
+            boolean flag = delta * scale < 0.0F;
+            boolean active = alpha * offset < 0.0F;
+            boolean enabled = FLOATS[index] * FLOATS[size] < 0.0F;
+            boolean valid = FLOATS_VALUE[index] * FLOATS_VALUE[size] < 0.0F;
+            return (!enabled || flag) && (!valid || active) ? size : estimate(index, size, 1);
+        }
+
+        private static double calculate(float delta, float forward, float sideways) {
+            if (forward < 0.0F) {
+                delta += 180.0F;
+            }
+            float offset = 1.0F;
+            if (forward < 0.0F) {
+                offset = -0.5F;
+            }
+            if (forward > 0.0F) {
+                offset = 0.5F;
+            }
+            if (sideways > 0.0F) {
+                delta -= 90.0F * offset;
+            }
+            if (sideways < 0.0F) {
+                delta += 90.0F * offset;
+            }
+            return Math.toRadians(delta);
+        }
+    }
+
+    // ---- compat API ----
+    public LivingEntity getTarget() {
+        return isEnabled() && target != null && target.isAlive() ? target : null;
+    }
+
+    public boolean isCritPath() {
+        return false;
+    }
+
+    public boolean isLegitMode() {
+        return false;
+    }
+
+    public boolean isLegitPitchCorrecting() {
+        return false;
+    }
+
+    public boolean isReady() {
+        return rotationOtKlienta.getValue() && FabricLoader.getInstance().isDevelopmentEnvironment();
+    }
+
+    public ModeSetting getMode() {
+        return mode;
+    }
+
+    public NumberSetting getRange() {
+        return distance;
+    }
+
+    public NumberSetting getLookRange() {
+        return distancePeredAttakoi;
+    }
+
+    public ModeSetting getTargetPriority() {
+        return typeSortirovki;
+    }
+
+    public MultiModeSetting getTargets() {
+        return targety;
+    }
+
+    public ModeSetting getMoveFix() {
+        return correction;
+    }
+
+    public MultiBooleanSetting getOptions() {
+        return null;
+    }
+
+    public BooleanSetting getOnlyCrits() {
+        return new BooleanSetting("Только криты", "compat", settings.isSelected("Только криты"));
+    }
+
+    public BooleanSetting getOnlyCriticals() {
+        return getOnlyCrits();
+    }
+
+    public BooleanSetting getSmartCriticals() {
+        return new BooleanSetting("Умные криты", "compat", false);
+    }
+
+    public BooleanSetting getSmartCrits() {
+        return getSmartCriticals();
+    }
+
+    public long getActivationTimeMs() {
+        return activationTimeMs;
+    }
+
+    public float getTps() {
+        return tps;
+    }
+
+    public float getAdjustTicks() {
+        return adjustTicks;
+    }
+
+    public StrikeManager getAttackHandler() {
+        return isEnabled() ? attackPerpetrator.getAttackHandler() : null;
+    }
+
+    public StrikeManager getAttackHandlerRaw() {
+        return attackPerpetrator.getAttackHandler();
+    }
+
+    public boolean isAttackReady(int ticks) {
+        return attackPerpetrator.getAttackHandler().canAttack(getConfig(), ticks);
+    }
+
+    public boolean wasAuraAttackWithin(long milliseconds) {
+        return !attackPerpetrator.getAttackHandler().getAttackTimer().finished(milliseconds);
+    }
+
+    public int getAuraAttackCount() {
+        return attackPerpetrator.getAttackHandler().getCount();
+    }
+
+    public void updateDeltaWillLand(boolean willLand) {
+    }
+
+    public void tickDeltaPlayerHandlers() {
+    }
+
+    public void applyDeltaInput(realclient.event.player.EventInput event) {
+    }
+
+    public void tickCritGlobalCounter() {
+        critEngine.globalTick();
+    }
+
+    public boolean hasQueuedAttack() {
+        return false;
+    }
+
+    public void flushQueuedAttack() {
     }
 
     public boolean shouldCancelInteractItem(Hand hand) {
-        if (shouldCancelUseInteractions()) {
-            return true;
-        }
-        if (isCritPath()) return false;
-        StrikeManager attackHandler = getAttackHandler();
-        return attackHandler != null && attackHandler.shouldCancelShieldUse(hand);
+        if (shouldCancelUseInteractions()) return true;
+        StrikeManager h = getAttackHandler();
+        return h != null && h.shouldCancelShieldUse(hand);
     }
 
     public boolean shouldSuppressAirUsePacket(Hand hand) {
@@ -742,12 +1064,9 @@ public class AttackAura extends AuraModule {
     }
 
     public boolean shouldCancelInteractBlock() {
-        if (shouldCancelUseInteractions()) {
-            return true;
-        }
-        if (isCritPath()) return false;
-        StrikeManager attackHandler = getAttackHandler();
-        return attackHandler != null && attackHandler.shouldCancelUseItemOn();
+        if (shouldCancelUseInteractions()) return true;
+        StrikeManager h = getAttackHandler();
+        return h != null && h.shouldCancelUseItemOn();
     }
 
     public boolean shouldSuppressBlockUsePacket() {
@@ -755,12 +1074,9 @@ public class AttackAura extends AuraModule {
     }
 
     public boolean shouldCancelEntityInteraction() {
-        if (shouldCancelUseInteractions()) {
-            return true;
-        }
-        if (isCritPath()) return false;
-        StrikeManager attackHandler = getAttackHandler();
-        return attackHandler != null && attackHandler.shouldCancelEntityInteraction();
+        if (shouldCancelUseInteractions()) return true;
+        StrikeManager h = getAttackHandler();
+        return h != null && h.shouldCancelEntityInteraction();
     }
 
     public boolean shouldSuppressEntityUsePacket() {
@@ -780,268 +1096,25 @@ public class AttackAura extends AuraModule {
     }
 
     public boolean isSyncWithTpsEnabled() {
-        return !isCritPath() && tpsSync.getValue();
-    }
-
-    public StrikeManager getAttackHandler() {
-        return isEnabled() ? attackPerpetrator.getAttackHandler() : null;
-    }
-
-    public StrikeManager getAttackHandlerRaw() {
-        return attackPerpetrator.getAttackHandler();
-    }
-
-    public boolean isCritPath() {
-        return mode.is("FunTime");
-    }
-
-    public boolean isAttackReady(int ticks) {
-        return isCritPath()
-                ? critEngine.isRotationReady()
-                : attackPerpetrator.getAttackHandler().canAttack(getConfig(), ticks);
-    }
-
-    public boolean wasAuraAttackWithin(long milliseconds) {
-        return isCritPath()
-                ? critEngine.attackedWithin(milliseconds)
-                : !attackPerpetrator.getAttackHandler().getAttackTimer().finished(milliseconds);
-    }
-
-    public int getAuraAttackCount() {
-        return isCritPath()
-                ? critEngine.getAttackCount()
-                : attackPerpetrator.getAttackHandler().getCount();
-    }
-
-    public void updateDeltaWillLand(boolean willLand) {
-        if (isEnabled() && isCritPath()) {
-            critEngine.setWillLand(willLand);
-        }
-    }
-
-    public void tickDeltaPlayerHandlers() {
-        if (isEnabled() && isCritPath()) {
-            critEngine.playerTick();
-        }
-    }
-
-    public void applyDeltaInput(realclient.event.player.EventInput event) {
-        if (isEnabled() && isCritPath()) {
-            critEngine.applyInput(event, critMoveFix.is("Strong"));
-        }
-    }
-
-    public void tickCritGlobalCounter() {
-        if (isEnabled() && isCritPath()) {
-            critEngine.globalTick();
-        }
-    }
-
-    public boolean hasQueuedAttack() {
-        return false;
-    }
-
-    public void flushQueuedAttack() {
-
-    }
-
-    public ModeSetting getMode() {
-        return mode;
-    }
-
-    public NumberSetting getTimeOnTick() {
-        return timeOnTick;
-    }
-
-    public NumberSetting getSpeedValue() {
-        return speedValue;
-    }
-
-    public NumberSetting getLegitSpeed() {
-        return legitSpeed;
-    }
-
-    public NumberSetting getAimAssistSpeed() {
-        return aimAssistSpeed;
-    }
-
-    public NumberSetting getAimAssistSmoothness() {
-        return aimAssistSmoothness;
-    }
-
-    public NumberSetting getRange() {
-        return attackRange;
-    }
-
-    public boolean wallsIgnored() {
-        return wallBypass.getValue();
-    }
-
-    public NumberSetting getLookRange() {
-        return lookRange;
-    }
-
-    public MultiModeSetting getTargets() {
-        return targetType;
-    }
-
-    public ModeSetting getTargetPriority() {
-        return targetPriority;
-    }
-
-    public MultiBooleanSetting getOptions() {
-        return attackChecks;
-    }
-
-    public ModeSetting getMoveFix() {
-        return moveFix;
-    }
-
-    public BooleanSetting getOnlyCrits() {
-        return onlyCriticals;
-    }
-
-    public BooleanSetting getOnlyCriticals() {
-        return onlyCriticals;
-    }
-
-    public BooleanSetting getSmartCrits() {
-        return smartCriticals;
-    }
-
-    public BooleanSetting getSmartCriticals() {
-        return smartCriticals;
-    }
-
-    public boolean isLegitMode() {
-        return mode.is("Legit");
-    }
-
-    public boolean isLegitPitchCorrecting() {
-        return legitPitchCorrecting.getValue();
-    }
-
-    public long getActivationTimeMs() {
-        return activationTimeMs;
-    }
-
-    public float getTps() {
-        return tps;
-    }
-
-    public float getAdjustTicks() {
-        return adjustTicks;
-    }
-
-    private LivingEntity updateTarget() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null) {
-            targetSelector.releaseTarget();
-            return null;
-        }
-        TargetFinder.NEWEntityFilter filter = new TargetFinder.NEWEntityFilter(targetType.getValue(), true);
-        java.util.function.Predicate<LivingEntity> targetFilter = entity -> filter.isValid(entity) && !isIgnoredNaked(entity);
-        if (autoMaceController.canStartDiveTargeting(client.player, client.world.getEntities(), targetFilter)) {
-            targetSelector.searchTargetsDynamic(
-                    client.world.getEntities(), 360.0F, wallsIgnored(),
-                    targetFilter.and(entity -> autoMaceController.isValidDiveTarget(entity, client.player)),
-                    entity -> autoMaceController.getAimDistance(client.player, entity));
-        } else {
-            targetSelector.searchTargets(client.world.getEntities(), finalDistance(), 360.0F, wallsIgnored(), targetFilter);
-        }
-        targetSelector.validateTarget(targetFilter);
-        return targetSelector.getCurrentTarget();
+        return settings.isSelected("Синхронизация с тпс");
     }
 
     public boolean isAutoMaceActionPending() {
-        return autoMaceController.isActionPending();
+        return false;
     }
 
     public boolean isAutoMaceDivePrepared(int predictionTicks) {
-        return autoMaceController.isDivePrepared(MinecraftClient.getInstance().player, target, predictionTicks);
+        return false;
     }
 
     public boolean isAutoMaceSmashReady(int predictionTicks) {
-        return autoMaceController.isSmashReady(MinecraftClient.getInstance().player, target, predictionTicks);
+        return false;
     }
 
     public void onAuraAttackIssued() {
-        autoMaceController.onAttackIssued(MinecraftClient.getInstance().player, target);
     }
 
-    private boolean isIgnoredNaked(LivingEntity entity) {
-        return ignoreNaked.getValue()
-                && entity instanceof PlayerEntity
-                && EquipmentUtil.armor(entity).stream().allMatch(stack -> stack.isEmpty());
-    }
-
-    private Set<String> attackOptions() {
-        Set<String> selected = new LinkedHashSet<>();
-        if (breakShield.getValue()) selected.add("Break Shield");
-        if (unpressShield.getValue()) selected.add("Release Shield");
-        if (noHitEatingOffhand.getValue()) selected.add("Pause While Using");
-        return selected;
-    }
-    private void finishRotationOnRelease(MinecraftClient client) {
-        AngleConnection controller = AngleConnection.INSTANCE;
-
-        if (mode.is("Matrix") && client != null && client.player != null && controller.getCurrentAngle() != null) {
-            // Do not copy the aura's last rotation onto the player: the camera must stay
-            // where the player was looking before the aura was turned off.
-            controller.restoreVanillaLook();
-            return;
-        }
-
-        controller.startReturning();
-    }
-    private void rotateToTarget(StrikerConstructor.NEWAttackPerpetratorConfigurable config) {
-        AngleConnection controller = AngleConnection.INSTANCE;
-        Angle.NEWVecRotation rotation = new Angle.NEWVecRotation(config.getAngle(), config.getAngle().toVector());
-        controller.rotateTo(rotation, target, 1, getRotationConfig(), TaskPriority.HIGH_IMPORTANCE_1, this);
-    }
-
-    private void syncTransferredRotationState() {
-        String selected = "";
-        if (!selected.equals(activeTransferredRotationMode)) {
-            resetTransferredRotations();
-            activeTransferredRotationMode = selected;
-        }
-    }
-
-    private void resetTransferredRotations() {
-        activeTransferredRotationMode = "";
-    }
-
-    static float resolveSpookyAnkaRayRange(float attackRange, boolean spookyAnka, boolean bothGliding) {
-        return spookyAnka && !bothGliding ? attackRange + 0.25F : attackRange;
-    }
-
-    private void performAuraAttack(StrikerConstructor.NEWAttackPerpetratorConfigurable config) {
-        StrikeManager attackHandler = attackPerpetrator.getAttackHandler();
-        MinecraftClient client = MinecraftClient.getInstance();
-        int before = attackHandler.getCount();
-        attackPerpetrator.performAttack(config);
-        int performed = attackHandler.getCount() - before;
-        if (performed > 0) {
-            reducedHitboxAttackCounter += performed;
-        }
-    }
-
-    private Box adjustAttackBox(Box box) {
-        if (box == null || !shouldUseReducedHitbox()) {
-            return box;
-        }
-        Vec3d center = box.getCenter();
-        double halfX = Math.max(box.getLengthX() * 0.4, 0.01);
-        double halfZ = Math.max(box.getLengthZ() * 0.4, 0.01);
-        return new Box(center.x - halfX, box.minY, center.z - halfZ, center.x + halfX, box.maxY, center.z + halfZ);
-    }
-
-    private boolean shouldUseReducedHitbox() {
-        return reducedHitboxAttackCounter % 4 < 2;
-    }
-
-    private double limitDecimals(double value, int decimalPlaces) {
-        return Math.round(value * Math.pow(10, decimalPlaces)) / Math.pow(10, decimalPlaces);
+    public boolean isRunning() {
+        return running;
     }
 }

@@ -48,7 +48,7 @@ import realclient.utils.swap.InventoryUtils;
  * sorting moves matching stacks into their slots via a temp hotbar slot, paced by the
  * delay setting. Templates are edited in the panel screen and persisted as JSON.
  */
-@IModule(name = "InventorySort", description = "Sorts the inventory into the saved template layout", category = Category.MISC, bind = -1)
+@IModule(name = "InventorySort", description = "Сортирует инвентарь по выбранному шаблону", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class InventorySort extends Module {
 
@@ -60,15 +60,29 @@ public final class InventorySort extends Module {
         }
     }
 
+    // Dimasik InventorySortModule constants (verbatim).
+    public static final int COUNT = 41;
+    public static final int COUNT_VALUE = 39;
+    public static final int COUNT_STATE = 38;
+    public static final int COUNT_DATA = 37;
+    public static final int COUNT_REF = 36;
+    public static final int COUNT_CACHE = 40;
+    public static final String TEXT = "Шар";
+    public static final String TEXT_VALUE = "Тыква";
+    public static final String TEXT_STATE = "Голова Джека";
+    public static final String TEXT_DATA = "Силка";
+    public static final String TEXT_REF = "Скорка";
+    public static final String TEXT_CACHE = "Огнестойка";
+
     /** Layout slots: 0-8 hotbar, 9-35 main, 36 feet, 37 legs, 38 chest, 39 head, 40 offhand. */
     public static final int SLOT_COUNT = 41;
     private static final int[] SORT_ORDER = getSortOrder();
 
-    private final SliderSetting delay = new SliderSetting("Delay", 50.0, 0.0, 250.0, 10.0);
-    private final ButtonSetting openPanel = new ButtonSetting("Open panel", () -> {
+    private final SliderSetting delay = new SliderSetting("Задержка", 50.0, 0.0, 250.0, 10.0);
+    private final ButtonSetting openPanel = new ButtonSetting("Открыть панель", () -> {
         if (mc.player != null) mc.setScreen(new InventorySortScreen(this));
     });
-    private final ButtonSetting sortNow = new ButtonSetting("Sort now", this::startSort);
+    private final ButtonSetting sortNow = new ButtonSetting("Сортировать сейчас", this::startSort);
 
     private final SortEntry[] entries = new SortEntry[SLOT_COUNT];
     private boolean sorting;

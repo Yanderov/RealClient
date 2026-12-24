@@ -55,7 +55,7 @@ import realclient.utils.render.text.RichTextUtil;
 
 /** Independent port of donor's item, totem and server-potion use tracker. */
 @Environment(EnvType.CLIENT)
-@IModule(name = "UseTracker", description = "Отслеживает тотемы, зелья и предметы", category = Category.PLAYER, bind = -1)
+@IModule(name = "UseTracker", description = "Уведомления об использовании предметов игроками", category = Category.MISC, bind = -1)
 public final class UseTracker extends Module {
     private static UseTracker instance;
 
@@ -63,6 +63,7 @@ public final class UseTracker extends Module {
             new BooleanSetting("Тотема", true),
             new BooleanSetting("Зелья", true),
             new BooleanSetting("Предмета", true));
+    private final BooleanSetting otslezhivatSnesennyeTotemy = new BooleanSetting("Отслеживать снесенные тотемы", true);
     private final List<TrackedEffectBatch> predictedEffects = new ArrayList<>();
     private final Map<Integer, PendingUse> pendingUses = new HashMap<>();
     private final Map<Integer, Long> recentMainHandSwings = new HashMap<>();
@@ -72,7 +73,7 @@ public final class UseTracker extends Module {
 
     public UseTracker() {
         instance = this;
-        addSettings(tracked);
+        addSettings(tracked, otslezhivatSnesennyeTotemy);
     }
 
     public static void onPotionParticles(int color, BlockPos position) {
@@ -267,7 +268,7 @@ public final class UseTracker extends Module {
         Entity entity = packet.getEntity(mc.world);
         if (!(entity instanceof PlayerEntity player)) return;
         removeTracked(player.getId());
-        if (!tracked.get("Тотема")) return;
+        if (!tracked.get("Тотема") || !this.otslezhivatSnesennyeTotemy.get()) return;
 
         long now = System.currentTimeMillis();
         Long lastReport = recentTotemReports.get(player.getId());

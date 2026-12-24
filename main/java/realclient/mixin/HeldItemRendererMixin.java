@@ -124,7 +124,7 @@ public abstract class HeldItemRendererMixin {
    )
    private void onRenderItemPre(float tickProgress, MatrixStack matrices, OrderedRenderCommandQueue orderedRenderCommandQueue, ClientPlayerEntity player, int light, CallbackInfo ci) {
       HeldItemEditorOverlay.getInstance().beginFrame();
-      if (FreecamState.pos == null && ShaderHands.shouldRender()) {
+      if (FreecamState.pos == null && (ShaderHands.shouldRender() || realclient.module.impl.visuals.Hands.shouldRenderHands())) {
          EventManager.call(new GlassHandsRenderEvent(GlassHandsRenderEvent.Phase.PRE, matrices, tickProgress));
       }
    }
@@ -134,7 +134,7 @@ public abstract class HeldItemRendererMixin {
            at = {@At("TAIL")}
    )
    private void onRenderItemPost(float tickProgress, MatrixStack matrices, OrderedRenderCommandQueue orderedRenderCommandQueue, ClientPlayerEntity player, int light, CallbackInfo ci) {
-      if (FreecamState.pos == null && ShaderHands.shouldRender()) {
+      if (FreecamState.pos == null && (ShaderHands.shouldRender() || realclient.module.impl.visuals.Hands.shouldRenderHands())) {
          EventManager.call(new GlassHandsRenderEvent(GlassHandsRenderEvent.Phase.POST, matrices, tickProgress));
          EventManager.call(new HandShadowRenderEvent(HandShadowRenderEvent.Phase.POST, matrices, tickProgress));
       }

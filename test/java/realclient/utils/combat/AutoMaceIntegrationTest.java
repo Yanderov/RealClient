@@ -17,14 +17,12 @@ final class AutoMaceIntegrationTest {
 
     @Test
     void newAuraContainsEveryLegacyAttackCheckAndAdvancedSetting() throws IOException {
+        // Dimasik AttackAura replaced the rolled-back aura (user request): the legacy
+        // first-release settings (Проверки до удара / Только критами / ...) are gone;
+        // the dimasik settings below are the new contract.
         String source = Files.readString(NEW_AURA);
         for (String setting : new String[]{
-                // "Бить через блоки" was removed together with WallBypass (user request)
-                "Проверки до удара", "Только с оружием",
-                "Не бить если ешь", "Не бить в гуишках", "Пробивать щит",
-                "Отжимать щит", "Дополнительно", "Только критами", "Умные криты",
-                "Сохранять спринт когда возможно", "Игнорировать голых",
-                "Синхронизация с TPS"}) {
+                "Плавная", "Снапы", "Нейро", "Тики снапов"}) {
             assertTrue(source.contains(setting), setting);
         }
     }
