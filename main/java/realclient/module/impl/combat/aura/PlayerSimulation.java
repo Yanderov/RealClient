@@ -43,7 +43,7 @@ import realclient.module.impl.combat.aura.MoveUtil;
 public class PlayerSimulation implements Simulation, IMinecraft {
 
     public final PlayerEntity player;
-    public final SimulatedPlayerInput input;
+    public final NEWSimulatedPlayerInput input;
     public Vec3d pos;
     public Vec3d velocity;
     public Box boundingBox;
@@ -69,7 +69,7 @@ public class PlayerSimulation implements Simulation, IMinecraft {
     private static final double STEP_HEIGHT = 0.5;
 
     public PlayerSimulation(PlayerEntity player,
-                            SimulatedPlayerInput input,
+                            NEWSimulatedPlayerInput input,
                             Vec3d pos,
                             Vec3d velocity,
                             Box boundingBox,
@@ -111,7 +111,7 @@ public class PlayerSimulation implements Simulation, IMinecraft {
     }
 
     public static PlayerSimulation simulateLocalPlayer(int ticks) {
-        PlayerSimulation simulatedPlayer = PlayerSimulation.fromClientPlayer(PlayerSimulation.SimulatedPlayerInput.fromClientPlayer(mc.player.input.playerInput));
+        PlayerSimulation simulatedPlayer = PlayerSimulation.fromClientPlayer(PlayerSimulation.NEWSimulatedPlayerInput.fromClientPlayer(mc.player.input.playerInput));
 
         for (int i = 0; i < ticks; i++) {
             simulatedPlayer.tick();
@@ -121,7 +121,7 @@ public class PlayerSimulation implements Simulation, IMinecraft {
     }
 
     public static PlayerSimulation simulateOtherPlayer(PlayerEntity player, int ticks) {
-        PlayerSimulation simulatedPlayer = PlayerSimulation.fromOtherPlayer(player, PlayerSimulation.SimulatedPlayerInput.guessInput(player));
+        PlayerSimulation simulatedPlayer = PlayerSimulation.fromOtherPlayer(player, PlayerSimulation.NEWSimulatedPlayerInput.guessInput(player));
 
         for (int i = 0; i < ticks; i++) {
             simulatedPlayer.tick();
@@ -130,7 +130,7 @@ public class PlayerSimulation implements Simulation, IMinecraft {
         return simulatedPlayer;
     }
 
-    public static PlayerSimulation fromClientPlayer(SimulatedPlayerInput input) {
+    public static PlayerSimulation fromClientPlayer(NEWSimulatedPlayerInput input) {
         ClientPlayerEntity player = mc.player;
         LivingEntityAccessor livingAccessor = (LivingEntityAccessor) player;
         EntityAccessor entityAccessor = (EntityAccessor) player;
@@ -144,21 +144,21 @@ public class PlayerSimulation implements Simulation, IMinecraft {
                 player.getPitch(),
                 player.isSprinting(),
                 (float) player.fallDistance,
-                livingAccessor.realclient$getJumpingCooldown(),
-                livingAccessor.realclient$isJumping(),
+                livingAccessor.aura$getJumpingCooldown(),
+                livingAccessor.aura$isJumping(),
                 player.isGliding(),
                 player.isOnGround(),
-                entityAccessor.realclient$isHorizontalCollision(),
-                entityAccessor.realclient$isVerticalCollision(),
+                entityAccessor.aura$isHorizontalCollision(),
+                entityAccessor.aura$isVerticalCollision(),
                 player.isTouchingWater(),
                 player.isSwimming(),
                 player.isSubmergedInWater(),
-                new Object2DoubleArrayMap<>(entityAccessor.realclient$getFluidHeight()),
-                new HashSet<>(entityAccessor.realclient$getSubmergedFluidTag())
+                new Object2DoubleArrayMap<>(entityAccessor.aura$getFluidHeight()),
+                new HashSet<>(entityAccessor.aura$getSubmergedFluidTag())
         );
     }
 
-    public static PlayerSimulation fromOtherPlayer(PlayerEntity player, SimulatedPlayerInput input) {
+    public static PlayerSimulation fromOtherPlayer(PlayerEntity player, NEWSimulatedPlayerInput input) {
         LivingEntityAccessor livingAccessor = (LivingEntityAccessor) player;
         EntityAccessor entityAccessor = (EntityAccessor) player;
         return new PlayerSimulation(
@@ -171,17 +171,17 @@ public class PlayerSimulation implements Simulation, IMinecraft {
                 player.getPitch(),
                 player.isSprinting(),
                 (float) player.fallDistance,
-                livingAccessor.realclient$getJumpingCooldown(),
-                livingAccessor.realclient$isJumping(),
+                livingAccessor.aura$getJumpingCooldown(),
+                livingAccessor.aura$isJumping(),
                 player.isGliding(),
                 player.isOnGround(),
-                entityAccessor.realclient$isHorizontalCollision(),
-                entityAccessor.realclient$isVerticalCollision(),
+                entityAccessor.aura$isHorizontalCollision(),
+                entityAccessor.aura$isVerticalCollision(),
                 player.isTouchingWater(),
                 player.isSwimming(),
                 player.isSubmergedInWater(),
-                new Object2DoubleArrayMap<>(entityAccessor.realclient$getFluidHeight()),
-                new HashSet<>(entityAccessor.realclient$getSubmergedFluidTag())
+                new Object2DoubleArrayMap<>(entityAccessor.aura$getFluidHeight()),
+                new HashSet<>(entityAccessor.aura$getSubmergedFluidTag())
         );
     }
 
@@ -818,14 +818,14 @@ public class PlayerSimulation implements Simulation, IMinecraft {
         return player.getEntityWorld().getBlockState(pos);
     }
 
-    public static class SimulatedPlayerInput extends Input {
+    public static class NEWSimulatedPlayerInput extends Input {
         public boolean forceSafeWalk = false;
         public float movementForward;
         public float movementSideways;
         public PlayerInput playerInput;
         public static final double MAX_WALKING_SPEED = 0.121;
 
-        public SimulatedPlayerInput(PlayerInput input) {
+        public NEWSimulatedPlayerInput(PlayerInput input) {
             this.playerInput = input;
         }
 
@@ -848,16 +848,16 @@ public class PlayerSimulation implements Simulation, IMinecraft {
 
         @Override
         public String toString() {
-            return "SimulatedPlayerInput(forwards={" + playerInput.forward() + "}, backwards={" + playerInput.backward() +
+            return "NEWSimulatedPlayerInput(forwards={" + playerInput.forward() + "}, backwards={" + playerInput.backward() +
                     "}, left={" + playerInput.left() + "}, right={" + playerInput.right() + "}, jumping={" + playerInput.jump() +
                     "}, sprinting=" + playerInput.sprint() + ", slowDown=" + playerInput.sneak() + ")";
         }
 
-        public static SimulatedPlayerInput fromClientPlayer(PlayerInput input) {
-            return new SimulatedPlayerInput(input);
+        public static NEWSimulatedPlayerInput fromClientPlayer(PlayerInput input) {
+            return new NEWSimulatedPlayerInput(input);
         }
 
-        public static SimulatedPlayerInput guessInput(PlayerEntity entity) {
+        public static NEWSimulatedPlayerInput guessInput(PlayerEntity entity) {
             Vec3d velocity = entity.getEntityPos().subtract(new Vec3d(entity.lastX, entity.lastY, entity.lastZ));
             double horizontalVelocity = velocity.horizontalLengthSquared();
             PlayerInput input = new PlayerInput(false, false, false, false, !entity.isOnGround(), entity.isSneaking(), horizontalVelocity >= MAX_WALKING_SPEED * MAX_WALKING_SPEED);
@@ -866,7 +866,7 @@ public class PlayerSimulation implements Simulation, IMinecraft {
                 double wrappedAngle = MathHelper.wrapDegrees(velocityAngle);
                 input = MoveUtil.getDirectionalInputForDegrees(input, wrappedAngle);
             }
-            return new SimulatedPlayerInput(input);
+            return new NEWSimulatedPlayerInput(input);
         }
     }
 }

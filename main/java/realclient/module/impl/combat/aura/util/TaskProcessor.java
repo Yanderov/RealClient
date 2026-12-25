@@ -6,13 +6,13 @@ import java.util.Iterator;
 import java.util.List;
 
 public final class TaskProcessor<T> {
-    private final List<Task<T>> activeTasks = new ArrayList<>();
+    private final List<NEWTask<T>> activeTasks = new ArrayList<>();
     private int tickCounter;
 
-    public void addTask(Task<T> task) {
+    public void addTask(NEWTask<T> task) {
         if (task != null) {
             activeTasks.add(task);
-            activeTasks.sort(Comparator.comparingInt(Task<T>::priority).reversed());
+            activeTasks.sort(Comparator.comparingInt(NEWTask<T>::priority).reversed());
         }
     }
 
@@ -26,9 +26,9 @@ public final class TaskProcessor<T> {
 
     public void tick(int ticks) {
         tickCounter += ticks;
-        Iterator<Task<T>> iterator = activeTasks.iterator();
+        Iterator<NEWTask<T>> iterator = activeTasks.iterator();
         while (iterator.hasNext()) {
-            Task<T> task = iterator.next();
+            NEWTask<T> task = iterator.next();
             task.age += ticks;
             if (task.age >= task.duration()) {
                 iterator.remove();
@@ -45,13 +45,13 @@ public final class TaskProcessor<T> {
     }
 
     /** Snapshot of the queue + tick counter (bot sessions swap it in/out per tick). */
-    public record Snapshot<T>(List<Task<T>> tasks, int tickCounter) {
+    public record Snapshot<T>(List<NEWTask<T>> tasks, int tickCounter) {
     }
 
     public Snapshot<T> snapshot() {
-        List<Task<T>> copy = new ArrayList<>(activeTasks.size());
-        for (Task<T> task : activeTasks) {
-            Task<T> copied = new Task<>(task.duration, task.priority, task.provider, task.value);
+        List<NEWTask<T>> copy = new ArrayList<>(activeTasks.size());
+        for (NEWTask<T> task : activeTasks) {
+            NEWTask<T> copied = new NEWTask<>(task.duration, task.priority, task.provider, task.value);
             copied.age = task.age;
             copy.add(copied);
         }
@@ -66,14 +66,14 @@ public final class TaskProcessor<T> {
         tickCounter = snapshot.tickCounter();
     }
 
-    public static final class Task<T> {
+    public static final class NEWTask<T> {
         private final int duration;
         private final int priority;
         private final Object provider;
         private final T value;
         private int age;
 
-        public Task(int duration, int priority, Object provider, T value) {
+        public NEWTask(int duration, int priority, Object provider, T value) {
             this.duration = Math.max(1, duration);
             this.priority = priority;
             this.provider = provider;

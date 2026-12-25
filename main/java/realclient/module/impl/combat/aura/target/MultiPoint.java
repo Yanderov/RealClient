@@ -25,56 +25,56 @@ public class MultiPoint implements IMinecraft {
     private static final int TELEPORT_TOP_CANDIDATES = 4;
     private static final double MAX_OFFSET_LENGTH = 0.5F;
     private static final double AIM_ASSIST_HEIGHT = 0.85D;
-    private static final PointPreset DEFAULT_PRESET = new PointPreset(
-            new AimPoint(0.00D, 0.94D, 0.00D),
-            new AimPoint(0.00D, 0.86D, 0.00D),
-            new AimPoint(0.00D, 0.78D, 0.00D),
-            new AimPoint(0.00D, 0.70D, 0.00D),
-            new AimPoint(0.00D, 0.62D, 0.00D),
-            new AimPoint(0.00D, 0.54D, 0.00D),
-            new AimPoint(0.00D, 0.46D, 0.00D),
-            new AimPoint(0.24D, 0.86D, 0.00D),
-            new AimPoint(-0.24D, 0.86D, 0.00D),
-            new AimPoint(0.00D, 0.86D, 0.24D),
-            new AimPoint(0.00D, 0.86D, -0.24D),
-            new AimPoint(0.24D, 0.78D, 0.24D),
-            new AimPoint(0.24D, 0.78D, -0.24D),
-            new AimPoint(-0.24D, 0.78D, 0.24D),
-            new AimPoint(-0.24D, 0.78D, -0.24D),
-            new AimPoint(0.36D, 0.70D, 0.00D),
-            new AimPoint(-0.36D, 0.70D, 0.00D),
-            new AimPoint(0.00D, 0.70D, 0.36D),
-            new AimPoint(0.00D, 0.70D, -0.36D),
-            new AimPoint(0.22D, 0.62D, 0.22D),
-            new AimPoint(0.22D, 0.62D, -0.22D),
-            new AimPoint(-0.22D, 0.62D, 0.22D),
-            new AimPoint(-0.22D, 0.62D, -0.22D)
+    private static final NEWPointPreset DEFAULT_PRESET = new NEWPointPreset(
+            new NEWAimPoint(0.00D, 0.94D, 0.00D),
+            new NEWAimPoint(0.00D, 0.86D, 0.00D),
+            new NEWAimPoint(0.00D, 0.78D, 0.00D),
+            new NEWAimPoint(0.00D, 0.70D, 0.00D),
+            new NEWAimPoint(0.00D, 0.62D, 0.00D),
+            new NEWAimPoint(0.00D, 0.54D, 0.00D),
+            new NEWAimPoint(0.00D, 0.46D, 0.00D),
+            new NEWAimPoint(0.24D, 0.86D, 0.00D),
+            new NEWAimPoint(-0.24D, 0.86D, 0.00D),
+            new NEWAimPoint(0.00D, 0.86D, 0.24D),
+            new NEWAimPoint(0.00D, 0.86D, -0.24D),
+            new NEWAimPoint(0.24D, 0.78D, 0.24D),
+            new NEWAimPoint(0.24D, 0.78D, -0.24D),
+            new NEWAimPoint(-0.24D, 0.78D, 0.24D),
+            new NEWAimPoint(-0.24D, 0.78D, -0.24D),
+            new NEWAimPoint(0.36D, 0.70D, 0.00D),
+            new NEWAimPoint(-0.36D, 0.70D, 0.00D),
+            new NEWAimPoint(0.00D, 0.70D, 0.36D),
+            new NEWAimPoint(0.00D, 0.70D, -0.36D),
+            new NEWAimPoint(0.22D, 0.62D, 0.22D),
+            new NEWAimPoint(0.22D, 0.62D, -0.22D),
+            new NEWAimPoint(-0.22D, 0.62D, 0.22D),
+            new NEWAimPoint(-0.22D, 0.62D, -0.22D)
     );
-    private static final PointPreset SPOOKY_PRESET = buildSpookyPreset();
-    private static final PointDataset[] DATASETS = new PointDataset[]{
-            new PointDataset(0.14D, 0.94D, 0.70D, 6, 0.24D, true, 0.25D, 0.00D, 0.12D, 0.16D, 0.78D),
-            new PointDataset(0.24D, 0.98D, 0.84D, 10, 0.32D, true, 0.20D, 0.01D, 0.16D, 0.20D, 0.66D),
-            new PointDataset(0.10D, 0.86D, 0.54D, 8, 0.38D, true, 0.28D, 0.02D, 0.18D, 0.24D, 0.62D),
-            new PointDataset(0.34D, 0.99D, 0.90D, 12, 0.28D, true, 0.18D, 0.00D, 0.14D, 0.18D, 0.70D),
-            new PointDataset(0.42D, 0.96D, 0.78D, 7, 0.18D, false, 0.35D, 0.03D, 0.08D, 0.10D, 0.74D),
-            new PointDataset(0.18D, 0.74D, 0.58D, 9, 0.44D, true, 0.22D, 0.01D, 0.22D, 0.26D, 0.58D),
-            new PointDataset(0.52D, 1.00D, 0.92D, 11, 0.20D, true, 0.42D, 0.00D, 0.10D, 0.14D, 0.72D),
-            new PointDataset(0.06D, 0.68D, 0.42D, 7, 0.34D, true, 0.30D, 0.04D, 0.20D, 0.22D, 0.60D),
-            new PointDataset(0.30D, 0.88D, 0.64D, 13, 0.46D, true, 0.16D, 0.02D, 0.26D, 0.28D, 0.52D),
-            new PointDataset(0.60D, 0.99D, 0.86D, 6, 0.40D, true, 0.24D, 0.00D, 0.18D, 0.20D, 0.64D),
-            new PointDataset(0.12D, 0.98D, 0.76D, 15, 0.12D, false, 0.12D, 0.06D, 0.14D, 0.12D, 0.80D),
-            new PointDataset(0.20D, 0.90D, 0.70D, 5, 0.50D, true, 0.26D, 0.00D, 0.30D, 0.30D, 0.48D),
-            new PointDataset(0.36D, 0.82D, 0.72D, 8, 0.26D, true, 0.38D, 0.02D, 0.12D, 0.18D, 0.68D),
-            new PointDataset(0.08D, 0.52D, 0.36D, 6, 0.42D, true, 0.32D, 0.03D, 0.24D, 0.24D, 0.56D),
-            new PointDataset(0.70D, 1.00D, 0.94D, 9, 0.30D, true, 0.34D, 0.01D, 0.16D, 0.16D, 0.76D),
-            new PointDataset(0.16D, 0.92D, 0.62D, 12, 0.56D, true, 0.18D, 0.01D, 0.34D, 0.32D, 0.44D),
-            new PointDataset(0.28D, 0.94D, 0.82D, 10, 0.08D, false, 0.48D, 0.08D, 0.06D, 0.08D, 0.86D),
-            new PointDataset(0.04D, 0.98D, 0.50D, 16, 0.36D, true, 0.10D, 0.03D, 0.28D, 0.26D, 0.50D),
-            new PointDataset(0.48D, 0.98D, 0.88D, 14, 0.52D, true, 0.20D, 0.00D, 0.32D, 0.34D, 0.46D),
-            new PointDataset(0.22D, 0.78D, 0.66D, 4, 0.16D, false, 0.55D, 0.10D, 0.04D, 0.06D, 0.90D),
-            new PointDataset(0.10D, 1.00D, 0.80D, 18, 0.48D, true, 0.14D, 0.02D, 0.36D, 0.36D, 0.42D),
-            new PointDataset(0.40D, 0.90D, 0.56D, 9, 0.60D, true, 0.24D, 0.00D, 0.40D, 0.38D, 0.40D),
-            new PointDataset(0.58D, 0.98D, 0.74D, 7, 0.24D, true, 0.30D, 0.04D, 0.18D, 0.18D, 0.66D)
+    private static final NEWPointPreset SPOOKY_PRESET = buildSpookyPreset();
+    private static final NEWPointDataset[] DATASETS = new NEWPointDataset[]{
+            new NEWPointDataset(0.14D, 0.94D, 0.70D, 6, 0.24D, true, 0.25D, 0.00D, 0.12D, 0.16D, 0.78D),
+            new NEWPointDataset(0.24D, 0.98D, 0.84D, 10, 0.32D, true, 0.20D, 0.01D, 0.16D, 0.20D, 0.66D),
+            new NEWPointDataset(0.10D, 0.86D, 0.54D, 8, 0.38D, true, 0.28D, 0.02D, 0.18D, 0.24D, 0.62D),
+            new NEWPointDataset(0.34D, 0.99D, 0.90D, 12, 0.28D, true, 0.18D, 0.00D, 0.14D, 0.18D, 0.70D),
+            new NEWPointDataset(0.42D, 0.96D, 0.78D, 7, 0.18D, false, 0.35D, 0.03D, 0.08D, 0.10D, 0.74D),
+            new NEWPointDataset(0.18D, 0.74D, 0.58D, 9, 0.44D, true, 0.22D, 0.01D, 0.22D, 0.26D, 0.58D),
+            new NEWPointDataset(0.52D, 1.00D, 0.92D, 11, 0.20D, true, 0.42D, 0.00D, 0.10D, 0.14D, 0.72D),
+            new NEWPointDataset(0.06D, 0.68D, 0.42D, 7, 0.34D, true, 0.30D, 0.04D, 0.20D, 0.22D, 0.60D),
+            new NEWPointDataset(0.30D, 0.88D, 0.64D, 13, 0.46D, true, 0.16D, 0.02D, 0.26D, 0.28D, 0.52D),
+            new NEWPointDataset(0.60D, 0.99D, 0.86D, 6, 0.40D, true, 0.24D, 0.00D, 0.18D, 0.20D, 0.64D),
+            new NEWPointDataset(0.12D, 0.98D, 0.76D, 15, 0.12D, false, 0.12D, 0.06D, 0.14D, 0.12D, 0.80D),
+            new NEWPointDataset(0.20D, 0.90D, 0.70D, 5, 0.50D, true, 0.26D, 0.00D, 0.30D, 0.30D, 0.48D),
+            new NEWPointDataset(0.36D, 0.82D, 0.72D, 8, 0.26D, true, 0.38D, 0.02D, 0.12D, 0.18D, 0.68D),
+            new NEWPointDataset(0.08D, 0.52D, 0.36D, 6, 0.42D, true, 0.32D, 0.03D, 0.24D, 0.24D, 0.56D),
+            new NEWPointDataset(0.70D, 1.00D, 0.94D, 9, 0.30D, true, 0.34D, 0.01D, 0.16D, 0.16D, 0.76D),
+            new NEWPointDataset(0.16D, 0.92D, 0.62D, 12, 0.56D, true, 0.18D, 0.01D, 0.34D, 0.32D, 0.44D),
+            new NEWPointDataset(0.28D, 0.94D, 0.82D, 10, 0.08D, false, 0.48D, 0.08D, 0.06D, 0.08D, 0.86D),
+            new NEWPointDataset(0.04D, 0.98D, 0.50D, 16, 0.36D, true, 0.10D, 0.03D, 0.28D, 0.26D, 0.50D),
+            new NEWPointDataset(0.48D, 0.98D, 0.88D, 14, 0.52D, true, 0.20D, 0.00D, 0.32D, 0.34D, 0.46D),
+            new NEWPointDataset(0.22D, 0.78D, 0.66D, 4, 0.16D, false, 0.55D, 0.10D, 0.04D, 0.06D, 0.90D),
+            new NEWPointDataset(0.10D, 1.00D, 0.80D, 18, 0.48D, true, 0.14D, 0.02D, 0.36D, 0.36D, 0.42D),
+            new NEWPointDataset(0.40D, 0.90D, 0.56D, 9, 0.60D, true, 0.24D, 0.00D, 0.40D, 0.38D, 0.40D),
+            new NEWPointDataset(0.58D, 0.98D, 0.74D, 7, 0.24D, true, 0.30D, 0.04D, 0.18D, 0.18D, 0.66D)
     };
 
     private final Random random = new Random();
@@ -99,12 +99,12 @@ public class MultiPoint implements IMinecraft {
     private long aimAssistNextPointChangeAtMs;
     private double aimAssistPointLerpSpeed;
 
-    private static PointPreset buildSpookyPreset() {
-        List<AimPoint> points = new ArrayList<>();
+    private static NEWPointPreset buildSpookyPreset() {
+        List<NEWAimPoint> points = new ArrayList<>();
 
         double[] centerHeights = {0.98D, 0.94D, 0.90D, 0.86D, 0.82D, 0.78D, 0.74D, 0.70D, 0.66D, 0.62D, 0.58D, 0.54D};
         for (double y : centerHeights) {
-            points.add(new AimPoint(0.00D, y, 0.00D));
+            points.add(new NEWAimPoint(0.00D, y, 0.00D));
         }
 
         double[] upperHeights = {0.94D, 0.90D, 0.86D};
@@ -132,21 +132,21 @@ public class MultiPoint implements IMinecraft {
             addDiagonalPoints(points, y, 0.32D);
         }
 
-        return new PointPreset(points.toArray(AimPoint[]::new));
+        return new NEWPointPreset(points.toArray(NEWAimPoint[]::new));
     }
 
-    private static void addCardinalPoints(List<AimPoint> points, double y, double radius) {
-        points.add(new AimPoint(radius, y, 0.00D));
-        points.add(new AimPoint(-radius, y, 0.00D));
-        points.add(new AimPoint(0.00D, y, radius));
-        points.add(new AimPoint(0.00D, y, -radius));
+    private static void addCardinalPoints(List<NEWAimPoint> points, double y, double radius) {
+        points.add(new NEWAimPoint(radius, y, 0.00D));
+        points.add(new NEWAimPoint(-radius, y, 0.00D));
+        points.add(new NEWAimPoint(0.00D, y, radius));
+        points.add(new NEWAimPoint(0.00D, y, -radius));
     }
 
-    private static void addDiagonalPoints(List<AimPoint> points, double y, double radius) {
-        points.add(new AimPoint(radius, y, radius));
-        points.add(new AimPoint(radius, y, -radius));
-        points.add(new AimPoint(-radius, y, radius));
-        points.add(new AimPoint(-radius, y, -radius));
+    private static void addDiagonalPoints(List<NEWAimPoint> points, double y, double radius) {
+        points.add(new NEWAimPoint(radius, y, radius));
+        points.add(new NEWAimPoint(radius, y, -radius));
+        points.add(new NEWAimPoint(-radius, y, radius));
+        points.add(new NEWAimPoint(-radius, y, -radius));
     }
 
     public Pair<Vec3d, Box> computeVector(LivingEntity entity, float maxDistance, Angle initialAngle, Vec3d velocity, boolean ignoreWalls) {
@@ -166,7 +166,7 @@ public class MultiPoint implements IMinecraft {
             return computeAimAssistVector(entity, maxDistance, ignoreWalls);
         }
 
-        PointDataset dataset = currentDataset();
+        NEWPointDataset dataset = currentDataset();
         Pair<List<Vec3d>, Box> candidatePoints = generatePresetCandidatePoints(entity, maxDistance, ignoreWalls, currentPreset());
         Vec3d bestVector = findTeleportVector(entity, candidatePoints.getLeft(), candidatePoints.getRight(), initialAngle, dataset);
         Vec3d fallback = entity.getEyePos();
@@ -232,7 +232,7 @@ public class MultiPoint implements IMinecraft {
         return new Pair<>(list, entityBox);
     }
 
-    private Pair<List<Vec3d>, Box> generateCandidatePoints(LivingEntity entity, float maxDistance, boolean ignoreWalls, PointDataset dataset) {
+    private Pair<List<Vec3d>, Box> generateCandidatePoints(LivingEntity entity, float maxDistance, boolean ignoreWalls, NEWPointDataset dataset) {
         Box entityBox = entity.getBoundingBox();
         Vec3d center = entityBox.getCenter();
         double height = Math.max(entityBox.getLengthY(), 0.1D);
@@ -270,7 +270,7 @@ public class MultiPoint implements IMinecraft {
         return new Pair<>(list, entityBox);
     }
 
-    private Pair<List<Vec3d>, Box> generatePresetCandidatePoints(LivingEntity entity, float maxDistance, boolean ignoreWalls, PointPreset preset) {
+    private Pair<List<Vec3d>, Box> generatePresetCandidatePoints(LivingEntity entity, float maxDistance, boolean ignoreWalls, NEWPointPreset preset) {
         Box entityBox = entity.getBoundingBox();
         Vec3d center = entityBox.getCenter();
         double height = Math.max(entityBox.getLengthY(), 0.1D);
@@ -283,7 +283,7 @@ public class MultiPoint implements IMinecraft {
         }
 
         Vec3d playerEye = mc.player.getEyePos();
-        for (AimPoint aimPoint : preset.points) {
+        for (NEWAimPoint aimPoint : preset.points) {
             Vec3d point = new Vec3d(
                     center.x + halfX * aimPoint.x,
                     entityBox.minY + height * aimPoint.y,
@@ -325,7 +325,7 @@ public class MultiPoint implements IMinecraft {
         return result == null || result.getType() != HitResult.Type.BLOCK;
     }
 
-    private Vec3d findBestVector(List<Vec3d> candidatePoints, Box entityBox, Angle initialAngle, PointDataset dataset) {
+    private Vec3d findBestVector(List<Vec3d> candidatePoints, Box entityBox, Angle initialAngle, NEWPointDataset dataset) {
         if (mc.player == null) {
             return null;
         }
@@ -335,7 +335,7 @@ public class MultiPoint implements IMinecraft {
                 .orElse(null);
     }
 
-    private Vec3d findTeleportVector(LivingEntity entity, List<Vec3d> candidatePoints, Box entityBox, Angle initialAngle, PointDataset dataset) {
+    private Vec3d findTeleportVector(LivingEntity entity, List<Vec3d> candidatePoints, Box entityBox, Angle initialAngle, NEWPointDataset dataset) {
         if (candidatePoints.isEmpty()) {
             resetLockedPoint();
             return null;
@@ -356,8 +356,8 @@ public class MultiPoint implements IMinecraft {
         return candidatePoints.get(lockedCandidateIndex);
     }
 
-    private int findTeleportVectorIndex(List<Vec3d> candidatePoints, Box entityBox, Angle initialAngle, PointDataset dataset, int previousIndex) {
-        List<PointScore> scores = new ArrayList<>();
+    private int findTeleportVectorIndex(List<Vec3d> candidatePoints, Box entityBox, Angle initialAngle, NEWPointDataset dataset, int previousIndex) {
+        List<NEWPointScore> scores = new ArrayList<>();
 
         if (mc.player == null) {
             return 0;
@@ -366,10 +366,10 @@ public class MultiPoint implements IMinecraft {
         Vec3d playerEye = mc.player.getEyePos();
         for (int i = 0; i < candidatePoints.size(); i++) {
             double score = calculatePointScore(playerEye, candidatePoints.get(i), entityBox, initialAngle, dataset);
-            scores.add(new PointScore(i, score));
+            scores.add(new NEWPointScore(i, score));
         }
 
-        scores.sort(Comparator.comparingDouble(PointScore::score));
+        scores.sort(Comparator.comparingDouble(NEWPointScore::score));
         int limit = Math.min(TELEPORT_TOP_CANDIDATES, scores.size());
         if (limit <= 1) {
             return scores.getFirst().index();
@@ -417,7 +417,7 @@ public class MultiPoint implements IMinecraft {
                 .orElse(null);
     }
 
-    private double calculatePointScore(Vec3d startPoint, Vec3d endPoint, Box entityBox, Angle initialAngle, PointDataset dataset) {
+    private double calculatePointScore(Vec3d startPoint, Vec3d endPoint, Box entityBox, Angle initialAngle, NEWPointDataset dataset) {
         double rotationDifference = calculateRotationDifference(startPoint, endPoint, initialAngle);
         double height = Math.max(entityBox.getLengthY(), 0.1D);
         double heightFactor = (endPoint.y - entityBox.minY) / height;
@@ -434,7 +434,7 @@ public class MultiPoint implements IMinecraft {
         return Math.hypot(delta.getYaw(), delta.getPitch());
     }
 
-    private void updateOffset(Vec3d velocity, PointDataset dataset) {
+    private void updateOffset(Vec3d velocity, NEWPointDataset dataset) {
         Vec3d drift = new Vec3d(
                 random.nextGaussian() * dataset.offsetScale * 0.45D,
                 random.nextGaussian() * dataset.offsetScale * 0.22D,
@@ -476,7 +476,7 @@ public class MultiPoint implements IMinecraft {
         return aura != null && aura.isEnabled() && aura.getMode().is("AimAssist");
     }
 
-    private PointPreset currentPreset() {
+    private NEWPointPreset currentPreset() {
         AttackAura aura = AttackAura.getInstance();
         if (aura != null && aura.isEnabled() && (aura.getMode().is("SpookyTime") || aura.getMode().is("SPAngle"))) {
             return SPOOKY_PRESET;
@@ -538,7 +538,7 @@ public class MultiPoint implements IMinecraft {
         return min + (long) (random.nextDouble() * (max - min + 1L));
     }
 
-    private PointDataset currentDataset() {
+    private NEWPointDataset currentDataset() {
         AttackAura aura = AttackAura.getInstance();
         int attackCount = aura == null ? lastAttackCount : aura.getAuraAttackCount();
         if (nextDatasetSwitchHitCount < 0 || attackCount < lastAttackCount) {
@@ -575,10 +575,10 @@ public class MultiPoint implements IMinecraft {
         return DATASET_SWITCH_MIN_HITS + random.nextInt(DATASET_SWITCH_MAX_HITS - DATASET_SWITCH_MIN_HITS + 1);
     }
 
-    private record PointScore(int index, double score) {
+    private record NEWPointScore(int index, double score) {
     }
 
-    private static class PointDataset {
+    private static class NEWPointDataset {
         private final double minHeight;
         private final double maxHeight;
         private final double preferredHeight;
@@ -591,7 +591,7 @@ public class MultiPoint implements IMinecraft {
         private final double offsetScale;
         private final double offsetRetention;
 
-        private PointDataset(double minHeight, double maxHeight, double preferredHeight, int verticalSamples,
+        private NEWPointDataset(double minHeight, double maxHeight, double preferredHeight, int verticalSamples,
                              double lateralRadius, boolean diagonalPoints, double heightBias, double lateralBias,
                              double randomScore, double offsetScale, double offsetRetention) {
             this.minHeight = minHeight;
@@ -608,20 +608,20 @@ public class MultiPoint implements IMinecraft {
         }
     }
 
-    private static class PointPreset {
-        private final AimPoint[] points;
+    private static class NEWPointPreset {
+        private final NEWAimPoint[] points;
 
-        private PointPreset(AimPoint... points) {
+        private NEWPointPreset(NEWAimPoint... points) {
             this.points = points;
         }
     }
 
-    private static class AimPoint {
+    private static class NEWAimPoint {
         private final double x;
         private final double y;
         private final double z;
 
-        private AimPoint(double x, double y, double z) {
+        private NEWAimPoint(double x, double y, double z) {
             this.x = x;
             this.y = y;
             this.z = z;

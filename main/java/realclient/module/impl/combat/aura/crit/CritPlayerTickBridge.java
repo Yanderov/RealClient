@@ -7,7 +7,7 @@ import realclient.event.impl.EventUpdate;
 import realclient.event.player.EventInput;
 import realclient.module.impl.combat.aura.AttackAura;
 
-/** Registered after Delta Inventory, Useable and Stop handlers, like donor MaceHelper. */
+/** Registered after donor Inventory, Useable and Stop handlers, like donor MaceHelper. */
 @Environment(EnvType.CLIENT)
 public final class CritPlayerTickBridge {
     public static final CritPlayerTickBridge INSTANCE = new CritPlayerTickBridge();
@@ -18,13 +18,13 @@ public final class CritPlayerTickBridge {
     @EventInit
     public void onUpdate(EventUpdate event) {
         AttackAura aura = AttackAura.getInstance();
-        if (aura != null) aura.tickDeltaPlayerHandlers();
+        if (aura != null) aura.tickCritPlayerHandlers();
     }
 
-    /** Delta Aura's InputEvent listener; runs after the priority-0 StopHandler. */
+    /** donor Aura's InputEvent listener; runs after the priority-0 StopHandler. */
     @EventInit
     public void onInput(EventInput event) {
         AttackAura aura = AttackAura.getInstance();
-        if (aura != null) aura.applyDeltaInput(event);
+        if (aura != null) aura.applyCritInput(event);
     }
 }

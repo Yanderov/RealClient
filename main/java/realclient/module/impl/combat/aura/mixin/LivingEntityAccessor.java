@@ -7,11 +7,11 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(LivingEntity.class)
 public interface LivingEntityAccessor {
     @Accessor("jumping")
-    boolean realclient$isJumping();
+    boolean aura$isJumping();
 
     @Accessor("jumpingCooldown")
-    int realclient$getJumpingCooldown();
+    int aura$getJumpingCooldown();
 
     @Accessor("jumpingCooldown")
-    void realclient$setJumpingCooldown(int value);
+    void aura$setJumpingCooldown(int value);
 }

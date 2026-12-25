@@ -21,7 +21,7 @@ import realclient.mixin.aura.EntityMovementInvoker;
 import java.util.ArrayList;
 import java.util.Optional;
 
-/** API-adapted port of Delta MaceUtil. Numerical constants and branch order are unchanged. */
+/** API-adapted port of donor MaceUtil. Numerical constants and branch order are unchanged. */
 public final class MaceUtil {
     private static final MinecraftClient MC = MinecraftClient.getInstance();
 

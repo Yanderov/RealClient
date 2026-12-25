@@ -1,31 +1,38 @@
 package realclient.module.impl.combat.aura.rotations;
 
+import java.util.function.DoubleSupplier;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 import realclient.module.impl.combat.aura.Angle;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
 
 /**
- * Dimasik "Snap" rotation: while snapping, the head is turned straight onto the aim
- * point (one-tick snap, GCD-quantised). The snap window itself (Тики снапов) is driven by
- * AttackAura, which only feeds a rotation task to AngleConnection during the window.
+ * Snap rotation ported from RealClient (decompiled): direct aim while inside the
+ * snap window (refreshed whenever the attack is ready), real camera angles otherwise.
  */
-public final class SnapAngle extends RotateConstructor {
-    public SnapAngle() {
+public class SnapAngle extends RotateConstructor {
+
+    private final DoubleSupplier snapWindowMs;
+    private long lastSnapTime;
+
+    public SnapAngle(DoubleSupplier snapWindowMs) {
         super("Snap");
+        this.snapWindowMs = snapWindowMs;
     }
 
     @Override
     public Angle limitAngleChange(Angle currentAngle, Angle targetAngle, Vec3d vec3d, Entity entity) {
-        float step = Math.max(1.0E-4F, (float) realclient.module.impl.combat.aura.util.SensitivityGcd.estimate() * 0.15F);
-        float yawDelta = targetAngle.getYaw() - currentAngle.getYaw();
-        // wrap yaw delta to [-180, 180)
-        yawDelta = yawDelta - (float) Math.floor((yawDelta + 180.0) / 360.0) * 360.0F;
-        float pitchDelta = targetAngle.getPitch() - currentAngle.getPitch();
-        float yaw = currentAngle.getYaw() + Math.round(yawDelta / step) * step;
-        float pitch = currentAngle.getPitch() + Math.round(pitchDelta / step) * step;
-        pitch = Math.max(-90.0F, Math.min(90.0F, pitch));
-        return new Angle(yaw, pitch);
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return targetAngle;
+        long now = System.currentTimeMillis();
+        if (client.player.getAttackCooldownProgress(0.0F) >= 1.0F) {
+            lastSnapTime = now;
+        }
+        if (now - lastSnapTime < snapWindowMs.getAsDouble()) {
+            return targetAngle;
+        }
+        return new Angle(client.player.getYaw(), client.player.getPitch());
     }
 
     @Override

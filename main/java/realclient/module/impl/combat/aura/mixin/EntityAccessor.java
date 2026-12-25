@@ -12,14 +12,14 @@ import net.minecraft.registry.tag.TagKey;
 @Mixin(Entity.class)
 public interface EntityAccessor {
     @Accessor("horizontalCollision")
-    boolean realclient$isHorizontalCollision();
+    boolean aura$isHorizontalCollision();
 
     @Accessor("verticalCollision")
-    boolean realclient$isVerticalCollision();
+    boolean aura$isVerticalCollision();
 
     @Accessor("fluidHeight")
-    Object2DoubleMap<TagKey<Fluid>> realclient$getFluidHeight();
+    Object2DoubleMap<TagKey<Fluid>> aura$getFluidHeight();
 
     @Accessor("submergedFluidTag")
-    Set<TagKey<Fluid>> realclient$getSubmergedFluidTag();
+    Set<TagKey<Fluid>> aura$getSubmergedFluidTag();
 }

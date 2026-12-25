@@ -5,7 +5,7 @@ import realclient.module.impl.combat.aura.event.annotation.SubscribeEvent;
 import realclient.module.impl.combat.aura.event.impl.TickEvent;
 import realclient.module.impl.combat.aura.event.types.EventPriority;
 
-/** Delta AuraHandler equivalent: advances Aura's counter before Aura's own GlobalEvent work. */
+/** donor AuraHandler equivalent: advances Aura's counter before Aura's own GlobalEvent work. */
 public final class CritGlobalTickBridge {
     public static final CritGlobalTickBridge INSTANCE = new CritGlobalTickBridge();
 

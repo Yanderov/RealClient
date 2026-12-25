@@ -12,10 +12,11 @@ import net.minecraft.util.Hand;
 import realclient.module.impl.extra.assistant.InventoryHandler;
 import realclient.module.impl.combat.aura.IMinecraft;
 import realclient.module.impl.combat.aura.AttackAura;
+import realclient.utils.swap.InventoryUtils;
 import ru.zov.implement.features.modules.combat.killaura.util.SwapUtil;
 
 /**
- * Shield breaking transaction adapted from Silentrot's wc controller.
+ * Shield breaking transaction adapted from Silent's wc controller.
  * The selected slot and any inventory-to-hotbar swap are restored even if
  * the attack call fails.
  */
@@ -105,12 +106,10 @@ public final class ShieldBreaker implements IMinecraft {
             ClientPlayerEntity player,
             int inventorySlot,
             int hotbarSlot) {
-        client.interactionManager.clickSlot(
-                player.playerScreenHandler.syncId,
-                inventorySlot,
-                hotbarSlot,
-                SlotActionType.SWAP,
-                player);
+        // Go through InventoryUtils.click: it sends the standStill zero-input/stop-sprint
+        // first. ReallyWorld's anticheat cancels inventory clicks made while moving,
+        // so a raw clickSlot here silently never swapped the axe in.
+        InventoryUtils.click(inventorySlot, hotbarSlot, SlotActionType.SWAP);
     }
 
     private static boolean hasPendingInventoryAction() {

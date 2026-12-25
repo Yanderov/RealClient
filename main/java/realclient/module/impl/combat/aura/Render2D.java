@@ -16,13 +16,13 @@ public final class Render2D {
         CONTEXT.remove();
     }
 
-    public static Outline360Range outline360Range(float start, float end, int color) {
-        return new Outline360Range(start, end, color);
+    public static NEWOutline360Range outline360Range(float start, float end, int color) {
+        return new NEWOutline360Range(start, end, color);
     }
 
     public static void outline360(float x, float y, float width, float height,
                                   float radius, float lineWidth, int color,
-                                  Outline360Range range) {
+                                  NEWOutline360Range range) {
         DrawContext context = CONTEXT.get();
         if (context == null || radius <= 0.0F || range == null) return;
         double centerX = x + width * 0.5;
@@ -37,5 +37,5 @@ public final class Render2D {
         }
     }
 
-    public record Outline360Range(float start, float end, int color) { }
+    public record NEWOutline360Range(float start, float end, int color) { }
 }

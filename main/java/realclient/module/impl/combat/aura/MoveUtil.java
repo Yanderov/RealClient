@@ -51,8 +51,8 @@ public final class MoveUtil {
             else bodyYaw = movementYaw;
         }
         if (MC.player != null && MC.player.handSwingProgress - 0.2F > 0.0F) bodyYaw = yaw;
-        float critYaw = MathHelper.wrapDegrees(bodyYaw - prevBodyYaw);
-        bodyYaw = prevBodyYaw + critYaw * 0.3F;
+        float deltaYaw = MathHelper.wrapDegrees(bodyYaw - prevBodyYaw);
+        bodyYaw = prevBodyYaw + deltaYaw * 0.3F;
         float yawOffsetDiff = MathHelper.wrapDegrees(yaw - bodyYaw);
         float maxHeadRotation = 52.0F;
         if (Math.abs(yawOffsetDiff) > maxHeadRotation) {

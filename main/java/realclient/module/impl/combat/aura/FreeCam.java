@@ -65,6 +65,7 @@ public final class FreeCam extends AuraModule {
 
     @SubscribeEvent
     private void onPacket(PacketEvent event) {
+        if (realclient.bots.BotContext.background()) return;
         if (event.getPacket() instanceof PlayerMoveC2SPacket && freezeSetting.getValue()) {
             event.setCancelled(true);
         } else if (event.getPacket() instanceof PlayerRespawnS2CPacket || event.getPacket() instanceof GameJoinS2CPacket) {
@@ -74,6 +75,7 @@ public final class FreeCam extends AuraModule {
 
     @SubscribeEvent
     private void onInput(InputEvent event) {
+        if (realclient.bots.BotContext.background()) return;
         if (pos == null) return;
         float speed = speedSetting.getFloat();
         double[] motion = MoveUtil.calculateDirection(event.forward(), event.sideways(), speed);
@@ -84,6 +86,7 @@ public final class FreeCam extends AuraModule {
 
     @SubscribeEvent
     private void onCameraPosition(CameraPositionEvent event) {
+        if (realclient.bots.BotContext.background()) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (!isFinite(prevPos) || !isFinite(pos)) {
             Vec3d fallback = isFinite(event.getPos()) ? event.getPos() : client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
@@ -101,6 +104,7 @@ public final class FreeCam extends AuraModule {
 
     @SubscribeEvent
     private void onChunkOcclusion(ChunkOcclusionEvent event) {
+        if (realclient.bots.BotContext.background()) return;
         event.setCancelled(true);
     }
 

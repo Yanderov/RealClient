@@ -9,7 +9,7 @@ import net.minecraft.util.math.Vec3d;
 import realclient.module.impl.combat.aura.Angle;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
 
-/** ReallyWorld multipoint, acceleration-limited rotation ported from Silentrot's rotation handler. */
+/** ReallyWorld multipoint, acceleration-limited rotation ported from Silent's rotation handler. */
 public final class RwNeuroAngle extends RotateConstructor {
     private static final double[] VERTICAL_POINTS = {0.88, 0.70, 0.56};
     private static final double[][] HORIZONTAL_POINTS = {

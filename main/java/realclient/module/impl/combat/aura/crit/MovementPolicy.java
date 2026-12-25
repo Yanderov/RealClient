@@ -2,7 +2,7 @@ package realclient.module.impl.combat.aura.crit;
 
 import net.minecraft.util.math.MathHelper;
 
-/** Exact boolean-input equivalent of Delta MoveUtil's movement correction search. */
+/** Exact boolean-input equivalent of donor MoveUtil's movement correction search. */
 public final class MovementPolicy {
     private MovementPolicy() {
     }

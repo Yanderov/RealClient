@@ -1,6 +1,6 @@
 package realclient.module.impl.combat.aura.crit;
 
-/** Executes Delta's observable sprint/attack/swing order without owning any state. */
+/** Executes donor's observable sprint/attack/swing order without owning any state. */
 final class AttackSequence {
     private AttackSequence() {
     }

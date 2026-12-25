@@ -17,12 +17,12 @@ final class AutoMaceIntegrationTest {
 
     @Test
     void newAuraContainsEveryLegacyAttackCheckAndAdvancedSetting() throws IOException {
-        // Dimasik AttackAura replaced the rolled-back aura (user request): the legacy
-        // first-release settings (Проверки до удара / Только критами / ...) are gone;
-        // the dimasik settings below are the new contract.
+        // Restored v1.1.26 aura (user request): Grim/RW Neuro/Smooth/Noise/Neuro/RW2/Snap
+        // rotation modes plus the legacy attack checks and advanced settings.
         String source = Files.readString(NEW_AURA);
         for (String setting : new String[]{
-                "Smooth", "Snap", "Neuro", "Snap Ticks"}) {
+                "Grim", "RW Neuro", "Smooth", "Noise", "Neuro", "RW2", "Snap",
+                "Snap Speed", "Movement Correction", "Smart Crits", "Only Crits"}) {
             assertTrue(source.contains(setting), setting);
         }
     }

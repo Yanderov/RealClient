@@ -53,13 +53,12 @@ class CritPortContractTest {
     void funTimeRoutesExclusivelyThroughDeltaEngine() throws Exception {
         String aura = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/AttackAura.java"));
-        // Dimasik AttackAura replaced the rolled-back aura: FunTime mode and the old
-        // crit routing (syncTransferredRotationState/findAimVector/migrateNumber) are gone.
-        // CritEngine itself is unchanged and now unreachable (isCritPath() == false).
-        assertFalse(slice(aura, "ModeSetting mode =", "neiroStyle").contains("\"FunTime\""));
-        assertFalse(aura.contains("syncTransferredRotationState"));
-        assertFalse(aura.contains("AuraUtil.findAimVector"));
-        assertFalse(aura.contains("migrateNumber"));
+        // Restored v1.1.26 aura: Grim/RW Neuro/Smooth/Noise/Neuro/RW2/Snap modes (no FunTime),
+        // the crit path is active and routes attacks exclusively through CritEngine.
+        assertFalse(slice(aura, "ModeSetting mode =", "wallBypass").contains("\"FunTime\""));
+        assertTrue(aura.contains("syncTransferredRotationState"));
+        assertTrue(aura.contains("AuraUtil.findAimVector"));
+        assertTrue(aura.contains("migrateNumber"));
         assertTrue(aura.contains("target = critEngine.updateTarget()"));
         assertTrue(aura.contains("critEngine.beforeRotation()"));
         assertTrue(aura.contains("critEngine.prepareRotation()"));
@@ -93,9 +92,9 @@ class CritPortContractTest {
 
         String playerBridge = Files.readString(ROOT.resolve("CritPlayerTickBridge.java"));
         assertTrue(playerBridge.contains("public void onInput(EventInput event)"));
-        assertTrue(playerBridge.contains("aura.applyDeltaInput(event)"));
+        assertTrue(playerBridge.contains("aura.applyCritInput(event)"));
         String newInputBranch = slice(aura, "private void onInput(InputEvent event)",
-                "public void applyDeltaInput");
+                "public void applyCritInput");
         assertFalse(newInputBranch.contains("critEngine.applyInput"));
     }
 
@@ -162,11 +161,11 @@ class CritPortContractTest {
     void anglePipelineDoesNotReintroduceLegacyCombatGuards() throws Exception {
         String source = Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/aura/AngleConnection.java"));
-        assertTrue(source.contains("isDeltaAuraProvider(provider)"));
-        assertTrue(source.contains("isDeltaAuraPathActive() || shouldYieldToBaritone"));
-        assertTrue(source.contains("&& !isDeltaAuraPathActive()"));
+        assertTrue(source.contains("isCritAuraProvider(provider)"));
+        assertTrue(source.contains("isCritAuraPathActive() || shouldYieldToBaritone"));
+        assertTrue(source.contains("&& !isCritAuraPathActive()"));
         String normalized = source.replaceAll("\\s+", " ");
-        assertTrue(normalized.contains("if (isDeltaAuraPathActive() && currentAngle != null) { "
+        assertTrue(normalized.contains("if (isCritAuraPathActive() && currentAngle != null) { "
                 + "event.setVelocity(fixVelocity(event.getVelocity(), event.getMovementInput(), event.getSpeed())); "
                 + "return; }"));
 
@@ -208,9 +207,10 @@ class CritPortContractTest {
         String transition = slice(aura, "boolean critPath = isCritPath()", "critPathWasActive = critPath");
         assertTrue(transition.contains("critEngine.enable()"));
         assertTrue(transition.contains("critEngine.disable()"));
-        // Dimasik AttackAura has no AutoMaceController/targetSelector lifecycle hooks.
-        assertFalse(transition.contains("autoMaceController.disable(client.player)"));
-        assertFalse(transition.contains("targetSelector.releaseTarget()"));
+        // Restored v1.1.26 aura: the crit-path transition drives the AutoMaceController
+        // and target-selector lifecycles alongside the crit engine.
+        assertTrue(transition.contains("autoMaceController.disable(client.player)"));
+        assertTrue(transition.contains("targetSelector.releaseTarget()"));
     }
 
     @Test
@@ -258,8 +258,8 @@ class CritPortContractTest {
         assertTrue(search.contains("AuraUtil.hasVisibleSurfacePoint(eye, entity, reach)"));
 
         String range = slice(engine, "private boolean isInDynamicRange", "private boolean isValidTarget");
-        assertTrue(range.contains("ElytraTarget.getInstance()"));
-        assertTrue(range.contains("elytraTarget.enable && MC.player.isGliding()"));
+        assertTrue(range.contains("aura.attackDistance()"));
+        assertTrue(range.contains("aura.critExtraRange.getValue()"));
         assertTrue(range.contains("MC.player.getVelocity().length() * 3.0D"));
         assertTrue(range.contains("MC.player.fallDistance <= 1.5F ? 0.0D : 1.5D"));
         assertTrue(range.contains("? 10.0D : 0.0D"));
@@ -295,7 +295,7 @@ class CritPortContractTest {
         assertFalse(manual.contains("attackCount++"));
         assertTrue(manual.indexOf("crit$invokeDoAttack()")
                 < manual.indexOf("attackCount = (int) random(-10.0F, 10.0F)"));
-        assertTrue(manual.contains("ClientChat.info(\"Delta 1.21.4\", Boolean.toString(manualCrosshairGate))"));
+        assertTrue(manual.contains("ClientChat.info(\"Crit 1.21.4\", Boolean.toString(manualCrosshairGate))"));
         assertFalse(manual.contains("airborneAttackGate"));
 
         // Silentrot shield breaking: axe found by WEAPON component / axe tag, slot restored even if the attack throws

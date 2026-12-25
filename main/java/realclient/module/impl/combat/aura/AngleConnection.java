@@ -163,7 +163,7 @@ public class AngleConnection {
 
     public boolean isMoveCorrectionActive() {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (isDeltaAuraPathActive() || shouldYieldToBaritone(client.player)) {
+        if (isCritAuraPathActive() || shouldYieldToBaritone(client.player)) {
             return false;
         }
         AngleConstructor rotationPlan = getCurrentRotationPlan();
@@ -202,13 +202,13 @@ public class AngleConnection {
 
     public void rotateTo(AngleConstructor plan, TaskPriority taskPriority, Module provider) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (BaritoneMovementHelper.isBaritoneActive(client.player) && !isDeltaAuraProvider(provider)) {
+        if (BaritoneMovementHelper.isBaritoneActive(client.player) && !isCritAuraProvider(provider)) {
             return;
         }
         returning = false;
         useItemReturnPending = false;
         rotationRequestedThisTick = true;
-        rotationPlanTaskProcessor.addTask(new TaskProcessor.Task<>(1, taskPriority.getPriority(), provider, plan));
+        rotationPlanTaskProcessor.addTask(new TaskProcessor.NEWTask<>(1, taskPriority.getPriority(), provider, plan));
     }
 
     public void update(MinecraftClient client) {
@@ -268,6 +268,11 @@ public class AngleConnection {
     }
 
     private void advanceRotation(MinecraftClient client) {
+        // Bot-switch crutch: while the user is taking over a switched-to bot session,
+        // do not advance/apply the previous session's aim angle onto its player.
+        if (URotations.frozenForForeground()) {
+            return;
+        }
         if (critUseLookOverrideThisTick) {
             // Age the one-tick Aura request normally so it cannot become a stale target plan
             // when the use task releases ownership on the following tick.
@@ -307,6 +312,9 @@ public class AngleConnection {
     }
 
     public void applyPlayerRotation(MinecraftClient client) {
+        if (URotations.frozenForForeground()) {
+            return;
+        }
         if (client == null || client.player == null || currentAngle == null) {
             return;
         }
@@ -356,22 +364,6 @@ public class AngleConnection {
                 || forcePacketRotationTicks > 0 && previousAngle != null && computeRotationDifference(previousAngle, cameraAngle) > 0.35D;
     }
 
-    public void reset() {
-        clear();
-        fakeAngle = null;
-        previousFakeAngle = null;
-        fakeBodyYaw = null;
-        previousFakeBodyYaw = null;
-        serverAngle = Angle.DEFAULT;
-        returning = false;
-        forcePacketRotationTicks = 0;
-        staleInactiveTicks = 0;
-        rotationRequestedThisTick = false;
-        queuedRotationTaskThisTick = false;
-        critUseLookOverrideThisTick = false;
-        critWindUseRotationAge = -1;
-    }
-
     /** Snapshot of the whole connection state (bot sessions swap it in/out per tick). */
     public record State(Angle currentAngle, Angle previousAngle, Angle serverAngle,
                         Angle fakeAngle, Angle previousFakeAngle, Float fakeBodyYaw,
@@ -416,8 +408,24 @@ public class AngleConnection {
         sessionWorld = state.sessionWorld();
     }
 
+    public void reset() {
+        clear();
+        fakeAngle = null;
+        previousFakeAngle = null;
+        fakeBodyYaw = null;
+        previousFakeBodyYaw = null;
+        serverAngle = Angle.DEFAULT;
+        returning = false;
+        forcePacketRotationTicks = 0;
+        staleInactiveTicks = 0;
+        rotationRequestedThisTick = false;
+        queuedRotationTaskThisTick = false;
+        critUseLookOverrideThisTick = false;
+        critWindUseRotationAge = -1;
+    }
+
     /**
-     * Delta RotationProcessor keeps its AIM owner while a directional use task temporarily
+     * donor RotationProcessor keeps its AIM owner while a directional use task temporarily
      * replaces the requested Aura angle with the player's free look. Do not clear the plan:
      * the same override must remain eligible on every preparation tick until the use task runs.
      */
@@ -434,7 +442,7 @@ public class AngleConnection {
     }
 
     /**
-     * Starts Delta RotationProcessor's priority-3, look-mode-1 wind-charge owner.
+     * Starts donor RotationProcessor's priority-3, look-mode-1 wind-charge owner.
      * It blocks Aura's priority-1 request for donor ages 1..9 and resets before Aura at age 10.
      */
     public void beginCritWindUseRotationFromPlayer() {
@@ -471,17 +479,17 @@ public class AngleConnection {
             float sway = (float) ((Math.sin(t * 0.31F) * 0.5D
                     + Math.sin(t * 0.73F + 1.1F) * 0.3000000002422922D
                     + Math.sin(t * 1.7F + 2.6F) * 0.19999998556632664D) * 3.0D);
-            float desiredYaw = critAngleLerp(current.getYaw(), free.getYaw(), random(0.1F, 0.45F)) + sway;
+            float desiredYaw = deltaAngleLerp(current.getYaw(), free.getYaw(), random(0.1F, 0.45F)) + sway;
             float desiredPitch = MathHelper.clamp(
-                    critAngleLerp(current.getPitch(), free.getPitch(), random(0.1F, 0.45F)) + sway,
+                    deltaAngleLerp(current.getPitch(), free.getPitch(), random(0.1F, 0.45F)) + sway,
                     -90.0F, 90.0F);
-            setRotation(critApplyTurn(current, new Angle(desiredYaw, desiredPitch), 180.0F));
+            setRotation(deltaApplyTurn(current, new Angle(desiredYaw, desiredPitch), 180.0F));
         }
         critUseLookOverrideThisTick = true;
         rotationRequestedThisTick = true;
     }
 
-    private static float critAngleLerp(float start, float end, float amount) {
+    private static float deltaAngleLerp(float start, float end, float amount) {
         float clamped = MathHelper.clamp(amount, 0.0F, 1.0F);
         float difference = MathHelper.wrapDegrees(end - start);
         if (Math.abs(difference) < 0.5F) {
@@ -501,7 +509,7 @@ public class AngleConnection {
                 * gcd * 0.15000006556510925D);
     }
 
-    private static Angle critApplyTurn(Angle current, Angle desired, float turnSpeed) {
+    private static Angle deltaApplyTurn(Angle current, Angle desired, float turnSpeed) {
         float yawDelta = MathHelper.wrapDegrees(desired.getYaw() - current.getYaw());
         float pitchDelta = desired.getPitch() - current.getPitch();
         float totalDelta = Math.abs(yawDelta) + Math.abs(pitchDelta);
@@ -542,7 +550,7 @@ public class AngleConnection {
                 free.getYaw() + MathHelper.clamp(yawNoise, -0.15F, 0.15F),
                 MathHelper.clamp(free.getPitch() + MathHelper.clamp(pitchNoise, -0.15F, 0.15F),
                         -90.0F, 90.0F));
-        return critApplyTurn(getRotation(), desired, 180.0F);
+        return deltaApplyTurn(getRotation(), desired, 180.0F);
     }
 
     public void restoreVanillaLook() {
@@ -595,7 +603,7 @@ public class AngleConnection {
         }
         double length = movementInput.lengthSquared();
         if (length < 1.0E-7D) {
-            return currentVelocity;
+            return Vec3d.ZERO;
         }
         Vec3d scaled = (length > 1.0D ? movementInput.normalize() : movementInput).multiply(speed);
         float sin = MathHelper.sin(currentAngle.getYaw() * MathHelper.RADIANS_PER_DEGREE);
@@ -695,9 +703,9 @@ public class AngleConnection {
         if (shouldYieldToBaritone(client.player)) {
             return;
         }
-        // Delta rotates the physical player before vanilla movement. RealClient keeps the local
+        // donor rotates the physical player before vanilla movement. RealClient keeps the local
         // camera detached, so apply the same silent yaw to the produced velocity instead.
-        if (isDeltaAuraPathActive() && currentAngle != null) {
+        if (isCritAuraPathActive() && currentAngle != null) {
             event.setVelocity(fixVelocity(event.getVelocity(), event.getMovementInput(), event.getSpeed()));
             return;
         }
@@ -711,17 +719,17 @@ public class AngleConnection {
         tick(event.getClient());
     }
 
-    private static boolean isDeltaAuraPathActive() {
+    private static boolean isCritAuraPathActive() {
         AttackAura aura = AttackAura.getInstance();
         return aura != null && aura.isEnabled() && aura.isCritPath();
     }
 
-    private static boolean isDeltaAuraProvider(Module provider) {
+    private static boolean isCritAuraProvider(Module provider) {
         return provider instanceof AttackAura aura && aura.isEnabled() && aura.isCritPath();
     }
 
     private static boolean shouldYieldToBaritone(net.minecraft.client.network.ClientPlayerEntity player) {
-        return BaritoneMovementHelper.isBaritoneActive(player) && !isDeltaAuraPathActive();
+        return BaritoneMovementHelper.isBaritoneActive(player) && !isCritAuraPathActive();
     }
 
     @SubscribeEvent
