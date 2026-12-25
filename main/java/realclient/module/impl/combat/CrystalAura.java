@@ -109,7 +109,9 @@ public class CrystalAura extends Module {
     private Box box;
     private int limit = -1;
     private int ticks;
+    /** Randomised phase duration (ms) set by applyObsidianMode; gated by {@link #stopWatch}. */
     private long timestamp;
+    private final realclient.module.impl.combat.aura.util.StopWatch stopWatch = new realclient.module.impl.combat.aura.util.StopWatch();
     private ClientWorld level;
     private PlayerEntity player;
     private int interval = -1;
@@ -1222,7 +1224,10 @@ public class CrystalAura extends Module {
     }
 
     private boolean stopWatchElapsed(long time) {
-        return System.currentTimeMillis() < this.timestamp + time;
+        // Dimasik: stopWatch.isTimeValid(time) == (now - stopWatchStart > time).
+        // The port had collapsed both into the `timestamp` field, making this gate
+        // compare against epoch+duration and never open.
+        return this.stopWatch.elapsedTime() > time;
     }
 
     private void select() {
@@ -1591,7 +1596,7 @@ public class CrystalAura extends Module {
     }
 
     private void stopWatchUpdate() {
-        this.timestamp = System.currentTimeMillis();
+        this.stopWatch.reset();
     }
 
     private boolean isVecValid(Vec3d otherVec) {
