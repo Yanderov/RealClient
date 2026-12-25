@@ -238,6 +238,7 @@ public final class CrystalAura extends Module {
     @EventInit
     public void onPreMotion(EventPreMotion event) {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
+        applySilentAim();
         manageOffhand();
         if (pauseWhileUsingItem.get() && mc.player.isUsingItem()
                 && !mc.player.getMainHandStack().isOf(Items.SHIELD)) {
@@ -1414,19 +1415,26 @@ public final class CrystalAura extends Module {
      * The camera never turns.
      */
     private void rotateTo(Vec3d vec) {
+        // Silent aim only: record the server yaw/pitch. It is written onto the
+        // player right before the movement packet in onPreMotion and restored
+        // in onPostMotion — the physical camera never turns, and interact /
+        // attack packets in the same tick already carry matching rotation.
         float[] rot = rotations(vec);
         rotateYaw = rot[0];
         rotatePitch = rot[1];
-        if (mc.player != null) {
-            if (!aimApplied) {
-                savedCamYaw = mc.player.getYaw();
-                savedCamPitch = mc.player.getPitch();
-                aimApplied = true;
-            }
-            mc.player.setYaw(rot[0]);
-            mc.player.setPitch(rot[1]);
-        }
         rotationOwned = true;
+    }
+
+    /** Apply the silent aim to the outgoing movement packet (called at pre-motion HEAD). */
+    private void applySilentAim() {
+        if (!rotationOwned || mc.player == null) return;
+        if (!aimApplied) {
+            savedCamYaw = mc.player.getYaw();
+            savedCamPitch = mc.player.getPitch();
+            aimApplied = true;
+        }
+        mc.player.setYaw(rotateYaw);
+        mc.player.setPitch(rotatePitch);
     }
 
     @EventInit
@@ -1442,6 +1450,11 @@ public final class CrystalAura extends Module {
         if (!rotationOwned) return;
         rotationOwned = false;
         correctionActive = false;
+        if (aimApplied && mc.player != null) {
+            mc.player.setYaw(savedCamYaw);
+            mc.player.setPitch(savedCamPitch);
+        }
+        aimApplied = false;
     }
 
     private void clearTracked() {
