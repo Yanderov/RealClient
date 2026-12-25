@@ -25,7 +25,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import realclient.event.EventInit;
 import realclient.event.impl.EventUpdate;
+import realclient.event.render.EventRender3D;
 import realclient.event.player.EventMotion;
+import realclient.zenith.ZWorldRender;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
@@ -354,4 +356,28 @@ public class AutoTrap extends Module {
     private Predicate<BlockPos> posPredicate() {
         return this::isPosValid;
     }
+    /** Source onRender3DEvent (Xray quads+lines) -> ZWorldRender boxes. */
+    @EventInit
+    public void onRender3D(EventRender3D event) {
+        if (this.level == mc.world && this.player == mc.player && mc.player != null) {
+            long time = System.nanoTime();
+            this.longByKey.entrySet().removeIf(entry -> time - entry.getValue() > 400000000L);
+            java.util.Map<BlockPos, Long> otherMap = new HashMap<>(this.longByKey);
+            if (this.pos != null) {
+                otherMap.putIfAbsent(this.pos, time - 80000000L);
+            }
+            otherMap.forEach((otherPos, otherTime) -> {
+                float value = (float) (time - otherTime) / 1000000.0F;
+                float delta = Math.min(1.0F, value / 80.0F);
+                float alpha = 1.0F - Math.max(0.0F, (value - 180.0F) / 220.0F);
+                double scale = 0.25 + 0.25 * delta;
+                double offset = otherPos.getX() + 0.5;
+                double factor = otherPos.getY() + 0.5;
+                double ratio = otherPos.getZ() + 0.5;
+                int argb = ZWorldRender.multiplyAlpha(0xFFFFFFFF, 0.25F * delta * alpha);
+                ZWorldRender.queue(new Box(offset - scale, factor - scale, ratio - scale, offset + scale, factor + scale, ratio + scale), argb);
+            });
+        }
+    }
+
 }

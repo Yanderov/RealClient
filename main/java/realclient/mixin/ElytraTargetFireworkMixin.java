@@ -44,6 +44,12 @@ public abstract class ElytraTargetFireworkMixin {
             if (target != null && target.enable) {
                 target.onFirework(this.shooter);
             }
+            realclient.module.impl.movement.ElytraBooster booster = realclient.module.impl.movement.ElytraBooster.getInstance();
+            if (booster != null && booster.enable) {
+                Vec3d look = this.realclient$look != null ? this.realclient$look : client.player.getRotationVec(1.0F);
+                Vec3d boost = booster.onFireworkBoost(look, velocity);
+                return boost != null ? original.call(velocity, boost.x, boost.y, boost.z) : original.call(velocity, x, y, z);
+            }
         }
         return original.call(velocity, x, y, z);
     }

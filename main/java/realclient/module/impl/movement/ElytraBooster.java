@@ -761,6 +761,54 @@ public class ElytraBooster extends Module {
         if (mod.is("ReallyWorld 1.21.11")) mod.set("ReallyWorld");
     }
 
+    /**
+     * Firework-boost hook (source FireworkBoostEvent.interpolateFireworkBoostEvent +
+     * onFireworkBoostEvent, simplified to the Yarn mixin route): returns the boost
+     * velocity to ADD to the player velocity, or null to keep vanilla addition.
+     * Called from ElytraTargetFireworkMixin's WrapOperation on the first Vec3d.add.
+     */
+    public Vec3d onFireworkBoost(Vec3d lookVec, Vec3d currentVelocity) {
+        if (!enable || mc.player == null || mc.world == null || shouldApply() || isVisibleMode()) {
+            return null;
+        }
+        if (!matches() || hasTarget()) {
+            if (adaptatsiyaSkorosti.get()) {
+                double value = calculate();
+                if (value >= 0.0) {
+                    grimGlideState.update();
+                    grimState.refresh();
+                    Vec3d adapted = resolveVec(currentVelocity, value);
+                    clearText("rocket", currentVelocity, adapted);
+                    return adapted.subtract(currentVelocity);
+                }
+            }
+            if (mod.is("GroundedGrim")) {
+                grimState.onFireworkBoost(currentVelocity);
+                return null;
+            }
+            if (matches() && !mc.player.isTouchingWater()) {
+                Vec3d boosted = grimGlideState.applyFireworkBoost(mc.player, lookVec, currentVelocity);
+                if (boosted == null) {
+                    return null;
+                }
+                if (isValidMode()) {
+                    boosted = interpolateVec(boosted, mc.player.getYaw(), mc.player.getPitch());
+                }
+                clearText("rocket", currentVelocity, boosted);
+                return boosted.subtract(currentVelocity);
+            }
+            return null;
+        }
+        // Table modes (BravoHvH/Custom): factors from fireworkBoostFactors.
+        float[] factors = fireworkBoostFactors(mc.player.getYaw(), mc.player.getPitch());
+        Vec3d result = currentVelocity.add(
+            lookVec.x * 0.1 + (lookVec.x * factors[0] - currentVelocity.x) * 0.5,
+            lookVec.y * 0.1 + (lookVec.y * factors[1] - currentVelocity.y) * 0.5,
+            lookVec.z * 0.1 + (lookVec.z * factors[0] - currentVelocity.z) * 0.5);
+        clearText("rocket", currentVelocity, result);
+        return result.subtract(currentVelocity);
+    }
+
     /** Source measure(): synthetic firework event factor (value field after table lookup). */
     public float measure() {
         if (mc.player == null || mc.world == null) {

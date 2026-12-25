@@ -30,6 +30,7 @@ import realclient.module.api.IModule;
 import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.ListSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.impl.combat.aura.AttackAura;
 import realclient.module.impl.combat.aura.crit.CritEngine;
@@ -58,13 +59,21 @@ public class Criticals extends Module {
    private int lastSentMovementTick = Integer.MIN_VALUE;
    private boolean timerActive;
 
+   // Dimasik CriticalsModule settings (verbatim): MultiSelectSetting -> ListSetting,
+   // hidden-when-disabled BooleanSetting kept visible only when its condition selects.
+   public final ListSetting rabotatEsli = new ListSetting("Работать если", "В паутине", "С плавным падением");
+   public final BooleanSetting uskorenieUdarov = new BooleanSetting("Ускорение ударов", false)
+      .hidden(() -> !this.rabotatEsli.isSelected("С плавным падением"));
+   /** Compat shims for pre-port callers (mode/boost names retained). */
    public final ModeSetting mode = new ModeSetting("Режим", "ReallyWorld", "ReallyWorld");
-   private final BooleanSetting boost = new BooleanSetting("Boost", false);
+   private final BooleanSetting boost = this.uskorenieUdarov;
 
    private final MovementPacketBatch<Packet<?>> packetState = new MovementPacketBatch<>();
 
    public Criticals() {
-      this.addSettings(new Setting[]{this.mode, this.boost});
+      this.rabotatEsli.selected = new java.util.ArrayList<>(java.util.List.of("В паутине", "С плавным падением"));
+      this.mode.hidden(() -> true);
+      this.addSettings(new Setting[]{this.rabotatEsli, this.uskorenieUdarov, this.mode});
    }
 
    public static Criticals getInstance() {
@@ -94,14 +103,15 @@ public class Criticals extends Module {
       }
    }
 
-   /** Скорость таймера для «Boost» (0.6 в окне падения около цели), либо NaN. */
+   /** Скорость таймера для «Ускорение ударов» (0.6 в окне падения около цели), либо NaN. */
    public float timerSpeedOverride() {
       if (this.enable
          && mc.player != null
          && !mc.player.isGliding()
          && !mc.player.isTouchingWater()
          && !mc.player.isInLava()
-         && this.boost.get()
+         && this.uskorenieUdarov.get()
+         && this.rabotatEsli.isSelected("С плавным падением")
          && this.usesSlowFallingMode(mc.player)
          && mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING)
          && !mc.player.isOnGround()) {
@@ -168,7 +178,7 @@ public class Criticals extends Module {
          if (player != null && mc.world != null && player.networkHandler != null
             && player.networkHandler.getConnection().isOpen()
             && !player.isGliding() && !player.isTouchingWater()) {
-            if (isInsideCobweb(player)) {
+            if (this.rabotatEsli.isSelected("В паутине") && isInsideCobweb(player)) {
                this.sendSyntheticMovement(new PlayerMoveC2SPacket.PositionAndOnGround(
                   player.getX(), player.getY() - POSITION_OFFSET, player.getZ(), false, player.horizontalCollision));
                ensureCriticalFallDistance(player);
@@ -291,13 +301,16 @@ public class Criticals extends Module {
       return false;
    }
 
-   /** Ауре можно бить критом: в паутине либо при плавном падении в воздухе. */
+   /** Ауре можно бить критом: в паутине либо при плавном падении в воздухе (Dimasik isValid). */
    public boolean allowsAuraCritical(PlayerEntity player) {
       if (!this.enable || player == null) {
          return false;
       }
-      if (isInsideCobweb(player)) {
+      if (this.rabotatEsli.isSelected("В паутине") && isInsideCobweb(player)) {
          return true;
+      }
+      if (!this.rabotatEsli.isSelected("С плавным падением")) {
+         return false;
       }
       return this.usesSlowFallingMode(player)
          && !player.isOnGround()

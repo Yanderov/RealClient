@@ -150,6 +150,8 @@
     "SoundSourceAccessor",
     "InGameOverlayRendererMixin",
     "LightmapTextureManagerMixin",
+    "EntityRendererFullBrightMixin",
+    "BlockModelRendererFullBrightMixin",
     "LivingEntityRendererAccessor",
     "LivingEntityRendererFeatureAccessor",
     "LivingEntityRendererMixin",

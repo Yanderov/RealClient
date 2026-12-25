@@ -1,0 +1,928 @@
+[
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {
+        "minecraft:custom_data": {
+          "rw_item:id": "pvp_chest_32"
+        }
+      }
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:enchanted_golden_apple",
+      "count": 1,
+      "components": {
+        "minecraft:custom_data": {
+          "rw_item:id": "event_enchanted_golden_apple"
+        }
+      }
+    },
+    "name": "Enchanted Golden Apple"
+  },
+  {
+    "stack": {
+      "id": "minecraft:diamond_axe",
+      "count": 1,
+      "components": {
+        "minecraft:enchantments": {
+          "minecraft:efficiency": 2
+        },
+        "minecraft:custom_data": {
+          "Enchantments": [
+            {
+              "lvl": 2,
+              "id": "minecraft:efficiency"
+            }
+          ],
+          "Damage": 0
+        }
+      }
+    },
+    "name": "Diamond Axe"
+  },
+  {
+    "stack": {
+      "id": "minecraft:diamond_shovel",
+      "count": 1,
+      "components": {
+        "minecraft:enchantments": {
+          "minecraft:efficiency": 2
+        },
+        "minecraft:custom_data": {
+          "Enchantments": [
+            {
+              "lvl": 2,
+              "id": "minecraft:efficiency"
+            }
+          ],
+          "Damage": 0
+        }
+      }
+    },
+    "name": "Diamond Shovel"
+  },
+  {
+    "stack": {
+      "id": "minecraft:ghast_tear",
+      "count": 1,
+      "components": {
+        "minecraft:lore": [
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Осколок разрушенного предмета",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "⚡ Соберите ",
+                "color": "aqua",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              },
+              {
+                "text": "4 осколка",
+                "color": "dark_aqua",
+                "italic": false
+              },
+              {
+                "text": ", чтобы",
+                "color": "aqua",
+                "italic": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "⚡ восстановить целый предмет",
+                "color": "aqua",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Используйте верстак для крафта",
+                "color": "dark_gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          }
+        ],
+        "minecraft:custom_data": {
+          "PublicBukkitValues": {
+            "shards:id": "season_ny26_2",
+            "shards:uuid": "977bec45-13dd-4b47-b469-4d79491a004a"
+          },
+          "CustomModelData": 0
+        },
+        "minecraft:custom_model_data": {
+          "floats": [
+            0.0
+          ]
+        },
+        "minecraft:custom_name": {
+          "text": "",
+          "extra": [
+            {
+              "text": "Голова Санты",
+              "color": "white",
+              "bold": true,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
+            },
+            {
+              "text": " (Осколок)",
+              "color": "gray",
+              "bold": false,
+              "italic": false
+            }
+          ]
+        }
+      }
+    },
+    "name": "Голова Санты (Осколок)"
+  },
+  {
+    "stack": {
+      "id": "minecraft:enchanted_book",
+      "count": 1,
+      "components": {
+        "minecraft:stored_enchantments": {
+          "minecraft:smite": 5
+        },
+        "minecraft:custom_data": {
+          "StoredEnchantments": [
+            {
+              "lvl": 5,
+              "id": "minecraft:smite"
+            }
+          ]
+        }
+      }
+    },
+    "name": "Enchanted Book"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:heart_of_the_sea",
+      "count": 1,
+      "components": {
+        "minecraft:enchantments": {
+          "minecraft:vanishing_curse": 1
+        },
+        "minecraft:custom_data": {
+          "rw_unicitem:id": "trapka",
+          "Enchantments": [
+            {
+              "lvl": 1,
+              "id": "minecraft:vanishing_curse"
+            }
+          ],
+          "Damage": 3,
+          "rw_item:id": "trapka"
+        },
+        "minecraft:lore": [
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "При нажатии ПКМ:",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Ставит ловушку вокруг игрока",
+                "color": "blue",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          }
+        ],
+        "minecraft:custom_name": {
+          "text": "",
+          "extra": [
+            {
+              "text": "Ловушка",
+              "color": "aqua",
+              "bold": true,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
+            }
+          ]
+        },
+        "minecraft:damage": 3
+      }
+    },
+    "name": "Ловушка"
+  },
+  {
+    "stack": {
+      "id": "minecraft:heart_of_the_sea",
+      "count": 1,
+      "components": {
+        "minecraft:enchantments": {
+          "minecraft:vanishing_curse": 1
+        },
+        "minecraft:custom_data": {
+          "rw_unicitem:id": "trapka",
+          "Enchantments": [
+            {
+              "lvl": 1,
+              "id": "minecraft:vanishing_curse"
+            }
+          ],
+          "Damage": 3,
+          "rw_item:id": "trapka"
+        },
+        "minecraft:lore": [
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "При нажатии ПКМ:",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Ставит ловушку вокруг игрока",
+                "color": "blue",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          }
+        ],
+        "minecraft:custom_name": {
+          "text": "",
+          "extra": [
+            {
+              "text": "Ловушка",
+              "color": "aqua",
+              "bold": true,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
+            }
+          ]
+        },
+        "minecraft:damage": 3
+      }
+    },
+    "name": "Ловушка"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:totem_of_undying",
+      "count": 1,
+      "components": {}
+    },
+    "name": "Totem of Undying"
+  },
+  {
+    "stack": {
+      "id": "minecraft:golden_apple",
+      "count": 1,
+      "components": {
+        "minecraft:custom_data": {
+          "rw_item:id": "pvp_chest_29"
+        }
+      }
+    },
+    "name": "Golden Apple"
+  },
+  {
+    "stack": {
+      "id": "minecraft:ghast_tear",
+      "count": 1,
+      "components": {
+        "minecraft:lore": [
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Осколок разрушенного предмета",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "⚡ Соберите ",
+                "color": "aqua",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              },
+              {
+                "text": "4 осколка",
+                "color": "dark_aqua",
+                "italic": false
+              },
+              {
+                "text": ", чтобы",
+                "color": "aqua",
+                "italic": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "⚡ восстановить целый предмет",
+                "color": "aqua",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Используйте верстак для крафта",
+                "color": "dark_gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          }
+        ],
+        "minecraft:custom_data": {
+          "PublicBukkitValues": {
+            "shards:id": "season_5",
+            "shards:uuid": "e673afde-6bbc-4a64-9d83-e614ca962bfa"
+          },
+          "CustomModelData": 0
+        },
+        "minecraft:custom_model_data": {
+          "floats": [
+            0.0
+          ]
+        },
+        "minecraft:custom_name": {
+          "text": "",
+          "extra": [
+            {
+              "text": "Шар Пепси",
+              "color": "blue",
+              "bold": true,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
+            },
+            {
+              "text": " (Осколок)",
+              "color": "gray",
+              "bold": false,
+              "italic": false
+            }
+          ]
+        }
+      }
+    },
+    "name": "Шар Пепси (Осколок)"
+  },
+  {
+    "stack": {
+      "id": "minecraft:ghast_tear",
+      "count": 1,
+      "components": {
+        "minecraft:lore": [
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Осколок разрушенного предмета",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "⚡ Соберите ",
+                "color": "aqua",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              },
+              {
+                "text": "4 осколка",
+                "color": "dark_aqua",
+                "italic": false
+              },
+              {
+                "text": ", чтобы",
+                "color": "aqua",
+                "italic": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "⚡ восстановить целый предмет",
+                "color": "aqua",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Используйте верстак для крафта",
+                "color": "dark_gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          }
+        ],
+        "minecraft:custom_data": {
+          "PublicBukkitValues": {
+            "shards:id": "season_5",
+            "shards:uuid": "e46deb4e-e7db-4bbb-825c-466c506e2d8c"
+          },
+          "CustomModelData": 0
+        },
+        "minecraft:custom_model_data": {
+          "floats": [
+            0.0
+          ]
+        },
+        "minecraft:custom_name": {
+          "text": "",
+          "extra": [
+            {
+              "text": "Шар Пепси",
+              "color": "blue",
+              "bold": true,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
+            },
+            {
+              "text": " (Осколок)",
+              "color": "gray",
+              "bold": false,
+              "italic": false
+            }
+          ]
+        }
+      }
+    },
+    "name": "Шар Пепси (Осколок)"
+  },
+  {
+    "stack": {
+      "id": "minecraft:player_head",
+      "count": 1,
+      "components": {
+        "minecraft:attribute_modifiers": [
+          {
+            "type": "minecraft:attack_damage",
+            "id": "minecraft:de9d2170-146e-43c4-8570-d2cbaea32ea2",
+            "amount": 3.0,
+            "operation": "add_value",
+            "slot": "offhand"
+          },
+          {
+            "type": "minecraft:attack_speed",
+            "id": "minecraft:ec275686-7fe3-4099-866e-0583c0a85e70",
+            "amount": 0.4,
+            "operation": "add_value",
+            "slot": "offhand"
+          },
+          {
+            "type": "minecraft:max_health",
+            "id": "minecraft:01947995-ea58-46ef-a4f4-670eca96ee32",
+            "amount": -10.0,
+            "operation": "add_value",
+            "slot": "offhand"
+          },
+          {
+            "type": "minecraft:armor",
+            "id": "minecraft:20b12964-8b5b-4b85-8380-e38e5098378b",
+            "amount": 2.5,
+            "operation": "add_value",
+            "slot": "offhand"
+          }
+        ],
+        "minecraft:custom_model_data": {
+          "floats": [
+            5007.0
+          ]
+        },
+        "minecraft:enchantments": {
+          "minecraft:vanishing_curse": 1
+        },
+        "minecraft:custom_data": {
+          "rw_unicitem:id": "sphere_chaos",
+          "CustomModelData": 5007,
+          "Enchantments": [
+            {
+              "lvl": 1,
+              "id": "minecraft:vanishing_curse"
+            }
+          ],
+          "Damage": 3,
+          "rw_item:id": "shar_xaoca",
+          "AttributeModifiers": [
+            {
+              "Amount": 3.0,
+              "Slot": "offhand",
+              "AttributeName": "minecraft:generic.attack_damage",
+              "Operation": 0,
+              "UUID": [
+                -560127632,
+                342770628,
+                -2056203573,
+                -1365037406
+              ],
+              "Name": "ResourceKey[minecraft:attribute / minecraft:generic.attack_damage]"
+            },
+            {
+              "Amount": 0.4,
+              "Slot": "offhand",
+              "AttributeName": "minecraft:generic.attack_speed",
+              "Operation": 0,
+              "UUID": [
+                -332966266,
+                2145599641,
+                -2039609981,
+                -1062707600
+              ],
+              "Name": "ResourceKey[minecraft:attribute / minecraft:generic.attack_speed]"
+            },
+            {
+              "Amount": -10.0,
+              "Slot": "offhand",
+              "AttributeName": "minecraft:generic.max_health",
+              "Operation": 0,
+              "UUID": [
+                26507669,
+                -363313425,
+                -1527486706,
+                -896078286
+              ],
+              "Name": "ResourceKey[minecraft:attribute / minecraft:generic.max_health]"
+            },
+            {
+              "Amount": 2.5,
+              "Slot": "offhand",
+              "AttributeName": "minecraft:generic.armor",
+              "Operation": 0,
+              "UUID": [
+                548481380,
+                -1956951163,
+                -2088705138,
+                1352152971
+              ],
+              "Name": "ResourceKey[minecraft:attribute / minecraft:generic.armor]"
+            }
+          ]
+        },
+        "minecraft:lore": [
+          "",
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Когда во второй руке",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "При нажатии SHIFT:",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "В радиусе 8 блоков",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "text": "Слабость II (00:10)",
+                "color": "gray",
+                "bold": false,
+                "italic": false,
+                "underlined": false,
+                "strikethrough": false,
+                "obfuscated": false
+              }
+            ]
+          }
+        ],
+        "minecraft:custom_name": {
+          "text": "",
+          "extra": [
+            {
+              "text": "Шар Хаоса",
+              "color": "dark_purple",
+              "bold": true,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
+            }
+          ]
+        },
+        "minecraft:damage": 3
+      }
+    },
+    "name": "Шар Хаоса"
+  },
+  {
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:poison"
+        },
+        "minecraft:custom_data": {
+          "Potion": "minecraft:poison"
+        }
+      }
+    },
+    "name": "Potion of Poison"
+  },
+  {
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:poison"
+        },
+        "minecraft:custom_data": {
+          "Potion": "minecraft:poison"
+        }
+      }
+    },
+    "name": "Potion of Poison"
+  },
+  {
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:poison"
+        },
+        "minecraft:custom_data": {
+          "Potion": "minecraft:poison"
+        }
+      }
+    },
+    "name": "Potion of Poison"
+  },
+  {
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:poison"
+        },
+        "minecraft:custom_data": {
+          "Potion": "minecraft:poison"
+        }
+      }
+    },
+    "name": "Potion of Poison"
+  },
+  {
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:poison"
+        },
+        "minecraft:custom_data": {
+          "Potion": "minecraft:poison"
+        }
+      }
+    },
+    "name": "Potion of Poison"
+  },
+  {
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:poison"
+        },
+        "minecraft:custom_data": {
+          "Potion": "minecraft:poison"
+        }
+      }
+    },
+    "name": "Potion of Poison"
+  }
+]

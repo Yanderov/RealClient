@@ -573,6 +573,12 @@ public class KillEffects extends Module {
 
     private void star(BufferBuilder builder, Matrix4f mat, float yOff, float radius, float phase, int texIndex, int argb, float alpha) {
         float size = radius * 0.32F;
+        // Source applyBuilder head: central quad (0.83/1.46 scale, 0.33 alpha).
+        handleVector4f(vec, argb, alpha * 0.33F);
+        vertex(builder, mat, radius * 0.83F, yOff, 0.0F, texIndex * 2.0F, 0.0F, vec);
+        vertex(builder, mat, radius * 0.83F, yOff + radius * 1.46F, 0.0F, texIndex * 2.0F, 1.0F, vec);
+        vertex(builder, mat, -radius * 0.83F, yOff + radius * 1.46F, 0.0F, texIndex * 2.0F + 1.0F, 1.0F, vec);
+        vertex(builder, mat, -radius * 0.83F, yOff, 0.0F, texIndex * 2.0F + 1.0F, 0.0F, vec);
         float cx = size * MathHelper.cos(phase);
         float cz = size * MathHelper.sin(phase);
         for (int i = 1; i <= 6; i++) {

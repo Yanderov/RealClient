@@ -25,6 +25,8 @@ import realclient.event.EventInit;
 import realclient.event.impl.BlockBreakingEvent;
 import realclient.event.impl.EventPacket;
 import realclient.event.impl.EventUpdate;
+import realclient.event.render.EventRender3D;
+import realclient.zenith.ZWorldRender;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
@@ -309,4 +311,25 @@ public class AntiCrystal extends Module {
             }
         }
     }
+    /** Source onRender3DEvent (XrayRenderPipeline quads) -> ZWorldRender boxes. */
+    @EventInit
+    public void onRender3D(EventRender3D event) {
+        if (mc.world != null && mc.world == this.level && mc.player == this.obj) {
+            long time = System.nanoTime();
+            this.longByKey.entrySet().removeIf(entry -> time - entry.getValue() >= 350000000L);
+            this.longByKey.forEach((otherPos, otherTime) -> {
+                float value = (float) (time - otherTime) / 1000000.0F;
+                float delta = Math.min(1.0F, value / 80.0F);
+                float alpha = 1.0F - (1.0F - delta) * (1.0F - delta) * (1.0F - delta);
+                float scale = 1.0F - Math.max(0.0F, Math.min(1.0F, (value - 150.0F) / 200.0F));
+                double offset = (0.5 + 0.5 * alpha) * 0.5;
+                double factor = otherPos.getX() + 0.5;
+                double ratio = otherPos.getY() + 0.5;
+                double dist = otherPos.getZ() + 0.5;
+                int argb = ZWorldRender.multiplyAlpha(0xFF41FF64, 0.42F * alpha * scale);
+                ZWorldRender.queue(new Box(factor - offset, ratio - offset, dist - offset, factor + offset, ratio + offset, dist + offset), argb);
+            });
+        }
+    }
+
 }

@@ -18,9 +18,11 @@ public final class AutoBuyState {
     }
 
     public void handleText(String enchantment, int level) {
-        if (enchantment == null || enchantment.isBlank()) return;
-        if (level <= 0) this.table.remove(enchantment);
-        else this.table.put(enchantment, level);
+        net.minecraft.util.Identifier id = enchantment == null ? null : net.minecraft.util.Identifier.tryParse(enchantment);
+        if (id == null) return;
+        String key = id.toString();
+        if (level <= 0) this.table.remove(key);
+        else this.table.put(key, Math.min(255, level));
     }
 
     public void clearJson(JsonObject json) {
@@ -35,13 +37,8 @@ public final class AutoBuyState {
     }
 
     public boolean isMapValid(Map<String, Integer> otherMap) {
-        if (otherMap == null || otherMap.isEmpty()) return true;
-        return this.table.entrySet().stream().allMatch(entry -> ObjectsLevel(entry, otherMap));
-    }
-
-    private static boolean ObjectsLevel(Map.Entry<String, Integer> entry, Map<String, Integer> other) {
-        Integer required = other.get(entry.getKey());
-        return required == null || entry.getValue() >= required;
+        if (otherMap == null) return false;
+        return this.table.entrySet().stream().allMatch(entry -> otherMap.getOrDefault(entry.getKey(), 0) >= entry.getValue());
     }
 
     public int calculateText(String enchantment) {
@@ -59,6 +56,18 @@ public final class AutoBuyState {
     }
 
     public boolean isStackValid(ItemStack stack) {
-        return true;
+        if (this.table.isEmpty()) {
+            return true;
+        }
+        java.util.Map<String, Integer> otherMap = new java.util.LinkedHashMap<>();
+        handleItemEnchantments(stack.getOrDefault(net.minecraft.component.DataComponentTypes.ENCHANTMENTS, net.minecraft.component.type.ItemEnchantmentsComponent.DEFAULT), otherMap);
+        handleItemEnchantments(stack.getOrDefault(net.minecraft.component.DataComponentTypes.STORED_ENCHANTMENTS, net.minecraft.component.type.ItemEnchantmentsComponent.DEFAULT), otherMap);
+        return this.isMapValid(otherMap);
+    }
+
+    private static void handleItemEnchantments(net.minecraft.component.type.ItemEnchantmentsComponent itemEnchantments, java.util.Map<String, Integer> otherMap) {
+        for (it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<net.minecraft.registry.entry.RegistryEntry<net.minecraft.enchantment.Enchantment>> entry : itemEnchantments.getEnchantmentEntries()) {
+            entry.getKey().getKey().ifPresent(resourceKey -> otherMap.merge(resourceKey.getValue().toString(), entry.getIntValue(), Math::max));
+        }
     }
 }

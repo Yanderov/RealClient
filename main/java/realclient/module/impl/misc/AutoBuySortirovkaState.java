@@ -20,8 +20,24 @@ public final class AutoBuySortirovkaState {
     private AutoBuySortirovkaState() {
     }
 
-    static boolean isValidScreenHandler(ScreenHandler handler) {
+    public static boolean isValidAbstractContainerMenu(ScreenHandler handler) {
         return isContainerMenuValid(handler, 53, Items.ARROW, "следующая страница");
+    }
+
+    static boolean isValidScreenHandler(ScreenHandler handler) {
+        return isValidAbstractContainerMenu(handler);
+    }
+
+    public static boolean matchesAbstractContainerMenu(ScreenHandler handler) {
+        return isContainerMenuValid(handler, 45, Items.ARROW, "предыдущая страница");
+    }
+
+    public static int calculateAbstractContainerMenu(ScreenHandler handler) {
+        return calculateScreenHandler(handler);
+    }
+
+    public static String selectAbstractContainerMenu(ScreenHandler handler) {
+        return selectScreenHandlerText(handler);
     }
 
     public static boolean isContainerMenuValid(ScreenHandler handler) {
