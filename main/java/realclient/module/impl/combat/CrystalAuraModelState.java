@@ -50,24 +50,27 @@ import realclient.event.render.EventRender3D;
 @Environment(EnvType.CLIENT)
 public final class CrystalAuraModelState {
     private static final Identifier TEXTURES_ENTITY_END = Identifier.ofVanilla("textures/entity/end_crystal/end_crystal.png");
-    private static final RenderPipeline MODEL_PIPELINE = RenderPipeline.builder(net.minecraft.client.gl.RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+    private static final RenderPipeline MODEL_PIPELINE = net.minecraft.client.gl.RenderPipelines.register(RenderPipeline.builder(net.minecraft.client.gl.RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
         .withLocation(Identifier.of("realclient", "pipeline/crystal_aura_model"))
-        .withVertexShader("core/crystal_aura_model")
-        .withFragmentShader("core/crystal_aura_model")
+        .withVertexShader(Identifier.of("realclient", "core/crystal_aura_model"))
+        .withFragmentShader(Identifier.of("realclient", "core/crystal_aura_model"))
         .withSampler("Sampler0")
         .withDepthTestFunction(DepthTestFunction.GREATER_DEPTH_TEST)
         .withVertexFormat(net.minecraft.client.render.VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.QUADS)
         .withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA)
-        .build();
-    private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder()
+        .build());
+    private static final RenderPipeline GLOW_PIPELINE = net.minecraft.client.gl.RenderPipelines.register(RenderPipeline.builder()
         .withLocation(Identifier.of("realclient", "pipeline/crystal_aura_glow"))
-        .withVertexShader("core/hands_fullscreen")
-        .withFragmentShader("core/crystal_aura_glow")
+        .withVertexShader(Identifier.of("realclient", "core/hands_fullscreen"))
+        .withFragmentShader(Identifier.of("realclient", "core/crystal_aura_glow"))
+        .withVertexFormat(net.minecraft.client.render.VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
         .withUniform("CrystalAuraGlow", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
         .withSampler("MaskSampler")
+        .withCull(false)
         .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+        .withDepthWrite(false)
         .withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA)
-        .build();
+        .build());
 
     private final GlowState glowState = new GlowState();
     private final EndCrystalEntityRenderState endCrystalRenderState = new EndCrystalEntityRenderState();
