@@ -2070,7 +2070,7 @@ public class AnchorAura extends Module {
 
         boolean isValid(Object owner) {
             return owner != null && owner == this.currentOwner
-                    && AngleConnection.INSTANCE.getCurrentAngle() != null
+                    && AngleConnection.INSTANCE.getRotation() != null
                     && AngleConnection.INSTANCE.getCurrentRotationPlan() != null;
         }
 

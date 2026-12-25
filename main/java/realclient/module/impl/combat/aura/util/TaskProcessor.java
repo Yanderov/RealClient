@@ -30,7 +30,7 @@ public final class TaskProcessor<T> {
         while (iterator.hasNext()) {
             NEWTask<T> task = iterator.next();
             task.age += ticks;
-            if (task.age >= task.duration()) {
+            if (task.age > task.duration()) {
                 iterator.remove();
             }
         }
