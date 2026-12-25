@@ -165,10 +165,10 @@ class CritPortContractTest {
         assertTrue(source.contains("isDeltaAuraProvider(provider)"));
         assertTrue(source.contains("isDeltaAuraPathActive() || shouldYieldToBaritone"));
         assertTrue(source.contains("&& !isDeltaAuraPathActive()"));
-        assertTrue(source.contains("if (isDeltaAuraPathActive() && currentAngle != null) {\n"
-                + "            event.setVelocity(fixVelocity(event.getVelocity(), event.getMovementInput(), event.getSpeed()));\n"
-                + "            return;\n"
-                + "        }"));
+        String normalized = source.replaceAll("\\s+", " ");
+        assertTrue(normalized.contains("if (isDeltaAuraPathActive() && currentAngle != null) { "
+                + "event.setVelocity(fixVelocity(event.getVelocity(), event.getMovementInput(), event.getSpeed())); "
+                + "return; }"));
 
         assertTrue(Files.readString(Path.of(
                 "main/java/realclient/module/impl/combat/Criticals.java"))

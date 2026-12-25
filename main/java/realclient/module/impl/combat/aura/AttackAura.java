@@ -33,7 +33,10 @@ import realclient.module.impl.combat.aura.event.impl.TickEvent;
 import realclient.module.impl.combat.aura.event.types.EventPhase;
 import realclient.module.impl.combat.aura.event.types.EventPriority;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
+import realclient.module.impl.combat.aura.rotations.MatrixAngle;
 import realclient.module.impl.combat.aura.rotations.NeuroAngle;
+import realclient.module.impl.combat.aura.rotations.ReallyWorldAngle;
+import realclient.module.impl.combat.aura.rotations.RwNeuroAngle;
 import realclient.module.impl.combat.aura.rotations.SnapAngle;
 import realclient.module.impl.combat.aura.rotations.SmoothAngle;
 import realclient.module.impl.combat.aura.setting.BooleanSetting;
@@ -56,8 +59,8 @@ public class AttackAura extends AuraModule {
 
     // ---- Dimasik settings (mapped 1:1 to RealClient aura wrappers) ----
     public final ModeSetting mode = register(new ModeSetting(
-            "Mode", "Режим работы ауры.", "Плавная",
-            "Плавная", "Снапы", "Нейро"));
+            "Режим", "Режим ротации ауры.", "Matrix",
+            "Matrix", "Matrix", "ReallyWorld", "Neuro", "RW Neuro", "Smooth", "Плавная", "Снапы", "Нейро"));
     public final ModeSetting neiroStyle = register(new ModeSetting(
             "Нейро: стиль", "Стиль нейро-ротации.", "Баланс",
             "Легит", "Баланс", "Жёсткий"));
@@ -73,6 +76,17 @@ public class AttackAura extends AuraModule {
             "Тики снапов", "Сколько тиков держать снап-ротацию.", 1.0, 1.0, 20.0, 1.0));
     public final BooleanSetting rasshirennyeCrits = register(new BooleanSetting(
             "Расширенные криты", "Расширенные криты при усталости копания.", true));
+    // Jar (NEWAttackAura) Snap/Legit/AimAssist settings, verbatim defaults.
+    public final NumberSetting timeOnTick = register(new NumberSetting(
+            "Удержание Snap", "Время удержания цели после удара.", 50.0, 1.0, 300.0, 1.0));
+    public final NumberSetting speedValue = register(new NumberSetting(
+            "Скорость Snap", "Скорость входа и возврата Snap.", 50.0, 15.0, 180.0, 1.0));
+    public final NumberSetting legitSpeed = register(new NumberSetting(
+            "Скорость Legit", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
+    public final NumberSetting aimAssistSpeed = register(new NumberSetting(
+            "Скорость AimAssist", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
+    public final NumberSetting aimAssistSmoothness = register(new NumberSetting(
+            "Плавность AimAssist", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
 
     private final MultiModeSetting settings = register(new MultiModeSetting(
             "Настройки", "Проверки перед ударом.",
@@ -117,6 +131,9 @@ public class AttackAura extends AuraModule {
     private final CritEngine critEngine = new CritEngine(this);
     private final RotateConstructor smoothAngle = new SmoothAngle();
     private final RotateConstructor snapAngle = new SnapAngle();
+    private final RotateConstructor matrixAngle = new MatrixAngle();
+    private final RotateConstructor reallyWorldAngle = new ReallyWorldAngle();
+    private final RotateConstructor rwNeuroAngle = new RwNeuroAngle();
     private final NeuroAngle neuroAngle = new NeuroAngle(this::resolveLivingEntity, this::resolveColorSpec);
 
     private LivingEntity lastTarget;
@@ -529,12 +546,22 @@ public class AttackAura extends AuraModule {
                 && !mode.is("Нейро") && !mode.is("Снапы")) {
             return new realclient.module.impl.combat.aura.impl.LinearConstructor();
         }
-        if (mode.is("Нейро")) {
+        if (mode.is("Matrix")) {
+            return matrixAngle;
+        }
+        if (mode.is("ReallyWorld")) {
+            return reallyWorldAngle;
+        }
+        if (mode.is("Neuro") || mode.is("Нейро")) {
             return neuroAngle;
+        }
+        if (mode.is("RW Neuro")) {
+            return rwNeuroAngle;
         }
         if (mode.is("Снапы")) {
             return snapAngle;
         }
+        // "Smooth" / "Плавная"
         return smoothAngle;
     }
 
