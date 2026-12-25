@@ -413,8 +413,6 @@ public class StrikeManager implements IMinecraft {
                 neuro.notifyHit();
             }
         }
-        realclient.module.impl.combat.AutoTrap autoTrap = realclient.module.impl.combat.AutoTrap.INSTANCE;
-        if (autoTrap != null && config != null) autoTrap.noteAttacked(config.getTarget());
         attackTimer.reset();
         count++;
         if (isRandomAttackDelayMode(config)) {

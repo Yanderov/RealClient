@@ -5,8 +5,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.entity.player.PlayerEntity;
 
 /**
- * Yarn port of Dimasik's CrystalAuraData (AutoTrap handoff).
- * Source AutoTrapModule maps to RealClient AutoTrap resolved via the module manager.
+ * Handoff to the trap module: true while a WebTrap placement sequence runs.
+ * (Was AutoTrap handoff; AutoTrap replaced by the restored native WebTrap.)
  */
 @Environment(EnvType.CLIENT)
 public final class CrystalAuraData {
@@ -14,14 +14,12 @@ public final class CrystalAuraData {
     }
 
     public static boolean isValid() {
-        AutoTrap autoTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                ? null : realclient.RealClient.get.manager.get(AutoTrap.class);
-        return autoTrapModule != null && autoTrapModule.isValid();
+        return WebTrap.isRunningStatic();
     }
 
     public static PlayerEntity resolvePlayer() {
-        AutoTrap autoTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                ? null : realclient.RealClient.get.manager.get(AutoTrap.class);
-        return autoTrapModule == null ? null : autoTrapModule.findPlayer();
+        WebTrap webTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
+                ? null : realclient.RealClient.get.manager.get(WebTrap.class);
+        return webTrapModule == null ? null : webTrapModule.targetPlayer();
     }
 }

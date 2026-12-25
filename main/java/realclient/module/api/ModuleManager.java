@@ -168,7 +168,7 @@ public class ModuleManager {
       this.module.add(new OpenWalls());
       this.module.add(new ItemRelease());
       this.module.add(new realclient.module.impl.combat.HeadSwap());
-      this.module.add(new realclient.module.impl.combat.AutoTrap());
+      this.module.add(new realclient.module.impl.combat.WebTrap());
             this.module.add(new realclient.module.impl.combat.ArrowSwap());
       this.module.add(new realclient.module.impl.misc.DropCoords());
       this.module.add(new realclient.module.impl.visuals.CustomChat());

@@ -109,10 +109,8 @@ public class AutoExplosion extends Module {
     private void calculatePlayerTickEvent() {
         if (this.active) {
             this.active = false;
-            if (!ostavlyatKristalV.get()) {
-                mc.player.getInventory().setSelectedSlot(this.total);
-                InventoryUtils.selectSlotSilent(this.total);
-            }
+            // Keep the crystal slot selected after placing (no obsidian snap-back):
+            // the previous slot restore visibly flipped the hand back to obsidian.
         } else if (this.pos != null) {
             if (mc.world.getBlockState(this.pos).isAir() || mc.player.age - this.limit > 8) {
                 this.pos = null;
