@@ -157,6 +157,7 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.movement.PearlHelper());
       this.module.add(new realclient.module.impl.visuals.FakePlayer());
       this.module.add(new realclient.module.impl.visuals.Hands());
+      this.module.add(new realclient.module.impl.visuals.CustomHand());
       this.module.add(new realclient.module.impl.visuals.HeatVeil());
       this.module.add(new realclient.module.impl.visuals.MotionBlur());
       this.module.add(new realclient.module.impl.visuals.KillEffects());
