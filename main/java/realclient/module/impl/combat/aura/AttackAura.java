@@ -35,8 +35,6 @@ import realclient.module.impl.combat.aura.event.types.EventPriority;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
 import realclient.module.impl.combat.aura.rotations.MatrixAngle;
 import realclient.module.impl.combat.aura.rotations.NeuroAngle;
-import realclient.module.impl.combat.aura.rotations.ReallyWorldAngle;
-import realclient.module.impl.combat.aura.rotations.RwNeuroAngle;
 import realclient.module.impl.combat.aura.rotations.SnapAngle;
 import realclient.module.impl.combat.aura.rotations.SmoothAngle;
 import realclient.module.impl.combat.aura.setting.BooleanSetting;
@@ -59,17 +57,17 @@ public class AttackAura extends AuraModule {
 
     // ---- Dimasik settings (mapped 1:1 to RealClient aura wrappers) ----
     public final ModeSetting mode = register(new ModeSetting(
-            "Mode", "Режим ротации ауры.", "Matrix",
-            "Matrix", "Matrix", "ReallyWorld", "Neuro", "RW Neuro", "Smooth", "Smooth", "Snap", "Neuro"));
+            "Mode", "Aura rotation mode.", "Matrix",
+            "Matrix", "Matrix", "Smooth", "Snap", "Neuro"));
     public final ModeSetting neiroStyle = register(new ModeSetting(
-            "Neuro: Style", "Стиль нейро-ротации.", "Balanced",
+            "Neuro: Style", "Neuro rotation style.", "Balanced",
             "Legit", "Balanced", "Hard"));
     public final BooleanSetting neiroRandomUdara = register(new BooleanSetting(
-            "Neuro: Hit Random", "Случайная задержка удара в нейро-режиме.", true));
+            "Neuro: Hit Random", "Random hit delay in neuro mode.", true));
     public final BooleanSetting cherezWallsBeypes = register(new BooleanSetting(
-            "Wall Bypass", "Бить сквозь стены: дистанция 5 внутри блоков.", false));
+            "Wall Bypass", "Hit through walls: range 5 inside blocks.", false));
     public final NumberSetting distance = register(new NumberSetting(
-            "Distance", "Максимальная дистанция удара.", 3.0, 1.0, 5.0, 0.1));
+            "Distance", "Maximum hit distance.", 3.0, 1.0, 5.0, 0.1));
     public final NumberSetting distancePeredAttakoi = register(new NumberSetting(
             "Pre-attack Distance", "Extra search range before attacking.", 1.5, 0.0, 5.0, 0.1));
     public final NumberSetting tikiSnapov = register(new NumberSetting(
@@ -82,7 +80,7 @@ public class AttackAura extends AuraModule {
             "Only Crits", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"));
     public final ModeSetting correction = register(new ModeSetting(
             "Correction", "Movement correction.", "Focus",
-            "Focus", "Full", "Focused", "Free"));
+            "Focus", "Full", "Free"));
     public final ModeSetting typeSortirovki = register(new ModeSetting(
             "Sort Type", "Target selection order.", "Distance",
             "Distance", "Health", "Armor"));
@@ -120,8 +118,6 @@ public class AttackAura extends AuraModule {
     private final RotateConstructor smoothAngle = new SmoothAngle();
     private final RotateConstructor snapAngle = new SnapAngle();
     private final RotateConstructor matrixAngle = new MatrixAngle();
-    private final RotateConstructor reallyWorldAngle = new ReallyWorldAngle();
-    private final RotateConstructor rwNeuroAngle = new RwNeuroAngle();
     private final NeuroAngle neuroAngle = new NeuroAngle(this::resolveLivingEntity, this::resolveColorSpec);
 
     private LivingEntity lastTarget;
@@ -160,7 +156,7 @@ public class AttackAura extends AuraModule {
     public void load(JsonObject object) {
         super.load(object);
         String cur = mode.getValue();
-        if (cur != null && ("Matrix".equals(cur) || "RW Neuro".equals(cur) || "Smooth".equals(cur)
+        if (cur != null && ("Matrix".equals(cur) || "Smooth".equals(cur)
                 || "Legit".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
                 || "SpookyTime".equals(cur) || "SPAngle".equals(cur) || "RW bypass".equals(cur)
                 || "Фантайм".equals(cur) || "AresMine".equals(cur) || "Fov".equals(cur))) {
@@ -335,7 +331,7 @@ public class AttackAura extends AuraModule {
             return;
         }
         String fix = correction.getValue();
-        if ("Focus".equals(fix) || "Focused".equals(fix)) {
+        if ("Focus".equals(fix)) {
             float viewYaw = AngleConnection.INSTANCE.getRotation().getYaw();
             float targetYaw = MovementFixState.calculateLiving(target, viewYaw);
             int targetId = target.getId();
@@ -537,14 +533,8 @@ public class AttackAura extends AuraModule {
         if (mode.is("Matrix")) {
             return matrixAngle;
         }
-        if (mode.is("ReallyWorld")) {
-            return reallyWorldAngle;
-        }
-        if (mode.is("Neuro") || mode.is("Neuro")) {
+        if (mode.is("Neuro")) {
             return neuroAngle;
-        }
-        if (mode.is("RW Neuro")) {
-            return rwNeuroAngle;
         }
         if (mode.is("Snap")) {
             return snapAngle;

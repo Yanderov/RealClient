@@ -48,16 +48,22 @@ public final class NeuroAngle extends RotateConstructor {
     public NeuroAngle(Supplier<LivingEntity> targetSupplier) {
         super("Neuro");
         this.post = new Post(() -> {
-            LivingEntity fromSupplier = targetSupplier == null ? null : targetSupplier.get();
-            return fromSupplier != null ? fromSupplier : CURRENT.get();
+            LivingEntity fromCurrent = CURRENT.get();
+            if (fromCurrent != null) {
+                return fromCurrent;
+            }
+            return targetSupplier == null ? null : targetSupplier.get();
         });
     }
 
     public NeuroAngle(Supplier<LivingEntity> targetSupplier, Supplier<Post.ColorSpec> specSupplier) {
         super("Neuro");
         this.post = new Post(() -> {
-            LivingEntity fromSupplier = targetSupplier == null ? null : targetSupplier.get();
-            return fromSupplier != null ? fromSupplier : CURRENT.get();
+            LivingEntity fromCurrent = CURRENT.get();
+            if (fromCurrent != null) {
+                return fromCurrent;
+            }
+            return targetSupplier == null ? null : targetSupplier.get();
         }, specSupplier);
     }
 
