@@ -71,8 +71,7 @@ public class ElytraMotion extends Module {
                 if (entity != null
                     && mc.player.isGliding()
                     && mc.player.getEyePos().distanceTo(entity.getBoundingBox().getCenter().add(0.0, (entity.getY() - entity.lastY) * 2.0, 0.0))
-                        < this.distance.get().floatValue()
-                    && !(elytraTargetModule != null && elytraTargetModule.selectLiving(entity))) {
+                        < this.distance.get().floatValue()) {
                     if (this.vozvraschatSpeed.get() && this.vec == null) {
                         this.vec = elytraMoveEvent.getOldVelocity();
                     }

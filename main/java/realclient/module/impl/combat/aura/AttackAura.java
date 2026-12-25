@@ -100,6 +100,7 @@ public class AttackAura extends AuraModule {
     public final BooleanSetting neuroDeterministic = register(new BooleanSetting("Replay Movements", "Deterministic Neuro movements.", false));
     public final NumberSetting attackRange = register(new NumberSetting("Hit Distance", "Maximum hit distance.", 3.0, 2.5, 6.0, 0.1));
     public final NumberSetting lookRange = register(new NumberSetting("Search Distance", "Extra target search distance.", 1.5, 0.5, 10.0, 0.1));
+    public final NumberSetting elytraSearchDistance = register(new NumberSetting("Elytra Search Distance", "Search range for targets flying on elytra (while you glide).", 30.0, 1.0, 60.0, 1.0));
     public final MultiModeSetting targetType = register(new MultiModeSetting("Targets", "Target type filter.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players"));
     public final ModeSetting targetPriority = register(new ModeSetting("Priority", "Target sort priority.", "Distance", "Distance", "Health", "Armor", "FOV", "Combined"));
     public final ModeSetting moveFix = register(new ModeSetting("Movement Correction", "Lite: no correction, Strong: strong, Target follow: W - toward target, S - away from target, A/D - around target.", "Lite", "Lite", "Strong", "Target follow"));
@@ -958,7 +959,11 @@ public class AttackAura extends AuraModule {
                     targetFilter.and(entity -> autoMaceController.isValidDiveTarget(entity, client.player)),
                     entity -> autoMaceController.getAimDistance(client.player, entity));
         } else {
-            targetSelector.searchTargets(client.world.getEntities(), finalDistance(), 360.0F, wallsIgnored(), targetFilter);
+            float maxDistance = finalDistance();
+            if (client.player.isGliding()) {
+                maxDistance = Math.max(maxDistance, elytraSearchDistance.getFloat());
+            }
+            targetSelector.searchTargets(client.world.getEntities(), maxDistance, 360.0F, wallsIgnored(), targetFilter);
         }
         targetSelector.validateTarget(targetFilter);
         return targetSelector.getCurrentTarget();

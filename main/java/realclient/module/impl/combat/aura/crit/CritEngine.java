@@ -437,6 +437,9 @@ public final class CritEngine {
                 && MaceUtil.predictLanding(MC.player, MC.world)
                 .map(position -> MC.player.getY() - position.y > 2.0D).orElse(false)
                 ? 10.0D : 0.0D);
+        if (entity.isGliding()) {
+            reach = Math.max(reach, aura.elytraSearchDistance.getValue());
+        }
         return AuraUtil.inRange(entity, reach);
     }
 

@@ -21,10 +21,12 @@ import realclient.event.render.WorldRenderEvent;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
+import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ListSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.impl.combat.aura.AttackAura;
+import realclient.utils.swap.InventoryUtils;
 
 /**
  * Dimasik ElytraTarget port: перегон (overtake prediction) of the aura target while
@@ -48,6 +50,9 @@ public class ElytraTarget extends Module {
             .hidden(() -> !(settings.isSelected("Overtake") && modPeregona.is("Smart")));
     private final SliderSetting znacheniePeregona = new SliderSetting("Overtake Value", 3.7, 1.0, 6.0, 0.1)
             .hidden(() -> !(settings.isSelected("Overtake") && modPeregona.is("Normal")));
+    public final BooleanSetting autoFirework = new BooleanSetting("Auto Firework", false);
+    private int lastFireworkAge = -1000;
+    private int pendingSlotRestore = -1;
 
     /** Compat: attack distance slider used by AttackAura.attackDistance(). */
     public final SliderSetting attackRange = distance;
@@ -74,7 +79,7 @@ public class ElytraTarget extends Module {
     public ElytraTarget() {
         instance = this;
         settings.selected = new ArrayList<>(List.of("Overtake", "Check Overtake Aim"));
-        this.addSettings(rotation, settings, modPeregona, distance, distancePeredAttakoi, tikiPredikta);
+        this.addSettings(rotation, settings, modPeregona, distance, distancePeredAttakoi, tikiPredikta, autoFirework);
     }
 
     public static ElytraTarget getInstance() {
@@ -355,6 +360,42 @@ public class ElytraTarget extends Module {
         } else if (mc.world != null && mc.player != null) {
             updateTracker(aura.getTarget());
         }
+        this.tickAutoFirework(aura);
+    }
+
+    /** Auto Firework: while chasing a gliding aura target, pop a rocket from the hotbar (silent slot swap, restored next tick). */
+    private void tickAutoFirework(AttackAura aura) {
+        if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+            return;
+        }
+        if (this.pendingSlotRestore >= 0 && mc.player.age > this.lastFireworkAge) {
+            InventoryUtils.selectSlotSilent(this.pendingSlotRestore);
+            this.pendingSlotRestore = -1;
+        }
+        if (!this.enable || !this.autoFirework.get() || !mc.player.isGliding()) {
+            return;
+        }
+        LivingEntity target = aura == null ? null : aura.getTarget();
+        if (target == null || !target.isGliding() || mc.player.age - this.lastFireworkAge < 30) {
+            return;
+        }
+        int slot = -1;
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getStack(i).isOf(Items.FIREWORK_ROCKET)) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) {
+            return;
+        }
+        int previous = mc.player.getInventory().getSelectedSlot();
+        if (slot != previous) {
+            InventoryUtils.selectSlotSilent(slot);
+        }
+        mc.interactionManager.interactItem(mc.player, net.minecraft.util.Hand.MAIN_HAND);
+        this.lastFireworkAge = mc.player.age;
+        this.pendingSlotRestore = previous;
     }
 
     public SliderSetting getSliderSetting() {
