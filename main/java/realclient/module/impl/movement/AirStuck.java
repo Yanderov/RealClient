@@ -519,8 +519,18 @@ public class AirStuck extends Module {
                 this.initialized = false;
                 this.valid = false;
                 this.enabledCurrent = this.enabledLast = false;
+                // Freeze just ended (queue drained): restore the pre-freeze velocity
+                // and a world-derived onGround instead of staying at Vec3d.ZERO with
+                // the frozen ground flag — that left pickup dead until relog/ground.
+                Vec3d savedVec = this.vec;
                 this.clear();
                 this.dispatch();
+                if (mc.player != null) {
+                    mc.player.setVelocity(savedVec);
+                    mc.player.setOnGround(mc.world != null
+                            && !mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0.0, -0.05, 0.0)));
+                    mc.player.fallDistance = 0.0F;
+                }
                 this.tickPending();
             }
         }
