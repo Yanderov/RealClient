@@ -318,6 +318,13 @@ public final class AutoTotem extends Module {
         }
     }
 
+
+    /** True when the offhand holds a non-totem item (manually swapped by the user). */
+    private boolean holdingManualOffhandItem() {
+        var stack = mc.player.getOffHandStack();
+        return stack != null && !stack.isEmpty() && stack.getItem() != Items.TOTEM_OF_UNDYING;
+    }
+
     private boolean hasTotemInOffhand() {
         return mc.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING;
     }
@@ -442,6 +449,10 @@ public final class AutoTotem extends Module {
                             } else if (this.shouldReplaceEnchantedTotem()) {
                                 this.startTotemPlacement(false);
                             }
+                        } else if (this.holdingManualOffhandItem() && this.getEffectiveHealth() <= this.getEffectiveThreshold()) {
+                            // User swapped something into the offhand manually: at critical
+                            // health the totem still takes priority over the manual item.
+                            this.startTotemPlacement(true);
                         } else {
                             this.hasReplacedEnchanted = false;
                             if (this.canRevert()) {

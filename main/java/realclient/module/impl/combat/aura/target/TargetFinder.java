@@ -64,7 +64,9 @@ public class TargetFinder {
                                      Predicate<LivingEntity> predicate,
                                      ToDoubleFunction<LivingEntity> maxDistanceResolver) {
         NEWSortMode sortMode = resolveSortMode();
-        boolean needsFov = maxFov < 360.0F || sortMode == NEWSortMode.FOV || sortMode == NEWSortMode.COMBINED;
+        // FOV gating only matters for FOV/COMBINED sorting; with DISTANCE it dropped
+        // valid targets whenever the silent rotation lagged behind the camera.
+        boolean needsFov = sortMode == NEWSortMode.FOV || sortMode == NEWSortMode.COMBINED;
         float currentDistance = currentTarget == null
                 ? 0.0F
                 : (float) Math.max(0.0D, maxDistanceResolver.applyAsDouble(currentTarget));

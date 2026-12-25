@@ -33,9 +33,9 @@ import realclient.module.api.setting.impl.ListSetting;
 /**
  * Dimasik AutoPotion port: throws splash potions under itself when they are missing
  * (speed/strength/fire resistance/healing), only during PvP bossbar time if enabled.
- * Legit path (source default when GuiMove swap mode is "Legit"): staged equip,
- * pitch-down rotation with GCD-clamped steps, throw, restore. Otherwise the immediate
- * path. Compatible with AutoThrow via {@link #isBusy()}.
+ * Silent path: the potion is used via a direct use packet with explicit
+ * down-pitch angles from the selected/inventory slot (silent slot swap, no
+ * visible slot change, no physical rotation or key presses).
  */
 @IModule(name = "AutoPotion", description = "Automatically uses potions by throwing them under yourself", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -51,6 +51,9 @@ public final class AutoPotion extends Module {
     private UUID uuid;
     private State state;
     private final ArrayDeque<Integer> queue = new ArrayDeque<>();
+    private int pendingRestoreSlot = -1;
+    private int pendingRestoreTo = -1;
+    private int pendingRestoreSilent = -1;
 
     public AutoPotion() {
         instance = this;
@@ -283,48 +286,68 @@ public final class AutoPotion extends Module {
     @EventInit
     public void onPlayerTickEvent(EventUpdate event) {
         this.count++;
-        if (this.state != null) {
-            if (AutoThrow.isBusy()) {
-                this.state = null;
-                this.refresh();
-                return;
+        if (mc.player == null || mc.world == null || mc.interactionManager == null) {
+            return;
+        }
+        // Pending silent restore from a previous throw (inventory swap-back).
+        if (this.pendingRestoreSlot >= 0) {
+            realclient.utils.swap.InventoryUtils.swapHotbar(
+                    this.pendingRestoreSlot, this.pendingRestoreTo);
+            this.pendingRestoreSlot = -1;
+            if (this.pendingRestoreSilent >= 0) {
+                realclient.utils.swap.InventoryUtils.selectSlotSilent(this.pendingRestoreSilent);
+                this.pendingRestoreSilent = -1;
             }
-            this.clear();
-        } else if (mc.player != null && mc.world != null && mc.interactionManager != null) {
-            List<Integer> countList = this.resolveItems();
-            if (this.onlyPriPvp.get() && !this.running) {
-                this.refresh();
-            } else if (this.count >= 20 && !this.isReady() && !countList.isEmpty()) {
-                if (guiMoveLegitMode()) {
-                    if (this.canRun()) {
-                        countList.stream().distinct().forEach(this.queue::addLast);
-                        this.send(this.queue.removeFirst());
-                    }
-                } else {
-                    if (this.isValid()) {
-                        this.handleCountList(countList);
-                    }
-                }
+            this.count = 0;
+            return;
+        }
+        if (this.onlyPriPvp.get() && !this.running) {
+            return;
+        }
+        if (this.count < 20 || this.isReady()) {
+            return;
+        }
+        List<Integer> countList = this.resolveItems();
+        if (countList.isEmpty() || !this.canRun()) {
+            return;
+        }
+        // Silent throw: direct use packet with explicit down-pitch from the found
+        // slot (silent selection / swap), no visible rotation or slot change.
+        float yaw = mc.player.getYaw();
+        int selected = mc.player.getInventory().getSelectedSlot();
+        for (int slot : countList) {
+            ItemStack stack = mc.player.getInventory().getStack(slot);
+            if (!stack.isOf(Items.SPLASH_POTION)) {
+                continue;
+            }
+            if (slot < 9) {
+                realclient.utils.swap.InventoryUtils.selectSlotSilent(slot);
+                this.sendUsePacket(Hand.MAIN_HAND, yaw, 90.0F);
+                realclient.utils.swap.InventoryUtils.selectSlotSilent(selected);
             } else {
-                this.refresh();
+                realclient.utils.swap.InventoryUtils.swapHotbar(slot, selected);
+                realclient.utils.swap.InventoryUtils.selectSlotSilent(selected);
+                this.sendUsePacket(Hand.MAIN_HAND, yaw, 90.0F);
+                this.pendingRestoreSlot = slot;
+                this.pendingRestoreTo = selected;
+                this.pendingRestoreSilent = selected;
             }
+            this.count = 0;
+            break;
         }
     }
 
-    /** Our GuiMove has no swap-mode setting; the source default ("Legit") is used. */
-    private boolean guiMoveLegitMode() {
-        return true;
+    private void sendUsePacket(Hand hand, float yaw, float pitch) {
+        try (net.minecraft.client.network.PendingUpdateManager pending =
+                     mc.world.getPendingUpdateManager().incrementSequence()) {
+            mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket(
+                    hand, pending.getSequence(), yaw, pitch));
+        }
+        mc.player.swingHand(hand);
     }
 
     private boolean isValid() {
-        // Dimasik SmoothRotationMode step toward (yaw, 90) with GCD snapping (75/45 clamps).
-        float yawStep = 0.0F;
-        float pitchStep = 90.0F - mc.player.getPitch();
-        mc.player.setPitch(net.minecraft.util.math.MathHelper.clamp(mc.player.getPitch()
-                + realclient.module.impl.combat.aura.util.SensitivityGcd.calculate(
-                        net.minecraft.util.math.MathHelper.clamp(pitchStep, -45.0F, 45.0F)), -90.0F, 90.0F));
-        this.enabled = true;
-        return Math.abs(90.0F - mc.player.getPitch()) <= 1.0F;
+        return true;
     }
 
     private List<Integer> resolveItems() {

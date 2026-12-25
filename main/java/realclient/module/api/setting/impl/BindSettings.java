@@ -44,7 +44,23 @@ public class BindSettings extends Setting<Integer> {
    public boolean isPressed() {
       if (this.key == -1) return false;
       if (isTyping()) return false;
-      return isDown(this.key);
+      return isDown(this.key) || isDownRaw(this.key);
+   }
+
+   /** Raw GLFW state fallback (mouse buttons M3-M5 and keys) when the latch missed the tap. */
+   private boolean isDownRaw(int k) {
+      if (k == -1) return false;
+      if (k <= -100) {
+         int button = -k - 100;
+         if (button < 0) return false;
+         long handle = MinecraftClient.getInstance().getWindow().getHandle();
+         if (GLFW.glfwGetMouseButton(handle, button) == GLFW.GLFW_PRESS) return true;
+         return button < MOUSE_PRESSED_AT.length
+               && System.nanoTime() - MOUSE_PRESSED_AT[button] < CLICK_LATCH_NANOS;
+      }
+      if (k >= 32 && k < 512 && InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), k)) return true;
+      return k >= 0 && k < KEY_PRESSED_AT.length && KEY_PRESSED_AT[k] != 0L
+            && System.nanoTime() - KEY_PRESSED_AT[k] < CLICK_LATCH_NANOS;
    }
 
    /** Set while a chat / text field has the keyboard, plus a short tail after it closes (the Enter that sends it). */
