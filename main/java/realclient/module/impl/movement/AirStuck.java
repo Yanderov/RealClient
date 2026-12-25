@@ -262,7 +262,12 @@ public class AirStuck extends Module {
             Vec3d otherVec = this.currentVec3 == null ? this.vec3 : this.currentVec3;
             mc.player.setPosition(otherVec.x, otherVec.y, otherVec.z);
             mc.player.setVelocity(this.vec);
-            mc.player.setOnGround(this.vec.y <= 0.0 && !mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0.0, -0.05, 0.0)));
+            // Recompute onGround from the world instead of the frozen flag: a stuck
+            // `enabled` (ground state captured at freeze start) left the player
+            // permanently "on ground" mid-air, which broke item pickup entirely
+            // (drops still worked). Fall distance must also reset with the velocity.
+            mc.player.setOnGround(!mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0.0, -0.05, 0.0)));
+            mc.player.fallDistance = 0.0F;
             this.sendPacket(new PlayerInputC2SPacket(mc.player.input.playerInput));
             boolean flag = sprintingState();
             if (flag != mc.player.isSprinting()) {
@@ -687,8 +692,13 @@ public class AirStuck extends Module {
         this.enabledCurrent = this.enabledLast = false;
         this.delay = mc.player.age;
         this.pending = true;
+        // Same pickup fix as in prepare(): restore real position/velocity/onGround.
+        if (this.vec3 != null) {
+            mc.player.setPosition(this.vec3.x, this.vec3.y, this.vec3.z);
+        }
         mc.player.setVelocity(this.vec);
-        mc.player.setOnGround(this.enabled);
+        mc.player.setOnGround(!mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0.0, -0.05, 0.0)));
+        mc.player.fallDistance = 0.0F;
         this.sendPacket(new PlayerInputC2SPacket(mc.player.input.playerInput));
     }
 
