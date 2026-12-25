@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import realclient.module.impl.visuals.ShaderHands;
 import realclient.renderengine.itemfill.RenderLayerTextureExtractor;
 
 @Mixin(targets = "net.minecraft.client.render.command.OrderedRenderCommandQueueImpl")
@@ -35,7 +34,7 @@ public class ItemFillOrderedRenderCommandQueueMixin {
             ordinal = 2
     )
     private int realclient$modifyItemFillModelTint(int original) {
-        return ShaderHands.isRenderingItemFill() ? ShaderHands.getItemFillTint() : original;
+        return false ? 0 : original;
     }
 
     @ModifyVariable(
@@ -55,7 +54,7 @@ public class ItemFillOrderedRenderCommandQueueMixin {
             ordinal = 2
     )
     private int realclient$modifyItemFillModelPartTint(int original) {
-        return ShaderHands.isRenderingItemFill() ? ShaderHands.getItemFillTint() : original;
+        return false ? 0 : original;
     }
 
     @ModifyVariable(
@@ -70,9 +69,9 @@ public class ItemFillOrderedRenderCommandQueueMixin {
 
     @Unique
     private static RenderLayer replaceLayer(RenderLayer original) {
-        if (!ShaderHands.isRenderingItemFill()) return original;
+        if (!false) return original;
         Identifier texture = RenderLayerTextureExtractor.getTexture(original);
-        RenderLayer replacement = ShaderHands.getItemFillLayer(texture);
+        RenderLayer replacement = original;
         return replacement == null ? original : replacement;
     }
 }

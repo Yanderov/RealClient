@@ -1701,7 +1701,8 @@ public class CrystalAura extends Module {
         double scale = pos.getY() + 0.5;
         double offset = pos.getZ() + 0.5;
         double factor = 0.5 * MathHelper.clamp(delta, 0.05F, 1.0F);
-        // XrayRenderPipeline quads have no Yarn equivalent here; box state retained via renderVec().
+        // Source WorldRenderUtil.processPose (XrayRenderPipeline quads) -> ZWorldRender box, same geometry.
+        realclient.zenith.ZWorldRender.queue(new Box(alpha - factor, scale - factor, offset - factor, alpha + factor, scale + factor, offset + factor), index);
     }
 
     private boolean hasTarget() {

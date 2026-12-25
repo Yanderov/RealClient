@@ -9,7 +9,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
-import realclient.module.impl.visuals.ShaderHands;
 
 @Mixin(HeldItemRenderer.class)
 public abstract class ItemFillHeldItemRendererMixin {
@@ -27,20 +26,7 @@ public abstract class ItemFillHeldItemRendererMixin {
             int light,
             Operation<Void> original
     ) {
-        ShaderHands shaderHands = ShaderHands.INSTANCE;
-        if (!ShaderHands.isItemFillActive() || player.isUsingSpyglass()) {
-            original.call(player, tickProgress, pitch, hand, swingProgress, item,
-                    equipProgress, matrices, queue, light);
-            return;
-        }
-
-        try {
-            shaderHands.updateItemFillUniforms();
-            ShaderHands.setRenderingItemFill(true);
-            original.call(player, tickProgress, pitch, hand, swingProgress, item,
-                    equipProgress, matrices, queue, light);
-        } finally {
-            ShaderHands.setRenderingItemFill(false);
-        }
+        original.call(player, tickProgress, pitch, hand, swingProgress, item,
+                equipProgress, matrices, queue, light);
     }
 }

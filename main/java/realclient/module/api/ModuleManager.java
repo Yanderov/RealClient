@@ -129,8 +129,6 @@ public class ModuleManager {
       this.module.add(new ItemPhysic());
       this.module.add(new FoletSword());
       this.module.add(new CustomModels());
-      this.module.add(new realclient.module.impl.visuals.CustomHand());
-      this.module.add(new realclient.module.impl.visuals.ShaderHands());
       this.module.add(new realclient.module.impl.visuals.pet.Pet());
       this.module.add(new realclient.module.impl.visuals.ViewModel());
       this.module.add(new realclient.module.impl.visuals.LivingHands());

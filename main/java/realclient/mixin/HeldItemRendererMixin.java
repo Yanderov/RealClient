@@ -32,9 +32,7 @@ import realclient.event.render.HandShadowRenderEvent;
 import realclient.event.render.ItemTransformEvent;
 import realclient.event.render.RenderItemEvent;
 import realclient.module.impl.movement.FreecamState;
-import realclient.module.impl.visuals.CustomHand;
 import realclient.module.impl.visuals.CustomModels;
-import realclient.module.impl.visuals.ShaderHands;
 import realclient.module.impl.visuals.SillyCatModel;
 import realclient.module.impl.visuals.ViewModelEditorController;
 import realclient.renderengine.postfx.HeldItemEditorOverlay;
@@ -57,21 +55,6 @@ public abstract class HeldItemRendererMixin {
    private float equipProgressOffHand;
    @Shadow
    private float lastEquipProgressOffHand;
-
-   @Unique
-   private static boolean realclient$shouldApplyCustomSwing(
-           CustomHand customHand,
-           AbstractClientPlayerEntity player,
-           Hand hand
-   ) {
-      if (customHand == null
-              || !customHand.willHandleSwing(hand)
-              || player.isUsingRiptide()) {
-         return false;
-      }
-
-      return !player.isUsingItem() || player.getActiveHand() != hand;
-   }
 
    @Redirect(
            method = {"renderArmHoldingItem", "renderArm"},
@@ -124,7 +107,7 @@ public abstract class HeldItemRendererMixin {
    )
    private void onRenderItemPre(float tickProgress, MatrixStack matrices, OrderedRenderCommandQueue orderedRenderCommandQueue, ClientPlayerEntity player, int light, CallbackInfo ci) {
       HeldItemEditorOverlay.getInstance().beginFrame();
-      if (FreecamState.pos == null && (ShaderHands.shouldRender() || realclient.module.impl.visuals.Hands.shouldRenderHands())) {
+      if (FreecamState.pos == null && realclient.module.impl.visuals.Hands.shouldRenderHands()) {
          EventManager.call(new GlassHandsRenderEvent(GlassHandsRenderEvent.Phase.PRE, matrices, tickProgress));
       }
    }
@@ -134,7 +117,7 @@ public abstract class HeldItemRendererMixin {
            at = {@At("TAIL")}
    )
    private void onRenderItemPost(float tickProgress, MatrixStack matrices, OrderedRenderCommandQueue orderedRenderCommandQueue, ClientPlayerEntity player, int light, CallbackInfo ci) {
-      if (FreecamState.pos == null && (ShaderHands.shouldRender() || realclient.module.impl.visuals.Hands.shouldRenderHands())) {
+      if (FreecamState.pos == null && realclient.module.impl.visuals.Hands.shouldRenderHands()) {
          EventManager.call(new GlassHandsRenderEvent(GlassHandsRenderEvent.Phase.POST, matrices, tickProgress));
          EventManager.call(new HandShadowRenderEvent(HandShadowRenderEvent.Phase.POST, matrices, tickProgress));
       }
@@ -333,11 +316,6 @@ public abstract class HeldItemRendererMixin {
            @Local(ordinal = 0, argsOnly = true) AbstractClientPlayerEntity player,
            @Local(ordinal = 0, argsOnly = true) Hand hand
    ) {
-      CustomHand customHand = RealClient.get.getManager().get(CustomHand.class);
-
-      if (realclient$shouldApplyCustomSwing(customHand, player, hand)) {
-         return;
-      }
       original.call(instance, swingProgress, matrices, armX, arm);
    }
 
@@ -358,16 +336,6 @@ public abstract class HeldItemRendererMixin {
            @Local(ordinal = 0, argsOnly = true) Hand hand,
            @Local(ordinal = 2, argsOnly = true) float swingProgress
    ) {
-      CustomHand customHand = RealClient.get.getManager().get(CustomHand.class);
-
-      if (realclient$shouldApplyCustomSwing(customHand, player, hand)) {
-         HandAnimationEvent event = new HandAnimationEvent(matrices, hand, swingProgress);
-         EventManager.call(event);
-         return;
-      }
-      if (customHand != null && customHand.isHideVanilla()) {
-         equipProgress = 0.0F;
-      }
       original.call(instance, matrices, arm, equipProgress);
    }
 
@@ -388,11 +356,6 @@ public abstract class HeldItemRendererMixin {
            @Local(ordinal = 0, argsOnly = true) AbstractClientPlayerEntity player,
            @Local(ordinal = 0, argsOnly = true) Hand hand
    ) {
-      CustomHand customHand = RealClient.get.getManager().get(CustomHand.class);
-
-      if (realclient$shouldApplyCustomSwing(customHand, player, hand)) {
-         return;
-      }
       original.call(swingProgress, matrices, armX, arm);
    }
 }
