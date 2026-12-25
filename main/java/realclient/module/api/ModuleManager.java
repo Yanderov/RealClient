@@ -142,7 +142,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.world.AutoVault());
       this.module.add(new realclient.module.impl.misc.GuiFixRW());
       this.module.add(new realclient.module.impl.combat.AutoPotion());
-      this.module.add(new realclient.module.impl.combat.AnchorAura());
       this.module.add(new realclient.module.impl.combat.AntiCrystal());
       this.module.add(new realclient.module.impl.combat.AntiTotem());
       this.module.add(new realclient.module.impl.combat.AutoMaceTarget());

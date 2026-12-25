@@ -299,8 +299,14 @@ public final class PendingPredictionState {
         return calculatePos(pos, vec, value, false);
     }
 
+    /** Crystal base check (was CandidatesState.scan): obsidian or bedrock. */
+    private static boolean isCrystalBase(BlockPos pos) {
+        return mc.world != null && (mc.world.getBlockState(pos).isOf(Blocks.OBSIDIAN)
+                || mc.world.getBlockState(pos).isOf(Blocks.BEDROCK));
+    }
+
     public static NeighborEntry gatherNeighborEntry(BlockPos pos, Vec3d vec, double value, boolean flag) {
-        if (!CandidatesState.scan(pos)) {
+        if (!isCrystalBase(pos)) {
             return null;
         }
         NeighborEntry entry = scanFace(pos, Direction.UP, vec, measure(value), flag);
@@ -312,7 +318,7 @@ public final class PendingPredictionState {
     }
 
     public static NeighborEntry computeNeighborEntry(BlockPos pos, Vec3d vec, double value, boolean flag, Vec3d preferred) {
-        if (mc.world == null || mc.player == null || !CandidatesState.scan(pos)) {
+        if (mc.world == null || mc.player == null || !isCrystalBase(pos)) {
             return null;
         }
         if (!flag && isPosValid(pos)) {
