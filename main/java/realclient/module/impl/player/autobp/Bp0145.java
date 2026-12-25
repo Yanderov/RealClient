@@ -146,7 +146,7 @@ public class Bp0145 {
                     }
 
                     if (var3 != null && !var3.enable && var3.f_lFy6gIXYrl) {
-                        a("§fГриф #" + this.f_TTKRJy9dm9 + " §7— переполнен, пропуск");
+                        a("§fGrief #" + this.f_TTKRJy9dm9 + " §7— full, skipping");
                         this.b();
                         return;
                     }
@@ -158,7 +158,7 @@ public class Bp0145 {
                         }
 
                         if (++this.f_cxHLWrpLwP >= 3) {
-                            a("§fГриф #" + this.f_TTKRJy9dm9 + " §7— не удалось зайти, пропуск");
+                            a("§fGrief #" + this.f_TTKRJy9dm9 + " §7— could not join, skipping");
                             this.b();
                         } else {
                             this.f_15eJziNOZf = Bp0145.Kw_goto.NEXT;
@@ -191,7 +191,7 @@ public class Bp0145 {
                     }
 
                     if (this.f_9qtQONrhl9 > 120) {
-                        a("§fГриф #" + this.f_TTKRJy9dm9 + " §7— /eventshop не открылся");
+                        a("§fGrief #" + this.f_TTKRJy9dm9 + " §7— /eventshop did not open");
                         this.b();
                     }
             }
@@ -204,7 +204,7 @@ public class Bp0145 {
 
     public void a(GenericContainerScreenHandler genericContainerScreenHandler) {
         ItemStack[] var2 = A(genericContainerScreenHandler);
-        a("§fГриф #" + this.f_TTKRJy9dm9);
+        a("§fGrief #" + this.f_TTKRJy9dm9);
         boolean var3 = false;
 
         for (int var4 = 0; var4 < var2.length; var4++) {
@@ -275,9 +275,9 @@ public class Bp0145 {
     }
 
     public void D() {
-        a("§fИтоги проверки:");
+        a("§fCheck results:");
         if (this.f_POxXuMboYy.isEmpty()) {
-            a("§7Голов игрока не найдено");
+            a("§7No player heads found");
         } else {
             for (String var2 : (Iterable<String>)(Object)(this.f_POxXuMboYy)) {
                 a("§f" + var2);
@@ -297,7 +297,7 @@ public class Bp0145 {
     public void e() {
         RwJoiner var1 = C();
         if (var1 == null) {
-            Bp0345.b("Нет ServerJoiner");
+            Bp0345.b("No ServerJoiner");
             this.f_15eJziNOZf = Bp0145.Kw_goto.IDLE;
             if (this.f_mfRI5Zb8QS != null) {
                 this.f_mfRI5Zb8QS.run();
@@ -335,7 +335,7 @@ public class Bp0145 {
         this.f_cxHLWrpLwP = 0;
         this.f_15eJziNOZf = Bp0145.Kw_goto.NEXT;
         this.f_9qtQONrhl9 = 0;
-        a("§fПроверка наград §7— грифы §f#" + lo + "–#" + hi + (bl3 ? "§7 в случайном порядке" : ""));
+        a("§fReward check §7— griefs §f#" + lo + "–#" + hi + (bl3 ? "§7 in random order" : ""));
     }
 
     public static boolean a(ScreenHandler screenHandler) {

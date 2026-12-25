@@ -50,7 +50,7 @@ import realclient.module.impl.combat.aura.AttackAura;
  * Поворот предметом (offhand totem use-item rotation packet),
  * Сдвиг позиции (immediate shift+action+restore in the same tick).
  */
-@IModule(name = "WallActionBypass", description = "Пробует установку, атаку кристаллов и копание за преградой", category = Category.COMBAT, bind = -1)
+@IModule(name = "WallActionBypass", description = "Tries placing, crystal attacking and mining through obstacles", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class WallActionBypass extends Module {
     private int count;
@@ -65,10 +65,10 @@ public final class WallActionBypass extends Module {
     private BlockHitResult blockHitResult;
     private Item item;
     private final ModeSetting sposob = new ModeSetting(
-        "Способ", "Синхронизация позиции", "Синхронизация позиции", "Поворот предметом", "Сдвиг позиции");
-    private final SliderSetting tikiDoDeistviya = new SliderSetting("Тики до действия", 2.0, 1.0, 10.0, 1.0)
-        .hidden(() -> sposob.is("Синхронизация позиции"));
-    private final BooleanSetting diagnostika = new BooleanSetting("Диагностика", false);
+        "Method", "Position Sync", "Position Sync", "Rotate With Item", "Position Shift");
+    private final SliderSetting tikiDoDeistviya = new SliderSetting("Ticks Before Action", 2.0, 1.0, 10.0, 1.0)
+        .hidden(() -> sposob.is("Position Sync"));
+    private final BooleanSetting diagnostika = new BooleanSetting("Diagnostics", false);
     private Packet<?> packet;
     private FeetEntry feetEntry;
     private Object obj;
@@ -269,7 +269,7 @@ public final class WallActionBypass extends Module {
                             : this.targetCandidate.block != null && this.targetCandidate.ready && mc.world.getBlockState(this.targetCandidate.blockPos).isOf(this.targetCandidate.block));
                 if (flag || mc.player.age >= this.interval) {
                     if (this.diagnostika.get()) {
-                        this.dispatch(flag ? "Действие подтверждено сервером" : "Нет подтверждения действия");
+                        this.dispatch(flag ? "Action confirmed by server" : "No action confirmation");
                     }
                     this.apply();
                 }
@@ -326,7 +326,7 @@ public final class WallActionBypass extends Module {
                     System.out.println("[WallActionBypass] correction stage=" + (this.enabled ? "after-action" : "before-action")
                         + " shift=" + this.feetEntry.feet().subtract(this.vec)
                         + " ticksUntilAction=" + (this.delay - mc.player.age));
-                    this.dispatch("Сервер отклонил сдвиг, действие отменено");
+                    this.dispatch("Server rejected shift, action cancelled");
                 }
                 this.refresh();
             }
@@ -363,7 +363,7 @@ public final class WallActionBypass extends Module {
     }
 
     private void applyFeetEntry(FeetEntry otherFeetEntry, EventPacket packetSendEvent, Packet<?> otherPacket, boolean flag) {
-        if (flag && this.sposob.is("Синхронизация позиции")) {
+        if (flag && this.sposob.is("Position Sync")) {
             this.applyFeetEntry(otherFeetEntry, packetSendEvent, otherPacket);
         } else {
             Vec3d otherVec = mc.player.getEntityPos();
@@ -402,7 +402,7 @@ public final class WallActionBypass extends Module {
                 event.cancel();
             }
         } else {
-            boolean flag = this.sposob.is("Поворот предметом");
+            boolean flag = this.sposob.is("Rotate With Item");
             if (flag) {
                 if (mc.player != null && mc.world != null) {
                     Vec3d otherVec = null;
@@ -475,7 +475,7 @@ public final class WallActionBypass extends Module {
                     AttemptEntry otherAttemptEntry = active ? this.attemptEntry : this.computeAttemptEntry(otherHit, otherStack);
                     if (otherAttemptEntry == null) {
                         if (this.diagnostika.get()) {
-                            this.dispatch("Нет позиции для установки за стеной " + otherHit.getBlockPos().toShortString() + " face=" + otherHit.getSide());
+                            this.dispatch("No placement position behind wall" + otherHit.getBlockPos().toShortString() + " face=" + otherHit.getSide());
                         }
                         this.count = mc.player.age + 10;
                         return;
@@ -484,7 +484,7 @@ public final class WallActionBypass extends Module {
                     BlockHitResult nextHit = new BlockHitResult(nextFeetEntry.hit(), nextFeetEntry.face(), otherAttemptEntry.support(), false);
                     this.applyFeetEntry(nextFeetEntry, event, new PlayerInteractBlockC2SPacket(otherOnPacket.getHand(), nextHit, otherOnPacket.getSequence()), true);
                     if (this.diagnostika.get()) {
-                        this.dispatch("Попытка установки " + otherAttemptEntry.support().toShortString() + " face=" + nextFeetEntry.face() + " method=" + this.sposob.get());
+                        this.dispatch("Placement attempt" + otherAttemptEntry.support().toShortString() + " face=" + nextFeetEntry.face() + " method=" + this.sposob.get());
                     }
                     BlockPos otherPos = otherStack.isOf(Items.END_CRYSTAL) ? otherAttemptEntry.support().up() : otherAttemptEntry.support().offset(nextFeetEntry.face());
                     this.targetCandidate = new TargetCandidate(
@@ -609,7 +609,7 @@ public final class WallActionBypass extends Module {
 
     public void selectPlayer(ClientPlayerEntity otherPlayer, Hand interactionHand, BlockHitResult hit) {
         this.tick();
-        if (this.enable && otherPlayer == mc.player && mc.world != null && !this.sposob.is("Поворот предметом")) {
+        if (this.enable && otherPlayer == mc.player && mc.world != null && !this.sposob.is("Rotate With Item")) {
             ItemStack stack = otherPlayer.getStackInHand(interactionHand);
             if (stack.getItem() instanceof BlockItem || stack.isOf(Items.END_CRYSTAL)) {
                 if (!this.isVecValid(otherPlayer.getEyePos(), hit.getPos(), hit.getBlockPos(), hit.getSide())) {

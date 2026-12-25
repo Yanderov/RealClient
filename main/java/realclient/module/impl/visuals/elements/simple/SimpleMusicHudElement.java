@@ -34,9 +34,9 @@ public final class SimpleMusicHudElement extends HudElement {
     private static final float NEXT_SIZE = 27f;
 
     private final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
-    private final BooleanSetting lyricsSetting = new BooleanSetting("Текст песни", false)
+    private final BooleanSetting lyricsSetting = new BooleanSetting("Song Text", false)
             .description("Две строки текста по времени песни (lrclib.net: отправляются название, исполнитель и длина трека)");
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
             "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
 

@@ -10,7 +10,7 @@ import net.fabricmc.api.Environment;
 public @interface IModule {
    String name();
 
-   String description() default "У модуля нет описания";
+   String description() default "No description";
 
    Category category();
 

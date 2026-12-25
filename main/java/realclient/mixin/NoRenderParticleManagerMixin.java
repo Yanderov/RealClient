@@ -20,7 +20,7 @@ import realclient.module.impl.visuals.NoRender;
 public class NoRenderParticleManagerMixin {
     @Inject(method = "addEmitter(Lnet/minecraft/entity/Entity;Lnet/minecraft/particle/ParticleEffect;I)V", at = @At("HEAD"), cancellable = true)
     private void onAddEmitter(net.minecraft.entity.Entity entity, net.minecraft.particle.ParticleEffect parameters, int maxAge, CallbackInfo ci) {
-        if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Партиклы тотема") && parameters.getType() == net.minecraft.particle.ParticleTypes.TOTEM_OF_UNDYING) {
+        if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Totem Particles") && parameters.getType() == net.minecraft.particle.ParticleTypes.TOTEM_OF_UNDYING) {
             ci.cancel();
         }
     }
@@ -32,12 +32,12 @@ public class NoRenderParticleManagerMixin {
         if (parameters == null) return;
         ParticleType<?> type = parameters.getType();
 
-        if (NoRender.isElementActive("Частицы") && type != ParticleTypes.FIREWORK) {
+        if (NoRender.isElementActive("Particles") && type != ParticleTypes.FIREWORK) {
             cir.setReturnValue(null);
             return;
         }
 
-        if (NoRender.isElementActive("Частицы удара")) {
+        if (NoRender.isElementActive("Hit Particles")) {
             if (type == ParticleTypes.CRIT || type == ParticleTypes.ENCHANTED_HIT || type == ParticleTypes.SWEEP_ATTACK) {
                 cir.setReturnValue(null);
             }

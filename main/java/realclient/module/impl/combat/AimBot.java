@@ -48,13 +48,13 @@ import realclient.zenith.event.ZClientTickEvent;
  * with movement correction, and the movement keys are re-picked relative to it, so walking keeps the camera
  * direction while the server sees movement that matches the sent rotation (no flags while strafing with a bow).
  */
-@IModule(name = "AimBot", description = "Наводит лук, арбалет и трезубец с упреждением", category = Category.COMBAT, bind = -1)
+@IModule(name = "AimBot", description = "Aims bow, crossbow and trident with lead", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AimBot extends Module {
     public static AimBot INSTANCE;
 
     private final SliderSetting fov = new SliderSetting("FOV", 90.0, 5.0, 180.0, 5.0);
-    private final BooleanSetting showFov = new BooleanSetting("Отображать FOV", false);
+    private final BooleanSetting showFov = new BooleanSetting("Show FOV", false);
     private final SliderSetting range = new SliderSetting("Distance", 64.0, 8.0, 128.0, 1.0);
     private final MultiBooleanSetting targets = new MultiBooleanSetting("Targets",
             new BooleanSetting("Players", true),
@@ -62,17 +62,17 @@ public class AimBot extends Module {
             new BooleanSetting("Naked", true),
             new BooleanSetting("Animals", false),
             new BooleanSetting("Mobs", false));
-    private final BooleanSetting predict = new BooleanSetting("Предикт", true);
-    private final ModeSetting predictionMode = (ModeSetting) new ModeSetting("Тип предикта", "Client", "Client", "Custom")
+    private final BooleanSetting predict = new BooleanSetting("Predict", true);
+    private final ModeSetting predictionMode = (ModeSetting) new ModeSetting("Prediction Type", "Client", "Client", "Custom")
             .hidden(() -> !this.predict.get());
-    private final SliderSetting customPrediction = (SliderSetting) new SliderSetting("Свой предикт (тики)", 2.0, 0.0, 10.0, 0.5)
+    private final SliderSetting customPrediction = (SliderSetting) new SliderSetting("Custom Predict (ticks)", 2.0, 0.0, 10.0, 0.5)
             .hidden(() -> !this.predict.get() || !this.predictionMode.is("Custom"));
-    private final BooleanSetting autoShoot = new BooleanSetting("Автовыстрел лука", true);
-    private final SliderSetting shotCharge = (SliderSetting) new SliderSetting("Заряд выстрела", 20.0, 5.0, 20.0, 1.0)
+    private final BooleanSetting autoShoot = new BooleanSetting("Bow Auto Shoot", true);
+    private final SliderSetting shotCharge = (SliderSetting) new SliderSetting("Shot Charge", 20.0, 5.0, 20.0, 1.0)
             .hidden(() -> !this.autoShoot.get());
     private final BooleanSetting crossbowMode = new BooleanSetting("Crossbow Mode", true)
-            .description("Арбалет заряжается и стреляет сам: зажимать ПКМ не нужно, прицеливание работает всегда");
-    private final SliderSetting maxTurnSpeed = new SliderSetting("Макс. скорость поворота", 14.0, 3.0, 90.0, 1.0);
+            .description("Crossbow charges and shoots itself: no need to hold RMB, aiming always works");
+    private final SliderSetting maxTurnSpeed = new SliderSetting("Max Turn Speed", 14.0, 3.0, 90.0, 1.0);
 
     private final SmoothAngle smooth = new SmoothAngle();
     private final Deque<Vec3d> targetPath = new ArrayDeque<>();
@@ -83,7 +83,7 @@ public class AimBot extends Module {
     public AimBot() {
         INSTANCE = this;
         this.displayName = "AimBot";
-        maxTurnSpeed.description = "Ограничивает угол поворота за тик: резкие снапы — главная причина флагов античита";
+        maxTurnSpeed.description = "Limits turn angle per tick: sharp snaps are the main anticheat flag cause";
         addSettings(new Setting[]{fov, showFov, range, targets, predict, predictionMode, customPrediction, autoShoot, shotCharge, crossbowMode, maxTurnSpeed});
     }
 

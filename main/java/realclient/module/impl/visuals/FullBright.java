@@ -31,7 +31,7 @@ import realclient.module.api.setting.impl.SliderSetting;
  * По умолчанию включён «Адаптивный» режим (как в оригинале второй пункт списка;
  * здесь он первый, чтобы сохранённый индекс конфига не уезжал).
  */
-@IModule(name = "FullBright", description = "Плавно осветляет тёмные места и сохраняет атмосферу мира", category = Category.VISUALS, bind = -1)
+@IModule(name = "FullBright", description = "Smoothly brightens dark areas while keeping world atmosphere", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class FullBright extends Module {
     public final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "Adaptive");

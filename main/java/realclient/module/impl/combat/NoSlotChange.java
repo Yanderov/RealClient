@@ -12,7 +12,7 @@ import realclient.module.api.Module;
 
 @IModule(
         name = "No Slot Change",
-        description = "Не даёт серверу принудительно менять активный слот в хотбаре",
+        description = "Prevents the server from force-changing the active hotbar slot",
         category = Category.COMBAT,
         bind = -1
 )

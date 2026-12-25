@@ -21,37 +21,37 @@ import realclient.utils.other.Mathf;
 
 import java.util.EnumMap;
 
-@IModule(name = "ViewModel", description = "Положение и размер рук", category = Category.VISUALS, bind = -1)
+@IModule(name = "ViewModel", description = "Hands Position And Size", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ViewModel extends Module {
 
    public static ViewModel INSTANCE;
 
-   private final SliderSetting mainHandX = new SliderSetting("Правая рука X", 0.0, -2.0, 2.0, 0.01);
-   private final SliderSetting mainHandY = new SliderSetting("Правая рука Y", 0.0, -2.0, 2.0, 0.01);
-   private final SliderSetting mainHandZ = new SliderSetting("Правая рука Z", 0.0, -2.0, 2.0, 0.01);
-   private final SliderSetting offHandX = new SliderSetting("Левая рука X", 0.0, -2.0, 2.0, 0.01);
-   private final SliderSetting offHandY = new SliderSetting("Левая рука Y", 0.0, -2.0, 2.0, 0.01);
-   private final SliderSetting offHandZ = new SliderSetting("Левая рука Z", 0.0, -2.0, 2.0, 0.01);
+   private final SliderSetting mainHandX = new SliderSetting("Right Hand X", 0.0, -2.0, 2.0, 0.01);
+   private final SliderSetting mainHandY = new SliderSetting("Right Hand Y", 0.0, -2.0, 2.0, 0.01);
+   private final SliderSetting mainHandZ = new SliderSetting("Right Hand Z", 0.0, -2.0, 2.0, 0.01);
+   private final SliderSetting offHandX = new SliderSetting("Left Hand X", 0.0, -2.0, 2.0, 0.01);
+   private final SliderSetting offHandY = new SliderSetting("Left Hand Y", 0.0, -2.0, 2.0, 0.01);
+   private final SliderSetting offHandZ = new SliderSetting("Left Hand Z", 0.0, -2.0, 2.0, 0.01);
 
-   private final SliderSetting mainHandRotX = new SliderSetting("Правая рука Rot X", 0.0, -180.0, 180.0, 1.0);
-   private final SliderSetting mainHandRotY = new SliderSetting("Правая рука Rot Y", 0.0, -180.0, 180.0, 1.0);
-   private final SliderSetting mainHandRotZ = new SliderSetting("Правая рука Rot Z", 0.0, -180.0, 180.0, 1.0);
-   private final SliderSetting offHandRotX = new SliderSetting("Левая рука Rot X", 0.0, -180.0, 180.0, 1.0);
-   private final SliderSetting offHandRotY = new SliderSetting("Левая рука Rot Y", 0.0, -180.0, 180.0, 1.0);
-   private final SliderSetting offHandRotZ = new SliderSetting("Левая рука Rot Z", 0.0, -180.0, 180.0, 1.0);
+   private final SliderSetting mainHandRotX = new SliderSetting("Right Hand Rot X", 0.0, -180.0, 180.0, 1.0);
+   private final SliderSetting mainHandRotY = new SliderSetting("Right Hand Rot Y", 0.0, -180.0, 180.0, 1.0);
+   private final SliderSetting mainHandRotZ = new SliderSetting("Right Hand Rot Z", 0.0, -180.0, 180.0, 1.0);
+   private final SliderSetting offHandRotX = new SliderSetting("Left Hand Rot X", 0.0, -180.0, 180.0, 1.0);
+   private final SliderSetting offHandRotY = new SliderSetting("Left Hand Rot Y", 0.0, -180.0, 180.0, 1.0);
+   private final SliderSetting offHandRotZ = new SliderSetting("Left Hand Rot Z", 0.0, -180.0, 180.0, 1.0);
 
-   private final SliderSetting mainHandScale = new SliderSetting("Правая рука Scale", 1.0, 0.15, 4.0, 0.01);
-   private final SliderSetting offHandScale = new SliderSetting("Левая рука Scale", 1.0, 0.15, 4.0, 0.01);
-   private final SliderSetting mainItemX = new SliderSetting("Предмет основной руки X", 0.0, -3.0, 3.0, 0.01);
-   private final SliderSetting mainItemY = new SliderSetting("Предмет основной руки Y", 0.0, -3.0, 3.0, 0.01);
-   private final SliderSetting offItemX = new SliderSetting("Предмет второй руки X", 0.0, -3.0, 3.0, 0.01);
-   private final SliderSetting offItemY = new SliderSetting("Предмет второй руки Y", 0.0, -3.0, 3.0, 0.01);
+   private final SliderSetting mainHandScale = new SliderSetting("Right Hand Scale", 1.0, 0.15, 4.0, 0.01);
+   private final SliderSetting offHandScale = new SliderSetting("Left Hand Scale", 1.0, 0.15, 4.0, 0.01);
+   private final SliderSetting mainItemX = new SliderSetting("Main Hand Item X", 0.0, -3.0, 3.0, 0.01);
+   private final SliderSetting mainItemY = new SliderSetting("Main Hand Item Y", 0.0, -3.0, 3.0, 0.01);
+   private final SliderSetting offItemX = new SliderSetting("Offhand Item X", 0.0, -3.0, 3.0, 0.01);
+   private final SliderSetting offItemY = new SliderSetting("Offhand Item Y", 0.0, -3.0, 3.0, 0.01);
 
-   private final BooleanSetting onlyItems = new BooleanSetting("Только на предметы", false);
-   private final BooleanSetting chatEditor = new BooleanSetting("Редактор предметов в чате", true)
+   private final BooleanSetting onlyItems = new BooleanSetting("Items Only", false);
+   private final BooleanSetting chatEditor = new BooleanSetting("Chat Item Editor", true)
            .description("Зажмите предмет в открытом чате: вращайте, перемещайте и меняйте масштаб мышью.");
-   private final BooleanSetting editorHints = new BooleanSetting("Подсказки редактора", true)
+   private final BooleanSetting editorHints = new BooleanSetting("Editor Hints", true)
            .description("Показывает управление и текущие значения рядом с выбранным предметом.")
            .hidden(() -> !chatEditor.get());
 

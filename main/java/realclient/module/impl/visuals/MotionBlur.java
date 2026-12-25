@@ -39,7 +39,7 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "MotionBlur", description = "Физически основанный MotionBlur, очень сильно повышает плавность картинки.", category = Category.VISUALS, bind = -1)
+@IModule(name = "MotionBlur", description = "Physically based MotionBlur, greatly smooths the picture.", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class MotionBlur extends Module {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(MotionBlur.class);

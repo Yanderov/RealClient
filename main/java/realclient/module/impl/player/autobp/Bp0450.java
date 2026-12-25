@@ -98,7 +98,7 @@ public class Bp0450 {
                 this.A("Stuck — re-enable");
                 return true;
             } else {
-                Bp0345.c("§7Завис на шаге §f" + this.f_fc54m9DedH.name() + "§7 — закрываем меню и повторяем");
+                Bp0345.c("§7Stuck at step §f" + this.f_fc54m9DedH.name() + "§7 — closing menu and retrying");
                 this.G();
                 this.f_fc54m9DedH = Bp0450.Kw_goto.valueOf(var1);
                 this.f_C9xqIzgzGv = this.f_fc54m9DedH;
@@ -308,18 +308,18 @@ public class Bp0450 {
 
                             if (this.A(Items.BLAZE_POWDER) == -1) {
                                 if (!this.a(var2, Items.BLAZE_ROD, 1)) {
-                                    this.A("Нет ока эндера");
+                                    this.A("No eye of ender");
                                     return;
                                 }
 
-                                Bp0345.c("§7Крафтим огненный порошок из стержня");
+                                Bp0345.c("§7Crafting blaze powder from rod");
                             } else {
                                 if (!this.a(var2, Items.ENDER_PEARL, 1) || !this.a(var2, Items.BLAZE_POWDER, 2)) {
-                                    this.A("Нет ока эндера");
+                                    this.A("No eye of ender");
                                     return;
                                 }
 
-                                Bp0345.c("§7Крафтим око эндера");
+                                Bp0345.c("§7Crafting eye of ender");
                             }
 
                             this.f_fc54m9DedH = Bp0450.Kw_goto.TAKE_RESULT;
@@ -497,10 +497,10 @@ public class Bp0450 {
     public boolean F() {
         this.f_iDwlXKTg65--;
         if (this.f_iDwlXKTg65 > 0) {
-            Bp0345.c("§aКвест выполнен §7— Кристаллы энда §8(ещё %d, продолжаем крафт)".formatted(this.f_iDwlXKTg65));
+            Bp0345.c("§aQuest done §7— End Crystals §8(%d more, continuing craft)".formatted(this.f_iDwlXKTg65));
             return false;
         } else {
-            Bp0345.c("§aКвест выполнен §7— Кристаллы энда");
+            Bp0345.c("§aQuest done §7— End Crystals");
             return true;
         }
     }

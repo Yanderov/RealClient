@@ -46,7 +46,7 @@ public abstract class InGameHudMixin {
 
    @Inject(method = "renderScoreboardSidebar", at = @At("HEAD"), cancellable = true)
    private void onRenderScoreboard(CallbackInfo ci) {
-      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Таблица")) {
+      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Scoreboard")) {
          ci.cancel();
          return;
       }
@@ -58,7 +58,7 @@ public abstract class InGameHudMixin {
 
    @Inject(method = "renderTitleAndSubtitle", at = @At("HEAD"), cancellable = true)
    private void onRenderTitle(CallbackInfo ci) {
-      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Тайтлы")) {
+      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Titles")) {
          ci.cancel();
       }
    }
@@ -177,7 +177,7 @@ public abstract class InGameHudMixin {
    @Inject(method = "renderVignetteOverlay", at = @At("HEAD"), cancellable = true)
    private void realclient$onRenderVignette(CallbackInfo ci) {
       NoRender nr = RealClient.get.manager.get(NoRender.class);
-      if (nr != null && nr.enable && NoRender.elements.get("Виньетка")) {
+      if (nr != null && nr.enable && NoRender.elements.get("Vignette")) {
          ci.cancel();
       }
    }
@@ -185,7 +185,7 @@ public abstract class InGameHudMixin {
    @Inject(method = "renderStatusEffectOverlay", at = @At("HEAD"), cancellable = true)
    private void realclient$onRenderStatusEffectOverlay(CallbackInfo ci) {
       NoRender nr = RealClient.get.manager.get(NoRender.class);
-      if (nr != null && nr.enable && NoRender.elements.get("Иконки эффектов")) {
+      if (nr != null && nr.enable && NoRender.elements.get("Effect Icons")) {
          ci.cancel();
       }
    }
@@ -194,7 +194,7 @@ public abstract class InGameHudMixin {
    private void realclient$onRenderNausea(CallbackInfo ci) {
       NoRender nr = RealClient.get.manager.get(NoRender.class);
       if (nr != null && nr.enable
-              && (NoRender.elements.get("Тошнота")
+              && (NoRender.elements.get("Nausea")
               || NoRender.shouldHideBadEffectVisuals())) {
          ci.cancel();
       }
@@ -203,7 +203,7 @@ public abstract class InGameHudMixin {
    @Inject(method = "renderPortalOverlay", at = @At("HEAD"), cancellable = true)
    private void realclient$onRenderPortal(CallbackInfo ci) {
       NoRender nr = RealClient.get.manager.get(NoRender.class);
-      if (nr != null && nr.enable && NoRender.elements.get("Портал на экране")) {
+      if (nr != null && nr.enable && NoRender.elements.get("Portal Overlay")) {
          ci.cancel();
       }
    }

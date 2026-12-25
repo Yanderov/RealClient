@@ -15,16 +15,16 @@ import realclient.module.api.setting.impl.SliderSetting;
 
 /** Independent logic port of donor's four-segment Crosshair. */
 @Environment(EnvType.CLIENT)
-@IModule(name = "Crosshair Port", description = "Отображает настраиваемый прицел", category = Category.VISUALS, bind = -1)
+@IModule(name = "Crosshair Port", description = "Shows a customizable crosshair", category = Category.VISUALS, bind = -1)
 public final class Crosshair extends Module {
     private static Crosshair instance;
 
-    private final SliderSetting gap = new SliderSetting("Расстояние от центра", 0.0, 0.0, 6.0, 0.5);
-    private final SliderSetting length = new SliderSetting("Длина сегментов", 2.5, 2.0, 5.0, 0.5);
-    private final MultiBooleanSetting options = new MultiBooleanSetting("Параметры прицела",
-            new BooleanSetting("Адаптивность", false),
+    private final SliderSetting gap = new SliderSetting("Distance From Center", 0.0, 0.0, 6.0, 0.5);
+    private final SliderSetting length = new SliderSetting("Segment Length", 2.5, 2.0, 5.0, 0.5);
+    private final MultiBooleanSetting options = new MultiBooleanSetting("Crosshair Options",
+            new BooleanSetting("Adaptive", false),
             new BooleanSetting("Contour", true),
-            new BooleanSetting("Центральная метка", false));
+            new BooleanSetting("Center Mark", false));
 
     public Crosshair() {
         instance = this;
@@ -49,7 +49,7 @@ public final class Crosshair extends Module {
         float centerX = client.getWindow().getScaledWidth() / 2.0F;
         float centerY = client.getWindow().getScaledHeight() / 2.0F;
         float cooldown = 1.0F - client.player.getAttackCooldownProgress(tickProgress);
-        float actualGap = gap.get().floatValue() + (options.get("Адаптивность") ? 8.0F * cooldown : 0.0F);
+        float actualGap = gap.get().floatValue() + (options.get("Adaptive") ? 8.0F * cooldown : 0.0F);
         float segment = length.get().floatValue();
         int color = client.crosshairTarget instanceof EntityHitResult ? 0xFFFF4040 : 0xFFFFFFFF;
         CrosshairGeometry.Layout geometry = CrosshairGeometry.calculate(
@@ -66,7 +66,7 @@ public final class Crosshair extends Module {
         rect(context, geometry.top(), color);
         rect(context, geometry.bottom(), color);
 
-        if (options.get("Центральная метка") && actualGap > 0.0F) {
+        if (options.get("Center Mark") && actualGap > 0.0F) {
             float x = centerX - 0.5F;
             float y = centerY - 0.5F;
             if (options.get("Contour")) rect(context, x - 0.5F, y - 0.5F, 2.0F, 2.0F, 0xFF000000);

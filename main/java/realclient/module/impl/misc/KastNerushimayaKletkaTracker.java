@@ -219,10 +219,10 @@ public final class KastNerushimayaKletkaTracker {
             List.of(
                 resolveDescriptionEntry("[★] Оригинальный предмет"),
                 computeDescriptionEntry("Опытный", 3),
-                computeDescriptionEntry("Вампиризм", 2),
-                computeDescriptionEntry("Окисление", 2),
-                computeDescriptionEntry("Яд", 3),
-                computeDescriptionEntry("Детекция", 3)
+                computeDescriptionEntry("Vampirism", 2),
+                computeDescriptionEntry("Oxidation", 2),
+                computeDescriptionEntry("Poison", 3),
+                computeDescriptionEntry("Detection", 3)
             ),
             List.of(),
             List.of()
@@ -232,10 +232,10 @@ public final class KastNerushimayaKletkaTracker {
             Items.MACE,
             resolveDescriptionEntry("[★] Оригинальный предмет"),
             computeDescriptionEntry("Опытный", 3),
-            computeDescriptionEntry("Вампиризм", 2),
-            computeDescriptionEntry("Окисление", 2),
-            computeDescriptionEntry("Яд", 3),
-            computeDescriptionEntry("Детекция", 3)
+            computeDescriptionEntry("Vampirism", 2),
+            computeDescriptionEntry("Oxidation", 2),
+            computeDescriptionEntry("Poison", 3),
+            computeDescriptionEntry("Detection", 3)
         ),
         resolveSlotEntry(
             "xxx Трезубец Крушителя xxx",

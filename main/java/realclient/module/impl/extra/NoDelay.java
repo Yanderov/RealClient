@@ -16,14 +16,14 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 
 /** Full logic port of donor 3.0.14 No Delay. */
-@IModule(name = "NoDelay", description = "Убирает задержку у выбранных действий", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "NoDelay", description = "Removes delay from selected actions", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class NoDelay extends Module {
-    private final MultiBooleanSetting disabledDelays = new MultiBooleanSetting("Отключить задержку на",
-            new BooleanSetting("Поставку блоков", true),
-            new BooleanSetting("Прыжки", true),
-            new BooleanSetting("Слом блоков", false),
-            new BooleanSetting("Быстрая установка", false));
+    private final MultiBooleanSetting disabledDelays = new MultiBooleanSetting("Disable Delay On",
+            new BooleanSetting("Block Placement", true),
+            new BooleanSetting("Jumps", true),
+            new BooleanSetting("Block Breaking", false),
+            new BooleanSetting("Fast Place", false));
 
     public NoDelay() {
         addSettings(disabledDelays);
@@ -32,18 +32,18 @@ public final class NoDelay extends Module {
     @EventInit
     private void onTick(EventUpdate event) {
         if (mc.player == null) return;
-        if (disabledDelays.get("Поставку блоков")
+        if (disabledDelays.get("Block Placement")
                 && mc.player.getMainHandStack().getItem() instanceof BlockItem
                 && !isCritScaffoldEnabled()) {
             ((MinecraftClientAccessor) (Object) mc).setItemUseCooldown(0);
         }
-        if (disabledDelays.get("Прыжки")) {
+        if (disabledDelays.get("Jumps")) {
             ((LivingEntityAccessor) (Object) mc.player).setJumpingCooldown(0);
         }
-        if (disabledDelays.get("Слом блоков") && mc.interactionManager != null) {
+        if (disabledDelays.get("Block Breaking") && mc.interactionManager != null) {
             ((ClientPlayerInteractionManagerAccessor) (Object) mc.interactionManager).setBlockBreakingCooldown(0);
         }
-        if (disabledDelays.get("Быстрая установка")) {
+        if (disabledDelays.get("Fast Place")) {
             // Fast Place: no right-click delay at all, for any held item.
             ((MinecraftClientAccessor) (Object) mc).setItemUseCooldown(0);
         }

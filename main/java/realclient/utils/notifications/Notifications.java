@@ -49,12 +49,12 @@ public class Notifications {
 
     public static final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
 
-    public static final BooleanSetting mentionAlert = new BooleanSetting("Упоминание в чате", true);
-    public static final BooleanSetting potionAlert = new BooleanSetting("Окончание зелий", true);
+    public static final BooleanSetting mentionAlert = new BooleanSetting("Chat Mention", true);
+    public static final BooleanSetting potionAlert = new BooleanSetting("Potion Expiry", true);
     public static final ModeSetting styleSetting = new ModeSetting(
-            "Стиль уведомлений", "Новые", "Новые", "Старые");
+            "Стиль уведомлений", "New", "New", "Old");
     public static final MultiBooleanSetting notificationTypes =
-            new MultiBooleanSetting("Типы уведомлений", notificationDefaults());
+            new MultiBooleanSetting("Notification Types", notificationDefaults());
 
     private static boolean nextFromLeft = true;
     private static String lastPresetKey = "";
@@ -65,7 +65,7 @@ public class Notifications {
     private static float[] classicHeights = new float[0];
 
     public static boolean isLegacyStyle() {
-        return styleSetting.is("Старые");
+        return styleSetting.is("Old");
     }
 
     public static void add(String text) {

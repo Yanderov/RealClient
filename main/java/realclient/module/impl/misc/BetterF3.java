@@ -14,7 +14,7 @@ import realclient.renderengine.render.Renderer2D;
 import realclient.utils.render.text.FontObject;
 
 /** Dimasik BetterF3: compact F3 replacement panel (FPS, ping, XYZ, direction, speed) at 6,6 (150 wide). */
-@IModule(name = "BetterF3", description = "Заменяет стандартный F3 компактной панелью: FPS, пинг, координаты, скорость", category = Category.MISC, bind = -1)
+@IModule(name = "BetterF3", description = "Replaces stock F3 with a compact panel: FPS, ping, coordinates, speed", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class BetterF3 extends Module {
     private static BetterF3 instance;
@@ -36,10 +36,10 @@ public final class BetterF3 extends Module {
         if (mc.player != null && mc.world != null && mc.getDebugHud().shouldShowDebugHud()) {
             String[][] textsArray = new String[][]{
                 {"FPS", String.valueOf(mc.getCurrentFps())},
-                {"Пинг", resolvePing()},
+                {"Ping", resolvePing()},
                 {"XYZ", String.format(Locale.US, "%.1f  %.1f  %.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ())},
-                {"Направление", mc.player.getHorizontalFacing().name().toLowerCase(Locale.ROOT)},
-                {"Speed", String.format(Locale.US, "%.2f б/с", calculateSpeed())}
+                {"Direction", mc.player.getHorizontalFacing().name().toLowerCase(Locale.ROOT)},
+                {"Speed", String.format(Locale.US, "%.2f b/s", calculateSpeed())}
             };
             float value = 33.0F + 12.0F * textsArray.length;
             Renderer2D renderer = event.renderer();

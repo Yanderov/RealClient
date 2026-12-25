@@ -40,10 +40,10 @@ import realclient.module.impl.combat.aura.AngleConnection;
  * Scan volume: x/z ±5, y -3..+2 around the player; reach gate 36 (6 blocks squared);
  * recent-obsidian priority bonus +1000; green placement fade over 350ms.
  */
-@IModule(name = "AntiCrystal", description = "Закрывает опасный обсидиан от установки кристаллов", category = Category.COMBAT, bind = -1)
+@IModule(name = "AntiCrystal", description = "Blocks dangerous obsidian from crystal placement", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AntiCrystal extends Module {
-    private final ModeSetting typeBloka = new ModeSetting("Тип блока", "Доски", "Доски", "Обсидиан");
+    private final ModeSetting typeBloka = new ModeSetting("Block Type", "Planks", "Planks", "Obsidian");
     private final Map<BlockPos, Integer> map = new HashMap<>();
     private final Map<BlockPos, Long> longByKey = new HashMap<>();
     private final Map<BlockPos, Long> longTable = new HashMap<>();
@@ -170,7 +170,7 @@ public class AntiCrystal extends Module {
     }
 
     private int select() {
-        boolean flag = this.typeBloka.is("Доски");
+        boolean flag = this.typeBloka.is("Planks");
         for (int i = 0; i < 9; i++) {
             ItemStack stack = mc.player.getInventory().getStack(i);
             if (stack.getItem() instanceof BlockItem && (flag ? stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS) : stack.isOf(Items.OBSIDIAN))) {

@@ -43,7 +43,7 @@ import realclient.utils.silentrot.combat.ServerTickClock;
  * Criticals — порт CriticalsModule из Silent: криты в паутине и при эффекте «Плавное падение» (удары и pong-пакеты
  * задерживаются до конца клиентского тика, чтобы сервер увидел падение), опциональное «ускорение» таймера (Boost).
  */
-@IModule(name = "Criticals", description = "Наносит критические удары без надобности прыгать", category = Category.COMBAT, bind = -1)
+@IModule(name = "Criticals", description = "Lands critical hits without needing to jump", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Criticals extends Module {
    private static final double ACCELERATION_MIN_Y = -0.15;

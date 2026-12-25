@@ -48,7 +48,7 @@ import realclient.utils.swap.InventoryUtils;
  * rotations when an action packet is due. Modes Обычный/ReallyWorld/RwTest.
  * Compat API kept: onMove/interceptOutgoing/isFrozen/frozenPosition/auraDistance.
  */
-@IModule(name = "AirStuck", description = "Замораживает модель игрока в воздухе", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "AirStuck", description = "Freezes the player model in the air", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AirStuck extends Module {
 
@@ -163,7 +163,7 @@ public class AirStuck extends Module {
         }
     }
 
-    private static final String TEXT = "Свап нагрудника";
+    private static final String TEXT = "Chestplate Swap";
     private static final int OO_ = Integer.MIN_VALUE;
     private static final float VALUE = 0.001F;
     private static final int COUNT = Integer.MIN_VALUE;
@@ -171,7 +171,7 @@ public class AirStuck extends Module {
     private static AirStuck instance;
 
     private final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "ReallyWorld", "RwTest");
-    private final BooleanSetting testFood = new BooleanSetting("Тест еда", false)
+    private final BooleanSetting testFood = new BooleanSetting("Test Food", false)
             .hidden(() -> mode.is("ReallyWorld"));
     private final BooleanSetting air360 = new BooleanSetting("360 AirStuck", false);
     private final BooleanSetting currentBooleanSetting;

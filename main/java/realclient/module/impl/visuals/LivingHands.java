@@ -11,7 +11,7 @@ import realclient.module.api.setting.impl.BindSettings;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "Living Hands", description = "Живые анимации рук", category = Category.VISUALS, bind = -1)
+@IModule(name = "Living Hands", description = "Living Hand Animations", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class LivingHands extends Module {
 
@@ -19,18 +19,18 @@ public class LivingHands extends Module {
 
    private static volatile boolean lastAttackCrit = false;
 
-   private final ModeSetting animationType = new ModeSetting("Тип анимации", "Дефолт", "Дефолт", "Новый");
+   private final ModeSetting animationType = new ModeSetting("Animation Type", "Default", "Default", "New");
 
-   private final SliderSetting mainX = new SliderSetting("Основная рука X", 0.0, -1.0, 1.0, 0.01);
-   private final SliderSetting mainY = new SliderSetting("Основная рука Y", 0.0, -1.0, 1.0, 0.01);
-   private final SliderSetting mainZ = new SliderSetting("Основная рука Z", 0.0, -1.0, 1.0, 0.01);
-   private final SliderSetting offX = new SliderSetting("Второстепенная рука X", 0.0, -1.0, 1.0, 0.01);
-   private final SliderSetting offY = new SliderSetting("Второстепенная рука Y", 0.0, -1.0, 1.0, 0.01);
-   private final SliderSetting offZ = new SliderSetting("Второстепенная рука Z", 0.0, -1.0, 1.0, 0.01);
+   private final SliderSetting mainX = new SliderSetting("Main Hand X", 0.0, -1.0, 1.0, 0.01);
+   private final SliderSetting mainY = new SliderSetting("Main Hand Y", 0.0, -1.0, 1.0, 0.01);
+   private final SliderSetting mainZ = new SliderSetting("Main Hand Z", 0.0, -1.0, 1.0, 0.01);
+   private final SliderSetting offX = new SliderSetting("Off Hand X", 0.0, -1.0, 1.0, 0.01);
+   private final SliderSetting offY = new SliderSetting("Off Hand Y", 0.0, -1.0, 1.0, 0.01);
+   private final SliderSetting offZ = new SliderSetting("Off Hand Z", 0.0, -1.0, 1.0, 0.01);
 
    // В покое (нет удара/смены предмета/использования) скрипты рук пересчитываются не чаще этой частоты, между
    // пересчётами применяется последний результат. 240 = каждый кадр (без ограничения). Анимации ударов всегда полные.
-   private final SliderSetting scriptHz = new SliderSetting("Частота анимации в покое (Гц)", 60.0, 20.0, 240.0, 5.0);
+   private final SliderSetting scriptHz = new SliderSetting("Idle Animation Frequency (Hz)", 60.0, 20.0, 240.0, 5.0);
 
    private final BindSettings inspectKey = new BindSettings("Клавиша осмотра", GLFW.GLFW_KEY_C);
 
@@ -48,7 +48,7 @@ public class LivingHands extends Module {
    }
 
    public static int getAnimationMode() {
-      return (INSTANCE != null && INSTANCE.animationType.is("Новый")) ? 1 : 0;
+      return (INSTANCE != null && INSTANCE.animationType.is("New")) ? 1 : 0;
    }
 
    public static void notifyAttackCrit(boolean crit) {

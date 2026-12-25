@@ -35,7 +35,7 @@ import realclient.utils.player.ServerAssistUseGuard;
  * tick, which killed even manual hold-to-eat: a physically held right mouse button does not
  * re-fire a press event, so once cleared it stayed cleared until re-pressed.
  */
-@IModule(name = "AutoEat", description = "Ест при низком здоровье или голоде", category = Category.PVE, bind = -1)
+@IModule(name = "AutoEat", description = "Eats at low health or hunger", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoEat extends Module {
    private static AutoEat instance;
@@ -43,7 +43,7 @@ public final class AutoEat extends Module {
 
    private final SliderSetting healthThreshold = new SliderSetting("Health", 12.0, 1.0, 20.0, 1.0, false);
    /** Kept from the previous AutoEat: eat whenever the hunger bar drops to this level. */
-   public static final SliderSetting hungerLevel = new SliderSetting("Уровень голода", 14.0, 1.0, 20.0, 1.0, false);
+   public static final SliderSetting hungerLevel = new SliderSetting("Hunger Level", 14.0, 1.0, 20.0, 1.0, false);
 
    private Hand eatingHand;
    private boolean eating;

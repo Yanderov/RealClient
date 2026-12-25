@@ -27,14 +27,14 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.utils.notifications.Notifications;
 
-@IModule(name = "Item Tracker", description = "Кто подобрал предметы", category = Category.MISC, bind = -1)
+@IModule(name = "Item Tracker", description = "Who Picked Up Items", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ItemTracker extends Module {
-    public final BooleanSetting outputChat = new BooleanSetting("Чат", true);
-    public final BooleanSetting ignoreSelf = new BooleanSetting("Игнорировать себя", false);
+    public final BooleanSetting outputChat = new BooleanSetting("Chat", true);
+    public final BooleanSetting ignoreSelf = new BooleanSetting("Ignore Self", false);
     public final realclient.module.api.setting.impl.ModeSetting filter = new realclient.module.api.setting.impl.ModeSetting(
-            "Какие предметы", "Ценные", "Именные", "Ценные", "Все");
-    public final BooleanSetting trackShulkers = new BooleanSetting("Шалкера", true);
+            "Which Items", "Valuable", "Named", "Valuable", "All");
+    public final BooleanSetting trackShulkers = new BooleanSetting("Shulker", true);
     private final Map<Integer, Map<String, Integer>> shulkerContents = new HashMap<>();
 
     public ItemTracker() {
@@ -89,9 +89,9 @@ public final class ItemTracker extends Module {
 
     /** Named items, valuable ones (enchanted, totems, elytra, netherite, golden apples, shulkers) or everything. */
     private boolean matches(ItemStack stack) {
-        if (filter.is("Все")) return true;
+        if (filter.is("All")) return true;
         if (stack.contains(DataComponentTypes.CUSTOM_NAME)) return true;
-        if (filter.is("Именные")) return false;
+        if (filter.is("Named")) return false;
         String id = Registries.ITEM.getId(stack.getItem()).getPath();
         return stack.hasGlint()
                 || id.contains("netherite") || id.contains("totem") || id.contains("elytra")
@@ -121,8 +121,8 @@ public final class ItemTracker extends Module {
             mc.execute(() -> report(playerName, stack, amount, shulker));
             return;
         }
-        String prefix = shulker ? "(Шалкер) " : "";
-        String text = prefix + playerName + " подобрал " + stack.getName().getString() + (amount > 1 ? " x" + amount : "");
+        String prefix = shulker ? "(Shulker)" : "";
+        String text = prefix + playerName + "picked up" + stack.getName().getString() + (amount > 1 ? " x" + amount : "");
         if (outputChat.get() && mc.inGameHud != null) {
             MutableText message = Text.empty()
                     .append(realclient.utils.chat.ClientChat.theme(prefix + playerName))

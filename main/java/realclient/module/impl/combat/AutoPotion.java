@@ -37,14 +37,14 @@ import realclient.module.api.setting.impl.ListSetting;
  * pitch-down rotation with GCD-clamped steps, throw, restore. Otherwise the immediate
  * path. Compatible with AutoThrow via {@link #isBusy()}.
  */
-@IModule(name = "AutoPotion", description = "Автоматически использует зелья, бросая их под себя", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoPotion", description = "Automatically uses potions by throwing them under yourself", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoPotion extends Module {
     private static AutoPotion instance;
 
-    private final BooleanSetting onlyPriPvp = new BooleanSetting("Только при пвп", true);
-    private final ListSetting chtoKidat = new ListSetting("Что кидать?",
-            "Healing", "Speed", "Fire Resistance", "Исцеление");
+    private final BooleanSetting onlyPriPvp = new BooleanSetting("Only In PvP", true);
+    private final ListSetting chtoKidat = new ListSetting("What To Throw",
+            "Healing", "Speed", "Fire Resistance", "Healing");
     private int count = 20;
     private boolean enabled;
     private boolean running;
@@ -54,7 +54,7 @@ public final class AutoPotion extends Module {
 
     public AutoPotion() {
         instance = this;
-        chtoKidat.selected = new ArrayList<>(List.of("Healing", "Speed", "Fire Resistance", "Исцеление"));
+        chtoKidat.selected = new ArrayList<>(List.of("Healing", "Speed", "Fire Resistance", "Healing"));
         this.addSettings(onlyPriPvp, chtoKidat);
     }
 
@@ -332,7 +332,7 @@ public final class AutoPotion extends Module {
         this.handleList(countList, this.chtoKidat.isSelected("Speed"), StatusEffects.SPEED);
         this.handleList(countList, this.chtoKidat.isSelected("Healing"), StatusEffects.STRENGTH);
         this.handleList(countList, this.chtoKidat.isSelected("Fire Resistance"), StatusEffects.FIRE_RESISTANCE);
-        this.handleList(countList, this.chtoKidat.isSelected("Исцеление"));
+        this.handleList(countList, this.chtoKidat.isSelected("Healing"));
         return countList;
     }
 

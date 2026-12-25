@@ -48,7 +48,7 @@ import realclient.module.api.setting.impl.StringSetting;
 import realclient.module.api.setting.impl.ThemeSetting;
 import realclient.utils.config.RealClientPaths;
 
-/** All sessions of the running game: the main account plus up to "Макс. ботов" bots. */
+/** All sessions of the running game: the main account plus up to "Max Bots" bots. */
 public final class BotManager {
     private static BotManager instance;
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
@@ -201,18 +201,18 @@ public final class BotManager {
             DisconnectionInfo info = connection.getDisconnectionInfo();
             if (info != null && info.reason() != null) session.setError(info.reason().getString());
         }
-        if (session.error() == null) session.setError("Соединение закрыто");
+        if (session.error() == null) session.setError("Connection closed");
         session.setState(BotState.DISCONNECTED);
         session.clear();
         boolean again = scheduleReconnect(session);
-        notice("§cБот §f" + session.name() + " §cотключён: §7" + session.error() + (again ? "§7, переподключаюсь…" : ""));
+        notice("§cBot §f" + session.name() + " §cdisconnected: §7" + session.error() + (again ? "§7, reconnecting…" : ""));
     }
 
     void onConnectFailed(BotSession session) {
         if (!this.bots.containsValue(session)) return;
         session.clear();
         boolean again = scheduleReconnect(session);
-        notice("§cБот §f" + session.name() + " §cне зашёл: §7" + session.error() + (again ? "§7, повтор через 5с" : ""));
+        notice("§cBot §f" + session.name() + " §cfailed to join: §7" + session.error() + (again ? "§7, retry in 5s" : ""));
     }
 
     private boolean scheduleReconnect(BotSession session) {
@@ -1042,7 +1042,7 @@ public final class BotManager {
             JsonObject entry = profile.getAsJsonObject("AntiSpam");
             if (!entry.has("Settings")) return 2000L;
             JsonObject settings = entry.getAsJsonObject("Settings");
-            String key = "Задержка реконнекта (сек)";
+            String key = "Reconnect Delay (sec)";
             return settings.has(key) ? Math.round(settings.get(key).getAsDouble() * 1000.0) : 2000L;
         } catch (Throwable ignored) {
             return 2000L;
@@ -1062,7 +1062,7 @@ public final class BotManager {
         int[] grief = {-1};
         run(session, () -> grief[0] = BotRejoin.detectCurrentGrief());
         if (grief[0] <= 0) {
-            grief[0] = antiSpamProfileInt(session, "Номер грифа", 49);
+            grief[0] = antiSpamProfileInt(session, "Grief Number", 49);
         }
         this.antiSpamGrief.put(key, grief[0]);
         long delayMs = antiSpamProfileDelayMs(session);

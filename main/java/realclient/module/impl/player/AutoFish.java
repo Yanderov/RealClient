@@ -36,7 +36,7 @@ import realclient.module.impl.combat.AutoTotem;
 import realclient.utils.combat.ServerActionCoordinator;
 
 /** AutoFish ported from Silent, adapted to this client's events and inventory API. */
-@IModule(name = "AutoFish", description = "Автоматически забрасывает удочку, вываживает и забрасывает снова", category = Category.PVE, bind = -1)
+@IModule(name = "AutoFish", description = "Automatically casts, reels in and casts again", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoFish extends Module {
     private static final int HOTBAR_SIZE = 9;

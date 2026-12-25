@@ -33,24 +33,24 @@ import realclient.module.api.setting.impl.StringSetting;
 import realclient.utils.notifications.Notifications;
 import realclient.zenith.ZWorldRender;
 
-@IModule(name = "AutoBuild", description = "Автоматическая стройка по схематикам из папки Dimasik/schematics", category = Category.PVE, bind = -1)
+@IModule(name = "AutoBuild", description = "Automatic building from schematics in the Dimasik/schematics folder", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoBuild extends Module {
-    private final ModeSetting rotation = new ModeSetting("Поворот", "0°", "0°", "90°", "180°", "270°");
-    private final ModeSetting otrazhenie = new ModeSetting("Отражение", "None", "None", "По X", "По Z");
-    private final ModeSetting privyazka = new ModeSetting("Привязка", "Перед игроком", "Перед игроком", "На игроке");
+    private final ModeSetting rotation = new ModeSetting("Rotation", "0°", "0°", "90°", "180°", "270°");
+    private final ModeSetting otrazhenie = new ModeSetting("Mirror", "None", "None", "By X", "By Z");
+    private final ModeSetting privyazka = new ModeSetting("Anchor", "In Front Of Player", "In Front Of Player", "On Player");
     private final SliderSetting distance = new SliderSetting("Distance", 2.0, 0.0, 24.0, 1.0).hidden(() -> !this.isValid());
-    private final SliderSetting offsetX = new SliderSetting("Смещение X", 0.0, -64.0, 64.0, 1.0);
-    private final SliderSetting offsetY = new SliderSetting("Смещение Y", 0.0, -32.0, 64.0, 1.0);
-    private final SliderSetting offsetZ = new SliderSetting("Смещение Z", 0.0, -64.0, 64.0, 1.0);
-    private final BooleanSetting breakMeshayuschieBlocks = new BooleanSetting("Ломать мешающие блоки", false);
-    private final BooleanSetting zamenyatTravuSnow = new BooleanSetting("Заменять траву/снег", true);
-    private final BooleanSetting showPrizrak = new BooleanSetting("Показывать призрак", true);
+    private final SliderSetting offsetX = new SliderSetting("Offset X", 0.0, -64.0, 64.0, 1.0);
+    private final SliderSetting offsetY = new SliderSetting("Offset Y", 0.0, -32.0, 64.0, 1.0);
+    private final SliderSetting offsetZ = new SliderSetting("Offset Z", 0.0, -64.0, 64.0, 1.0);
+    private final BooleanSetting breakMeshayuschieBlocks = new BooleanSetting("Break Blocking Blocks", false);
+    private final BooleanSetting zamenyatTravuSnow = new BooleanSetting("Replace Grass/Snow", true);
+    private final BooleanSetting showPrizrak = new BooleanSetting("Show Ghost", true);
     private final BindSettings keyOtmeny = new BindSettings("Клавиша отмены", -1);
-    private final StringSetting textInputSetting = new StringSetting("Схема", "").hidden(() -> false);
+    private final StringSetting textInputSetting = new StringSetting("Schematic", "").hidden(() -> false);
     // Deviation: source ButtonSetting opened a dedicated AutoBuildScreen; target has no
     // such screen, so the button re-selects the scheme by name from the settings GUI path.
-    private final ButtonSetting actionSetting = new ButtonSetting("Открыть схемотеку", this::apply);
+    private final ButtonSetting actionSetting = new ButtonSetting("Open Schematic Library", this::apply);
     private PowerTracker powerTracker;
     private String text;
     private PowerTracker.BuildSchematicState buildSchematicState;
@@ -98,7 +98,7 @@ public final class AutoBuild extends Module {
     }
 
     public boolean isValid() {
-        return this.privyazka.is("Перед игроком");
+        return this.privyazka.is("In Front Of Player");
     }
 
     public boolean isReady() {
@@ -106,7 +106,7 @@ public final class AutoBuild extends Module {
     }
 
     public String resolveText() {
-        return this.privyazka.get() == null ? "Перед игроком" : this.privyazka.get();
+        return this.privyazka.get() == null ? "In Front Of Player" : this.privyazka.get();
     }
 
     public String buildText() {
@@ -132,8 +132,8 @@ public final class AutoBuild extends Module {
 
     public BlockMirror computeMirror() {
         return switch (this.findText()) {
-            case "По X" -> BlockMirror.LEFT_RIGHT;
-            case "По Z" -> BlockMirror.FRONT_BACK;
+            case "By X" -> BlockMirror.LEFT_RIGHT;
+            case "By Z" -> BlockMirror.FRONT_BACK;
             default -> BlockMirror.NONE;
         };
     }
@@ -226,7 +226,7 @@ public final class AutoBuild extends Module {
             int depth = schematic.calculate();
             BlockPos playerPos = mc.player.getBlockPos();
             BlockPos base;
-            if ("На игроке".equals(this.resolveText())) {
+            if ("On Player".equals(this.resolveText())) {
                 base = playerPos.add(-(width - 1) / 2, 0, -(depth - 1) / 2);
             } else {
                 Direction direction = mc.player.getHorizontalFacing();
@@ -403,7 +403,7 @@ public final class AutoBuild extends Module {
 
     private void handleOverlay() {
         if (mc.inGameHud != null) {
-            mc.inGameHud.setOverlayMessage(Text.literal("AutoBuild: осталось " + this.bitSet.cardinality() + " / " + this.localEntrys.size()), false);
+            mc.inGameHud.setOverlayMessage(Text.literal("AutoBuild: remaining " + this.bitSet.cardinality() + " / " + this.localEntrys.size()), false);
         }
     }
 
@@ -545,7 +545,7 @@ public final class AutoBuild extends Module {
                 }
             } catch (Throwable ex) {
                 ex.printStackTrace();
-                handleText("Ошибка: " + ex.getClass().getSimpleName() + (ex.getMessage() == null ? "" : ": " + ex.getMessage()));
+                handleText("Error: " + ex.getClass().getSimpleName() + (ex.getMessage() == null ? "" : ": " + ex.getMessage()));
             }
         } else if (this.stage != Stage.IDLE) {
             refreshBaritone();

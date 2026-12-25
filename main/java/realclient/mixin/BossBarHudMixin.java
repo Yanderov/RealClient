@@ -22,7 +22,7 @@ public class BossBarHudMixin {
 
    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
    private void onRender(CallbackInfo ci) {
-      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Линия босса")) {
+      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Boss Bar")) {
          ci.cancel();
       }
    }

@@ -153,7 +153,7 @@ public final class BotSession {
                 active.tick();
             }
         } catch (Throwable failure) {
-            this.error = "Ошибка: " + failure;
+            this.error = "Error: " + failure;
             System.err.println("[Bots] " + this.name + ": " + failure);
             failure.printStackTrace();
             active.disconnect(Text.literal("Bot crashed"));
@@ -197,7 +197,7 @@ public final class BotSession {
                 active.tick();
             }
         } catch (Throwable failure) {
-            this.error = "Ошибка: " + failure;
+            this.error = "Error: " + failure;
             System.err.println("[Bots] " + this.name + ": " + failure);
             failure.printStackTrace();
             active.disconnect(Text.literal("Bot crashed"));

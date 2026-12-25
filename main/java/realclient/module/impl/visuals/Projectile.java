@@ -59,7 +59,7 @@ import realclient.utils.other.Mathf;
 import realclient.utils.render.ColorUtil;
 import realclient.utils.render.text.FontRegistry;
 
-@IModule(name = "Projectile", description = "Траектория снарядов", category = Category.VISUALS, bind = -1)
+@IModule(name = "Projectile", description = "Projectile Trajectory", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Projectile extends Module {
 
@@ -102,14 +102,14 @@ public class Projectile extends Module {
                .translucent()
                .build());
 
-   private final HueSetting trajectoryColor = new HueSetting("Цвет траектории", 66.0F, 0.85F, 1.0F);
+   private final HueSetting trajectoryColor = new HueSetting("Trajectory Color", 66.0F, 0.85F, 1.0F);
    private final SliderSetting size = new SliderSetting("Size", 1.2F, 0.6F, 2.4F, 0.1F, false);
    private final BooleanSetting glow = new BooleanSetting("Glow", true);
-   private final SliderSetting thickness = new SliderSetting("Толщина", 1.0F, 0.3F, 3.0F, 0.1F, false);
-   private final BooleanSetting pearls = new BooleanSetting("Жемчуг", true);
-   private final BooleanSetting arrows = new BooleanSetting("Стрелы", true);
+   private final SliderSetting thickness = new SliderSetting("Thickness", 1.0F, 0.3F, 3.0F, 0.1F, false);
+   private final BooleanSetting pearls = new BooleanSetting("Pearl", true);
+   private final BooleanSetting arrows = new BooleanSetting("Arrows", true);
    private final BooleanSetting tridents = new BooleanSetting("Trident", true);
-   private final BooleanSetting items = new BooleanSetting("Падающие предметы", true);
+   private final BooleanSetting items = new BooleanSetting("Falling Items", true);
 
    private final List<ImpactPoint> impactPoints = new ArrayList<>();
    private final List<ImpactPoint> impactPointPool = new ArrayList<>();

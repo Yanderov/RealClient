@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Environment(EnvType.CLIENT)
-@IModule(name = "Attributes", description = "Хвост, ушки и другие аксессуары", category = Category.VISUALS)
+@IModule(name = "Attributes", description = "Tail, ears and other accessories", category = Category.VISUALS)
 public class Attributes extends Module {
 
     public final BooleanSetting tail = new BooleanSetting("\u0425\u0432\u043e\u0441\u0442", true);

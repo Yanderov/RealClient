@@ -41,7 +41,7 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.renderengine.render.Renderer2D;
 import realclient.utils.render.ColorUtil;
 
-@IModule(name = "Chorus ESP", description = "Показывает, куда телепортирует хорус", category = Category.VISUALS, bind = -1)
+@IModule(name = "Chorus ESP", description = "Shows where chorus fruit teleports you", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ChorusESP extends Module {
 
@@ -51,12 +51,12 @@ public class ChorusESP extends Module {
    // potential destinations are drawn in the (customizable) potential color.
    private static final int GREEN = 0xFF37FF74;
 
-   public final HueSetting potentialColor = new HueSetting("Цвет возможных точек", 80.0F, 0.85F, 1.0F);
-   public final HueSetting confirmedColor = new HueSetting("Цвет подтверждённой точки", 35.0F, 0.9F, 1.0F);
+   public final HueSetting potentialColor = new HueSetting("Possible Points Color", 80.0F, 0.85F, 1.0F);
+   public final HueSetting confirmedColor = new HueSetting("Confirmed Point Color", 35.0F, 0.9F, 1.0F);
    public final BooleanSetting fill = new BooleanSetting("Fill", true);
    public final BooleanSetting outline = new BooleanSetting("Outline", true);
-   public final BooleanSetting beam = new BooleanSetting("Луч к цели", true);
-   public final SliderSetting holdTime = new SliderSetting("Держать цель, сек", 6.0, 1.0, 15.0, 0.5, false);
+   public final BooleanSetting beam = new BooleanSetting("Beam To Target", true);
+   public final SliderSetting holdTime = new SliderSetting("Hold Target, sec", 6.0, 1.0, 15.0, 0.5, false);
 
    private static final RenderPipeline FILL_PIPELINE = RenderPipelines.register(
          RenderPipeline.builder(new Snippet[]{RenderPipelines.POSITION_COLOR_SNIPPET})

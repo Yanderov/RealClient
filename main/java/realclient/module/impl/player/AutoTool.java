@@ -21,12 +21,12 @@ import realclient.module.api.setting.impl.ModeSetting;
  * to the previous slot afterwards; in Скрытый mode the held-item tooltip is
  * suppressed (kept in sync with the pre-existing Skycore statics used by mixins).
  */
-@IModule(name = "AutoTool", description = "Автоматически берет в руку лучший инструмент для ломания блока", category = Category.PLAYER, bind = -1)
+@IModule(name = "AutoTool", description = "Automatically holds the best tool for breaking a block", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AutoTool extends Module {
     private static AutoTool instance;
 
-    private final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "Скрытый");
+    private final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "Hidden");
     private int savedSlot = -1;
     private int appliedSlot = -1;
     private Object owner;
@@ -116,7 +116,7 @@ public class AutoTool extends Module {
         if (this.owner != mc.player || (this.appliedSlot != -1 && mc.player.getInventory().getSelectedSlot() != this.appliedSlot)) {
             refresh();
         }
-        if (this.savedSlot != -1 && this.hiddenActive != this.mode.is("Скрытый")) {
+        if (this.savedSlot != -1 && this.hiddenActive != this.mode.is("Hidden")) {
             select();
         }
         if (state != null && !state.isAir()) {
@@ -129,7 +129,7 @@ public class AutoTool extends Module {
                     if (best == selected) return;
                     this.savedSlot = selected;
                     this.owner = mc.player;
-                    this.hiddenActive = this.mode.is("Скрытый");
+                    this.hiddenActive = this.mode.is("Hidden");
                 }
                 mc.player.getInventory().setSelectedSlot(best);
                 this.appliedSlot = best;

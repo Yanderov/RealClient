@@ -14,7 +14,7 @@ import realclient.utils.friends.FriendStorage;
 import realclient.utils.render.cape.WaveyCapeRenderer;
 
 @Environment(EnvType.CLIENT)
-@IModule(name = "Cape", description = "Кастомный плащ для вас и друзей", category = Category.VISUALS)
+@IModule(name = "Cape", description = "Custom cape for you and friends", category = Category.VISUALS)
 public class Cape extends Module {
 
     public static final Identifier STATIC_CAPE = Identifier.of("realclient", "textures/cape/cape.png");

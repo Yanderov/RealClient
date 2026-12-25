@@ -39,7 +39,7 @@ import realclient.utils.render.text.FontRegistry;
 
 /** Independent logic port of donor's trap/plast structure recognizer. */
 @Environment(EnvType.CLIENT)
-@IModule(name = "Structures", description = "Показывает таймеры трапок и пластов", category = Category.PLAYER, bind = -1)
+@IModule(name = "Structures", description = "Shows trap and layer timers", category = Category.PLAYER, bind = -1)
 public final class Structures extends Module {
     private static Structures instance;
 
@@ -166,9 +166,9 @@ public final class Structures extends Module {
     }
 
     private enum StructureType {
-        DRAGON_TRAPKA("Драконья трапка", new int[][]{{7, 7, 7}, {7, 7, 6}}, true, 30_000L, Items.NETHERITE_SCRAP),
+        DRAGON_TRAPKA("Dragon trap", new int[][]{{7, 7, 7}, {7, 7, 6}}, true, 30_000L, Items.NETHERITE_SCRAP),
         TRAPKA("Trap", new int[][]{{5, 5, 5}, {5, 5, 4}, {5, 6, 5}, {5, 6, 4}}, true, 15_000L, Items.NETHERITE_SCRAP),
-        DRAGON_PLAST("Драконий пласт", new int[][]{{7, 7, 2}, {7, 7, 1}}, true, 20_000L, Items.DRIED_KELP),
+        DRAGON_PLAST("Dragon layer", new int[][]{{7, 7, 2}, {7, 7, 1}}, true, 20_000L, Items.DRIED_KELP),
         PLAST("Slab", new int[][]{{5, 5, 2}, {5, 5, 1}}, true, 20_000L, Items.DRIED_KELP),
         GARMOSHKA("Slab", new int[][]{{5, 5, 5}, {5, 6, 5}}, false, 20_000L, Items.DRIED_KELP);
 

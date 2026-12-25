@@ -16,7 +16,7 @@ final class CustomHandSwingPresetMath {
    }
 
    static boolean isSourcePreset(String swingType) {
-      return "Боньк".equals(swingType) || "Вращение 360°".equals(swingType);
+      return "Bonk".equals(swingType) || "360° Spin".equals(swingType);
    }
 
    static float bonkProgress(float swingProgress) {

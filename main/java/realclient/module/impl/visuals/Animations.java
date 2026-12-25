@@ -13,16 +13,16 @@ import realclient.utils.render.math.animation.AnimationUtils;
 import realclient.utils.render.math.animation.anim.util.Easing;
 import realclient.utils.render.math.animation.anim.util.Easings;
 
-@IModule(name = "Animations", description = "Анимирует выбранные действия", category = Category.VISUALS, bind = -1)
+@IModule(name = "Animations", description = "Animates selected actions", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Animations extends Module {
 
     public static MultiBooleanSetting mode = new MultiBooleanSetting(
             "Что анимировать",
-            new BooleanSetting("Список игроков", true),
-            new BooleanSetting("Инвентарь", true),
-            new BooleanSetting("Приближение камеры", false),
-            new BooleanSetting("Изменение перспективы", true)
+            new BooleanSetting("Player List", true),
+            new BooleanSetting("Inventory", true),
+            new BooleanSetting("Camera Zoom", false),
+            new BooleanSetting("Perspective Change", true)
     );
 
     public static SliderSetting speed = new SliderSetting("Speed", 12.0, 4.0, 24.0, 1.0, false);
@@ -45,19 +45,19 @@ public class Animations extends Module {
     }
 
     public boolean isPlayerListEnabled() {
-        return this.enable && mode.get("Список игроков");
+        return this.enable && mode.get("Player List");
     }
 
     public boolean isInventoryEnabled() {
-        return this.enable && mode.get("Инвентарь");
+        return this.enable && mode.get("Inventory");
     }
 
     public boolean isCameraZoomEnabled() {
-        return this.enable && mode.get("Приближение камеры");
+        return this.enable && mode.get("Camera Zoom");
     }
 
     public boolean isPerspectiveEnabled() {
-        return this.enable && mode.get("Изменение перспективы");
+        return this.enable && mode.get("Perspective Change");
     }
 
     public Easing currentEase() {

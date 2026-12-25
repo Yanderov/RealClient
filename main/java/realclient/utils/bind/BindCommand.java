@@ -76,28 +76,28 @@ public final class BindCommand implements Command {
             handleClear(context);
             break;
          default:
-            throw new CommandException("Неизвестное действие. Доступно: add/remove/list/clear");
+            throw new CommandException("Unknown action. Available: add/remove/list/clear");
       }
    }
 
    private void handleAdd(CommandContext context, String[] parts) throws CommandException {
       if (parts.length < 3) {
-         throw new CommandException("Использование: " + ALIASES.get(0) + " add <module> <key>");
+         throw new CommandException("Usage:" + ALIASES.get(0) + " add <module> <key>");
       }
       String keyToken = parts[parts.length - 1];
       String moduleName = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length - 1));
 
       Module module = findModule(moduleName);
       if (module == null) {
-         throw new CommandException("Модуль '" + moduleName + "' не найден");
+         throw new CommandException("Module '" + moduleName + "' not found");
       }
       if (!module.supportsBinds()) {
-         throw new CommandException("Модуль '" + module.name + "' не поддерживает бинды");
+         throw new CommandException("Module '" + module.name + "' не поддерживает бинды");
       }
 
       int key = resolveKey(keyToken);
       if (key == Integer.MIN_VALUE) {
-         throw new CommandException("Неизвестная клавиша '" + keyToken + "'");
+         throw new CommandException("Unknown key '" + keyToken + "'");
       }
 
       module.bind = key;
@@ -109,12 +109,12 @@ public final class BindCommand implements Command {
 
    private void handleRemove(CommandContext context, String[] parts) throws CommandException {
       if (parts.length < 2) {
-         throw new CommandException("Использование: " + ALIASES.get(0) + " remove <module>");
+         throw new CommandException("Usage:" + ALIASES.get(0) + " remove <module>");
       }
       String moduleName = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length));
       Module module = findModule(moduleName);
       if (module == null) {
-         throw new CommandException("Модуль '" + moduleName + "' не найден");
+         throw new CommandException("Module '" + moduleName + "' not found");
       }
       if (module.bind == -1) {
          throw new CommandException("У модуля '" + module.name + "' нет бинда");

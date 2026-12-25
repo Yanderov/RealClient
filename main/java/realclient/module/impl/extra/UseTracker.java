@@ -55,15 +55,15 @@ import realclient.utils.render.text.RichTextUtil;
 
 /** Independent port of donor's item, totem and server-potion use tracker. */
 @Environment(EnvType.CLIENT)
-@IModule(name = "UseTracker", description = "Уведомления об использовании предметов игроками", category = Category.MISC, bind = -1)
+@IModule(name = "UseTracker", description = "Notifications when players use items", category = Category.MISC, bind = -1)
 public final class UseTracker extends Module {
     private static UseTracker instance;
 
-    private final MultiBooleanSetting tracked = new MultiBooleanSetting("Отслеживать использования",
-            new BooleanSetting("Тотема", true),
+    private final MultiBooleanSetting tracked = new MultiBooleanSetting("Track Uses",
+            new BooleanSetting("Totem", true),
             new BooleanSetting("Potions", true),
-            new BooleanSetting("Предмета", true));
-    private final BooleanSetting otslezhivatSnesennyeTotemy = new BooleanSetting("Отслеживать снесенные тотемы", true);
+            new BooleanSetting("Item", true));
+    private final BooleanSetting otslezhivatSnesennyeTotemy = new BooleanSetting("Track Broken Totems", true);
     private final List<TrackedEffectBatch> predictedEffects = new ArrayList<>();
     private final Map<Integer, PendingUse> pendingUses = new HashMap<>();
     private final Map<Integer, Long> recentMainHandSwings = new HashMap<>();
@@ -103,10 +103,10 @@ public final class UseTracker extends Module {
         pruneTrackedEffects();
         long now = System.currentTimeMillis();
         pruneUseDetectionState(now);
-        if (tracked.get("Тотема")) {
+        if (tracked.get("Totem")) {
             for (PlayerEntity player : mc.world.getPlayers()) cacheTotem(player);
         }
-        if (!tracked.get("Предмета")) {
+        if (!tracked.get("Item")) {
             pendingUses.clear();
             return;
         }
@@ -147,7 +147,7 @@ public final class UseTracker extends Module {
     }
 
     private void handleEquipmentUpdate(EntityEquipmentUpdateS2CPacket packet) {
-        if (!tracked.get("Предмета")) return;
+        if (!tracked.get("Item")) return;
         Entity entity = mc.world.getEntityById(packet.getEntityId());
         if (!(entity instanceof PlayerEntity player) || player == mc.player) return;
 
@@ -268,7 +268,7 @@ public final class UseTracker extends Module {
         Entity entity = packet.getEntity(mc.world);
         if (!(entity instanceof PlayerEntity player)) return;
         removeTracked(player.getId());
-        if (!tracked.get("Тотема") || !this.otslezhivatSnesennyeTotemy.get()) return;
+        if (!tracked.get("Totem") || !this.otslezhivatSnesennyeTotemy.get()) return;
 
         long now = System.currentTimeMillis();
         Long lastReport = recentTotemReports.get(player.getId());
@@ -281,7 +281,7 @@ public final class UseTracker extends Module {
                 : lastKnownTotems.getOrDefault(player.getId(), new ItemStack(Items.TOTEM_OF_UNDYING));
         totem = totem.copy();
         Text itemName = displayTotemName(totem);
-        String owner = player == mc.player ? "Вы потеряли " : player.getName().getString() + " потерял ";
+        String owner = player == mc.player ? "You lost" : player.getName().getString() + "lost";
         boolean enchanted = isActuallyEnchanted(totem);
         int remaining = Math.max(0, totem.getCount() - 1);
         int indicatorRgb = enchanted ? 0x55FF55 : 0xFF5555;
@@ -323,7 +323,7 @@ public final class UseTracker extends Module {
     }
 
     private void cacheTotem(PlayerEntity player) {
-        if (!tracked.get("Тотема")) return;
+        if (!tracked.get("Totem")) return;
         ItemStack stack = player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
                 ? player.getOffHandStack() : player.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING)
                 ? player.getMainHandStack() : ItemStack.EMPTY;

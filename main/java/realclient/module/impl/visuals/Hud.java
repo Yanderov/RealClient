@@ -33,14 +33,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-@IModule(name = "Interface", description = "Выводит разную информацию на экран", category = Category.VISUALS, bind = 0)
+@IModule(name = "Interface", description = "Shows various information on screen", category = Category.VISUALS, bind = 0)
 public class Hud extends Module {
 
     public final SliderSetting globalScale = new SliderSetting(
             "\u041e\u0431\u0449\u0438\u0439 \u0440\u0430\u0437\u043c\u0435\u0440 HUD", 1.0, 0.5, 2.0, 0.05);
     /** RealClient HUD shader type: blur / distortion / glass / plain rect backgrounds. */
-    public final ModeSetting hudShader = new ModeSetting("Тип шейдера", "Blur",
-            "Blur", "Искажение", "Glass", "Рект");
+    public final ModeSetting hudShader = new ModeSetting("Shader Type", "Blur",
+            "Blur", "Distortion", "Glass", "Rect");
     public final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
             new BooleanSetting("Watermark", false),
             new BooleanSetting("Informations", false),
@@ -62,11 +62,11 @@ public class Hud extends Module {
     /** Elements removed via the editor popup stay hidden in the editor too (until re-enabled), instead of reappearing as examples. */
     private final Set<String> editorHiddenElements = new HashSet<>();
 
-    private final BooleanSetting armorWarnings = new BooleanSetting("Оповещения о броне", true);
-    private final SliderSetting warningVolume = new SliderSetting("Громкость оповещений", 0.5, 0.1, 1.0, 0.1, false)
+    private final BooleanSetting armorWarnings = new BooleanSetting("Armor Alerts", true);
+    private final SliderSetting warningVolume = new SliderSetting("Alert Volume", 0.5, 0.1, 1.0, 0.1, false)
             .hidden(() -> !armorWarnings.get());
     private final BooleanSetting mentionAlert = Notifications.mentionAlert;
-    private final TitleSetting notificationTitle = new TitleSetting("Уведомления");
+    private final TitleSetting notificationTitle = new TitleSetting("Notifications");
     public static final BooleanSetting contour = new BooleanSetting("Contour", false);
 
     private final List<HudElement> simpleElements = new ArrayList<>();

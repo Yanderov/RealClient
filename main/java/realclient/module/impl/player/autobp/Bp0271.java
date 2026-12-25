@@ -217,15 +217,15 @@ public class Bp0271 {
         if (var3) {
             long var6 = this.f_viPABZ2FMw - var1;
             if (this.f_9WhuNhiLET > 0L && !this.C()) {
-                Bp0345.c("§7Ждём покупки выставленного лота §f" + var1 + "§7/§f" + this.f_viPABZ2FMw);
+                Bp0345.c("§7Waiting for listed lot purchase §f" + var1 + "§7/§f" + this.f_viPABZ2FMw);
                 this.f_a5GAjenear = Bp0271.Kw_case.WAIT;
                 this.f_KGUTjSgYBB = 0;
                 this.f_4Am8jvJOC5 = 0;
                 this.f_HOZUpOh8fJ = 4;
             } else {
-                Bp0345.c("§7Ещё мало монет §f" + var1 + "§7/§f" + this.f_viPABZ2FMw + "§7 — ещё продажа");
+                Bp0345.c("§7Still not enough coins §f" + var1 + "§7/§f" + this.f_viPABZ2FMw + "§7 — selling more");
                 if (!this.B()) {
-                    this.A("Мало монет §f" + var1 + "§7/§f" + this.f_viPABZ2FMw + "§7 и нечего продать");
+                    this.A("Not enough coins §f" + var1 + "§7/§f" + this.f_viPABZ2FMw + "§7 and nothing to sell");
                 }
             }
         } else {
@@ -374,7 +374,7 @@ public class Bp0271 {
 
                 if (var1 > 0L) {
                     Bp0163.a(var1);
-                    Bp0345.c("§7Продажа §a+" + var1 + "§7, баланс с учётом чата: §f" + Bp0163.A());
+                    Bp0345.c("§7Sale §a+" + var1 + "§7, balance incl. chat: §f" + Bp0163.A());
                 }
             }
         }
@@ -511,7 +511,7 @@ public class Bp0271 {
                     case HOLD:
                         if (!this.a(this.f_bcfZo5QAGd.f_ASJyzhM1bj)) {
                             if (!this.B()) {
-                                this.A("Нет предмета для продажи (" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + ")");
+                                this.A("Nothing to sell (" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + ")");
                             }
 
                             return;
@@ -548,7 +548,7 @@ public class Bp0271 {
                         int var1 = this.a(this.f_bcfZo5QAGd.f_ASJyzhM1bj, this.f_bcfZo5QAGd.f_VyXCbYxbuZ);
                         if (var1 == -1) {
                             if (++this.f_owu7OsMxWl >= 6) {
-                                Bp0345.c("§7Нет лотов: §f" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + "§7 — дальше");
+                                Bp0345.c("§7No lots: §f" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + "§7 — next");
                                 this.f_lv2HG3P9Kb.add(this.f_bcfZo5QAGd.f_ASJyzhM1bj);
                                 this.b();
                                 if (!this.B() && this.f_9WhuNhiLET <= 0L) {
@@ -578,7 +578,7 @@ public class Bp0271 {
                         this.f_owu7OsMxWl = 0;
                         this.f_WiP81gO91p = this.A(var2);
                         if (this.f_WiP81gO91p <= 1) {
-                            Bp0345.c("§7Не прочитали цену: §f" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + "§7 — дальше");
+                            Bp0345.c("§7Price not read: §f" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + "§7 — next");
                             this.f_lv2HG3P9Kb.add(this.f_bcfZo5QAGd.f_ASJyzhM1bj);
                             this.b();
                             if (!this.B()) {
@@ -597,7 +597,7 @@ public class Bp0271 {
                     case SELL:
                         if (!this.a(this.f_bcfZo5QAGd.f_ASJyzhM1bj)) {
                             if (!this.B()) {
-                                this.A("Нет предмета для продажи (" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + ")");
+                                this.A("Nothing to sell (" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + ")");
                             }
 
                             return;
@@ -621,23 +621,23 @@ public class Bp0271 {
                                 if (this.f_4Am8jvJOC5 >= 300) {
                                     this.f_4Am8jvJOC5 = 0;
                                     Bp0345.c(
-                                        "§7Ждём покупки лота §f"
+                                        "§7Waiting for lot purchase §f"
                                             + var8
                                             + "§7/§f"
                                             + this.f_viPABZ2FMw
-                                            + (this.f_9WhuNhiLET > 0L ? " §8(выставлено ~" + this.f_9WhuNhiLET + ")" : "")
+                                            + (this.f_9WhuNhiLET > 0L ? " §8(listed ~" + this.f_9WhuNhiLET + ")" : "")
                                     );
                                 }
 
                                 if (this.f_KGUTjSgYBB >= 6000) {
                                     if (!var7 && !this.f_vcSrIQIEvA) {
-                                        Bp0345.c("§7Лот не подтвердился — пробуем другое");
+                                        Bp0345.c("§7Lot not confirmed — trying another");
                                         this.f_9WhuNhiLET = 0L;
                                         if (!this.B()) {
-                                            this.A("Не удалось выставить лот и нечего продать");
+                                            this.A("Could not list lot and nothing to sell");
                                         }
                                     } else {
-                                        this.A("Лот не купили за 5 мин (§f" + var8 + "§7/§f" + this.f_viPABZ2FMw + "§7)");
+                                        this.A("Lot not bought in 5 min (§f" + var8 + "§7/§f" + this.f_viPABZ2FMw + "§7)");
                                     }
                                 }
                             }
@@ -660,7 +660,7 @@ public class Bp0271 {
                             return;
                         }
 
-                        Bp0345.c("§7Добор монет §7— /sellmine");
+                        Bp0345.c("§7Earning coins §7— /sellmine");
                         Bp0345.C("/sellmine");
                         this.f_nUgDtaOqos++;
                         this.f_vJtfBCrU6E = 0;
@@ -737,15 +737,15 @@ public class Bp0271 {
         this.f_tWcVbaRyxC++;
         this.f_vcSrIQIEvA = false;
         Bp0345.c(
-            "§7Продаём §f"
+            "§7Selling §f"
                 + var2
                 + "x "
                 + this.f_bcfZo5QAGd.f_DZ6TCSNpiU
-                + " §7по §f"
+                + " §7at §f"
                 + i
-                + "§7 (лот §f"
+                + "§7 (lot §f"
                 + this.f_tWcVbaRyxC
-                + "§7, на маркете ~§f"
+                + "§7, on market ~§f"
                 + this.f_9WhuNhiLET
                 + "§7)"
         );
@@ -857,7 +857,7 @@ public class Bp0271 {
                 long var6 = C(string);
                 if (var6 > 0L) {
                     this.f_vcSrIQIEvA = true;
-                    Bp0345.c("§7Лот выставлен на §f" + var6 + "§7 (лотов: §f" + this.f_tWcVbaRyxC + "§7, на маркете ~§f" + this.f_9WhuNhiLET + "§7)");
+                    Bp0345.c("§7Lot listed at §f" + var6 + "§7 (lots: §f" + this.f_tWcVbaRyxC + "§7, on market ~§f" + this.f_9WhuNhiLET + "§7)");
                 } else {
                     if (f(string)) {
                         int var5 = B(string);
@@ -866,7 +866,7 @@ public class Bp0271 {
                             this.f_WiP81gO91p = var5 + 1;
                             this.f_Q1BvcY7vE7 = var5 + 1;
                             this.f_HZDhgQh4YG = this.f_bcfZo5QAGd.f_ASJyzhM1bj;
-                            Bp0345.c("§7Лимит цены §f" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + "§7 — выставляем по §f" + var5);
+                            Bp0345.c("§7Price limit §f" + this.f_bcfZo5QAGd.f_DZ6TCSNpiU + "§7 — listing at §f" + var5);
                             this.f_a5GAjenear = Bp0271.Kw_case.SELL;
                             this.f_HOZUpOh8fJ = 1;
                             this.f_KGUTjSgYBB = 0;
@@ -878,14 +878,14 @@ public class Bp0271 {
                         this.f_sAGepC1Vyk = true;
                         this.f_9WhuNhiLET = Math.max(0L, this.f_9WhuNhiLET - this.f_MugvCkJAbG);
                         this.f_tWcVbaRyxC = Math.max(0, this.f_tWcVbaRyxC - 1);
-                        Bp0345.c("§7Лимит лотов на маркете — ждём покупок");
+                        Bp0345.c("§7Market lot limit — waiting for purchases");
                         if (this.f_9WhuNhiLET > 0L) {
                             this.A();
                         } else {
                             this.A("Лимит лотов на маркете, а выставленного нет");
                         }
                     } else if (this.f_a5GAjenear == Bp0271.Kw_case.WAIT && b(string)) {
-                        Bp0345.c("§7Не выставилось — пробуем другое");
+                        Bp0345.c("§7Listing failed — trying another");
                         if (++this.f_YxNhFgu1ar >= 3) {
                             this.f_sAGepC1Vyk = true;
                         }
@@ -898,7 +898,7 @@ public class Bp0271 {
                         }
 
                         if (!this.B() && this.f_9WhuNhiLET <= 0L) {
-                            this.A("Не удалось выставить лот и нечего продать");
+                            this.A("Could not list lot and nothing to sell");
                         }
                     }
                 }

@@ -305,7 +305,7 @@ public final class AuctionWidget {
         if (text == null) {
             return -1L;
         }
-        String otherText = "Вы успешно купили ";
+        String otherText = "You successfully bought";
         String nextText = " за ";
         int count = text.indexOf(otherText);
         int index = text.indexOf(nextText);

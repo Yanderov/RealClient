@@ -27,7 +27,7 @@ import realclient.utils.notifications.Notifications;
  * packet/input capture hooks mirroring the source listeners (priority -1000000
  * semantics kept by handling every EventPacket/EventInput while enabled).
  */
-@IModule(name = "MCP", description = "Подключение ии к клиенту по 0.0.0.0:3000/mcp", category = Category.MISC, bind = -1)
+@IModule(name = "MCP", description = "Connects AI to the client at 0.0.0.0:3000/mcp", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class MCP extends Module {
     private HttpServer server;
@@ -65,7 +65,7 @@ public final class MCP extends Module {
             this.valid = true;
         } catch (IOException ex) {
             this.valid = false;
-            Notifications.add("Не удалось открыть 0.0.0.0:3000/mcp: " + ex.getMessage());
+            Notifications.add("Failed to open 0.0.0.0:3000/mcp:" + ex.getMessage());
         }
     }
 

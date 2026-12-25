@@ -26,26 +26,26 @@ import realclient.utils.player.MoveUtil;
 public class AntiAfk extends Module {
     private static final char[] ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
 
-    private final MultiBooleanSetting actions = new MultiBooleanSetting("Действия",
-            new BooleanSetting("Прыжок", false),
-            new BooleanSetting("Команда", true),
-            new BooleanSetting("Качание рукой", false),
-            new BooleanSetting("Поворот камеры", false),
-            new BooleanSetting("Случайное движение", false));
+    private final MultiBooleanSetting actions = new MultiBooleanSetting("Actions",
+            new BooleanSetting("Jump", false),
+            new BooleanSetting("Command", true),
+            new BooleanSetting("Swing Hand", false),
+            new BooleanSetting("Camera Turn", false),
+            new BooleanSetting("Random Movement", false));
 
-    private final SliderSetting delay = new SliderSetting("Задержка (сек)", 20.0, 1.0, 120.0, 1.0);
-    private final BooleanSetting randomDelay = new BooleanSetting("Случайная задержка", false);
-    private final SliderSetting minDelay = new SliderSetting("Мин. задержка (сек)", 15.0, 5.0, 60.0, 1.0)
+    private final SliderSetting delay = new SliderSetting("Delay (sec)", 20.0, 1.0, 120.0, 1.0);
+    private final BooleanSetting randomDelay = new BooleanSetting("Random Delay", false);
+    private final SliderSetting minDelay = new SliderSetting("Min Delay (sec)", 15.0, 5.0, 60.0, 1.0)
             .hidden(() -> !randomDelay.get());
-    private final SliderSetting maxDelay = new SliderSetting("Макс. задержка (сек)", 30.0, 10.0, 120.0, 1.0)
+    private final SliderSetting maxDelay = new SliderSetting("Max Delay (sec)", 30.0, 10.0, 120.0, 1.0)
             .hidden(() -> !randomDelay.get());
-    private final ModeSetting commandType = new ModeSetting("Тип команды", "Случайная", "Случайная")
-            .hidden(() -> !actions.get("Команда"));
-    private final SliderSetting jumpCount = new SliderSetting("Кол-во прыжков", 1.0, 1.0, 5.0, 1.0)
-            .hidden(() -> !actions.get("Прыжок"));
-    private final SliderSetting moveDuration = new SliderSetting("Длительность движения (тик)", 10.0, 5.0, 40.0, 1.0)
-            .hidden(() -> !actions.get("Случайное движение"));
-    private final BooleanSetting resetOnMove = new BooleanSetting("Сброс при движении", true);
+    private final ModeSetting commandType = new ModeSetting("Command Type", "Random", "Random")
+            .hidden(() -> !actions.get("Command"));
+    private final SliderSetting jumpCount = new SliderSetting("Jump Count", 1.0, 1.0, 5.0, 1.0)
+            .hidden(() -> !actions.get("Jump"));
+    private final SliderSetting moveDuration = new SliderSetting("Movement Duration (tick)", 10.0, 5.0, 40.0, 1.0)
+            .hidden(() -> !actions.get("Random Movement"));
+    private final BooleanSetting resetOnMove = new BooleanSetting("Reset On Movement", true);
 
     private final Random random = new Random();
 
@@ -158,7 +158,7 @@ public class AntiAfk extends Module {
     }
 
     private void performActions() {
-        if (actions.get("Прыжок") && mc.player.isOnGround()) {
+        if (actions.get("Jump") && mc.player.isOnGround()) {
             int jumps = jumpCount.get().intValue();
             for (int i = 0; i < jumps; i++) {
                 if (mc.player.isOnGround()) {
@@ -167,20 +167,20 @@ public class AntiAfk extends Module {
             }
         }
 
-        if (actions.get("Команда") && mc.player.networkHandler != null) {
+        if (actions.get("Command") && mc.player.networkHandler != null) {
             mc.player.networkHandler.sendChatMessage('/' + randomAlphabetic(5));
         }
 
-        if (actions.get("Качание рукой")) {
+        if (actions.get("Swing Hand")) {
             mc.player.swingHand(random.nextBoolean() ? Hand.MAIN_HAND : Hand.OFF_HAND);
         }
 
-        if (actions.get("Поворот камеры")) {
+        if (actions.get("Camera Turn")) {
             mc.player.setYaw(random.nextFloat() * 360.0F);
             mc.player.setPitch(random.nextFloat() * 180.0F - 90.0F);
         }
 
-        if (actions.get("Случайное движение")) {
+        if (actions.get("Random Movement")) {
             moveDirection = random.nextInt(8);
             moveTicks = moveDuration.get().intValue();
         }

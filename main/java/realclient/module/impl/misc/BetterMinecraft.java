@@ -69,13 +69,13 @@ import realclient.utils.render.text.RichTextUtil;
  */
 @Environment(EnvType.CLIENT)
 public class BetterMinecraft {
-   public static final BooleanSetting smoothScroll = new BooleanSetting("Плавный скролл", true);
+   public static final BooleanSetting smoothScroll = new BooleanSetting("Smooth Scroll", true);
 
-   public static final BooleanSetting chatLetterAnimation = new BooleanSetting("Анимация букв в чате", true);
-   public static final SliderSetting animationSpeed = new SliderSetting("Скорость анимации", 180, 150, 300, 1, false)
+   public static final BooleanSetting chatLetterAnimation = new BooleanSetting("Chat Letter Animation", true);
+   public static final SliderSetting animationSpeed = new SliderSetting("Animation Speed", 180, 150, 300, 1, false)
            .hidden(() -> !chatLetterAnimation.get());
 
-   public static final ModeSetting valuesDisplayType = new ModeSetting("Тип отображения значений", "Модерн", "Ванила", "Модерн")
+   public static final ModeSetting valuesDisplayType = new ModeSetting("Value Display Type", "Modern", "Vanilla", "Modern")
            .hidden(() -> !realclient.module.impl.visuals.Beautify.hotbar());
 
    private static final float PANEL_RADIUS = 5;
@@ -243,11 +243,11 @@ public class BetterMinecraft {
    }
 
    public static boolean shouldReplaceMainHud(MinecraftClient client) {
-      return canRenderHotBar(client) && valuesDisplayType.is("Модерн");
+      return canRenderHotBar(client) && valuesDisplayType.is("Modern");
    }
 
    public static boolean shouldReplaceHotbarOnly(MinecraftClient client) {
-      return canRenderHotBar(client) && valuesDisplayType.is("Ванила");
+      return canRenderHotBar(client) && valuesDisplayType.is("Vanilla");
    }
 
    public static boolean shouldRenderCustomHeldItemName(MinecraftClient client) {
@@ -711,12 +711,12 @@ public class BetterMinecraft {
 
             if (renderValues) {
                drawProgressBar(renderer, armorBarAnim, armorBarX, armorBarY, armorBarW, armorBarH, armorPct, ColorUtil.getColor(125, 180, 255, 145), "Armor", String.valueOf(player.getArmor()), barFont, textColor);
-               drawProgressBar(renderer, hpBarAnim, hpBarX, hpBarY, hpBarW, barH, hpPct, ColorUtil.getColor(255, 110, 125, 155), "Health", Math.round(hp) + " из " + Math.round(maxHp), barFont, textColor);
+               drawProgressBar(renderer, hpBarAnim, hpBarX, hpBarY, hpBarW, barH, hpPct, ColorUtil.getColor(255, 110, 125, 155), "Health", Math.round(hp) + "out of" + Math.round(maxHp), barFont, textColor);
                drawProgressBar(renderer, saturationBarAnim, foodBarX, armorBarY, foodBarW, armorBarH, saturationPct,
-                       ColorUtil.getColor(255, 220, 125, 145), "Сытость",
+                       ColorUtil.getColor(255, 220, 125, 145), "Saturation",
                        String.format(java.util.Locale.US, "%.1f", saturationLevel), barFont, textColor);
                drawProgressBar(renderer, foodBarAnim, foodBarX, foodBarY, foodBarW, barH, foodPct,
-                       ColorUtil.getColor(255, 195, 110, 155), "Голод",
+                       ColorUtil.getColor(255, 195, 110, 155), "Hunger",
                        foodLevel + "/20", barFont, textColor);
                float xpBarH = Math.max(2.5f * scale, barH * 0.58f);
                drawProgressBar(renderer, xpBarAnim, xpBarX, xpBarY, xpBarW, xpBarH, xpPct, ColorUtil.getColor(120, 255, 150, 155), "", "", barFont, textColor);

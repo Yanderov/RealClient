@@ -17,7 +17,7 @@ import realclient.module.api.Module;
  * remembers thorns damage on the player and cancels the velocity packet that
  * follows it within 500ms while gliding.
  */
-@IModule(name = "AntiThorn", description = "Убирает отбрасывание от шипов при полёте на элитрах", category = Category.COMBAT, bind = -1)
+@IModule(name = "AntiThorn", description = "Removes thorns knockback while flying on elytra", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AntiThorn extends Module {
     private static final long WINDOW_MS = 500L;

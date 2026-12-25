@@ -14,12 +14,12 @@ import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
 /** Clicks the left or right mouse button by itself with the chosen pause between clicks (up to 40 s). */
-@IModule(name = "TapeMouse", description = "Сам кликает ЛКМ или ПКМ с выбранным кулдауном", category = Category.PLAYER, bind = -1)
+@IModule(name = "TapeMouse", description = "Clicks LMB or RMB itself with the selected cooldown", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class TapeMouse extends Module {
-    private final ModeSetting button = new ModeSetting("Кнопка", "ЛКМ", "ЛКМ", "ПКМ");
-    private final SliderSetting cooldown = new SliderSetting("Кулдаун (сек)", 1.0, 0.05, 40.0, 0.05);
-    private final BooleanSetting pauseInScreens = new BooleanSetting("Пауза в меню", true);
+    private final ModeSetting button = new ModeSetting("Button", "LMB", "LMB", "RMB");
+    private final SliderSetting cooldown = new SliderSetting("Cooldown (sec)", 1.0, 0.05, 40.0, 0.05);
+    private final BooleanSetting pauseInScreens = new BooleanSetting("Pause In Menu", true);
 
     /** Last click per player session: the foreground and background bots tick this module
      *  alternately, and one shared timestamp throttled (or double-fired) the other session. */
@@ -44,7 +44,7 @@ public final class TapeMouse extends Module {
         if (now - lastClickAt < (long) (cooldown.get() * 1000.0)) return;
         lastClickByPlayer.put(mc.player, now);
         MinecraftClientInvoker client = (MinecraftClientInvoker) mc;
-        if (button.is("ПКМ")) {
+        if (button.is("RMB")) {
             if (!mc.player.isUsingItem()) client.realclient$invokeDoItemUse();
         } else {
             // Vanilla sets attackCooldown=10000 on every tick while any screen is open

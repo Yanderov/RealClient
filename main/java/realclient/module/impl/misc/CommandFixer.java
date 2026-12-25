@@ -9,7 +9,7 @@ import realclient.module.api.IModule;
 import realclient.module.api.Module;
 
 /** Dimasik CommandFixer: fixes keyboard layout and case of server commands typed in chat. */
-@IModule(name = "CommandFixer", description = "Исправляет раскладку и регистр серверных команд", category = Category.MISC, bind = -1)
+@IModule(name = "CommandFixer", description = "Fixes keyboard layout and case of server commands", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class CommandFixer extends Module {
     private static CommandFixer instance;

@@ -1,23 +1,20 @@
 package realclient.module.impl.combat;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
@@ -25,359 +22,391 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import realclient.event.EventInit;
 import realclient.event.impl.EventUpdate;
-import realclient.event.render.EventRender3D;
-import realclient.event.player.EventMotion;
-import realclient.zenith.ZWorldRender;
+import realclient.event.player.EventInput;
+import realclient.event.player.EventPreMotion;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
-import realclient.module.impl.combat.aura.AttackAura;
-import realclient.module.impl.combat.aura.AngleConnection;
-import realclient.module.impl.combat.aura.MathAngle;
-import realclient.module.impl.combat.aura.attack.StrikeManager;
-import realclient.utils.friends.FriendStorage;
+import realclient.module.api.setting.Setting;
+import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.ModeSetting;
+import realclient.module.impl.combat.aura.TargetFollow;
+import realclient.utils.player.InventoryActionUtil;
+import realclient.utils.silentrot.SilentRotation;
+import realclient.utils.swap.InventoryUtils;
 
 /**
- * Dimasik AutoTrap port: closes the nearest enemy in obsidian and hands the target to
- * AutoWebTrap/CrystalAura. Positions: horizontal ring above(0..1) then above(2) ring
- * then above(2) centre; reach-time 4.5; failed placements retry after 3 ticks.
+ * AutoTrap ported from RealClient (decompiled): boxes in feet (and optionally one
+ * layer up) around yourself or the last player you attacked, with any hotbar
+ * block, silent snap rotation per placement, optional cobweb finisher on the
+ * enemy, movement correction and auto-disable when built.
  */
-@IModule(name = "AutoTrap", description = "Закрывает противника обсидианом и передаёт цель AutoWebTrap и CrystalAura", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoTrap", description = "Traps yourself or the enemy with blocks", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
-public class AutoTrap extends Module {
-    private static AutoTrap instance;
+public final class AutoTrap extends Module {
 
-    private final Map<BlockPos, Integer> map = new HashMap<>();
-    private final Map<BlockPos, Integer> integerByKey = new HashMap<>();
-    private final Map<BlockPos, Long> longByKey = new HashMap<>();
-    private ClientWorld level;
-    private ClientPlayerEntity player;
-    private PlayerEntity currentPlayer;
-    private BlockPos pos;
-    private BlockHitResult neighborEntry;
-    private int count = -1;
-    private int total = -1;
+    private final ModeSetting mode = new ModeSetting("Trap Mode", "Legs", "Legs", "Legs and Body");
+    private final BooleanSetting movementCorrection = new BooleanSetting("Movement Correction", true);
+    private final BooleanSetting autoDisable = new BooleanSetting("Auto Disable After Trap", true);
+    private final BooleanSetting trapEnemy = new BooleanSetting("Trap Enemy", false);
+    private final BooleanSetting trapSelf = new BooleanSetting("Trap Self", false);
+    private final BooleanSetting placeWeb = new BooleanSetting("Place Web On Enemy", true)
+            .hidden(() -> !trapEnemy.get());
+
+    private final List<BlockPos> placements = new ArrayList<>();
+    private int placeIndex = 0;
+    private int savedSelectedSlot = -1;
+    public boolean active = false;
+    private LivingEntity lastAttacked;
+    private boolean trappingEnemy;
+    private BlockHitResult pendingHit;
+    private int pendingSlot = -1;
+    private int pendingWebInvSlot = -1;
+    private boolean pendingPlace;
+    private float rotYaw;
+    private boolean correctionActive;
+
+    public static AutoTrap INSTANCE;
 
     public AutoTrap() {
-        instance = this;
+        INSTANCE = this;
+        addSettings(new Setting[]{mode, movementCorrection, autoDisable, trapEnemy, trapSelf, placeWeb});
     }
 
-    public static AutoTrap getInstance() {
-        return instance;
+    /** Called on every landed player attack (RealClient's EventAttack equivalent). */
+    /** Handoff for CrystalAura: true while a trap placement sequence is in progress. */
+    public boolean isValid() {
+        return this.enable && (this.placeIndex < this.placements.size() || this.lastAttacked != null);
     }
 
-    private void calculate() {
-        if (this.level != mc.world || this.player != mc.player || mc.player != null && mc.player.age < this.total) {
-            this.clear();
-            this.level = mc.world;
-            this.player = mc.player;
-        }
-        this.refresh();
-        if (!this.isReady()) {
-            this.total = mc.player.age;
-            if (!this.isPlayerValid(this.currentPlayer)) {
-                this.map.clear();
-                this.integerByKey.clear();
-                this.currentPlayer = mc.world.getPlayers().stream()
-                    .filter(this::isPlayerValid)
-                    .min(Comparator.comparingDouble(otherPlayer -> mc.player.squaredDistanceTo(otherPlayer)))
-                    .orElse(null);
+    public LivingEntity resolvePlayer() {
+        return this.lastAttacked;
+    }
+
+    public boolean isReady() {
+        return this.isValid();
+    }
+
+    public PlayerEntity findPlayer() {
+        return this.lastAttacked instanceof PlayerEntity player ? player : null;
+    }
+
+    public void noteAttacked(LivingEntity target) {
+        if (target != null && target != mc.player) {
+            lastAttacked = target;
+            if (active && trapEnemy.get() && !trappingEnemy) {
+                buildPlacements();
             }
-            if (this.currentPlayer != null) {
-                this.integerByKey.values().removeIf(otherCount -> otherCount <= this.total);
-                this.map.entrySet().removeIf(entry -> {
-                    if (this.isPosValid(entry.getKey()) && this.total - entry.getValue() < interpolate()) {
-                        return false;
+        }
+    }
+
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        if (mc.player == null || mc.world == null) {
+            active = false;
+            setState(false);
+            return;
+        }
+        savedSelectedSlot = mc.player.getInventory().getSelectedSlot();
+        placeIndex = 0;
+        active = true;
+        trappingEnemy = false;
+        pendingHit = null;
+        pendingSlot = -1;
+        pendingPlace = false;
+        buildPlacements();
+    }
+
+    @Override
+    public void onDisable() {
+        restoreSavedSlot();
+        placements.clear();
+        placeIndex = 0;
+        active = false;
+        trappingEnemy = false;
+        pendingHit = null;
+        pendingSlot = -1;
+        pendingPlace = false;
+        correctionActive = false;
+        super.onDisable();
+    }
+
+    @EventInit
+    public void onInput(EventInput event) {
+        if (!correctionActive || !movementCorrection.get() || mc.player == null) return;
+        float forward = event.getForward();
+        float strafe = event.getStrafe();
+        if (forward == 0.0F && strafe == 0.0F) return;
+        float heading = mc.player.getYaw() - (float) Math.toDegrees(Math.atan2(strafe, forward));
+        boolean[] keys = TargetFollow.keys(heading, rotYaw);
+        event.setForward((keys[0] ? 1.0F : 0.0F) - (keys[1] ? 1.0F : 0.0F));
+        event.setStrafe((keys[2] ? 1.0F : 0.0F) - (keys[3] ? 1.0F : 0.0F));
+    }
+
+    @EventInit
+    public void onPreMotion(EventPreMotion event) {
+        if (!active || !pendingPlace) return;
+        placePending();
+        pendingPlace = false;
+    }
+
+    @EventInit
+    public void onUpdate(EventUpdate event) {
+        if (!active || mc.player == null || mc.world == null || mc.interactionManager == null) return;
+        correctionActive = false;
+        stepPlacing();
+    }
+
+    private LivingEntity getTarget() {
+        if (mc.player == null) return null;
+        if (trapEnemy.get() && lastAttacked != null && lastAttacked.isAlive()
+                && lastAttacked.getEntityWorld() == mc.player.getEntityWorld()
+                && canPlaceSomewhereFor(lastAttacked)) {
+            return lastAttacked;
+        }
+        return trapSelf.get() ? mc.player : null;
+    }
+
+    private void buildPlacements() {
+        placements.clear();
+        LivingEntity target = getTarget();
+        trappingEnemy = target != null && target == lastAttacked;
+        if (target != null) {
+            LinkedHashSet<BlockPos> set = new LinkedHashSet<>();
+            int layers = mode.modes.indexOf(mode.get());
+            for (int layer = 0; layer <= layers; layer++) {
+                set.addAll(layerPlacements(target, layer));
+            }
+            placements.addAll(set);
+        }
+        placeIndex = 0;
+    }
+
+    private void stepPlacing() {
+        while (placeIndex < placements.size() && !isReplaceableOrWeb(placements.get(placeIndex))) {
+            placeIndex++;
+        }
+        if (placeIndex < placements.size()) {
+            for (int i = placeIndex; i < placements.size(); i++) {
+                BlockPos pos = placements.get(i);
+                if (!isReplaceableOrWeb(pos)) continue;
+                if (entityBlocking(pos)) continue;
+                Direction dir = findSupportDirection(pos);
+                if (dir == null) continue;
+                int slot = findBlockSlot();
+                if (slot == -1) {
+                    if (autoDisable.get()) {
+                        finishAndRestore();
+                        setState(false);
                     }
-                    if (!mc.world.getBlockState(entry.getKey()).isOf(Blocks.OBSIDIAN)) {
-                        this.integerByKey.put(entry.getKey(), this.total + 3);
-                    }
-                    return true;
-                });
-                if (this.select() >= 0 && this.map.isEmpty()) {
-                    for (BlockPos otherPos : this.resolveItems()) {
-                        if (this.isPosValid(otherPos) && !this.integerByKey.containsKey(otherPos)) {
-                            BlockHitResult otherNeighborEntry = createNeighborEntry(otherPos, mc.player.getEyePos(), 4.5, false);
-                            if (otherNeighborEntry != null) {
-                                this.pos = otherPos;
-                                this.neighborEntry = otherNeighborEntry;
-                                AngleConnection.INSTANCE.setRotation(MathAngle.fromVec3d(otherNeighborEntry.getPos().subtract(mc.player.getEyePos())));
-                                break;
-                            }
-                        }
-                    }
+                    return;
                 }
+                BlockPos supportPos = pos.offset(dir);
+                Vec3d hitVec = faceCenter(supportPos, dir.getOpposite());
+                if (!reachOk(hitVec)) continue;
+                float[] rot = rotations(hitVec);
+                rotYaw = rot[0];
+                SilentRotation.use(this);
+                SilentRotation.setRotation(rot[0], rot[1]);
+                correctionActive = movementCorrection.get();
+                pendingHit = new BlockHitResult(hitVec, dir.getOpposite(), supportPos, false);
+                pendingSlot = slot;
+                pendingPlace = true;
+                placeIndex = i + 1;
+                return;
+            }
+            placeIndex = placements.size();
+        } else if (!(trappingEnemy && placeWeb.get() && tryPlaceWeb())) {
+            if (trapEnemy.get() && !trappingEnemy && lastAttacked == null) {
+                return; // waiting for the first hit to trap
+            }
+            if (autoDisable.get()) {
+                finishAndRestore();
+                setState(false);
+            } else {
+                buildPlacements();
             }
         }
     }
 
-    private void refresh() {
-        this.pos = null;
-        this.neighborEntry = null;
-        this.count = -1;
+    private void placePending() {
+        if (mc.player == null || mc.interactionManager == null || pendingHit == null || pendingSlot < 0) return;
+        int prev = mc.player.getInventory().getSelectedSlot();
+        InventoryUtils.selectSlot(pendingSlot);
+        var result = mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, pendingHit);
+        if (result.isAccepted()) {
+            mc.player.swingHand(Hand.MAIN_HAND);
+        }
+        InventoryUtils.selectSlot(prev);
+        if (pendingWebInvSlot >= 0) {
+            InventoryActionUtil.swapWithHotbar(pendingWebInvSlot, pendingSlot);
+            pendingWebInvSlot = -1;
+        }
+        pendingHit = null;
+        pendingSlot = -1;
     }
 
-    private int select() {
+    private boolean tryPlaceWeb() {
+        if (mc.player == null || mc.world == null || lastAttacked == null || !lastAttacked.isAlive()
+                || lastAttacked.getEntityWorld() != mc.player.getEntityWorld()) {
+            return false;
+        }
+        int slot = findWebSlot();
+        if (slot == -1) return false;
+        int invSlot = -1;
+        if (slot >= 9) {
+            invSlot = slot;
+            slot = mc.player.getInventory().getSelectedSlot();
+            if (!InventoryActionUtil.swapWithHotbar(invSlot, slot)) return false;
+        }
+        BlockPos[] cells = new BlockPos[]{lastAttacked.getBlockPos(), lastAttacked.getBlockPos().up()};
+        for (BlockPos pos : cells) {
+            if (!mc.world.getBlockState(pos).isAir()) continue;
+            Direction dir = findSupportDirection(pos);
+            if (dir == null) continue;
+            BlockPos supportPos = pos.offset(dir);
+            Vec3d hitVec = faceCenter(supportPos, dir.getOpposite());
+            if (!reachOk(hitVec)) continue;
+            float[] rot = rotations(hitVec);
+            rotYaw = rot[0];
+            SilentRotation.use(this);
+            SilentRotation.setRotation(rot[0], rot[1]);
+            correctionActive = movementCorrection.get();
+            pendingHit = new BlockHitResult(hitVec, dir.getOpposite(), supportPos, false);
+            pendingSlot = slot;
+            pendingWebInvSlot = invSlot;
+            pendingPlace = true;
+            return true;
+        }
+        if (invSlot >= 0) {
+            InventoryActionUtil.swapWithHotbar(invSlot, slot);
+        }
+        return false;
+    }
+
+    private void finishAndRestore() {
+        active = false;
+        pendingHit = null;
+        pendingSlot = -1;
+        pendingPlace = false;
+        correctionActive = false;
+        restoreSavedSlot();
+    }
+
+    private void restoreSavedSlot() {
+        if (mc.player != null && savedSelectedSlot >= 0 && savedSelectedSlot <= 8) {
+            mc.player.getInventory().setSelectedSlot(savedSelectedSlot);
+        }
+    }
+
+    private boolean canPlaceSomewhereFor(LivingEntity target) {
+        int layers = mode.modes.indexOf(mode.get());
+        for (int layer = 0; layer <= layers; layer++) {
+            for (BlockPos pos : layerPlacements(target, layer)) {
+                if (!isReplaceableOrWeb(pos) || entityBlocking(pos)) continue;
+                Direction dir = findSupportDirection(pos);
+                if (dir == null) continue;
+                if (reachOk(faceCenter(pos.offset(dir), dir.getOpposite()))) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isReplaceableOrWeb(BlockPos pos) {
+        BlockState state = mc.world.getBlockState(pos);
+        return state.isReplaceable() || (trappingEnemy && state.isOf(Blocks.COBWEB));
+    }
+
+    private boolean entityBlocking(BlockPos pos) {
+        Box box = new Box(pos);
+        for (Entity e : mc.world.getOtherEntities(null, box)) {
+            if (e == mc.player) continue;
+            if (trappingEnemy && e == lastAttacked) continue;
+            if (e.isAlive() && !e.isSpectator()) return true;
+        }
+        return false;
+    }
+
+    private Direction findSupportDirection(BlockPos pos) {
+        for (Direction dir : Direction.values()) {
+            BlockPos support = pos.offset(dir);
+            BlockState state = mc.world.getBlockState(support);
+            if (!state.isReplaceable() && state.isSolidBlock(mc.world, support)) {
+                return dir;
+            }
+        }
+        return null;
+    }
+
+    private static Vec3d faceCenter(BlockPos supportPos, Direction side) {
+        return Vec3d.ofCenter(supportPos).add(Vec3d.of(side.getVector()).multiply(0.5));
+    }
+
+    private boolean reachOk(Vec3d hitVec) {
+        return mc.player != null && mc.player.getEyePos().squaredDistanceTo(hitVec) <= 20.25;
+    }
+
+    private int findBlockSlot() {
         for (int i = 0; i < 9; i++) {
-            if (mc.player.getInventory().getStack(i).isOf(Items.OBSIDIAN)) {
+            var stack = mc.player.getInventory().getStack(i);
+            if (stack.getItem() instanceof BlockItem blockItem
+                    && blockItem.getBlock() != Blocks.AIR && blockItem.getBlock() != Blocks.COBWEB) {
                 return i;
             }
         }
         return -1;
     }
 
-    private boolean isPlayerValid(PlayerEntity otherPlayer) {
-        return mc.player != null
-            && mc.world != null
-            && otherPlayer != null
-            && otherPlayer != mc.player
-            && mc.world.getPlayers().contains(otherPlayer)
-            && otherPlayer.isAlive()
-            && !otherPlayer.isSpectator()
-            && mc.player.squaredDistanceTo(otherPlayer) <= 36.0
-            && !FriendStorage.isFriend(otherPlayer.getName().getString())
-            && !isBot(otherPlayer);
-    }
-
-    private boolean isBot(PlayerEntity player) {
-        return realclient.module.impl.combat.aura.AntiBot.shouldIgnore(player);
-    }
-
-    @Override
-    public void onDisable() {
-        this.clear();
-        this.level = null;
-        this.player = null;
-        super.onDisable();
-    }
-
-    private void scanPost() {
-        if (!this.isReady() && this.pos != null && this.count == mc.player.age) {
-            try {
-                int index = this.select();
-                if (index < 0 || !this.isPosValid(this.pos)) {
-                    return;
-                }
-                BlockHitResult hit = this.neighborEntry;
-                if (hit == null || !canPlace(this.pos, hit, Items.OBSIDIAN.getDefaultStack())) {
-                    return;
-                }
-                if (index >= 0) {
-                    if (mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit).isAccepted()
-                        && mc.world.getBlockState(this.pos).isOf(Blocks.OBSIDIAN)) {
-                        this.map.put(this.pos, mc.player.age);
-                        this.longByKey.put(this.pos, System.nanoTime());
-                        mc.player.swingHand(Hand.MAIN_HAND);
-                        return;
-                    }
-                    this.integerByKey.put(this.pos, mc.player.age + 3);
-                    return;
-                }
-            } finally {
-                this.refresh();
+    private int findWebSlot() {
+        for (int i = 0; i < 36; i++) {
+            var stack = mc.player.getInventory().getStack(i);
+            if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() == Blocks.COBWEB) {
+                return i;
             }
         }
+        return -1;
     }
 
-    private void clear() {
-        this.refresh();
-        this.map.clear();
-        this.integerByKey.clear();
-        this.longByKey.clear();
-        this.currentPlayer = null;
-        this.total = -1;
-    }
-
-    private boolean isReady() {
-        return mc.player == null
-            || mc.world == null
-            || mc.interactionManager == null
-            || !mc.player.isAlive()
-            || mc.player.isSpectator()
-            || mc.player.isUsingItem()
-            || mc.currentScreen != null
-            || aimbotActive();
-    }
-
-    private boolean aimbotActive() {
-        AimBot aimBot = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                ? null : realclient.RealClient.get.manager.get(AimBot.class);
-        return aimBot != null && aimBot.enable && mc.player != null && mc.player.isUsingItem();
-    }
-
-    private boolean isPosValid(BlockPos otherPos) {
-        if (this.isPlayerValid(this.currentPlayer) && mc.world.getBlockState(otherPos).isReplaceable()) {
-            if (crystalAuraActive() && otherPos.getY() <= this.currentPlayer.getBlockPos().getY()) {
-                return false;
-            } else {
-                Box box = new Box(otherPos);
-                if (box.intersects(mc.player.getBoundingBox())
-                    || box.intersects(this.currentPlayer.getBoundingBox())
-                    || box.intersects(resolveBounds(mc.player, 2))) {
-                    return false;
-                } else {
-                    return mc.world.isSpaceEmpty(mc.player, box) && mc.world.getOtherEntities(mc.player, box).isEmpty()
-                        ? eyeDistSqr(mc.player.getEyePos(), otherPos) <= 20.25
-                        : false;
-                }
-            }
-        } else {
-            return false;
-        }
-    }
-
-    private boolean crystalAuraActive() {
-        CrystalAura crystalAura = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                ? null : realclient.RealClient.get.manager.get(CrystalAura.class);
-        return crystalAura != null && crystalAura.enable;
-    }
-
-    private List<BlockPos> resolveItems() {
-        if (!this.isPlayerValid(this.currentPlayer)) {
-            return List.of();
-        }
-        LinkedHashSet<BlockPos> set = new LinkedHashSet<>();
-        BlockPos otherPos = this.currentPlayer.getBlockPos();
-        int index = crystalAuraActive() ? 1 : 0;
-        for (int i = index; i <= 1; i++) {
-            for (Direction direction : Direction.Type.HORIZONTAL) {
-                set.add(otherPos.offset(direction).up(i));
-            }
-        }
-        for (Direction otherDirection : Direction.Type.HORIZONTAL) {
-            set.add(otherPos.offset(otherDirection).up(2));
-        }
-        set.add(otherPos.up(2));
-        return new ArrayList<>(set);
-    }
-
-    public boolean isValid() {
-        return this.resolvePlayer() != null && (this.pos != null || !this.map.isEmpty());
-    }
-
-    private void onMotionEvent(EventMotion motionEvent) {
-        this.count = -1;
-        if (!this.isReady() && this.pos != null && this.neighborEntry != null) {
-            BlockHitResult hit = createNeighborEntry(this.pos, mc.player.getEyePos(), 4.5, false);
-            if (hit != null) {
-                this.neighborEntry = hit;
-                AngleConnection.INSTANCE.setRotation(MathAngle.fromVec3d(hit.getPos().subtract(mc.player.getEyePos())));
-                this.count = mc.player.age;
-                this.scanPost();
-            }
-        }
-    }
-
-    public PlayerEntity resolvePlayer() {
-        return this.enable && this.isPlayerValid(this.currentPlayer) ? this.currentPlayer : null;
-    }
-
-    @Override
-    public void onEnable() {
-        this.clear();
-        this.level = mc.world;
-        this.player = mc.player;
-        super.onEnable();
-    }
-
-    @EventInit(55)
-    public void onPlayerTick(EventUpdate event) {
-        this.calculate();
-    }
-
-    @EventInit(-100)
-    public void onMotion(EventMotion event) {
-        this.onMotionEvent(event);
-    }
-
-    private static double eyeDistSqr(net.minecraft.util.math.Vec3d vec, BlockPos pos) {
-        return vec.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-    }
-
-    private static Box resolveBounds(ClientPlayerEntity player, int ticks) {
-        var pos = player.getEntityPos().add(player.getVelocity().multiply(ticks));
-        return player.getBoundingBox().offset(pos.x - player.getX(), pos.y - player.getY(), pos.z - player.getZ());
-    }
-
-    private int interpolate() {
-        if (mc.player != null && mc.getNetworkHandler() != null) {
-            var playerInfo = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            int count = playerInfo == null ? 0 : Math.max(0, playerInfo.getLatency());
-            return MathHelper.clamp(12 + (count + 49) / 50 * 2, 12, 60);
-        } else {
-            return 20;
-        }
-    }
-
-    private BlockHitResult createNeighborEntry(BlockPos pos, net.minecraft.util.math.Vec3d vec, double reach, boolean flag) {
-        if (mc.player == null || mc.world == null) {
-            return null;
-        }
-        Vec3dTarget best = null;
-        double bestDist = Double.MAX_VALUE;
-        Box box = new Box(pos);
-        for (Direction side : Direction.values()) {
-            Vec3d faceCenter = net.minecraft.util.math.Vec3d.ofCenter(pos).add(net.minecraft.util.math.Vec3d.of(side.getVector()).multiply(0.5));
-            if (vec.squaredDistanceTo(faceCenter) > reach * reach) {
-                continue;
-            }
-            var hit = mc.world.raycast(new net.minecraft.world.RaycastContext(vec, faceCenter,
-                    net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
-                    net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player));
-            if (hit != null && hit.getType() == HitResult.Type.BLOCK && hit.getSide() == side) {
-                double d = vec.squaredDistanceTo(hit.getPos());
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = new Vec3dTarget(pos, side, hit.getPos(), hit.isInsideBlock());
+    private List<BlockPos> layerPlacements(LivingEntity target, int layer) {
+        Set<BlockPos> occupied = occupiedFeetCells(target);
+        LinkedHashSet<BlockPos> result = new LinkedHashSet<>();
+        Direction[] sides = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+        for (BlockPos cell : occupied) {
+            for (Direction side : sides) {
+                BlockPos neighbour = cell.offset(side).withY(cell.getY() + layer);
+                if (!occupied.contains(neighbour.down(layer))) {
+                    result.add(neighbour);
                 }
             }
         }
-        return best == null ? null : new BlockHitResult(best.hitVec, best.side, best.neighbor, best.inside);
+        return new ArrayList<>(result);
     }
 
-    private record Vec3dTarget(BlockPos neighbor, Direction side, net.minecraft.util.math.Vec3d hitVec, boolean inside) {
-    }
-
-    private boolean canPlace(BlockPos pos, BlockHitResult hit, net.minecraft.item.ItemStack stack) {
-        if (hit == null || mc.player == null || mc.world == null || stack.isEmpty()) {
-            return false;
-        }
-        return hit.getBlockPos().offset(hit.getSide()).equals(pos)
-                && mc.world.getBlockState(pos).isReplaceable();
-    }
-
-    public static boolean auraAttackReady() {
-        StrikeManager manager = null;
-        AttackAura aura = AttackAura.getInstance();
-        return aura != null && aura.isEnabled() && aura.getAttackHandlerRaw() != null && aura.getAttackHandlerRaw().canAttack(aura.getConfig(), 0);
-    }
-
-    @SuppressWarnings("unused")
-    private Predicate<BlockPos> posPredicate() {
-        return this::isPosValid;
-    }
-    /** Source onRender3DEvent (Xray quads+lines) -> ZWorldRender boxes. */
-    @EventInit
-    public void onRender3D(EventRender3D event) {
-        if (this.level == mc.world && this.player == mc.player && mc.player != null) {
-            long time = System.nanoTime();
-            this.longByKey.entrySet().removeIf(entry -> time - entry.getValue() > 400000000L);
-            java.util.Map<BlockPos, Long> otherMap = new HashMap<>(this.longByKey);
-            if (this.pos != null) {
-                otherMap.putIfAbsent(this.pos, time - 80000000L);
+    private static Set<BlockPos> occupiedFeetCells(LivingEntity target) {
+        Box box = target.getBoundingBox();
+        int minX = MathHelper.floor(box.minX + 0.0001);
+        int maxX = MathHelper.floor(box.maxX - 0.0001);
+        int minZ = MathHelper.floor(box.minZ + 0.0001);
+        int maxZ = MathHelper.floor(box.maxZ - 0.0001);
+        int y = MathHelper.floor(box.minY + 0.0001);
+        LinkedHashSet<BlockPos> cells = new LinkedHashSet<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                cells.add(new BlockPos(x, y, z));
             }
-            otherMap.forEach((otherPos, otherTime) -> {
-                float value = (float) (time - otherTime) / 1000000.0F;
-                float delta = Math.min(1.0F, value / 80.0F);
-                float alpha = 1.0F - Math.max(0.0F, (value - 180.0F) / 220.0F);
-                double scale = 0.25 + 0.25 * delta;
-                double offset = otherPos.getX() + 0.5;
-                double factor = otherPos.getY() + 0.5;
-                double ratio = otherPos.getZ() + 0.5;
-                int argb = ZWorldRender.multiplyAlpha(0xFFFFFFFF, 0.25F * delta * alpha);
-                ZWorldRender.queue(new Box(offset - scale, factor - scale, ratio - scale, offset + scale, factor + scale, ratio + scale), argb);
-            });
         }
+        if (cells.isEmpty()) cells.add(target.getBlockPos());
+        return cells;
     }
 
+    public static float[] rotations(Vec3d vec) {
+        double dx = vec.x - mc.player.getX();
+        double dy = vec.y - (mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()));
+        double dz = vec.z - mc.player.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, dist));
+        return new float[]{yaw, pitch};
+    }
 }

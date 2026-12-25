@@ -53,7 +53,7 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.utils.friends.FriendStorage;
 import realclient.utils.render.ColorUtil;
 
-@IModule(name = "KillEffect", description = "Эффект при убийстве", category = Category.VISUALS, bind = -1)
+@IModule(name = "KillEffect", description = "Kill Effect", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class KillEffect extends Module {
 
@@ -70,14 +70,14 @@ public class KillEffect extends Module {
     private static final SoundEvent FRAG_EFFECT_SPARKS_COLLISION = SoundEvent.of(Identifier.of("realclient", "frag_effect_sparks_collision"));
 
     // Particles are the only effect (Matrix/Default/Lightning modes were removed).
-    public final MultiBooleanSetting effectTargets = new MultiBooleanSetting("Цели эффекта",
+    public final MultiBooleanSetting effectTargets = new MultiBooleanSetting("Effect Targets",
             new BooleanSetting("Players", true),
             new BooleanSetting("Friends", true),
             new BooleanSetting("Mobs", true),
             new BooleanSetting("Animals", true));
-    public final BooleanSetting gravity = new BooleanSetting("Гравитация", true);
-    public final HueSetting particleColor = new HueSetting("Цвет частиц", 66.0F, 0.85F, 1.0F);
-    public final SliderSetting particleCount = new SliderSetting("Количество частиц", 194.0, 24.0, 400.0, 2.0);
+    public final BooleanSetting gravity = new BooleanSetting("Gravity", true);
+    public final HueSetting particleColor = new HueSetting("Particle Color", 66.0F, 0.85F, 1.0F);
+    public final SliderSetting particleCount = new SliderSetting("Particle Count", 194.0, 24.0, 400.0, 2.0);
 
     private boolean animate;
     private boolean externalEffectActive;

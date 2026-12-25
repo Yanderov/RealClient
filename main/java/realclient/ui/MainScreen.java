@@ -854,7 +854,7 @@ public class MainScreen extends Screen {
                     MENU_TEXT_WHITE,
                     hT);
             String displayIcon = btn.icon;
-            if (i == 4) displayName = t("Выход из игры", "Quit");
+            if (i == 4) displayName = t("Exit Game", "Quit");
 
             float textSize = 24.5f;
             float iconSize = 21f;

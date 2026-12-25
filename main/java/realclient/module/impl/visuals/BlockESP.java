@@ -38,7 +38,7 @@ import realclient.mixin.FrustumInvoker;
 import java.util.ArrayList;
 import java.util.List;
 
-@IModule(name = "Block ESP", description = "Подсветка руд и редких блоков", category = Category.VISUALS, bind = -1)
+@IModule(name = "Block ESP", description = "Highlights ores and rare blocks", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class BlockESP extends Module {
 
@@ -47,16 +47,16 @@ public class BlockESP extends Module {
 
     private final BooleanSetting glowEffect = new BooleanSetting("Glow", false)
             .description("Glow around highlighted blocks. Custom blocks are pink: type a block id in the field above and press Add (or use chat .blockesp add <id>).");
-    private final BooleanSetting diamond = new BooleanSetting("Алмазы", true);
+    private final BooleanSetting diamond = new BooleanSetting("Diamonds", true);
     private final BooleanSetting debris = new BooleanSetting("Ancient Debris", true);
-    private final BooleanSetting emerald = new BooleanSetting("Изумруды", false);
-    private final BooleanSetting gold = new BooleanSetting("Золото", false);
-    private final BooleanSetting iron = new BooleanSetting("Железо", false);
-    private final BooleanSetting redstone = new BooleanSetting("Редстоун", false);
-    private final BooleanSetting lapis = new BooleanSetting("Лазурит", false);
-    private final BooleanSetting spawner = new BooleanSetting("Спавнеры", true);
+    private final BooleanSetting emerald = new BooleanSetting("Emeralds", false);
+    private final BooleanSetting gold = new BooleanSetting("Gold", false);
+    private final BooleanSetting iron = new BooleanSetting("Iron", false);
+    private final BooleanSetting redstone = new BooleanSetting("Redstone", false);
+    private final BooleanSetting lapis = new BooleanSetting("Lapis", false);
+    private final BooleanSetting spawner = new BooleanSetting("Spawners", true);
     private final realclient.module.api.setting.impl.MultiBooleanSetting blocks = new realclient.module.api.setting.impl.MultiBooleanSetting(
-            "Блоки", diamond, debris, emerald, gold, iron, redstone, lapis, spawner);
+            "Blocks", diamond, debris, emerald, gold, iron, redstone, lapis, spawner);
     // Custom blocks from the GUI: type an id (e.g. minecraft:chest) and press Add/Remove.
     // Chat equivalent: .blockesp add <id> | remove <id> | list | clear
     private final StringSetting customBlockId = new StringSetting("Custom block id (e.g. minecraft:chest)", "", 64);

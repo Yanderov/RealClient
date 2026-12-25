@@ -10,7 +10,7 @@ import realclient.module.api.IModule;
 import realclient.module.api.Module;
 
 /** Full logic port of donor 3.0.14 Sprint. */
-@IModule(name = "Sprint", description = "Автоматически включает спринт при движении", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "Sprint", description = "Automatically sprints while moving", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Sprint extends Module {
     @EventInit

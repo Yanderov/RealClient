@@ -32,25 +32,25 @@ import realclient.module.api.setting.impl.ListSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.api.setting.impl.StringSetting;
 
-@IModule(name = "Auto Vault", description = "Автоматически открывает вольты, когда в них крутится нужный предмет", category = Category.PVE, bind = -1)
+@IModule(name = "Auto Vault", description = "Automatically opens vaults when the wanted item is spinning", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoVault extends Module {
-    private final BooleanSetting obychnyeVolty = new BooleanSetting("Обычные вольты", true);
-    private final BooleanSetting ominousVolty = new BooleanSetting("Ominous вольты", true);
-    private final BooleanSetting filterPoPredmetu = new BooleanSetting("Фильтр по предмету", true);
+    private final BooleanSetting obychnyeVolty = new BooleanSetting("Normal Vaults", true);
+    private final BooleanSetting ominousVolty = new BooleanSetting("Ominous Vaults", true);
+    private final BooleanSetting filterPoPredmetu = new BooleanSetting("Item Filter", true);
     private final ListSetting multiSelectSetting = new ListSetting(
             "Нужные предметы",
             "Trident",
             "Mace",
-            "Тяжёлое ядро",
-            "Зачарованная книга"
+            "Heavy Core",
+            "Enchanted Book"
         ).hidden(() -> !this.filterPoPredmetu.get());
-    private final BooleanSetting onlyWindBurst = new BooleanSetting("Только Wind Burst", true)
-        .hidden(() -> !(this.filterPoPredmetu.get() && this.isSelected("Зачарованная книга")));
-    private final BooleanSetting showItemOption = new BooleanSetting("Показывать предмет", true);
-    private final StringSetting textInputSetting = new StringSetting("Свои предметы (id через запятую)", "", 256)
+    private final BooleanSetting onlyWindBurst = new BooleanSetting("Only Wind Burst", true)
+        .hidden(() -> !(this.filterPoPredmetu.get() && this.isSelected("Enchanted Book")));
+    private final BooleanSetting showItemOption = new BooleanSetting("Show Item", true);
+    private final StringSetting textInputSetting = new StringSetting("Custom Items (comma-separated ids)", "", 256)
         .hidden(() -> !this.filterPoPredmetu.get());
-    private final SliderSetting delayTiki = new SliderSetting("Задержка (тики)", 8.0, 2.0, 20.0, 1.0);
+    private final SliderSetting delayTiki = new SliderSetting("Delay (ticks)", 8.0, 2.0, 20.0, 1.0);
     private int count;
 
     private boolean isSelected(String name) {
@@ -60,7 +60,7 @@ public final class AutoVault extends Module {
     private void handleItemStack(ItemStack stack, boolean flag, boolean active) {
         if (mc.inGameHud != null) {
             Formatting chatFormatting = active ? Formatting.GREEN : Formatting.RED;
-            MutableText text = Text.literal(flag ? "Ominous: " : "Вольт: ")
+            MutableText text = Text.literal(flag ? "Ominous: " : "Vault: ")
                 .formatted(Formatting.GRAY)
                 .append(stack.getName().copy().formatted(chatFormatting));
             if (stack.isOf(Items.ENCHANTED_BOOK) && this.isStackValid(stack)) {
@@ -124,10 +124,10 @@ public final class AutoVault extends Module {
             return true;
         } else if (this.isSelected("Mace") && stack.isOf(Items.MACE)) {
             return true;
-        } else if (this.isSelected("Тяжёлое ядро") && stack.isOf(Items.HEAVY_CORE)) {
+        } else if (this.isSelected("Heavy Core") && stack.isOf(Items.HEAVY_CORE)) {
             return true;
         } else {
-            return !this.isSelected("Зачарованная книга") || !stack.isOf(Items.ENCHANTED_BOOK) || this.onlyWindBurst.get() && !this.isStackValid(stack)
+            return !this.isSelected("Enchanted Book") || !stack.isOf(Items.ENCHANTED_BOOK) || this.onlyWindBurst.get() && !this.isStackValid(stack)
                 ? this.matchesItemStack(stack)
                 : true;
         }
@@ -183,7 +183,7 @@ public final class AutoVault extends Module {
     }
 
     public AutoVault() {
-        this.multiSelectSetting.selected.addAll(java.util.Arrays.asList("Trident", "Mace", "Тяжёлое ядро", "Зачарованная книга"));
+        this.multiSelectSetting.selected.addAll(java.util.Arrays.asList("Trident", "Mace", "Heavy Core", "Enchanted Book"));
         this.addSettings(new Setting[]{this.obychnyeVolty, this.ominousVolty, this.filterPoPredmetu, this.multiSelectSetting, this.onlyWindBurst, this.showItemOption, this.textInputSetting, this.delayTiki});
     }
 

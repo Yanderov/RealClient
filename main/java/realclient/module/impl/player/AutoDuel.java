@@ -38,7 +38,7 @@ public class AutoDuel extends Module {
     public Set f_dMsiJs7e20;
     public BooleanSetting f_nmjG8IcM3I;
     public Bp0455 f_I5OfP0XcdL;
-    public ModeSetting f_eDLP3y4bLF = new ModeSetting("Mode", "Шары", "Шары", "Shield", "Шипы", "Незеритка", "Тотемы", "Лук", "Классик", "Читерский рай", "Нодебафф");
+    public ModeSetting f_eDLP3y4bLF = new ModeSetting("Mode", "Balls", "Balls", "Shield", "Thorns", "Netherite", "Totems", "Bow", "Classic", "Cheat Paradise", "No Debuff");
     public String f_p6w7rwyGbC;
     public int f_HxdeU2Wnb1;
     public Bp0455 f_zQYn5R8dCp;
@@ -46,7 +46,7 @@ public class AutoDuel extends Module {
     public static Pattern f_njMNBcRxFQ = Pattern.compile(
         "^Баланс\\h*»\\h*Баланс\\h+([A-Za-z0-9_]{3,16})\\h*:\\h*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.([0-9]{1,2}))?\\h*[\\p{Sc}\\p{So}\\p{Co}]*\\h*$", 66
     );
-    public BooleanSetting f_m5u402FZSu = new BooleanSetting("Играть на деньги", false);
+    public BooleanSetting f_m5u402FZSu = new BooleanSetting("Play For Money", false);
 
     @Override
     public void onEnable() {
@@ -183,9 +183,9 @@ public class AutoDuel extends Module {
 
 
     public AutoDuel() {
-        this.f_nmjG8IcM3I = new BooleanSetting("Проверять баланс игрока", false).hidden(() -> !this.f_m5u402FZSu.get());
+        this.f_nmjG8IcM3I = new BooleanSetting("Check Player Balance", false).hidden(() -> !this.f_m5u402FZSu.get());
         this.f_Dq1WJp6zAV = Bp0455.A();
-        this.f_fgyz8855z0 = new StringSetting("Монет", "10000", 64).hidden(() -> !(this.f_m5u402FZSu.get()));
+        this.f_fgyz8855z0 = new StringSetting("Coins", "10000", 64).hidden(() -> !(this.f_m5u402FZSu.get()));
         this.f_zQYn5R8dCp = Bp0455.A();
         this.f_fQb6sGQKZY = Bp0455.A();
         this.f_I5OfP0XcdL = Bp0455.A();
@@ -317,22 +317,22 @@ public class AutoDuel extends Module {
     public int D() {
         if (this.f_eDLP3y4bLF.is("Shield")) {
             return 0;
-        } else if (this.f_eDLP3y4bLF.is("Шипы") || this.f_eDLP3y4bLF.is("Шипы 3")) {
+        } else if (this.f_eDLP3y4bLF.is("Thorns") || this.f_eDLP3y4bLF.is("Шипы 3")) {
             return 1;
-        } else if (this.f_eDLP3y4bLF.is("Лук")) {
+        } else if (this.f_eDLP3y4bLF.is("Bow")) {
             return 2;
-        } else if (this.f_eDLP3y4bLF.is("Тотемы")) {
+        } else if (this.f_eDLP3y4bLF.is("Totems")) {
             return 3;
-        } else if (this.f_eDLP3y4bLF.is("Нодебафф")) {
+        } else if (this.f_eDLP3y4bLF.is("No Debuff")) {
             return 4;
-        } else if (this.f_eDLP3y4bLF.is("Шары")) {
+        } else if (this.f_eDLP3y4bLF.is("Balls")) {
             return 5;
-        } else if (this.f_eDLP3y4bLF.is("Классик")) {
+        } else if (this.f_eDLP3y4bLF.is("Classic")) {
             return 6;
-        } else if (this.f_eDLP3y4bLF.is("Читерский рай")) {
+        } else if (this.f_eDLP3y4bLF.is("Cheat Paradise")) {
             return 7;
         } else {
-            return !this.f_eDLP3y4bLF.is("Незеритка") && !this.f_eDLP3y4bLF.is("Незерка") ? 5 : 8;
+            return !this.f_eDLP3y4bLF.is("Netherite") && !this.f_eDLP3y4bLF.is("Незерка") ? 5 : 8;
         }
     }
 }

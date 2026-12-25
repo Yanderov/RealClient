@@ -19,7 +19,7 @@ import realclient.module.api.Module;
  * check, the GLFW attrib probe (139265 == 196609 picks the shared-texture
  * path) and lifecycle cleanup are preserved; the window itself is not created.
  */
-@IModule(name = "ObsBypass", description = "Вывод визуалов в прозрачное окно поверх игры", category = Category.PVE, bind = -1)
+@IModule(name = "ObsBypass", description = "Render visuals into a transparent window over the game", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ObsBypass extends Module {
     private static final Logger LOGGER = LoggerFactory.getLogger(ObsBypass.class);

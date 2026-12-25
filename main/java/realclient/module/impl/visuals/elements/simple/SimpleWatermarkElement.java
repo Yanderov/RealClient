@@ -41,7 +41,7 @@ public final class SimpleWatermarkElement extends HudElement {
     private static final String FPS = "Игровой FPS";
     private static final String PING = "Игровой пинг";
     private static final String TPS = "TPS Сервера";
-    private static final String COORDS = "Координаты";
+    private static final String COORDS = "Coordinates";
     private static final String BPS = "Скорость (BPS)";
     private static final String RAM = "Заполненная RAM";
     private static final String GPU = "Заполненный GPU";
@@ -49,7 +49,7 @@ public final class SimpleWatermarkElement extends HudElement {
     private static final GifTexture WATERMARK_LOGO =
             GifTexture.of("assets/realclient/images/watermark-v.gif", 64);
 
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
             "Blur", "Liquid Glass");
     private final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
             new BooleanSetting(LOGO, true),

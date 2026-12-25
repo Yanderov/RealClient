@@ -42,18 +42,18 @@ import realclient.module.api.setting.impl.SliderSetting;
  * confirmation windows and revert flow), adapted only to this client's APIs:
  * Silent SwapManager -> realclient.utils.swap, silentrot settings -> zenith settings.
  */
-@IModule(name = "AutoTotem", description = "Автоматически ставит тотем в оффханд при опасности", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoTotem", description = "Automatically puts a totem in offhand when in danger", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoTotem extends Module {
     public static AutoTotem INSTANCE;
 
     private static final String SWAP_ID = "AutoTotem";
-    private static final String CHECK_ELYTRA = "Здоровье на элитрах";
+    private static final String CHECK_ELYTRA = "Elytra Health";
     private static final String CHECK_CRYSTAL = "Crystal";
-    private static final String CHECK_GOLDEN_HEARTS = "Золотые сердца";
-    private static final String CHECK_TNT = "Динамит";
-    private static final String CHECK_TNT_MINECART = "Вагонетка с динамитом";
-    private static final String CHECK_ARMOR = "Не полная броня";
+    private static final String CHECK_GOLDEN_HEARTS = "Absorption Hearts";
+    private static final String CHECK_TNT = "Dynamite";
+    private static final String CHECK_TNT_MINECART = "TNT Minecart";
+    private static final String CHECK_ARMOR = "Incomplete Armor";
 
     private final BooleanSetting excludeDragon;
     private final SliderSetting tntDistance;
@@ -62,7 +62,7 @@ public final class AutoTotem extends Module {
     private boolean hasReplacedEnchanted;
     private final SliderSetting armorBonusHealth;
     private final ModeSetting mode = new ModeSetting(
-            "Mode", "Быстрый", "Быстрый", "ReallyWorld", "New");
+            "Mode", "Fast", "Fast", "ReallyWorld", "New");
     private int rememberedItemSlot;
     private long lastSwapTime;
     private Deque<ItemStack> itemHistory;
@@ -71,7 +71,7 @@ public final class AutoTotem extends Module {
     private final BooleanSetting revertItem;
     private boolean awaitingInitialDisplacement;
     private boolean revertAwaitingConfirmation;
-    private final SliderSetting healthThreshold = new SliderSetting("Порог ХП", 6.0F, 1.0F, 20.0F, 0.5F);
+    private final SliderSetting healthThreshold = new SliderSetting("HP Threshold", 6.0F, 1.0F, 20.0F, 0.5F);
     private volatile boolean placementServerRejected;
     private final SliderSetting crystalDistance;
     private volatile boolean placementAwaitingConfirmation;
@@ -90,35 +90,35 @@ public final class AutoTotem extends Module {
 
     public AutoTotem() {
         INSTANCE = this;
-        this.checks = new MultiBooleanSetting("Чеки",
-                new BooleanSetting("Здоровье на элитрах", true),
+        this.checks = new MultiBooleanSetting("Checks",
+                new BooleanSetting("Elytra Health", true),
                 new BooleanSetting("Crystal", true),
-                new BooleanSetting("Золотые сердца", false),
-                new BooleanSetting("Динамит", false),
-                new BooleanSetting("Вагонетка с динамитом", false),
-                new BooleanSetting("Не полная броня", false));
-        this.elytraHealth = new SliderSetting("ХП на элитрах", 10.0F, 1.0F, 20.0F, 0.5F)
-                .hidden(() -> !(this.check("Здоровье на элитрах")));
-        this.crystalDistance = new SliderSetting("Дистанция кристалла", 6.0F, 1.0F, 12.0F, 0.5F)
+                new BooleanSetting("Absorption Hearts", false),
+                new BooleanSetting("Dynamite", false),
+                new BooleanSetting("TNT Minecart", false),
+                new BooleanSetting("Incomplete Armor", false));
+        this.elytraHealth = new SliderSetting("Elytra HP", 10.0F, 1.0F, 20.0F, 0.5F)
+                .hidden(() -> !(this.check("Elytra Health")));
+        this.crystalDistance = new SliderSetting("Crystal Distance", 6.0F, 1.0F, 12.0F, 0.5F)
                 .hidden(() -> !(this.check("Crystal")));
-        this.noSwapIfBall = new BooleanSetting("Не брать если шар", true)
+        this.noSwapIfBall = new BooleanSetting("Don't Take If Orb", true)
                 .hidden(() -> !this.check("Crystal"));
-        this.lowHpOverride = new BooleanSetting("Брать если мало ХП", false);
+        this.lowHpOverride = new BooleanSetting("Take If Low HP", false);
         this.lowHpOverride.hidden(() -> !(this.check("Crystal") && this.noSwapIfBall.get()));
-        this.crystalHealth = new SliderSetting("ХП на кристалл", 4.0F, 1.0F, 20.0F, 0.5F)
+        this.crystalHealth = new SliderSetting("Crystal HP", 4.0F, 1.0F, 20.0F, 0.5F)
                 .hidden(() -> !(this.check("Crystal") && this.noSwapIfBall.get() && this.lowHpOverride.get()));
-        this.fallCheck = new BooleanSetting("Падение", true);
-        this.fallHeight = new SliderSetting("Высота падения", 15.0F, 3.0F, 50.0F, 1.0F)
+        this.fallCheck = new BooleanSetting("Fall", true);
+        this.fallHeight = new SliderSetting("Fall Height", 15.0F, 3.0F, 50.0F, 1.0F)
                 .hidden(() -> !this.fallCheck.get());
-        this.armorBonusHealth = new SliderSetting("Бонус ХП за броню", 2.0F, 0.5F, 10.0F, 0.5F)
-                .hidden(() -> !(this.check("Не полная броня")));
-        this.revertItem = new BooleanSetting("Возвращение предмета", true);
-        this.saveTalismans = new BooleanSetting("Сохранение талисманов", true);
-        this.excludeDragon = new BooleanSetting("Исключать драконида", true);
-        this.tntDistance = new SliderSetting("Дистанция динамита", 5.0F, 1.0F, 10.0F, 0.5F)
-                .hidden(() -> !(this.check("Динамит")));
-        this.tntMinecartDistance = new SliderSetting("Дистанция вагонетки", 5.0F, 1.0F, 10.0F, 0.5F)
-                .hidden(() -> !(this.check("Вагонетка с динамитом")));
+        this.armorBonusHealth = new SliderSetting("Armor HP Bonus", 2.0F, 0.5F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Incomplete Armor")));
+        this.revertItem = new BooleanSetting("Item Return", true);
+        this.saveTalismans = new BooleanSetting("Keep Talismans", true);
+        this.excludeDragon = new BooleanSetting("Exclude Dragon", true);
+        this.tntDistance = new SliderSetting("Dynamite Distance", 5.0F, 1.0F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("Dynamite")));
+        this.tntMinecartDistance = new SliderSetting("Minecart Distance", 5.0F, 1.0F, 10.0F, 0.5F)
+                .hidden(() -> !(this.check("TNT Minecart")));
         this.itemHistory = new ArrayDeque<>();
         this.totemSlot = -1;
         this.rememberedItemSlot = -1;
@@ -132,7 +132,7 @@ public final class AutoTotem extends Module {
     }
 
     private SwapSettings createSwapSettings() {
-        if (this.mode.is("Быстрый")) {
+        if (this.mode.is("Fast")) {
             return SwapSettings.instant().closeInventory(true);
         } else {
             return this.mode.is("ReallyWorld")
@@ -325,10 +325,10 @@ public final class AutoTotem extends Module {
     private boolean hasImmediateThreat() {
         if (this.check("Crystal") && this.hasCrystalNearby()) {
             return true;
-        } else if (this.check("Динамит") && this.hasTntNearby()) {
+        } else if (this.check("Dynamite") && this.hasTntNearby()) {
             return true;
         } else {
-            return this.check("Вагонетка с динамитом") && this.hasTntMinecartNearby()
+            return this.check("TNT Minecart") && this.hasTntMinecartNearby()
                     ? true
                     : this.fallCheck.get() && mc.player != null && mc.player.fallDistance >= this.fallHeight.get().floatValue();
         }
@@ -341,7 +341,7 @@ public final class AutoTotem extends Module {
             return true;
         }
 
-        if (this.check("Здоровье на элитрах") && mc.player.isGliding() && var1 <= this.elytraHealth.get().floatValue()) {
+        if (this.check("Elytra Health") && mc.player.isGliding() && var1 <= this.elytraHealth.get().floatValue()) {
             return true;
         }
 
@@ -355,7 +355,7 @@ public final class AutoTotem extends Module {
         } else if (this.fallCheck.get() && mc.player.fallDistance >= this.fallHeight.get().floatValue()) {
             return true;
         } else {
-            return this.check("Динамит") && this.hasTntNearby() ? true : this.check("Вагонетка с динамитом") && this.hasTntMinecartNearby();
+            return this.check("Dynamite") && this.hasTntNearby() ? true : this.check("TNT Minecart") && this.hasTntMinecartNearby();
         }
     }
 
@@ -509,7 +509,7 @@ public final class AutoTotem extends Module {
 
     private float getEffectiveHealth() {
         float var1 = mc.player.getHealth();
-        if (this.check("Золотые сердца")) {
+        if (this.check("Absorption Hearts")) {
             var1 += mc.player.getAbsorptionAmount();
         }
 
@@ -558,7 +558,7 @@ public final class AutoTotem extends Module {
 
     private float getEffectiveThreshold() {
         float var1 = this.healthThreshold.get().floatValue();
-        if (this.check("Не полная броня")) {
+        if (this.check("Incomplete Armor")) {
             int var2 = this.getArmorPoints();
             if (var2 < 20) {
                 var1 += this.armorBonusHealth.get().floatValue();
@@ -569,7 +569,7 @@ public final class AutoTotem extends Module {
     }
 
     private void flushFastSwap() {
-        if (this.mode.is("Быстрый")) {
+        if (this.mode.is("Fast")) {
             SwapManager.tick();
             SwapManager.tick();
         }

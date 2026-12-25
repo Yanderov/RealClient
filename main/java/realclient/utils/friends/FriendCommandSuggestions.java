@@ -96,7 +96,7 @@ public final class FriendCommandSuggestions extends AbstractSubCommandSuggestion
       List<CommandSuggestions.SuggestionEntry> entries = new ArrayList<>();
       for (String name : names) {
          if (normalized.isEmpty() || name.toLowerCase(Locale.ROOT).startsWith(normalized)) {
-            entries.add(argumentEntry(name, "Игрок", partialArgument));
+            entries.add(argumentEntry(name, "Player", partialArgument));
          }
       }
       return entries;

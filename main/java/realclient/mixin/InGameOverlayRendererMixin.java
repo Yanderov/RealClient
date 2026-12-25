@@ -21,13 +21,13 @@ public class InGameOverlayRendererMixin {
     private static void onRenderFireOverlay(CallbackInfo ci) {
         NoRender nr = RealClient.get.manager.get(NoRender.class);
         if (nr == null || !nr.enable) return;
-        if (NoRender.elements.get("Огонь на экране")) {
+        if (NoRender.elements.get("Fire Overlay")) {
             ci.cancel();
             return;
         }
 
         net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
-        if (NoRender.elements.get("Лава на экране")
+        if (NoRender.elements.get("Lava Overlay")
                 && client.player != null && client.player.isInLava()) {
             ci.cancel();
         }
@@ -36,7 +36,7 @@ public class InGameOverlayRendererMixin {
     @Inject(method = "renderUnderwaterOverlay", at = @At("HEAD"), cancellable = true)
     private static void realclient$onRenderUnderwaterOverlay(CallbackInfo ci) {
         NoRender nr = RealClient.get.manager.get(NoRender.class);
-        if (nr != null && nr.enable && NoRender.elements.get("Вода на экране")) {
+        if (nr != null && nr.enable && NoRender.elements.get("Water Overlay")) {
             ci.cancel();
         }
     }
@@ -44,7 +44,7 @@ public class InGameOverlayRendererMixin {
     @Inject(method = "renderInWallOverlay", at = @At("HEAD"), cancellable = true)
     private static void realclient$onRenderInWallOverlay(CallbackInfo ci) {
         NoRender nr = RealClient.get.manager.get(NoRender.class);
-        if (nr != null && nr.enable && NoRender.elements.get("Оверлей в блоке")) {
+        if (nr != null && nr.enable && NoRender.elements.get("Block Overlay")) {
             ci.cancel();
         }
     }

@@ -144,7 +144,7 @@ public class StrikeManager implements IMinecraft {
         boolean canAttackNow = canAttack(config, 0);
         AttackAura resetOwner = AttackAura.getInstance();
         if (raytrace && canAttackNow && effectiveSprint && resetOwner != null && !resetOwner.sprintReset.is("Legit")) {
-            if (resetOwner.sprintReset.is("Пакетный") && mc.getNetworkHandler() != null) {
+            if (resetOwner.sprintReset.is("Packet") && mc.getNetworkHandler() != null) {
                 // dimasik: drop sprint with a packet right before the hit, the client re-sprints by itself next tick
                 mc.player.setSprinting(false);
                 mc.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket(
@@ -454,7 +454,7 @@ public class StrikeManager implements IMinecraft {
         return false;
     }
 
-    /** A TriggerBot hit with "Уступать AutoEat" switched off: it goes on while the player eats. */
+    /** A TriggerBot hit with "Yield To AutoEat" switched off: it goes on while the player eats. */
     private static boolean isTriggerThatKeepsHitting(StrikerConstructor.NEWAttackPerpetratorConfigurable config) {
         realclient.module.impl.combat.aura.TriggerBot trigger =
                 realclient.module.impl.combat.aura.TriggerBot.getInstance();

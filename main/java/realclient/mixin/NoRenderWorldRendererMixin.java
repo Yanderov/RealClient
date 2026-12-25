@@ -15,7 +15,7 @@ import realclient.module.impl.visuals.NoRender;
 public class NoRenderWorldRendererMixin {
    @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
    private void onRenderWeather(CallbackInfo ci) {
-      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Дождь")) {
+      if (RealClient.get.manager.get(NoRender.class).enable && NoRender.elements.get("Rain")) {
          ci.cancel();
       }
    }
@@ -31,7 +31,7 @@ public class NoRenderWorldRendererMixin {
    @Inject(method = "renderBlockEntities", at = @At("HEAD"), cancellable = true)
    private void realclient$onRenderBlockEntities(CallbackInfo ci) {
       NoRender nr = RealClient.get.manager.get(NoRender.class);
-      if (nr != null && nr.enable && NoRender.elements.get("Блок-сущности")) {
+      if (nr != null && nr.enable && NoRender.elements.get("Block Entities")) {
          ci.cancel();
       }
    }

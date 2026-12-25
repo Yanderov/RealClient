@@ -58,14 +58,14 @@ public abstract class HudElement {
     public static boolean isHudGlassShader() {
         Hud hud = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
                 ? null : realclient.RealClient.get.manager.get(Hud.class);
-        return hud != null && (hud.hudShader.is("Glass") || hud.hudShader.is("Искажение"));
+        return hud != null && (hud.hudShader.is("Glass") || hud.hudShader.is("Distortion"));
     }
 
     /** RealClient HUD shader type Рект: plain rects, no blur and no glass. */
     public static boolean isHudRectShader() {
         Hud hud = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
                 ? null : realclient.RealClient.get.manager.get(Hud.class);
-        return hud != null && hud.hudShader.is("Рект");
+        return hud != null && hud.hudShader.is("Rect");
     }
 
     /**

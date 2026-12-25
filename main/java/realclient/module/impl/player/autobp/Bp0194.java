@@ -145,7 +145,7 @@ public class Bp0194 {
                 if (string.contains("bought") && string.contains("item")) {
                     this.a();
                     this.f_8jWbH6UJRP = Bp0194.Kw_goto.IDLE;
-                    Bp0345.c("§aКуплено: §f" + this.f_IdL4oXZ8an);
+                    Bp0345.c("§aBought: §f" + this.f_IdL4oXZ8an);
                     if (this.f_7YtFg6Dngs != null) {
                         this.f_7YtFg6Dngs.run();
                     }
@@ -159,7 +159,7 @@ public class Bp0194 {
             this.a("error");
         } else {
             this.a();
-            Bp0345.c("§7Ищем на маркете: §f" + this.f_IdL4oXZ8an + " §7(баланс §f" + Bp0163.A() + "§7)");
+            Bp0345.c("§7Searching market: §f" + this.f_IdL4oXZ8an + " §7(balance §f" + Bp0163.A() + "§7)");
             Bp0345.C("/market search " + this.f_OneMDA2b2m);
             this.f_8jWbH6UJRP = Bp0194.Kw_goto.CLICK_LOT;
             this.f_fZs1VyvbJy = 0;

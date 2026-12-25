@@ -33,7 +33,7 @@ public final class SimpleArmorHudElement extends HudElement {
     private static final float ROW_TOP = 54f;
     private static final float TEXT_SIZE = 33.5f;
 
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
             "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
     private float boundsW = HEADER_W;

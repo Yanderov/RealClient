@@ -43,7 +43,7 @@ import realclient.utils.silentrot.staff.StaffVisibilityTracker.Finding;
  * (team-префиксам), сущностям рядом и недавним сообщениям чата, помечает спектаторов и скрытых. Результаты видны в
  * Staff List (HUD) и выгружаются командой .staffdebug.
  */
-@IModule(name = "StaffCheckerRW", description = "Проверка стаффа: таб, команды, сущности и недавние сообщения", category = Category.MISC, bind = -1)
+@IModule(name = "StaffCheckerRW", description = "Staff check: tab, commands, entities and recent messages", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class StaffCheckerRW extends SilentModule {
 

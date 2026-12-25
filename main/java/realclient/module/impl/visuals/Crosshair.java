@@ -14,20 +14,20 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.renderengine.render.Renderer2D;
 import realclient.utils.render.ColorUtil;
 
-@IModule(name = "Crosshair", description = "Заменяет обычный курсор на кастомный", category = Category.VISUALS, bind = -1)
+@IModule(name = "Crosshair", description = "Replaces the default cursor with a custom one", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Crosshair extends Module {
 
-    private final ModeSetting mode = new ModeSetting("Вид", "Orbs", "Orbs", "Classic", "Кругляшок");
-    private final BooleanSetting staticCrosshair = new BooleanSetting("Статический", false);
+    private final ModeSetting mode = new ModeSetting("View", "Orbs", "Orbs", "Classic", "Dot");
+    private final BooleanSetting staticCrosshair = new BooleanSetting("Static", false);
 
     private final BooleanSetting smooth = new BooleanSetting("Smoothness", false);
 
-    private final SliderSetting orbSize = (SliderSetting) new SliderSetting("Размер точки", 1.6, 0.6, 4.0, 0.1, false)
+    private final SliderSetting orbSize = (SliderSetting) new SliderSetting("Dot Size", 1.6, 0.6, 4.0, 0.1, false)
             .hidden(() -> !mode.is("Orbs"));
-    private final SliderSetting orbGlow = (SliderSetting) new SliderSetting("Радиус свечения", 4.5, 1.5, 12.0, 0.5, false)
+    private final SliderSetting orbGlow = (SliderSetting) new SliderSetting("Glow Radius", 4.5, 1.5, 12.0, 0.5, false)
             .hidden(() -> !mode.is("Orbs"));
-    private final SliderSetting orbIntensity = (SliderSetting) new SliderSetting("Интенсивность свечения", 0.7, 0.1, 1.0, 0.05, false)
+    private final SliderSetting orbIntensity = (SliderSetting) new SliderSetting("Glow Intensity", 0.7, 0.1, 1.0, 0.05, false)
             .hidden(() -> !mode.is("Orbs"));
 
     private float animationSize = 0.0f;
@@ -71,7 +71,7 @@ public class Crosshair extends Module {
             this.renderOrb(r, x, y, targetColor);
         } else if (mode.is("Classic") || mode.is("Класический")) {
             this.renderClassic(r, x, y, targetColor);
-        } else if (mode.is("Кругляшок")) {
+        } else if (mode.is("Dot")) {
             this.renderRing(r, x, y, themeColor);
         }
     }

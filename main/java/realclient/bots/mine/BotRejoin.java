@@ -39,7 +39,7 @@ public final class BotRejoin {
     private enum Kind { UNKNOWN, LITE_SPLIT, LITE, CLASSIC }
 
     private enum Group {
-        SOLO("Соло", 0), DUO("Дуо", 1), TRIO("Трио", 2), CLAN("Клан", 3), NONE("", -1);
+        SOLO("Solo", 0), DUO("Duo", 1), TRIO("Trio", 2), CLAN("Clan", 3), NONE("", -1);
 
         private final String title;
         private final int tabSlot;
@@ -109,7 +109,7 @@ public final class BotRejoin {
 
         if (holyWorld()) {
             if (this.kind == Kind.UNKNOWN) {
-                say("Неизвестный режим сервера!");
+                say("Unknown server mode!");
                 reset();
                 return;
             }
@@ -118,13 +118,13 @@ public final class BotRejoin {
                 return;
             }
             if (BLOCKED.contains(this.number)) {
-                say("Анархия #" + this.number + " с привязкой к аккаунту — не захожу");
+                say("Анархия #" + this.number + " account-bound — not joining");
                 reset();
                 return;
             }
         } else if (!funTime() && !spooky()) {
             if (!reallyWorld()) {
-                say("Этот сервер не поддерживается");
+                say("This server is not supported");
                 reset();
                 return;
             }
@@ -146,11 +146,11 @@ public final class BotRejoin {
         this.startedAt = now;
         mc.player.networkHandler.sendChatCommand("hub");
         this.active = true;
-        say("Перезахожу" + (this.number > 0 ? " on " + this.number : "") + "…");
+        say("Rejoining" + (this.number > 0 ? " on " + this.number : "") + "…");
     }
 
     public void stop() {
-        if (this.active) say("Остановлено");
+        if (this.active) say("Stopped");
         reset();
     }
 
@@ -178,7 +178,7 @@ public final class BotRejoin {
     }
 
     private void wrongNumber() {
-        say("Неверный номер сервера!");
+        say("Invalid server number!");
         reset();
     }
 
@@ -190,7 +190,7 @@ public final class BotRejoin {
     public void tick() {
         if (!this.active || mc.player == null || mc.world == null) return;
         if (System.currentTimeMillis() - this.startedAt > TIMEOUT) {
-            say("Не получилось зайти — время вышло");
+            say("Failed to join — timed out");
             reset();
             return;
         }
@@ -423,7 +423,7 @@ public final class BotRejoin {
             } else {
                 int tab = nextTab(menu);
                 if (tab == -1) {
-                    say("Лайт #" + this.number + " не найден в меню");
+                    say("Лайт #" + this.number + " not found in menu");
                     reset();
                 } else if (!this.tabClicked) {
                     if (canClick()) {

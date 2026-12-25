@@ -22,7 +22,7 @@ class CustomHandSwingPresetMathTest {
 
    @Test
    void identifiesOnlyTheImportedPresets() {
-      assertTrue(CustomHandSwingPresetMath.isSourcePreset("Боньк"));
-      assertTrue(CustomHandSwingPresetMath.isSourcePreset("Вращение 360°"));
+      assertTrue(CustomHandSwingPresetMath.isSourcePreset("Bonk"));
+      assertTrue(CustomHandSwingPresetMath.isSourcePreset("360° Spin"));
    }
 }

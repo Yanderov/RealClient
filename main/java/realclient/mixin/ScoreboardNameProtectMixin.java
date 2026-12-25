@@ -48,7 +48,7 @@ public abstract class ScoreboardNameProtectMixin {
 
         if (RealClient.isModInitialized() && RealClient.get.manager != null) {
             NoRender nr = RealClient.get.manager.get(NoRender.class);
-            if (nr != null && nr.enable && Boolean.TRUE.equals(NoRender.elements.get("Таблица"))) {
+            if (nr != null && nr.enable && Boolean.TRUE.equals(NoRender.elements.get("Scoreboard"))) {
                 ci.cancel();
                 return;
             }

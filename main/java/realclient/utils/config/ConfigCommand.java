@@ -132,7 +132,7 @@ public final class ConfigCommand implements Command {
                             ClientChat.ActionTone.NEUTRAL, "Insert save command")));
             Notifications.show(NotificationPreset.CONFIG_LOADED, name);
          } else {
-            throw new CommandException("Конфигурация '" + name + "' не найдена или не загрузилась");
+            throw new CommandException("Configuration '" + name + "' не найдена или не загрузилась");
          }
       } else {
          throw new CommandException("Укажите название конфигурации для загрузки");
@@ -170,7 +170,7 @@ public final class ConfigCommand implements Command {
             context.sendSuccess(Text.empty().append(ClientChat.muted("Config ")).append(ClientChat.theme(name)).append(ClientChat.muted(" removed")));
             Notifications.show(NotificationPreset.CONFIG_DELETED, name);
          } else {
-            throw new CommandException("Конфигурация '" + name + "' не найдена или не удалилась");
+            throw new CommandException("Configuration '" + name + "' не найдена или не удалилась");
          }
       } else {
          throw new CommandException("Укажите название конфигурации для удаления");
@@ -215,7 +215,7 @@ public final class ConfigCommand implements Command {
               .append(ClientChat.theme(dir.getAbsolutePath()))
               .append(ClientChat.actionGap())
               .append(ClientChat.openFileAction("open", dir, ClientChat.ActionTone.PRIMARY,
-                      "Открыть папку конфигураций"))
+                      "Open Configs Folder"))
               .append(ClientChat.actionGap())
               .append(ClientChat.copyAction("copy", dir.getAbsolutePath(), ClientChat.ActionTone.NEUTRAL,
                       "Copy folder path"));
@@ -284,7 +284,7 @@ public final class ConfigCommand implements Command {
       );
       commands.put("list", new CommandMetadata("list", ArgumentType.NONE, "Показать все сохранённые конфигурации"));
       commands.put("delete", new CommandMetadata("delete <name>", ArgumentType.EXISTING_CONFIG_NAME, "Удалить сохранённую конфигурацию"));
-      commands.put("dir", new CommandMetadata("dir", ArgumentType.NONE, "Открыть папку конфигураций"));
+      commands.put("dir", new CommandMetadata("dir", ArgumentType.NONE, "Open Configs Folder"));
       commands.put("reset", new CommandMetadata("reset", ArgumentType.NONE, "Отключить модули и сбросить настройки и HUD"));
       COMMAND_DEFINITIONS = Collections.unmodifiableMap(commands);
       SUB_COMMANDS = List.copyOf(COMMAND_DEFINITIONS.keySet());

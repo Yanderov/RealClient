@@ -6,13 +6,13 @@ import realclient.utils.render.math.animation.anim.util.Animation2;
 
 @Environment(EnvType.CLIENT)
 public enum Category {
-   COMBAT("Combat", "Битва", "Комбат, доминирование, уровень.", "b"),
-   PVE("PvE", "PvE", "Фарм, добыча и автоматика против мира.", "g"),
-   MOVEMENT("Movement", "Движение", "Движение, скорость, уверенность.", "c"),
-   VISUALS("Visuals", "Визуал", "Красота, стиль, уровень.", "f"),
-   PLAYER("Player", "Игрок", "Помощь, автоматность, удобство.", "e"),
-   MISC("Misc", "Утилиты", "Полезность, удобность, способность.", "w"),
-   DISPLAY("Display", "Дисплей", "Информация, стиль, кастомизация.", "p");
+   COMBAT("Combat", "Combat", "Combat, dominance, level.", "b"),
+   PVE("PvE", "PvE", "Farm, mining and world automation.", "g"),
+   MOVEMENT("Movement", "Movement", "Movement, speed, confidence.", "c"),
+   VISUALS("Visuals", "Visuals", "Beauty, style, level.", "f"),
+   PLAYER("Player", "Player", "Help, automation, convenience.", "e"),
+   MISC("Misc", "Misc", "Utility, convenience, capability.", "w"),
+   DISPLAY("Display", "Display", "Info, style, customization.", "p");
 
    private final String name;
    private final String russian_name;

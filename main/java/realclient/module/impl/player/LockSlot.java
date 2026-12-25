@@ -18,23 +18,23 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.MultiBooleanSetting;
 
-@IModule(name = "LockSlot", description = "Запрещает выбрасывать из выбранных слотов", category = Category.PLAYER, bind = -1)
+@IModule(name = "LockSlot", description = "Prevents dropping from selected slots", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class LockSlot extends Module {
-   private final BooleanSetting slot1 = new BooleanSetting("Слот 1", false);
-   private final BooleanSetting slot2 = new BooleanSetting("Слот 2", false);
-   private final BooleanSetting slot3 = new BooleanSetting("Слот 3", false);
-   private final BooleanSetting slot4 = new BooleanSetting("Слот 4", false);
-   private final BooleanSetting slot5 = new BooleanSetting("Слот 5", false);
-   private final BooleanSetting slot6 = new BooleanSetting("Слот 6", false);
-   private final BooleanSetting slot7 = new BooleanSetting("Слот 7", false);
-   private final BooleanSetting slot8 = new BooleanSetting("Слот 8", false);
-   private final BooleanSetting slot9 = new BooleanSetting("Слот 9", false);
+   private final BooleanSetting slot1 = new BooleanSetting("Slot 1", false);
+   private final BooleanSetting slot2 = new BooleanSetting("Slot 2", false);
+   private final BooleanSetting slot3 = new BooleanSetting("Slot 3", false);
+   private final BooleanSetting slot4 = new BooleanSetting("Slot 4", false);
+   private final BooleanSetting slot5 = new BooleanSetting("Slot 5", false);
+   private final BooleanSetting slot6 = new BooleanSetting("Slot 6", false);
+   private final BooleanSetting slot7 = new BooleanSetting("Slot 7", false);
+   private final BooleanSetting slot8 = new BooleanSetting("Slot 8", false);
+   private final BooleanSetting slot9 = new BooleanSetting("Slot 9", false);
    private final MultiBooleanSetting lockedSlots = new MultiBooleanSetting(
          "Не выбрасывать",
          slot1, slot2, slot3, slot4, slot5, slot6, slot7, slot8, slot9
    );
-   private final BooleanSetting protectSword = new BooleanSetting("Не выбрасывать меч", true);
+   private final BooleanSetting protectSword = new BooleanSetting("Don't Drop Sword", true);
 
    private static LockSlot instance;
 

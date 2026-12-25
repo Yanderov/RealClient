@@ -13,10 +13,10 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.BooleanSetting;
 
 /** Dimasik AutoFix: after PvP mode ends (anti-relog message), runs /fix all plus optional /heal or /feed (mutually exclusive). */
-@IModule(name = "AutoFix", description = "Чинит предметы после окончания PVP режима", category = Category.MISC, bind = -1)
+@IModule(name = "AutoFix", description = "Repairs items after PvP mode ends", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoFix extends Module {
-    private final BooleanSetting pisatHeal = new BooleanSetting("Писать /heal", false) {
+    private final BooleanSetting pisatHeal = new BooleanSetting("Send /heal", false) {
         @Override
         public void set(boolean flag) {
             super.set(flag);
@@ -25,7 +25,7 @@ public final class AutoFix extends Module {
             }
         }
     };
-    private final BooleanSetting pisatFeed = new BooleanSetting("Писать /feed", false) {
+    private final BooleanSetting pisatFeed = new BooleanSetting("Send /feed", false) {
         @Override
         public void set(boolean flag) {
             super.set(flag);

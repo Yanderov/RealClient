@@ -14,7 +14,7 @@ import realclient.module.api.setting.impl.MultiBooleanSetting;
  * One switch for the client-styled vanilla UI: chat, tab, inventories/containers, buttons and hotbar.
  * Every element and its animation can be turned on or off separately.
  */
-@IModule(name = "Beautify", description = "Стиль клиента для чата, таба, инвентаря и хотбара", category = Category.VISUALS, bind = -1)
+@IModule(name = "Beautify", description = "Client style for chat, tab, inventory and hotbar", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Beautify extends Module {
     private static Beautify instance;
@@ -22,26 +22,26 @@ public final class Beautify extends Module {
     /** True while a styled container screen draws its background: vanilla container textures are skipped. */
     public static boolean suppressContainerTextures;
 
-    private static final BooleanSetting CHAT = new BooleanSetting("Чат", true);
-    private static final BooleanSetting TAB = new BooleanSetting("Таб", true);
-    private static final BooleanSetting INVENTORY = new BooleanSetting("Инвентарь и контейнеры", true);
-    private static final BooleanSetting BUTTONS = new BooleanSetting("Кнопки", true);
-    private static final BooleanSetting HOTBAR = new BooleanSetting("Хотбар", true);
+    private static final BooleanSetting CHAT = new BooleanSetting("Chat", true);
+    private static final BooleanSetting TAB = new BooleanSetting("Tab", true);
+    private static final BooleanSetting INVENTORY = new BooleanSetting("Inventory And Containers", true);
+    private static final BooleanSetting BUTTONS = new BooleanSetting("Buttons", true);
+    private static final BooleanSetting HOTBAR = new BooleanSetting("Hotbar", true);
     public static final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
             CHAT, TAB, INVENTORY, BUTTONS, HOTBAR);
 
-    private static final BooleanSetting ANIM_CHAT = new BooleanSetting("Чат", true);
-    private static final BooleanSetting ANIM_TAB = new BooleanSetting("Таб", true);
-    private static final BooleanSetting ANIM_INVENTORY = new BooleanSetting("Инвентарь", true);
-    public static final MultiBooleanSetting animations = new MultiBooleanSetting("Анимации",
+    private static final BooleanSetting ANIM_CHAT = new BooleanSetting("Chat", true);
+    private static final BooleanSetting ANIM_TAB = new BooleanSetting("Tab", true);
+    private static final BooleanSetting ANIM_INVENTORY = new BooleanSetting("Inventory", true);
+    public static final MultiBooleanSetting animations = new MultiBooleanSetting("Animations",
             ANIM_CHAT, ANIM_TAB, ANIM_INVENTORY);
 
     /** Panel surface for Beautify-drawn screens: classic blur or glass. */
     public static final ModeSetting shader = new ModeSetting("Shader", "Blur", "Blur", "Glass");
 
-    private static final BooleanSetting CUSTOM_FONT = new BooleanSetting("Кастомный шрифт", true)
+    private static final BooleanSetting CUSTOM_FONT = new BooleanSetting("Custom Font", true)
             .description("Выключено - клиент использует стандартный шрифт Minecraft");
-    private static final BooleanSetting CHAT_TYPING_SOUND = new BooleanSetting("Звук ввода в чате", true);
+    private static final BooleanSetting CHAT_TYPING_SOUND = new BooleanSetting("Chat Input Sound", true);
     private static final realclient.module.api.setting.impl.BindSettings HISTORY_KEY =
             new realclient.module.api.setting.impl.BindSettings("Окно истории чата", -1);
     private boolean historyKeyDown;

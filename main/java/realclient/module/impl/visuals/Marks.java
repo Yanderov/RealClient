@@ -43,7 +43,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * before and mirrors them to the server, and renders friends' server marks that do
  * not expire locally.
  */
-@IModule(name = "Marks", description = "Метки в точке взгляда для пати (синхронизация с сайтом)", category = Category.VISUALS, bind = -1)
+@IModule(name = "Marks", description = "Party marks at look point (website sync)", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Marks extends Module {
 
@@ -61,13 +61,13 @@ public class Marks extends Module {
    private static final List<Marker> MARKERS = new CopyOnWriteArrayList<>();
 
    public final BindSettings key = new BindSettings("Кнопка метки", -1);
-   public final ModeSetting mode = new ModeSetting("Mode", "Круг", "Круг", "Просто");
-   public final SliderSetting lifetime = new SliderSetting("Время жизни (сек)", 15.0, 2.0, 120.0, 1.0);
-   public final SliderSetting size = new SliderSetting("Размер иконки", 30.0, 12.0, 72.0, 1.0);
-   public final SliderSetting maxRange = new SliderSetting("Дальность", 200.0, 16.0, 512.0, 1.0);
-   public final SliderSetting volume = new SliderSetting("Громкость звука", 100.0, 0.0, 100.0, 1.0);
-   public final BooleanSetting sound = new BooleanSetting("Звук", true);
-   public final BooleanSetting showCoords = new BooleanSetting("Координаты", true);
+   public final ModeSetting mode = new ModeSetting("Mode", "Circle", "Circle", "Plain");
+   public final SliderSetting lifetime = new SliderSetting("Lifetime (sec)", 15.0, 2.0, 120.0, 1.0);
+   public final SliderSetting size = new SliderSetting("Icon Size", 30.0, 12.0, 72.0, 1.0);
+   public final SliderSetting maxRange = new SliderSetting("Range", 200.0, 16.0, 512.0, 1.0);
+   public final SliderSetting volume = new SliderSetting("Sound Volume", 100.0, 0.0, 100.0, 1.0);
+   public final BooleanSetting sound = new BooleanSetting("Sound", true);
+   public final BooleanSetting showCoords = new BooleanSetting("Coordinates", true);
 
    private boolean wasDown = false;
 
@@ -84,30 +84,30 @@ public class Marks extends Module {
    private String wheelDim = "";
 
    public final realclient.module.api.setting.impl.StringSetting serverUrl =
-         new realclient.module.api.setting.impl.StringSetting("Адрес сайта", "https://yanderov.lol", 64);
+         new realclient.module.api.setting.impl.StringSetting("Website Address", "https://yanderov.lol", 64);
    public final realclient.module.api.setting.impl.StringSetting accountUser =
-         new realclient.module.api.setting.impl.StringSetting("Аккаунт (сайт)", "", 24);
+         new realclient.module.api.setting.impl.StringSetting("Account (site)", "", 24);
    public final realclient.module.api.setting.impl.StringSetting accountPass =
-         new realclient.module.api.setting.impl.StringSetting("Пароль (сайт)", "", 128);
+         new realclient.module.api.setting.impl.StringSetting("Password (site)", "", 128);
    public final realclient.module.api.setting.impl.StringSetting accountToken =
-         new realclient.module.api.setting.impl.StringSetting("Токен аккаунта", "", 64).hidden(() -> true);
-   public final BooleanSetting syncEnabled = new BooleanSetting("Синхронизация с сайтом", true);
-   public final BooleanSetting onlyFriends = new BooleanSetting("Только друзья", false)
+         new realclient.module.api.setting.impl.StringSetting("Account Token", "", 64).hidden(() -> true);
+   public final BooleanSetting syncEnabled = new BooleanSetting("Website Sync", true);
+   public final BooleanSetting onlyFriends = new BooleanSetting("Friends Only", false)
          .description("Скрывает чужие метки, если автора нет в локальном списке друзей");
-   public final BooleanSetting showOwnMarks = new BooleanSetting("Свои метки с сайта", false)
+   public final BooleanSetting showOwnMarks = new BooleanSetting("Own Marks From Site", false)
          .description("Показывать также свои серверные метки как постоянные (созданные с другого ПК)");
-   public final SliderSetting maxDistance = new SliderSetting("Дальность меток (0-без лимита)", 0.0, 0.0, 512.0, 16.0);
-   public final BooleanSetting notifySync = new BooleanSetting("Уведомления синхронизации", false);
-   public final SliderSetting syncInterval = new SliderSetting("Интервал синхронизации (сек)", 15.0, 5.0, 120.0, 5.0)
+   public final SliderSetting maxDistance = new SliderSetting("Mark Range (0 = unlimited)", 0.0, 0.0, 512.0, 16.0);
+   public final BooleanSetting notifySync = new BooleanSetting("Sync Notifications", false);
+   public final SliderSetting syncInterval = new SliderSetting("Sync Interval (sec)", 15.0, 5.0, 120.0, 5.0)
          .hidden(() -> !syncEnabled.get());
    public final realclient.module.api.setting.impl.StringSetting friendName =
-         new realclient.module.api.setting.impl.StringSetting("Друг (аккаунт сайта)", "", 24);
+         new realclient.module.api.setting.impl.StringSetting("Friend (site account)", "", 24);
    public final realclient.module.api.setting.impl.ButtonSetting loginButton =
-         new realclient.module.api.setting.impl.ButtonSetting("Войти / Регистрация", this::loginOrRegisterAsync);
+         new realclient.module.api.setting.impl.ButtonSetting("Login / Register", this::loginOrRegisterAsync);
    public final realclient.module.api.setting.impl.ButtonSetting addFriendButton =
-         new realclient.module.api.setting.impl.ButtonSetting("Добавить друга", this::addFriendAsync);
+         new realclient.module.api.setting.impl.ButtonSetting("Add Friend", this::addFriendAsync);
    public final realclient.module.api.setting.impl.ButtonSetting syncNowButton =
-         new realclient.module.api.setting.impl.ButtonSetting("Синхронизировать сейчас", () -> syncNowAsync(true));
+         new realclient.module.api.setting.impl.ButtonSetting("Sync Now", () -> syncNowAsync(true));
    public final realclient.module.api.setting.impl.ButtonSetting openMenuButton =
          new realclient.module.api.setting.impl.ButtonSetting("Open Menu", () -> {
             if (mc != null) mc.setScreen(new MarksScreen(this));
@@ -182,7 +182,7 @@ public class Marks extends Module {
 
       if (mc.player == null || mc.world == null) return;
 
-      if (mode.is("Круг")) {
+      if (mode.is("Circle")) {
          if (pressed && mc.currentScreen == null) {
             openWheel();
          } else if (released && wheelOpen) {

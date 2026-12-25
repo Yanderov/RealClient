@@ -1,7 +1,7 @@
 package realclient.module.impl.misc;
 
 public enum WaylandStage {
-    NONE("Без ошибки", ""),
+    NONE("No Error", ""),
     WAYLAND("Wayland", "Wayland login screen is not supported"),
     NO_DISPLAYS("Нет дисплеев", "No displays"),
     REJECTED("Подключение запрещено", "Connection not allowed"),

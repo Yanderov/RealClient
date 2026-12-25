@@ -18,7 +18,7 @@ import realclient.utils.silentrot.combat.CombatItemUse;
  * silent rotation to full pitch down + use packet with the same angles,
  * rotation restored after the next movement packet.
  */
-@IModule(name = "WindCharge", description = "Бросает заряд ветра под себя по бинду", category = Category.PLAYER, bind = -1)
+@IModule(name = "WindCharge", description = "Throws a wind charge under yourself by bind", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class WindCharge extends Module {
 

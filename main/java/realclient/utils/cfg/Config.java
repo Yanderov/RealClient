@@ -87,8 +87,8 @@ public final class Config implements ConfigUpdater {
          JsonObject modulesObject = object.getAsJsonObject("Features");
          migrateAutoTotemHealth(modulesObject);
          migrateRenamedModule(modulesObject, "Hud", "Interface");
-         migrateRenamedModule(modulesObject, "Ивенты", "Events");
-         migrateRenamedHudElement(modulesObject, "Ивенты", "Events");
+         migrateRenamedModule(modulesObject, "Events", "Events");
+         migrateRenamedHudElement(modulesObject, "Events", "Events");
          migrateRenamedModule(modulesObject, "Tags", "NameTag");
          migrateRenamedModule(modulesObject, "NEW Attackaura", "Aura");
          migrateRenamedModule(modulesObject, "NEW Aimassist", "Aimassist");
@@ -97,7 +97,7 @@ public final class Config implements ConfigUpdater {
          migrateRenamedModule(modulesObject, "Click Action", "ClickHelper");
          migrateRenamedModule(modulesObject, "Click Action donor", "ClickHelper");
          migrateRenamedModule(modulesObject, "Crit - No Delay", "NoDelay");
-          // NoJumpDelay was merged into NoDelay (its "Прыжки" toggle): carry the enable over, then drop the old key.
+          // NoJumpDelay was merged into NoDelay (its "Jumps" toggle): carry the enable over, then drop the old key.
           if (modulesObject.has("NoJumpDelay") && modulesObject.get("NoJumpDelay").isJsonObject()) {
              JsonObject oldJump = modulesObject.getAsJsonObject("NoJumpDelay");
              boolean wasEnabled = oldJump.has("enable") && oldJump.get("enable").getAsBoolean();

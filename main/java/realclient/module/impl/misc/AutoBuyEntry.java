@@ -254,11 +254,11 @@ final class AutoBuyEntry {
         if (this.stage != Stage.IDLE && time >= this.elapsedMs) {
             String text = switch (this.stage) {
                 case IDLE -> null;
-                case OPEN, READ -> "Не удалось открыть список своих лотов (/ah my)";
-                case RECEIVE -> this.enabled && !this.running ? "Снятый лот не поступил в инвентарь" : null;
-                case EQUIP -> "Предмет получен, но не удалось взять его в руку";
-                case SELL -> "Предмет в руке не подтверждён, команда продажи не отправлена";
-                case CONFIRM -> "Нет ответа на /ah sell, проверьте /ah my";
+                case OPEN, READ -> "Could not open your lots list (/ah my)";
+                case RECEIVE -> this.enabled && !this.running ? "Removed lot did not reach inventory" : null;
+                case EQUIP -> "Item received but could not be held";
+                case SELL -> "Held item not confirmed, sell command not sent";
+                case CONFIRM -> "No reply to /ah sell, check /ah my";
             };
             if (text != null) {
                 mc.inGameHud.getChatHud().addMessage(Text.literal("AutoBuy: " + text));

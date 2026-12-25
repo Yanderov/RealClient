@@ -27,7 +27,7 @@ final class UseTrackerNametagIntegrationTest {
     void nametagOwnsTogglePlacementAndStyleSpecificRendering() throws Exception {
         String source = Files.readString(NAMETAGS);
 
-        assertTrue(source.contains("new BooleanSetting(\"Эффекты зелий\", true)"));
+        assertTrue(source.contains("new BooleanSetting(\"Potion Effects\", true)"));
         assertTrue(source.contains("tag.potionEffects.addAll(UseTracker.getTrackedPotionEffects"));
 
         String normal = methodBody(source, "private void drawZxPotionEffects");

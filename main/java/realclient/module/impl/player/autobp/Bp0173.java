@@ -271,7 +271,7 @@ public class Bp0173 {
                 this.a("Stuck — re-enable");
                 return true;
             } else {
-                Bp0345.c("§7Завис на шаге §f" + this.f_QOWm0Sy1E6.name() + "§7 — закрываем меню и повторяем");
+                Bp0345.c("§7Stuck at step §f" + this.f_QOWm0Sy1E6.name() + "§7 — closing menu and retrying");
                 this.f_7F4bC2nvzO = false;
                 this.c();
                 this.G();
@@ -471,7 +471,7 @@ public class Bp0173 {
                 long var7 = Bp0271.b(var6);
                 if (var7 >= 0L) {
                     long var9 = Bp0271.a(var6);
-                    Bp0345.c("§7Баланс §f" + Bp0163.A() + "§7 < §f" + (var9 > 0L ? var9 : "?") + "§7 — продаём лишнее");
+                    Bp0345.c("§7Balance §f" + Bp0163.A() + "§7 < §f" + (var9 > 0L ? var9 : "?") + "§7 — selling surplus");
                     this.a(Math.max(var7, 1L), kw_goto);
                     return true;
                 }
@@ -596,7 +596,7 @@ public class Bp0173 {
                             int var2 = Bp0271.B(string);
                             if (var2 > 0) {
                                 this.f_UwwsxpUUl1 = var2 + 1;
-                                Bp0345.c("§7Лимит цены стекла — выставляем по §f" + var2);
+                                Bp0345.c("§7Glass price limit — listing at §f" + var2);
                                 this.f_QOWm0Sy1E6 = Bp0173.Kw_goto.SELL_GLASS;
                                 this.f_Qt1HLNEQAL = 1;
                                 return;
@@ -618,7 +618,7 @@ public class Bp0173 {
                         );
                     } else if (this.f_QOWm0Sy1E6 == Bp0173.Kw_goto.WAIT_BUY_PEARL) {
                         if (Bp0022.a(string)) {
-                            Bp0345.c("§7Лот купили раньше — ищем заново");
+                            Bp0345.c("§7Lot bought first — searching again");
                             this.f_7F4bC2nvzO = false;
                             this.c();
                             this.G();
@@ -641,7 +641,7 @@ public class Bp0173 {
                     } else {
                         if (this.f_QOWm0Sy1E6 == Bp0173.Kw_goto.WAIT_BUY_POWDER) {
                             if (Bp0022.a(string)) {
-                                Bp0345.c("§7Лот купили раньше — ищем заново");
+                                Bp0345.c("§7Lot bought first — searching again");
                                 this.f_7F4bC2nvzO = false;
                                 this.c();
                                 this.G();
@@ -750,7 +750,7 @@ public class Bp0173 {
         this.f_7F4bC2nvzO = false;
         this.f_8HQvF7zX6z = kw_goto;
         Bp0470.a();
-        Bp0345.c("§7Инв полный — освобождаем слот");
+        Bp0345.c("§7Inventory full — freeing slot");
         this.f_QOWm0Sy1E6 = Bp0173.Kw_goto.ENSURE_BUY_SPACE;
         this.f_Qt1HLNEQAL = 2;
     }
@@ -921,7 +921,7 @@ public class Bp0173 {
 
                             this.f_UwwsxpUUl1 = this.B(MinecraftClient.getInstance().player.currentScreenHandler.slots.get(var2).getStack());
                             if (this.f_UwwsxpUUl1 <= 1) {
-                                this.a("Не прочитал цену стекла");
+                                this.a("Could not read glass price");
                                 return;
                             }
 
@@ -956,7 +956,7 @@ public class Bp0173 {
                             }
 
                             this.c();
-                            Bp0345.c("§7Жемчуг §f" + Bp0470.A(Items.ENDER_PEARL) + "§7/§f1§7 — докуем §f" + this.a());
+                            Bp0345.c("§7Pearl §f" + Bp0470.A(Items.ENDER_PEARL) + "§7/§f1§7 — buying more §f" + this.a());
                             Bp0345.C("/market search эндер");
                             this.f_QOWm0Sy1E6 = Bp0173.Kw_goto.CLICK_PEARL;
                             this.f_Qt1HLNEQAL = 1;
@@ -968,8 +968,8 @@ public class Bp0173 {
                             }
 
                             if (!Bp0470.b()) {
-                                Bp0345.c("§cНет места в инвентаре для покупки");
-                                this.a("Инвентарь полон");
+                                Bp0345.c("§cNo inventory space for purchase");
+                                this.a("Inventory full");
                                 return;
                             }
 
@@ -1056,7 +1056,7 @@ public class Bp0173 {
                             }
 
                             if (Bp0470.a(Items.BLAZE_ROD, 1)) {
-                                Bp0345.c("§7Крафтим порошок из огненного стержня");
+                                Bp0345.c("§7Crafting powder from blaze rod");
                                 this.f_1QA0FQzR5B = 0;
                                 this.f_QOWm0Sy1E6 = Bp0173.Kw_goto.CRAFT_POWDER_OPEN;
                                 this.f_Qt1HLNEQAL = 2;
@@ -1066,10 +1066,10 @@ public class Bp0173 {
                             this.c();
                             this.f_UUVzlHkY5s = 0;
                             if (this.f_f71tv1nkkw) {
-                                Bp0345.c("§7Покупаем огненный стержень на порошок");
+                                Bp0345.c("§7Buying blaze rod for powder");
                                 Bp0345.C("/market search огненный стержень");
                             } else {
-                                Bp0345.c("§7Порошок §f" + Bp0470.A(Items.BLAZE_POWDER) + "§7/§f1§7 — докуем §f" + this.h());
+                                Bp0345.c("§7Powder §f" + Bp0470.A(Items.BLAZE_POWDER) + "§7/§f1§7 — buying more §f" + this.h());
                                 Bp0345.C("/market search огненный порошок");
                             }
 
@@ -1087,7 +1087,7 @@ public class Bp0173 {
                                 if (++this.f_UUVzlHkY5s >= 8) {
                                     this.G();
                                     if (!this.f_f71tv1nkkw) {
-                                        Bp0345.c("§7Порошка нет на маркете — берём огненный стержень");
+                                        Bp0345.c("§7No powder on market — taking blaze rod");
                                         this.f_f71tv1nkkw = true;
                                         this.f_QOWm0Sy1E6 = Bp0173.Kw_goto.SEARCH_POWDER;
                                         this.f_Qt1HLNEQAL = 2;
@@ -1216,7 +1216,7 @@ public class Bp0173 {
                             }
 
                             if (!this.j()) {
-                                this.a("Нет жемчуга или порошка");
+                                this.a("No pearl or powder");
                                 return;
                             }
 
@@ -1290,7 +1290,7 @@ public class Bp0173 {
                             }
 
                             if (!this.I()) {
-                                this.a("Нет жемчуга или порошка");
+                                this.a("No pearl or powder");
                                 return;
                             }
 
@@ -1433,10 +1433,10 @@ public class Bp0173 {
     public boolean l() {
         this.f_H6fJt6kYBg--;
         if (this.f_H6fJt6kYBg > 0) {
-            Bp0345.c("§aКвест выполнен §7— Глаза эндера §8(ещё " + this.f_H6fJt6kYBg + ", продолжаем крафт)");
+            Bp0345.c("§aQuest done §7— Eyes of Ender §8(still" + this.f_H6fJt6kYBg + ", продолжаем крафт)");
             return false;
         } else {
-            Bp0345.c("§aКвест выполнен §7— Глаза эндера");
+            Bp0345.c("§aQuest done §7— Eyes of Ender");
             return true;
         }
     }

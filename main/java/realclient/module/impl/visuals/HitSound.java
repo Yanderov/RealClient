@@ -24,7 +24,7 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "HitSound", description = "Звук при ударе", category = Category.VISUALS, bind = -1)
+@IModule(name = "HitSound", description = "Hit Sound", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class HitSound extends Module {
 
@@ -94,19 +94,19 @@ public class HitSound extends Module {
         return modes.toArray(new String[0]);
     }
 
-    public final ModeSetting type = new ModeSetting("Тип звука", "Moan", hitSoundModes());
-    public final SliderSetting volume = new SliderSetting("Громкость", 80.0, 0.0, 100.0, 1.0);
+    public final ModeSetting type = new ModeSetting("Sound Type", "Moan", hitSoundModes());
+    public final SliderSetting volume = new SliderSetting("Volume", 80.0, 0.0, 100.0, 1.0);
 
-    public final BooleanSetting killSoundEnabled = new BooleanSetting("Звук убийства", true);
-    public final ModeSetting killSoundType = new ModeSetting("Тип звука убийства",
+    public final BooleanSetting killSoundEnabled = new BooleanSetting("Kill Sound", true);
+    public final ModeSetting killSoundType = new ModeSetting("Kill Sound Type",
             "Kolokolnia", "Kolokolnia", "Lego", "Metal Pipe", "Random")
             .hidden(() -> !killSoundEnabled.get());
-    public final SliderSetting killVolume = new SliderSetting("Громкость убийства", 80.0, 0.0, 100.0, 1.0)
+    public final SliderSetting killVolume = new SliderSetting("Kill Volume", 80.0, 0.0, 100.0, 1.0)
             .hidden(() -> !killSoundEnabled.get());
 
-    public final BooleanSetting enemyTotemVoice = new BooleanSetting("Озвучка снесения тотема", true);
-    public final BooleanSetting selfTotemVoice = new BooleanSetting("Озвучка потери тотема", true);
-    public final SliderSetting totemVolume = new SliderSetting("Громкость тотема", 90.0, 0.0, 100.0, 1.0);
+    public final BooleanSetting enemyTotemVoice = new BooleanSetting("Totem Break Sound", true);
+    public final BooleanSetting selfTotemVoice = new BooleanSetting("Totem Loss Sound", true);
+    public final SliderSetting totemVolume = new SliderSetting("Totem Volume", 90.0, 0.0, 100.0, 1.0);
 
     private int moanIndex = 1;
     private UUID lastAttackedPlayerId;

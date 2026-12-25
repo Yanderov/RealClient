@@ -107,22 +107,22 @@ import realclient.mixin.ItemCooldownManagerEntryAccessor;
  * AutoMace ported from Dimasik client (com.dimasik.module.combat.AutoMaceModule, Mojang mappings).
  * Standalone module; RageWidget slot state machine is inlined as a nested class below.
  */
-@IModule(name = "AutoMace", description = "Автоматически берёт булаву и наносит удар в падении", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoMace", description = "Automatically takes a mace and hits while falling", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AutoMace extends Module {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private final SliderSetting minHeight = new SliderSetting("Мин. высота", 1.5, 1.5, 10.0, 0.1);
+    private final SliderSetting minHeight = new SliderSetting("Min Height", 1.5, 1.5, 10.0, 0.1);
     private final SliderSetting distance = new SliderSetting("Distance", 3.0, 2.0, 4.5, 0.1);
-    private final SliderSetting tikiDoUdara = new SliderSetting("Тики до удара", 0.0, 0.0, 15.0, 1.0);
-    private final SliderSetting tikiDoVozvrata = new SliderSetting("Тики до возврата", 3.0, 1.0, 10.0, 1.0);
+    private final SliderSetting tikiDoUdara = new SliderSetting("Ticks Before Hit", 0.0, 0.0, 15.0, 1.0);
+    private final SliderSetting tikiDoVozvrata = new SliderSetting("Ticks Before Return", 3.0, 1.0, 10.0, 1.0);
     private final SliderSetting delay = new SliderSetting("Delay", 0.0, 0.0, 5.0, 0.1);
-    private final BooleanSetting onlySAttackaura = new BooleanSetting("Только с AttackAura", false);
-    private final BooleanSetting autoHit = new BooleanSetting("Авто удар", true);
-    private final BooleanSetting breakShield = new BooleanSetting("Ломать щит", true);
-    private final BooleanSetting swapNagrudnika = new BooleanSetting("Свап нагрудника", false);
-    private final SliderSetting predsvapNagrudnika = new SliderSetting("Предсвап нагрудника", 7.0, 2.0, 12.0, 1.0).hidden(() -> !this.swapNagrudnika.get());
-    private final BooleanSetting otladka = new BooleanSetting("Отладка", false);
+    private final BooleanSetting onlySAttackaura = new BooleanSetting("Only With AttackAura", false);
+    private final BooleanSetting autoHit = new BooleanSetting("Auto Hit", true);
+    private final BooleanSetting breakShield = new BooleanSetting("Break Shield", true);
+    private final BooleanSetting swapNagrudnika = new BooleanSetting("Chestplate Swap", false);
+    private final SliderSetting predsvapNagrudnika = new SliderSetting("Chestplate Pre-Swap", 7.0, 2.0, 12.0, 1.0).hidden(() -> !this.swapNagrudnika.get());
+    private final BooleanSetting otladka = new BooleanSetting("Debug", false);
     private final RageWidget rageWidget = new RageWidget();
     private Mode mode = Mode.NONE;
     private LivingEntity entity;

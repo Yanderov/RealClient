@@ -34,7 +34,7 @@ final class BotConnector {
                 Optional<InetSocketAddress> resolved =
                         AllowedAddressResolver.DEFAULT.resolve(address).map(Address::getInetSocketAddress);
                 if (resolved.isEmpty()) {
-                    fail(session, "Сервер не найден: " + ip);
+                    fail(session, "Server not found: " + ip);
                     return;
                 }
                 ClientConnection connection = new ClientConnection(NetworkSide.CLIENTBOUND);
@@ -55,7 +55,7 @@ final class BotConnector {
                 connection.send(new LoginHelloC2SPacket(profile.name(), profile.id()));
                 session.setConnection(connection);
             } catch (Exception error) {
-                fail(session, "Ошибка подключения: " + error.getMessage());
+                fail(session, "Connection error: " + error.getMessage());
             }
         }, "Bot-Connector-" + session.name());
         thread.setDaemon(true);

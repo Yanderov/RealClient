@@ -58,9 +58,9 @@ public final class KeyFinderNuzhenFlyState {
         this.state = State.NONE;
         this.text = "";
         if (player == null || level == null) {
-            return this.isTextValid("нет игрока или мира");
+            return this.isTextValid("No player or world");
         } else if (!player.getAbilities().allowFlying) {
-            return this.isTextValid("нужен /fly");
+            return this.isTextValid("/fly required");
         } else {
             double scale = level.getBottomY() - player.getDimensions(EntityPose.STANDING).height() - 0.05;
             if (!(player.getY() - scale > 190.0) && !(delta - scale > 190.0)) {
@@ -236,7 +236,7 @@ public final class KeyFinderNuzhenFlyState {
         if (!player.getAbilities().allowFlying) {
             this.stage = Stage.IDLE;
             this.state = State.FAILED;
-            this.text = "нужен /fly";
+            this.text = "/fly required";
         } else {
             processPlayer(player);
             this.vec = player.getEntityPos();
@@ -366,7 +366,7 @@ public final class KeyFinderNuzhenFlyState {
             } else {
                 this.stage = Stage.IDLE;
                 this.state = State.FAILED;
-                this.text = "нет игрока или мира";
+                this.text = "No player or world";
             }
         }
     }

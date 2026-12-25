@@ -17,7 +17,7 @@ public class NoRenderItemStackGlintMixin {
     private void realclient$hideGlint(CallbackInfoReturnable<Boolean> cir) {
         if (!RealClient.isModInitialized()) return;
         NoRender nr = RealClient.get.manager.get(NoRender.class);
-        if (nr != null && nr.enable && NoRender.elements.get("Блеск зачарования")) {
+        if (nr != null && nr.enable && NoRender.elements.get("Enchantment Glint")) {
             cir.setReturnValue(false);
         }
     }

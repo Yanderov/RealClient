@@ -103,7 +103,7 @@ public final class ConfigCommandSuggestions implements CommandSuggestionProvider
       List<CommandSuggestions.SuggestionEntry> entries = new ArrayList<>();
 
       for (String alias : aliases) {
-         entries.add(new CommandSuggestions.SuggestionEntry(alias, "Алиас команды конфигурации", alias.substring(1), false));
+         entries.add(new CommandSuggestions.SuggestionEntry(alias, "Config command alias", alias.substring(1), false));
       }
 
       return entries;
@@ -116,7 +116,7 @@ public final class ConfigCommandSuggestions implements CommandSuggestionProvider
       for (String alias : aliases) {
          if (alias.startsWith(partialInput)) {
             String completion = alias.substring(partialInput.length());
-            entries.add(new CommandSuggestions.SuggestionEntry(alias, "Алиас команды конфигурации", completion, false));
+            entries.add(new CommandSuggestions.SuggestionEntry(alias, "Config command alias", completion, false));
          }
       }
 
@@ -174,7 +174,7 @@ public final class ConfigCommandSuggestions implements CommandSuggestionProvider
 
    private static List<CommandSuggestions.SuggestionEntry> buildNewConfigNameEntry(String partialArgument) {
       return partialArgument.isEmpty()
-         ? List.of(new CommandSuggestions.SuggestionEntry("название", "", null, false))
+         ? List.of(new CommandSuggestions.SuggestionEntry("name", "", null, false))
          : List.of();
    }
 
@@ -200,7 +200,7 @@ public final class ConfigCommandSuggestions implements CommandSuggestionProvider
 
          if (configNames.isEmpty()) {
             return partialArgument.isEmpty()
-               ? List.of(new CommandSuggestions.SuggestionEntry("название", "", null, false))
+               ? List.of(new CommandSuggestions.SuggestionEntry("name", "", null, false))
                : List.of();
          } else {
             String normalizedPartial = partialArgument.toLowerCase(Locale.ROOT);

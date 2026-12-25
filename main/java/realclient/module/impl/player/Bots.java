@@ -19,21 +19,21 @@ import realclient.module.api.setting.impl.SliderSetting;
  * SantaClient's bots: extra accounts that live inside the running game. Each one can be watched, controlled from
  * the keyboard ("Играть"), sent messages from the menu and set to mine on its own.
  */
-@IModule(name = "Bots", description = "Управление ботами", category = Category.PVE, bind = -1)
+@IModule(name = "Bots", description = "Bot Control", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Bots extends Module {
     private static Bots instance;
 
-    private final ButtonSetting open = new ButtonSetting("Открыть меню", Bots::openMenu);
-    private final SliderSetting maxBots = new SliderSetting("Макс. ботов", 5.0, 1.0, 15.0, 1.0);
-    private final BooleanSetting chat = new BooleanSetting("Чат ботов в чат", false);
-    private final BooleanSetting autoMine = new BooleanSetting("AutoMine у ботов", false);
-    private final SliderSetting first = (SliderSetting) new SliderSetting("Первая анархия", 1.0, 1.0, 60.0, 1.0)
+    private final ButtonSetting open = new ButtonSetting("Open Menu", Bots::openMenu);
+    private final SliderSetting maxBots = new SliderSetting("Max Bots", 5.0, 1.0, 15.0, 1.0);
+    private final BooleanSetting chat = new BooleanSetting("Bot Chat To Chat", false);
+    private final BooleanSetting autoMine = new BooleanSetting("Bot AutoMine", false);
+    private final SliderSetting first = (SliderSetting) new SliderSetting("First Anarchy", 1.0, 1.0, 60.0, 1.0)
             .hidden(() -> !autoMine.get());
-    private final SliderSetting last = (SliderSetting) new SliderSetting("Последняя анархия", 12.0, 1.0, 60.0, 1.0)
+    private final SliderSetting last = (SliderSetting) new SliderSetting("Last Anarchy", 12.0, 1.0, 60.0, 1.0)
             .hidden(() -> !autoMine.get());
-    private final BooleanSetting loop = new BooleanSetting("По кругу", true);
-    private final SliderSetting rotation = (SliderSetting) new SliderSetting("Скорость ротации", 25.0, 5.0, 60.0, 1.0)
+    private final BooleanSetting loop = new BooleanSetting("Loop", true);
+    private final SliderSetting rotation = (SliderSetting) new SliderSetting("Rotation Speed", 25.0, 5.0, 60.0, 1.0)
             .hidden(() -> !autoMine.get());
 
     public Bots() {

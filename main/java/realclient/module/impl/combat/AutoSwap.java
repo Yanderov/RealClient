@@ -23,18 +23,18 @@ import realclient.utils.player.MoveUtil;
 import org.lwjgl.glfw.GLFW;
 import realclient.utils.render.text.ColorFormat;
 
-@IModule(name = "AutoSwap", description = "Меняет предмет во второй руке по бинду", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoSwap", description = "Swaps the offhand item by bind", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AutoSwap extends Module {
     private static final String MOVEMENT_OWNER = "AutoSwap";
 
-    public final ModeSetting firstItem  = new ModeSetting("Первый предмет",  "Totem", "Totem", "Golden Apple", "Shield", "Голова игрока");
-    public final ModeSetting secondItem = new ModeSetting("Второй предмет",  "Голова игрока", "Totem", "Golden Apple", "Shield", "Голова игрока");
+    public final ModeSetting firstItem  = new ModeSetting("First Item",  "Totem", "Totem", "Golden Apple", "Shield", "Player Head");
+    public final ModeSetting secondItem = new ModeSetting("Second Item",  "Player Head", "Totem", "Golden Apple", "Shield", "Player Head");
     public final ModeSetting mode = new ModeSetting("Mode", "Legit", "Normal", "Legit");
-    public final BindSettings swapBind  = new BindSettings("Кнопка", GLFW.GLFW_KEY_UNKNOWN);
-    public final BooleanSetting notify  = new BooleanSetting("Уведомление", true);
-    public final BooleanSetting onlyEnchanted = new BooleanSetting("Только зачарованные тотемы", false);
-    public final BooleanSetting spookyBypass = new BooleanSetting("Обход SpookyTime", false);
+    public final BindSettings swapBind  = new BindSettings("Button", GLFW.GLFW_KEY_UNKNOWN);
+    public final BooleanSetting notify  = new BooleanSetting("Notification", true);
+    public final BooleanSetting onlyEnchanted = new BooleanSetting("Only Enchanted Totems", false);
+    public final BooleanSetting spookyBypass = new BooleanSetting("SpookyTime Bypass", false);
     private boolean swapRequested = false;
     private boolean wasPressed = false;
     private static final long SWAP_COOLDOWN_MS = 100L;
@@ -207,7 +207,7 @@ public class AutoSwap extends Module {
             case "Totem"           -> Items.TOTEM_OF_UNDYING;
             case "Shield"             -> Items.SHIELD;
             case "Golden Apple"  -> Items.GOLDEN_APPLE;
-            case "Голова игрока"   -> Items.PLAYER_HEAD;
+            case "Player Head"   -> Items.PLAYER_HEAD;
             default                -> Items.AIR;
         };
     }

@@ -31,7 +31,7 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.utils.silentrot.SilentRotation;
 
-@IModule(name = "PearlHelper", description = "Кидает пёрку в щель у полублока или стола зачарований при полёте на элитрах", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "PearlHelper", description = "Throws a pearl into the gap at a slab or enchanting table while on elytra", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class PearlHelper extends Module {
     private ClientPlayerEntity player;

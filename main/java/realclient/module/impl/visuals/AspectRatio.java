@@ -10,18 +10,18 @@ import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "Aspect Ration", description = "Меняет соотношение сторон экрана", category = Category.VISUALS, bind = -1)
+@IModule(name = "Aspect Ration", description = "Changes screen aspect ratio", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AspectRatio extends Module {
 
     public static ModeSetting aspect = new ModeSetting(
             "Соотношение",
             "16:9",
-            "16:9", "4:3", "1:1", "16:10", "21:9", "32:9", "5:4", "2:1", "Кастомное"
+            "16:9", "4:3", "1:1", "16:10", "21:9", "32:9", "5:4", "2:1", "Custom"
     );
     public static SliderSetting customAspect = (SliderSetting) new SliderSetting(
             "Сила растяжения", 1.5, 1.0, 3.0, 0.05, false)
-            .hidden(() -> !aspect.is("Кастомное"));
+            .hidden(() -> !aspect.is("Custom"));
 
     private static AspectRatio instance;
 

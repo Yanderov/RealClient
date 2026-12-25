@@ -35,7 +35,7 @@ import realclient.RealClient;
 @Environment(EnvType.CLIENT)
 public final class AttributesBackItemsFeatureRenderer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
     private static final String TRIDENT = "Trident";
-    private static final String KATANA = "Катана";
+    private static final String KATANA = "Katana";
     private static final String PIG = "Свинья";
     private static final String AXOLOTL = "Аксолотль";
 

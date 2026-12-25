@@ -25,11 +25,11 @@ import realclient.utils.chat.ClientChat;
  * Arrow wheel (dimasik ArrowSwap): hold the key, pick an arrow type on the wheel, release - the chosen arrows
  * are moved into the slot the bow/crossbow shoots from next.
  */
-@IModule(name = "ArrowSwap", description = "Колесо для свапа стрел в инвентаре", category = Category.COMBAT, bind = -1)
+@IModule(name = "ArrowSwap", description = "Wheel for swapping arrows in inventory", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ArrowSwap extends Module {
-   private final BindSettings swapKey = new BindSettings("Клавиша свапа", -1);
-   private final ModeSetting mode = new ModeSetting("Mode", "Рейджовый", "Рейджовый", "Legit");
+   private final BindSettings swapKey = new BindSettings("Swap Key", -1);
+   private final ModeSetting mode = new ModeSetting("Mode", "Rage", "Rage", "Legit");
    private boolean wasDown;
    private ItemStack pending = ItemStack.EMPTY;
 

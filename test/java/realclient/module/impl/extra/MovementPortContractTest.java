@@ -24,12 +24,12 @@ final class MovementPortContractTest {
         assertEquals("NoDelay", noDelay.name);
         assertEquals(Category.MOVEMENT, noDelay.category);
         MultiBooleanSetting delays = (MultiBooleanSetting) noDelay.getSettings().getFirst();
-        assertEquals(List.of("Поставку блоков", "Прыжки", "Слом блоков", "Быстрая установка"),
+        assertEquals(List.of("Block Placement", "Jumps", "Block Breaking", "Fast Place"),
                 delays.settings.stream().map(setting -> setting.name).toList());
-        assertTrue(delays.get("Поставку блоков"));
-        assertTrue(delays.get("Прыжки"));
-        assertFalse(delays.get("Слом блоков"));
-        assertFalse(delays.get("Быстрая установка"));
+        assertTrue(delays.get("Block Placement"));
+        assertTrue(delays.get("Jumps"));
+        assertFalse(delays.get("Block Breaking"));
+        assertFalse(delays.get("Fast Place"));
 
         assertEquals("Sprint", sprint.name);
         assertTrue(sprint.getSettings().isEmpty());

@@ -17,7 +17,7 @@ import java.util.ArrayDeque;
 import java.util.Queue;
 import java.util.UUID;
 
-@IModule(name = "RPSpoofer", description = "Играть без ресурспака сервера", category = Category.MISC, bind = -1)
+@IModule(name = "RPSpoofer", description = "Play without the server resource pack", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class RPSpoofer extends Module {
 

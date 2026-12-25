@@ -59,7 +59,7 @@ public final class MacroCommand implements Command {
          case "add": {
             String[] kv = rest.split("\\s+", 2);
             if (kv.length < 2 || kv[0].isBlank() || kv[1].isBlank()) {
-               throw new CommandException("Использование: " + ALIASES.get(0) + " add <key> <command>");
+               throw new CommandException("Usage:" + ALIASES.get(0) + " add <key> <command>");
             }
             String key = kv[0];
             String command = kv[1];
@@ -68,7 +68,7 @@ public final class MacroCommand implements Command {
                        .append(ClientChat.actionGap()).append(ClientChat.suggestAction("delete", ".macro remove " + key,
                                ClientChat.ActionTone.DANGER, "Insert remove macro command")));
             } else {
-               throw new CommandException("Неизвестная клавиша '" + key + "'. Используйте букву, цифру или SPACE/ENTER/TAB");
+               throw new CommandException("Unknown key '" + key + "'. Используйте букву, цифру или SPACE/ENTER/TAB");
             }
             break;
          }
@@ -77,7 +77,7 @@ public final class MacroCommand implements Command {
          case "del":
          case "delete": {
             if (rest.isBlank()) {
-               throw new CommandException("Использование: " + ALIASES.get(0) + " remove <key>");
+               throw new CommandException("Usage:" + ALIASES.get(0) + " remove <key>");
             }
             if (mm.remove(rest)) {
                context.sendSuccess(Text.empty().append(ClientChat.muted("Macro removed from key ")).append(ClientChat.theme(rest.toUpperCase(Locale.ROOT))));
@@ -117,7 +117,7 @@ public final class MacroCommand implements Command {
             break;
          }
          default:
-            throw new CommandException("Неизвестное действие. Доступно: add/remove/list/clear");
+            throw new CommandException("Unknown action. Available: add/remove/list/clear");
       }
    }
 }

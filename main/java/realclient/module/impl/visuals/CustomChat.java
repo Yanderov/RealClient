@@ -21,13 +21,13 @@ import realclient.utils.render.math.animation.anim.util.Easings;
  * Client-styled chat: the vanilla per-line black stripes are replaced by one rounded panel with a theme accent,
  * and the input line gets a rounded field. Vanilla text, links and hover still work as usual.
  */
-@IModule(name = "Custom Chat", description = "Красивый чат в стиле клиента (управляется в Beautify)", category = Category.VISUALS, bind = -1)
+@IModule(name = "Custom Chat", description = "Nice client-styled chat (controlled in Beautify)", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class CustomChat extends Module {
     private static CustomChat instance;
 
-    public static final SliderSetting opacity = new SliderSetting("Прозрачность чата", 0.75, 0.1, 1.0, 0.05, true);
-    public static final BooleanSetting inputField = new BooleanSetting("Поле ввода чата", true);
+    public static final SliderSetting opacity = new SliderSetting("Chat Opacity", 0.75, 0.1, 1.0, 0.05, true);
+    public static final BooleanSetting inputField = new BooleanSetting("Chat Input Field", true);
 
     // filled by the chat backend mixin during the frame, drawn (behind the text) on the next frame
     private static final Object LOCK = new Object();

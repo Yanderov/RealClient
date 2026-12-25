@@ -68,17 +68,17 @@ public class Interface extends Module {
     public ModeSetting style = new ModeSetting("Style", "Wave", "Wave", "Night");
 
     private final ListSetting hudModules = new ListSetting("Elements",
-            new BooleanSetting("Ватермарка", true),
-            new BooleanSetting("Аррай лист", true),
-            new BooleanSetting("Горячие клавиши", true),
+            new BooleanSetting("Watermark", true),
+            new BooleanSetting("Array List", true),
+            new BooleanSetting("Keybinds", true),
             new BooleanSetting("Potions", true),
-            new BooleanSetting("Таргет худ", true),
-            new BooleanSetting("Уведомления", true),
-            new BooleanSetting("Стафф", true),
-            new BooleanSetting("Сессия", true).visible(() -> style.is("Wave")),
-            new BooleanSetting("КейСтроки", true).visible(() -> style.is("Wave")),
-            new BooleanSetting("Информация", true),
-            new BooleanSetting("Скорборд", true).visible(() -> style.is("Night")));
+            new BooleanSetting("Target HUD", true),
+            new BooleanSetting("Notifications", true),
+            new BooleanSetting("Staff", true),
+            new BooleanSetting("Session", true).visible(() -> style.is("Wave")),
+            new BooleanSetting("Keystrokes", true).visible(() -> style.is("Wave")),
+            new BooleanSetting("Info", true),
+            new BooleanSetting("Scoreboard", true).visible(() -> style.is("Night")));
 
     public Interface(realclient.module.api.Module handle) {
         super(handle);
@@ -119,7 +119,7 @@ public class Interface extends Module {
     }
 
     public boolean isNightScoreboard() {
-        return isNightStyle() && hudModules.is("Скорборд");
+        return isNightStyle() && hudModules.is("Scoreboard");
     }
 
     public boolean isNightPotions() {
@@ -396,7 +396,7 @@ public class Interface extends Module {
             RenderUtils.drawRoundedRect(matrices, unusualX, buttonY, buttonW, buttonH, 1.5f, inactiveColor);
             float activeX = MathHelper.lerp(typeSwitchProgress, normalX, unusualX);
             RenderUtils.drawGradientRect(matrices, activeX, buttonY, buttonW, buttonH, 1.5f, activeLeftColor, activeRightColor, true);
-            String normalText = "Клиентский";
+            String normalText = "Client";
             String unusualText = "Health";
             float normalTextX = normalX + (buttonW - issue(12).getWidth(normalText)) * 0.5f;
             float unusualTextX = unusualX + (buttonW - issue(12).getWidth(unusualText)) * 0.55f;
@@ -512,17 +512,17 @@ public class Interface extends Module {
     public void onEvent(final EventRender.Default event) {
         boolean waveStyle = style.is("Wave");
         boolean nightStyle = style.is("Night");
-        boolean showWaterMark = hudModules.is("Ватермарка");
-        boolean showArrayList = hudModules.is("Аррай лист");
-        boolean showKeyBinds = hudModules.is("Горячие клавиши");
+        boolean showWaterMark = hudModules.is("Watermark");
+        boolean showArrayList = hudModules.is("Array List");
+        boolean showKeyBinds = hudModules.is("Keybinds");
         boolean showPotions = hudModules.is("Potions");
-        boolean showKeyStrokes = hudModules.is("КейСтроки");
-        boolean showInformation = hudModules.is("Информация");
-        boolean showStaff = hudModules.is("Стафф");
-        boolean showSession = hudModules.is("Сессия");
-        boolean showNotifications = hudModules.is("Уведомления");
-        boolean showTargetHud = hudModules.is("Таргет худ");
-        boolean showScoreboard = hudModules.is("Скорборд");
+        boolean showKeyStrokes = hudModules.is("Keystrokes");
+        boolean showInformation = hudModules.is("Info");
+        boolean showStaff = hudModules.is("Staff");
+        boolean showSession = hudModules.is("Session");
+        boolean showNotifications = hudModules.is("Notifications");
+        boolean showTargetHud = hudModules.is("Target HUD");
+        boolean showScoreboard = hudModules.is("Scoreboard");
 
         if (mc != null && mc.getWindow() != null && mc.currentScreen instanceof ChatScreen) {
             Font hintFont = issue(18);

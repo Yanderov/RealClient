@@ -11,10 +11,10 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.SliderSetting;
 
 /** Dimasik PearlBoost: adds the configured Y boost on server teleports (pearl landings). */
-@IModule(name = "PearlBoost", description = "Увеличивает буст эндер-жемчуга по Y", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "PearlBoost", description = "Increases ender pearl Y boost", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class PearlBoost extends Module {
-    private final SliderSetting znachenieBusta = new SliderSetting("Значение буста", 1.2, 0.0, 3.0, 0.1);
+    private final SliderSetting znachenieBusta = new SliderSetting("Boost Value", 1.2, 0.0, 3.0, 0.1);
 
     public PearlBoost() {
         this.addSettings(znachenieBusta);

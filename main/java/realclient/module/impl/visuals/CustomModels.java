@@ -17,11 +17,11 @@ import realclient.utils.friends.FriendStorage;
 import realclient.utils.render.utils.SoundUtil;
 
 @Environment(EnvType.CLIENT)
-@IModule(name = "CustomModels", description = "Кастомные модели игроков", category = Category.VISUALS, bind = -1)
+@IModule(name = "CustomModels", description = "Custom player models", category = Category.VISUALS, bind = -1)
 public final class CustomModels extends Module {
-    public static final BooleanSetting hideArmor = new BooleanSetting("Спрятать броню", false)
+    public static final BooleanSetting hideArmor = new BooleanSetting("Hide Armor", false)
             .description("Не показывать броню на кастомной модели (Boykisser).");
-    public static final MultiBooleanSetting hiddenArmor = new MultiBooleanSetting("Что прятать",
+    public static final MultiBooleanSetting hiddenArmor = new MultiBooleanSetting("What To Hide",
             new BooleanSetting("Helmet", true),
             new BooleanSetting("Chestplate", true),
             new BooleanSetting("Leggings", true),

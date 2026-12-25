@@ -16,122 +16,122 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.api.setting.impl.TitleSetting;
 import realclient.utils.render.utils.ClientSound;
 
-@IModule(name = "ClickGui", description = "Открывает меню ClickGUI", category = Category.MISC, bind = GLFW.GLFW_KEY_RIGHT_SHIFT)
+@IModule(name = "ClickGui", description = "Opens the ClickGUI menu", category = Category.MISC, bind = GLFW.GLFW_KEY_RIGHT_SHIFT)
 @Environment(EnvType.CLIENT)
 public class ClickGui extends Module {
     /** Общие визуальные настройки ClickGUI. */
     public static final SliderSetting blurStrength = new SliderSetting("Blur Strength", 25, 1, 45, 1);
-    public static final ModeSetting guiStyle = new ModeSetting("Стиль GUI", "Минимализм",
-            "Минимализм", "Liquid Glass");
+    public static final ModeSetting guiStyle = new ModeSetting("GUI Style", "Minimalism",
+            "Minimalism", "Liquid Glass");
     /** RealClient ClickGUI shader: Glass (default) or Blur, plus glass strength. */
     public static final ModeSetting shaderGUI = new ModeSetting("Shader", "Glass",
             "Glass", "Blur");
-    public static final SliderSetting silaBlurs = new SliderSetting("Сила", 30.0, 0.1, 120.0, 0.1)
+    public static final SliderSetting silaBlurs = new SliderSetting("Strength", 30.0, 0.1, 120.0, 0.1)
             .hidden(() -> !shaderGUI.is("Glass"));
 
-    public static final TitleSetting generalTitle = new TitleSetting("Основные настройки");
-    public static final ModeSetting appearancePreset = new ModeSetting("Пресет интерфейса", "Custom",
-            "Custom", "Лёгкий", "Balanced", "Атмосфера");
-    public static final SliderSetting interfaceRounding = new SliderSetting("Скругление интерфейса", 0.3, 0.0, 1.0, 0.05);
-    public static final SliderSetting setupBlurStrength = new SliderSetting("Сила размытия (0.0–0.3)", 0.3, 0.0, 0.3, 0.01);
+    public static final TitleSetting generalTitle = new TitleSetting("General Settings");
+    public static final ModeSetting appearancePreset = new ModeSetting("Interface Preset", "Custom",
+            "Custom", "Light", "Balanced", "Atmosphere");
+    public static final SliderSetting interfaceRounding = new SliderSetting("Interface Corner Radius", 0.3, 0.0, 1.0, 0.05);
+    public static final SliderSetting setupBlurStrength = new SliderSetting("Blur Strength (0.0–0.3)", 0.3, 0.0, 0.3, 0.01);
 
     public static final ModeSetting hudVariation = new ModeSetting(
-            "Стиль HUD", "Удобный", "Удобный", "Простой", "Classic");
-    public static final BooleanSetting blur = new BooleanSetting("Размытие HUD", true)
-            .description("Размывает игровой мир только под панелями HUD.");
-    public static final SliderSetting blurStrengthHud = new SliderSetting("Интенсивность размытия HUD", 25, 1, 45, 1)
+            "HUD Style", "Comfortable", "Comfortable", "Simple", "Classic");
+    public static final BooleanSetting blur = new BooleanSetting("HUD Blur", true)
+            .description("Blurs the game world only under HUD panels.");
+    public static final SliderSetting blurStrengthHud = new SliderSetting("HUD Blur Intensity", 25, 1, 45, 1)
             .hidden(() -> !blur.get());
-    public static final SliderSetting hudAlpha = new SliderSetting("Прозрачность панелей HUD", 0.75, 0.0, 1.0, 0.05);
-    public static final BooleanSetting hudShadow = new BooleanSetting("Тень панелей HUD", false)
-            .description("Добавляет мягкую тень и отделяет HUD от игрового мира.");
-    public static final SliderSetting hudShadowBlur = new SliderSetting("Мягкость тени HUD", 10, 1, 30, 1)
+    public static final SliderSetting hudAlpha = new SliderSetting("HUD Panel Opacity", 0.75, 0.0, 1.0, 0.05);
+    public static final BooleanSetting hudShadow = new BooleanSetting("HUD Panel Shadow", false)
+            .description("Adds a soft shadow separating HUD from the game world.");
+    public static final SliderSetting hudShadowBlur = new SliderSetting("HUD Shadow Softness", 10, 1, 30, 1)
             .hidden(() -> !hudShadow.get());
-    public static final SliderSetting hudShadowSpread = new SliderSetting("Размер тени HUD", 1.5, 0.0, 8.0, 0.5)
+    public static final SliderSetting hudShadowSpread = new SliderSetting("HUD Shadow Size", 1.5, 0.0, 8.0, 0.5)
             .hidden(() -> !hudShadow.get());
-    public static final SliderSetting hudShadowOpacity = new SliderSetting("Яркость тени HUD", 0.45, 0.05, 1.0, 0.05)
+    public static final SliderSetting hudShadowOpacity = new SliderSetting("HUD Shadow Brightness", 0.45, 0.05, 1.0, 0.05)
             .hidden(() -> !hudShadow.get());
 
-    public static final TitleSetting hudEditorTitle = new TitleSetting("Редактор HUD");
-    public static final BooleanSetting hudGrid = new BooleanSetting("Сетка", true);
-    public static final SliderSetting hudGridDensity = new SliderSetting("Плотность сетки", 10, 4, 40, 1).hidden(() -> !hudGrid.get());
-    public static final TitleSetting hudAlignmentTitle = new TitleSetting("Привязка и направляющие");
-    public static final BooleanSetting hudGuides = new BooleanSetting("Направляющие", true);
-    public static final ModeSetting hudGuideStyle = new ModeSetting("Стиль линий", "Сплошные", "Сплошные", "Пунктир").hidden(() -> !hudGuides.get());
-    public static final SliderSetting hudGuideOpacity = new SliderSetting("Прозрачность линий", 0.6, 0.05, 1.0, 0.05).hidden(() -> !hudGuides.get());
-    public static final BooleanSetting hudGuideClientColor = new BooleanSetting("Линии цветом клиента", true).hidden(() -> !hudGuides.get());
-    public static final HueSetting hudGuideColor = new HueSetting("Цвет линий", 60f).hidden(() -> !hudGuides.get() || hudGuideClientColor.get());
-    public static final BooleanSetting hudCoords = new BooleanSetting("Координаты", true);
-    public static final BooleanSetting hudCenterSnap = new BooleanSetting("Привязка к центру", true);
-    public static final BooleanSetting hudEdgeSnap = new BooleanSetting("Привязка к краям", true);
-    public static final BooleanSetting hudElementSnap = new BooleanSetting("Привязка к элементам", true);
-    public static final SliderSetting hudSnapStrength = new SliderSetting("Сила привязки", 6, 1, 20, 1);
-    public static final BooleanSetting hudEditHints = new BooleanSetting("Подсказки редактора", true);
+    public static final TitleSetting hudEditorTitle = new TitleSetting("HUD Editor");
+    public static final BooleanSetting hudGrid = new BooleanSetting("Grid", true);
+    public static final SliderSetting hudGridDensity = new SliderSetting("Grid Density", 10, 4, 40, 1).hidden(() -> !hudGrid.get());
+    public static final TitleSetting hudAlignmentTitle = new TitleSetting("Snapping And Guides");
+    public static final BooleanSetting hudGuides = new BooleanSetting("Guides", true);
+    public static final ModeSetting hudGuideStyle = new ModeSetting("Line Style", "Core", "Core", "Dashed").hidden(() -> !hudGuides.get());
+    public static final SliderSetting hudGuideOpacity = new SliderSetting("Line Opacity", 0.6, 0.05, 1.0, 0.05).hidden(() -> !hudGuides.get());
+    public static final BooleanSetting hudGuideClientColor = new BooleanSetting("Lines In Client Color", true).hidden(() -> !hudGuides.get());
+    public static final HueSetting hudGuideColor = new HueSetting("Line Color", 60f).hidden(() -> !hudGuides.get() || hudGuideClientColor.get());
+    public static final BooleanSetting hudCoords = new BooleanSetting("Coordinates", true);
+    public static final BooleanSetting hudCenterSnap = new BooleanSetting("Snap To Center", true);
+    public static final BooleanSetting hudEdgeSnap = new BooleanSetting("Snap To Edges", true);
+    public static final BooleanSetting hudElementSnap = new BooleanSetting("Snap To Elements", true);
+    public static final SliderSetting hudSnapStrength = new SliderSetting("Snap Strength", 6, 1, 20, 1);
+    public static final BooleanSetting hudEditHints = new BooleanSetting("Editor Hints", true);
 
     public static final TitleSetting gui = new TitleSetting("ClickGUI");
-    public static final TitleSetting guiAppearanceTitle = new TitleSetting("Стиль и фон");
+    public static final TitleSetting guiAppearanceTitle = new TitleSetting("Style And Background");
     public static final ModeSetting guiAnimation = new ModeSetting(
-            "Анимация ClickGUI", "Анимация по размеру", "Анимация по размеру", "Анимация окон MacOS");
-    public static final BooleanSetting blurGui = new BooleanSetting("Размытие ClickGUI", true)
-            .description("Размывает игровой мир за меню и его всплывающими окнами.");
-    public static final SliderSetting blurStrengthGui = new SliderSetting("Сила размытия ClickGUI", 25, 1, 45, 1)
+            "ClickGUI Animation", "Size Animation", "Size Animation", "MacOS Window Animation");
+    public static final BooleanSetting blurGui = new BooleanSetting("ClickGUI Blur", true)
+            .description("Blurs the game world behind the menu and its popups.");
+    public static final SliderSetting blurStrengthGui = new SliderSetting("ClickGUI Blur Strength", 25, 1, 45, 1)
             .hidden(() -> !blurGui.get());
 
-    public static final TitleSetting guiEffectsTitle = new TitleSetting("Анимация и эффекты");
-    public static final BooleanSetting motionBlurGui = new BooleanSetting("Размытие движения", true)
-            .description("Оставляет мягкий шлейф за движущимися элементами ClickGUI.");
-    public static final SliderSetting motionBlurStrength = new SliderSetting("Интенсивность шлейфа", 0.55, 0.05, 1.0, 0.05)
+    public static final TitleSetting guiEffectsTitle = new TitleSetting("Animation And Effects");
+    public static final BooleanSetting motionBlurGui = new BooleanSetting("Motion Blur", true)
+            .description("Leaves a soft trail behind moving ClickGUI elements.");
+    public static final SliderSetting motionBlurStrength = new SliderSetting("Trail Intensity", 0.55, 0.05, 1.0, 0.05)
             .hidden(() -> !motionBlurGui.get());
-    public static final SliderSetting motionBlurTrail = new SliderSetting("Длина шлейфа", 6, 1, 10, 1)
+    public static final SliderSetting motionBlurTrail = new SliderSetting("Trail Length", 6, 1, 10, 1)
             .hidden(() -> !motionBlurGui.get());
-    public static final SliderSetting motionBlurSoftness = new SliderSetting("Мягкость шлейфа", 5, 1, 10, 1)
+    public static final SliderSetting motionBlurSoftness = new SliderSetting("Trail Softness", 5, 1, 10, 1)
             .hidden(() -> !motionBlurGui.get());
-    public static final BooleanSetting waterRippleGui = new BooleanSetting("Эффект волны при клике", true)
-            .description("Создаёт расходящуюся волну в точке нажатия внутри ClickGUI.");
-    public static final SliderSetting cornerGui = new SliderSetting("Скругление окна ClickGUI", 10, 0, 25, 1);
+    public static final BooleanSetting waterRippleGui = new BooleanSetting("Click Wave Effect", true)
+            .description("Creates a ripple wave at the click point inside ClickGUI.");
+    public static final SliderSetting cornerGui = new SliderSetting("ClickGUI Corner Radius", 10, 0, 25, 1);
     public static final BooleanSetting squircleGui = new BooleanSetting(
-            "Плавное скругление ClickGUI", true)
-            .description("Использует плавную форму скругления окна и нижней панели.");
+            "Smooth ClickGUI Corners", true)
+            .description("Uses smooth corner rounding for the window and bottom panel.");
     public static final SliderSetting squircleCornerGui = new SliderSetting(
-            "Плавность скругления ClickGUI", 6, 4, 12, 1)
+            "ClickGUI Corner Smoothness", 6, 4, 12, 1)
             .hidden(() -> !squircleGui.get());
     public static final BooleanSetting paintGui = new BooleanSetting(
-            "Окрашивать ClickGUI", true)
-            .description("Окрашивает фон основного окна и нижней панели цветами выбранной темы.");
-    public static final SliderSetting guiAlpha = new SliderSetting("Прозрачность фона ClickGUI", 0.7, 0.0, 1.0, 0.05);
-    public static final SliderSetting guiScale = new SliderSetting("Масштаб ClickGUI", 2.0, 0.5, 2.0, 0.05);
-    public static final ModeSetting sort = new ModeSetting("Сортировка модулей", "По алфавиту", "По алфавиту", "По длине");
-    public static final TitleSetting guiAdvancedTitle = new TitleSetting("Прозрачность и контур");
-    public static final BooleanSetting shadowGUI = new BooleanSetting("Тень ClickGUI", false)
-            .description("Добавляет чёрную тень вокруг основного окна ClickGUI.");
-    public static final SliderSetting shadowStrength = new SliderSetting("Мягкость тени", 9, 1, 12, 1)
+            "Tint ClickGUI", true)
+            .description("Tints the main window and bottom panel background with theme colors.");
+    public static final SliderSetting guiAlpha = new SliderSetting("ClickGUI Background Opacity", 0.7, 0.0, 1.0, 0.05);
+    public static final SliderSetting guiScale = new SliderSetting("ClickGUI Scale", 2.0, 0.5, 2.0, 0.05);
+    public static final ModeSetting sort = new ModeSetting("Module Sort", "Alphabetical", "Alphabetical", "By Length");
+    public static final TitleSetting guiAdvancedTitle = new TitleSetting("Opacity And Outline");
+    public static final BooleanSetting shadowGUI = new BooleanSetting("ClickGUI Shadow", false)
+            .description("Adds a black shadow around the main ClickGUI window.");
+    public static final SliderSetting shadowStrength = new SliderSetting("Shadow Softness", 9, 1, 12, 1)
             .hidden(() -> !shadowGUI.get());
-    public static final SliderSetting shadowAlpha = new SliderSetting("Прозрачность тени", 0.6f, 0.1f, 1, 0.1f)
+    public static final SliderSetting shadowAlpha = new SliderSetting("Shadow Opacity", 0.6f, 0.1f, 1, 0.1f)
             .hidden(() -> !shadowGUI.get());
     public static final BooleanSetting animatedGuiOutline = new BooleanSetting(
-            "Анимированная обводка ClickGUI", false);
+            "Animated ClickGUI Outline", false);
     public static final SliderSetting animatedGuiOutlineSpeed = new SliderSetting(
-            "Скорость обводки", 1.0, 0.2, 3.0, 0.1)
+            "Outline Speed", 1.0, 0.2, 3.0, 0.1)
             .hidden(() -> !animatedGuiOutline.get());
     public static final SliderSetting animatedGuiOutlineAlpha = new SliderSetting(
-            "Яркость обводки", 0.42, 0.05, 1.0, 0.05)
+            "Outline Brightness", 0.42, 0.05, 1.0, 0.05)
             .hidden(() -> !animatedGuiOutline.get());
 
-    public static final TitleSetting colorTitle = new TitleSetting("Редактор темы");
+    public static final TitleSetting colorTitle = new TitleSetting("Theme Editor");
     public static final ModeSetting colorMode = new ModeSetting("Color", "Theme", "Theme", "Custom", "Custom Gradient");
-    public static final HueSetting customColor = new HueSetting("Основной цвет", 40f)
+    public static final HueSetting customColor = new HueSetting("Primary Color", 40f)
             .hidden(() -> colorMode.is("Theme"));
     public static final HueSetting customColor2 = new HueSetting("Second Color", 200f)
             .hidden(() -> !colorMode.is("Custom Gradient"));
-    public static final SliderSetting gradientSpeed = new SliderSetting("Скорость переливания", 1.0, 0.0, 4.0, 0.1)
+    public static final SliderSetting gradientSpeed = new SliderSetting("Gradient Speed", 1.0, 0.0, 4.0, 0.1)
             .hidden(() -> !colorMode.is("Custom Gradient"));
 
 
     public static final BooleanSetting shineHud = new BooleanSetting(
-            "Движущийся блик HUD", true)
-            .description("Проводит мягкий диагональный блик по фону панелей HUD.");
+            "Moving HUD Glare", true)
+            .description("Sweeps a soft diagonal glare across HUD panel backgrounds.");
     public static final BooleanSetting shineGui = new BooleanSetting(
-            "Движущийся блик ClickGUI", true)
-            .description("Проводит мягкий диагональный блик по фону окна ClickGUI.");
+            "Moving ClickGUI Glare", true)
+            .description("Sweeps a soft diagonal glare across the ClickGUI window background.");
 
 
 
@@ -162,39 +162,39 @@ public class ClickGui extends Module {
     }
 
     private static void migrateLegacySettings(JsonObject settings) {
-        migrateSetting(settings, "Вариация интерфейса", "Стиль HUD");
-        migrateModeValue(settings, "Стиль HUD", "Default", "Classic");
-        migrateModeValue(settings, "Стиль HUD", "Modern", "Удобный");
-        migrateSetting(settings, "Blur", "Размытие HUD");
-        migrateSetting(settings, "Размытие#2", "Размытие ClickGUI");
-        if (!settings.has("Размытие ClickGUI") && settings.has("Blur")) {
-            settings.add("Размытие ClickGUI", settings.get("Blur").deepCopy());
+        migrateSetting(settings, "Interface Variation", "HUD Style");
+        migrateModeValue(settings, "HUD Style", "Default", "Classic");
+        migrateModeValue(settings, "HUD Style", "Modern", "Comfortable");
+        migrateSetting(settings, "Blur", "HUD Blur");
+        migrateSetting(settings, "Blur #2", "ClickGUI Blur");
+        if (!settings.has("ClickGUI Blur") && settings.has("Blur")) {
+            settings.add("ClickGUI Blur", settings.get("Blur").deepCopy());
         }
-        migrateSetting(settings, "Blur Strength", "Интенсивность размытия HUD");
-        migrateSetting(settings, "Сила размытия#2", "Сила размытия ClickGUI");
-        migrateSetting(settings, "Opacity", "Прозрачность панелей HUD");
-        migrateSetting(settings, "Прозрачность#2", "Прозрачность фона ClickGUI");
-        migrateSetting(settings, "Тень HUD", "Тень панелей HUD");
-        migrateSetting(settings, "Мягкость тени", "Мягкость тени HUD");
-        migrateSetting(settings, "Размер тени", "Размер тени HUD");
-        migrateSetting(settings, "Прозрачность тени", "Яркость тени HUD");
-        migrateSetting(settings, "Motion Blur Click GUI", "Размытие движения");
-        migrateSetting(settings, "Сила Motion Blur", "Интенсивность шлейфа");
-        migrateSetting(settings, "Размытие шлейфа", "Мягкость шлейфа");
-        migrateSetting(settings, "Ripple Effect", "Эффект волны при клике");
-        migrateSetting(settings, "Скругление углов", "Скругление окна ClickGUI");
-        migrateSetting(settings, "Масштаб GUI", "Масштаб ClickGUI");
-        migrateSetting(settings, "Сортировка", "Сортировка модулей");
-        migrateSetting(settings, "Свечение Click GUI", "Тень ClickGUI");
-        migrateSetting(settings, "Сила свечения", "Мягкость тени");
-        migrateSetting(settings, "Прозрачность свечения", "Прозрачность тени");
-        migrateSetting(settings, "Color Mode", "Источник цвета");
-        migrateSetting(settings, "Свой цвет", "Пользовательский цвет");
+        migrateSetting(settings, "Blur Strength", "HUD Blur Intensity");
+        migrateSetting(settings, "Blur Strength #2", "ClickGUI Blur Strength");
+        migrateSetting(settings, "Opacity", "HUD Panel Opacity");
+        migrateSetting(settings, "Opacity #2", "ClickGUI Background Opacity");
+        migrateSetting(settings, "HUD Shadow", "HUD Panel Shadow");
+        migrateSetting(settings, "Shadow Softness", "HUD Shadow Softness");
+        migrateSetting(settings, "Shadow Size", "HUD Shadow Size");
+        migrateSetting(settings, "Shadow Opacity", "HUD Shadow Brightness");
+        migrateSetting(settings, "Motion Blur Click GUI", "Motion Blur");
+        migrateSetting(settings, "Motion Blur Strength", "Trail Intensity");
+        migrateSetting(settings, "Trail Blur", "Trail Softness");
+        migrateSetting(settings, "Ripple Effect", "Click Wave Effect");
+        migrateSetting(settings, "Corner Radius", "ClickGUI Corner Radius");
+        migrateSetting(settings, "GUI Scale", "ClickGUI Scale");
+        migrateSetting(settings, "Sorting", "Module Sort");
+        migrateSetting(settings, "ClickGUI Glow", "ClickGUI Shadow");
+        migrateSetting(settings, "Glow Strength", "Shadow Softness");
+        migrateSetting(settings, "Glow Opacity", "Shadow Opacity");
+        migrateSetting(settings, "Color Mode", "Color Source");
+        migrateSetting(settings, "Custom Color", "Custom Color");
 
-        JsonElement modeElement = settings.get("Источник цвета");
+        JsonElement modeElement = settings.get("Color Source");
         if (modeElement != null) {
             if (modeElement.isJsonPrimitive()) {
-                settings.addProperty("Источник цвета",
+                settings.addProperty("Color Source",
                         migrateLegacyColorMode(modeElement.getAsString()));
             } else if (modeElement.isJsonObject()) {
                 JsonObject modeObject = modeElement.getAsJsonObject();
@@ -205,8 +205,8 @@ public class ClickGui extends Module {
             }
         }
 
-        if (!settings.has("Пользовательский цвет") && settings.has("Цвет 1")) {
-            settings.add("Пользовательский цвет", settings.get("Цвет 1").deepCopy());
+        if (!settings.has("Custom Color") && settings.has("Color 1")) {
+            settings.add("Custom Color", settings.get("Color 1").deepCopy());
         }
     }
 
@@ -272,7 +272,7 @@ public class ClickGui extends Module {
     }
 
     public static boolean isAppleGuiAnimation() {
-        return guiAnimation.is("Анимация окон MacOS");
+        return guiAnimation.is("MacOS Window Animation");
     }
 
     public static boolean isGlassStyle() {
@@ -289,7 +289,7 @@ public class ClickGui extends Module {
     }
 
     public static boolean isSimpleHud() {
-        return hudVariation.is("Простой");
+        return hudVariation.is("Simple");
     }
 
     public static boolean isLegacyHud() {

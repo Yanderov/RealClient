@@ -8,7 +8,7 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "See Invisibles", description = "Видеть невидимых игроков", category = Category.VISUALS, bind = -1)
+@IModule(name = "See Invisibles", description = "See Invisible Players", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class SeeInvisibles extends Module {
 

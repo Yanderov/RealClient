@@ -56,14 +56,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@IModule(name = "StructureHelper", description = "Таймеры сундуков с подсветкой", category = Category.MISC, bind = -1)
+@IModule(name = "StructureHelper", description = "Highlighted chest timers", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class StructureHelper extends Module {
 
-    private final BooleanSetting highlight = new BooleanSetting("Подсветка", true);
+    private final BooleanSetting highlight = new BooleanSetting("Highlight", true);
     private final BooleanSetting boxFill = new BooleanSetting("Fill", true);
     private final SliderSetting fillAlpha = new SliderSetting("Fill Opacity", 0.25, 0.0, 1.0, 0.05);
-    private final BooleanSetting showHologram = new BooleanSetting("Голограмма таймера", true);
+    private final BooleanSetting showHologram = new BooleanSetting("Timer Hologram", true);
 
     private static final int COLOR_READY   = 0xFF4CFF4C;
     private static final int COLOR_MEDIUM  = 0xFFFFD700;

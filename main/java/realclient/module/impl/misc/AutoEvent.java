@@ -27,7 +27,7 @@ import realclient.utils.waypoint.WaypointManager;
  * for 30 seconds (actionbar refreshes do not spam, a genuinely new
  * announcement at the same spot re-marks after the cooldown).
  */
-@IModule(name = "AutoEvent", description = "АвтоЭвент под ReallyWorld", category = Category.MISC, bind = -1)
+@IModule(name = "AutoEvent", description = "Auto Event for ReallyWorld", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoEvent extends Module {
 

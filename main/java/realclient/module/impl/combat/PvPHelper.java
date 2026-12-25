@@ -86,7 +86,7 @@ import realclient.utils.silentrot.SilentRotation;
  * - AutoTrapState.isBoxValid -> встроенный Predicate (cobweb-в-коробке).
  * - ComboAssist isReady(): AttackAura/TriggerBot enable через manager.get(...).enable.
  */
-@IModule(name = "PvPHelper", description = "AntiMace, SpearBoost, InstaCart, WindPearl и ComboAssist", category = Category.COMBAT, bind = -1)
+@IModule(name = "PvPHelper", description = "AntiMace, SpearBoost, InstaCart, WindPearl and ComboAssist", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class PvPHelper extends Module {
     private final Set<Item> items = Set.of(
@@ -98,7 +98,7 @@ public class PvPHelper extends Module {
     private final BooleanSetting instaCart = new BooleanSetting("InstaCart", false);
     private final BindSettings windPearl = new BindSettings("WindPearl", -1);
     private final BindSettings antiMace = new BindSettings("AntiMace", -1);
-    private final SliderSetting antimaceRange = (SliderSetting) new SliderSetting("AntiMace дальность", 48.0, 4.0, 64.0, 1.0)
+    private final SliderSetting antimaceRange = (SliderSetting) new SliderSetting("AntiMace Range", 48.0, 4.0, 64.0, 1.0)
             .hidden(() -> antiMace.key == -1);
     private final BooleanSetting comboAssist = new BooleanSetting("ComboAssist", false);
     private final BooleanSetting raytracing = (BooleanSetting) new BooleanSetting("RayTracing", true)

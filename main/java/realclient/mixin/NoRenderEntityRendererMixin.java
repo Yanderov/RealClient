@@ -33,7 +33,7 @@ public class NoRenderEntityRendererMixin {
         if ((entity instanceof ArmorStandEntity
                 || entity instanceof DisplayEntity.ItemDisplayEntity
                 || entity instanceof DisplayEntity.BlockDisplayEntity)
-                && NoRender.isElementActive("Серверные декорации")) {
+                && NoRender.isElementActive("Server Decorations")) {
             cir.setReturnValue(false);
             return;
         }
@@ -52,7 +52,7 @@ public class NoRenderEntityRendererMixin {
         }
         if (!RealClient.isModInitialized()) return;
         NoRender nr = RealClient.get.manager.get(NoRender.class);
-        if (nr != null && nr.enable && NoRender.elements.get("Тени")) {
+        if (nr != null && nr.enable && NoRender.elements.get("Shadows")) {
             cir.setReturnValue(0.0F);
         }
     }
@@ -74,7 +74,7 @@ public class NoRenderEntityRendererMixin {
             }
         }
         if (state.entityType == EntityType.ARMOR_STAND
-                && NoRender.isElementActive("Серверные неймтеги")) {
+                && NoRender.isElementActive("Server Nametags")) {
             ci.cancel();
         }
     }

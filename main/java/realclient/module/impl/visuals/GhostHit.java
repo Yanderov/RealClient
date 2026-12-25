@@ -56,7 +56,7 @@ import realclient.renderengine.render.Renderer2D;
  * shader, plus glow billboards, sparks and (for totem ghosts only) the orbiting rings.
  * Glow edge pass draws a slightly scaled copy below the main copy.
  */
-@IModule(name = "GhostHit", description = "Призрак цели при ударе и тотеме", category = Category.VISUALS, bind = -1)
+@IModule(name = "GhostHit", description = "Target ghost on hit and totem", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class GhostHit extends Module {
     private static final Identifier GLOW_TEXTURE = Identifier.of("realclient", "textures/ghosthit/glow.png");
@@ -86,22 +86,22 @@ public final class GhostHit extends Module {
                     .withBlend(BlendFunction.ADDITIVE)
                     .build());
 
-    private final SliderSetting timeLife = new SliderSetting("Время жизни", 1450.0, 300.0, 4000.0, 10.0);
-    private final SliderSetting riseHeight = new SliderSetting("Высота подъёма", 1.85, 0.0, 5.0, 0.05);
+    private final SliderSetting timeLife = new SliderSetting("Lifetime", 1450.0, 300.0, 4000.0, 10.0);
+    private final SliderSetting riseHeight = new SliderSetting("Rise Height", 1.85, 0.0, 5.0, 0.05);
     private final SliderSetting opacity = new SliderSetting("Opacity", 0.55, 0.05, 1.0, 0.01);
     private final SliderSetting glow = new SliderSetting("Glow", 1.0, 0.0, 2.0, 0.05);
-    private final SliderSetting glowSize = (SliderSetting) new SliderSetting("Размер свечения", 1.15, 0.4, 2.5, 0.05)
+    private final SliderSetting glowSize = (SliderSetting) new SliderSetting("Glow Size", 1.15, 0.4, 2.5, 0.05)
             .hidden(() -> glow.get().floatValue() <= 0.0F);
-    private final BooleanSetting glowEdges = new BooleanSetting("Свечение по краям", true);
-    private final SliderSetting edgeSharpness = (SliderSetting) new SliderSetting("Резкость краёв", 2.5, 0.5, 6.0, 0.1)
+    private final BooleanSetting glowEdges = new BooleanSetting("Edge Glow", true);
+    private final SliderSetting edgeSharpness = (SliderSetting) new SliderSetting("Edge Sharpness", 2.5, 0.5, 6.0, 0.1)
             .hidden(() -> !glowEdges.get());
-    private final BooleanSetting sparks = new BooleanSetting("Искры", true);
-    private final SliderSetting sparkCount = (SliderSetting) new SliderSetting("Кол-во искр", 14.0, 2.0, 40.0, 1.0)
+    private final BooleanSetting sparks = new BooleanSetting("Sparks", true);
+    private final SliderSetting sparkCount = (SliderSetting) new SliderSetting("Spark Count", 14.0, 2.0, 40.0, 1.0)
             .hidden(() -> !sparks.get());
-    private final SliderSetting maxGhosts = new SliderSetting("Макс. призраков", 7.0, 1.0, 20.0, 1.0);
+    private final SliderSetting maxGhosts = new SliderSetting("Max Ghosts", 7.0, 1.0, 20.0, 1.0);
     private final BooleanSetting totem = new BooleanSetting("Totem", true);
-    private final BooleanSetting rainbowGlow = new BooleanSetting("Радужное свечение", false);
-    private final BooleanSetting themeColor = (BooleanSetting) new BooleanSetting("Цвет темы", true)
+    private final BooleanSetting rainbowGlow = new BooleanSetting("Rainbow Glow", false);
+    private final BooleanSetting themeColor = (BooleanSetting) new BooleanSetting("Theme Color", true)
             .hidden(() -> rainbowGlow.get());
     private final ModeSetting colorPreset = (ModeSetting) new ModeSetting("Color", "Theme",
             "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")

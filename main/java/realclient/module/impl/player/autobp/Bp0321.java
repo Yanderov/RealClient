@@ -378,7 +378,7 @@ public class Bp0321 {
         this.f_VPv60HyF2S = false;
         this.f_CfzYRME7fZ = kw_goto;
         Bp0470.a();
-        Bp0345.c("§7Инв полный — освобождаем слот");
+        Bp0345.c("§7Inventory full — freeing slot");
         this.f_0lyOQ60JAV = Bp0321.Kw_goto.ENSURE_BUY_SPACE;
         this.f_7BmbFGtL25 = 2;
     }
@@ -405,10 +405,10 @@ public class Bp0321 {
     public boolean G() {
         this.f_nBNKxoSWVO--;
         if (this.f_nBNKxoSWVO > 0) {
-            Bp0345.c("§aКвест выполнен §7— Золотые яблоки §8(ещё %d, продолжаем крафт)".formatted(this.f_nBNKxoSWVO));
+            Bp0345.c("§aQuest done §7— Golden Apples §8(%d more, continuing craft)".formatted(this.f_nBNKxoSWVO));
             return false;
         } else {
-            Bp0345.c("§aКвест выполнен §7— Золотые яблоки");
+            Bp0345.c("§aQuest done §7— Golden Apples");
             return true;
         }
     }
@@ -577,7 +577,7 @@ public class Bp0321 {
                             int var2 = Bp0271.B(string);
                             if (var2 > 0) {
                                 this.f_4DZVDtqu80 = var2 + 1;
-                                Bp0345.c("§7Лимит цены стекла — выставляем по §f" + var2);
+                                Bp0345.c("§7Glass price limit — listing at §f" + var2);
                                 this.f_0lyOQ60JAV = Bp0321.Kw_goto.SELL_GLASS;
                                 this.f_7BmbFGtL25 = 1;
                                 this.f_Qq2FCzLwoS = 0;
@@ -645,7 +645,7 @@ public class Bp0321 {
         }
 
         long var7 = Bp0163.A();
-        Bp0345.c("§7Баланс §f" + var7 + "§7 < §f" + (var5 > 0L ? var5 : "?") + "§7 — продаём лишнее");
+        Bp0345.c("§7Balance §f" + var7 + "§7 < §f" + (var5 > 0L ? var5 : "?") + "§7 — selling surplus");
         this.a(Math.max(var3, Math.max(this.f_WwfRfYKSLE, 1L)), kw_goto);
         return true;
     }
@@ -674,7 +674,7 @@ public class Bp0321 {
                 this.b("Stuck — re-enable");
                 return true;
             } else {
-                Bp0345.c("§7Завис на шаге §f" + this.f_0lyOQ60JAV.name() + "§7 — закрываем меню и повторяем");
+                Bp0345.c("§7Stuck at step §f" + this.f_0lyOQ60JAV.name() + "§7 — closing menu and retrying");
                 this.f_VPv60HyF2S = false;
                 this.b();
                 this.i();
@@ -732,7 +732,7 @@ public class Bp0321 {
     }
 
     public void A(Bp0321.Kw_goto kw_goto) {
-        Bp0345.c("§7Лот купили раньше — ищем заново");
+        Bp0345.c("§7Lot bought first — searching again");
         this.f_VPv60HyF2S = false;
         this.b();
         this.g();
@@ -1053,7 +1053,7 @@ public class Bp0321 {
                             this.L();
                             this.f_4DZVDtqu80 = this.A(MinecraftClient.getInstance().player.currentScreenHandler.slots.get(var4).getStack());
                             if (this.f_4DZVDtqu80 <= 1) {
-                                this.b("Не прочитал цену стекла");
+                                this.b("Could not read glass price");
                                 return;
                             }
 
@@ -1099,7 +1099,7 @@ public class Bp0321 {
                             this.b();
                             this.L();
                             int var6 = this.E();
-                            Bp0345.c("§7Золото §f" + Bp0470.A(Items.GOLD_INGOT) + "§7/§f" + f_JRFEsMiYJN + "§7 — докуем §f" + var6);
+                            Bp0345.c("§7Gold §f" + Bp0470.A(Items.GOLD_INGOT) + "§7/§f" + f_JRFEsMiYJN + "§7 — buying more §f" + var6);
                             Bp0345.C("/market search золотой слиток");
                             this.f_0lyOQ60JAV = Bp0321.Kw_goto.CLICK_GOLD;
                             this.f_7BmbFGtL25 = 1;
@@ -1111,8 +1111,8 @@ public class Bp0321 {
                             }
 
                             if (!Bp0470.b()) {
-                                Bp0345.c("§cНет места в инвентаре для покупки");
-                                this.b("Инвентарь полон");
+                                Bp0345.c("§cNo inventory space for purchase");
+                                this.b("Inventory full");
                                 return;
                             }
 

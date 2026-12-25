@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-@IModule(name = "Custom World", description = "Время, туман и эффекты мира", category = Category.VISUALS, bind = -1)
+@IModule(name = "Custom World", description = "Time, fog and world effects", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Ambience extends Module {
 
@@ -60,69 +60,69 @@ public class Ambience extends Module {
 
     private static final String DEFAULT_SKY_MODE = "Space";
     private static final String[] SKY_MODES = {
-            "Space", "Лето", "Clouds", "Sunset", "Glow",
-            "Galaxy", "Sunrise", "Гроза", "Nebula", "Неон",
-            "Метеоры", "Инферно", "Психоделика", "Радуга", "Луна",
-            "Затмение", "Сумерки", "Crystal", "Океан", "Вулкан",
-            "Зима", "Lava", "Призма", "Матрица", "Звездопад",
-            "Пастель", "Ледник", "Plasma", "Сакура", "Бездна",
-            "Спектр", "Кровавая луна", "Изумруд",
-            "Разряд", "Туманность 2", "Плазма 2", "Glow", "Берсерк"
+            "Space", "Summer", "Clouds", "Sunset", "Glow",
+            "Galaxy", "Sunrise", "Storm", "Nebula", "Neon",
+            "Meteors", "Inferno", "Psychedelia", "Rainbow", "Moon",
+            "Eclipse", "Dusk", "Crystal", "Ocean", "Вулкан",
+            "Winter", "Lava", "Prism", "Matrix", "Starfall",
+            "Pastel", "Glacier", "Plasma", "Sakura", "Abyss",
+            "Spectrum", "Blood Moon", "Emerald",
+            "Discharge", "Nebula 2", "Plasma 2", "Glow", "Berserk"
     };
 
     private static final Map<String, String> LEGACY_SKY_MODE_NAMES = Map.ofEntries(
             Map.entry("Космическая глубина", "Space"),
-            Map.entry("Ясное лето", "Лето"),
+            Map.entry("Ясное лето", "Summer"),
             Map.entry("Облачный фронт", "Clouds"),
             Map.entry("Огненный закат", "Sunset"),
             Map.entry("Полярное сияние", "Glow"),
             Map.entry("Спиральная галактика", "Galaxy"),
             Map.entry("Золотой рассвет", "Sunrise"),
-            Map.entry("Грозовой шторм", "Гроза"),
+            Map.entry("Грозовой шторм", "Storm"),
             Map.entry("Звёздная туманность", "Nebula"),
-            Map.entry("Неоновый горизонт", "Неон"),
-            Map.entry("Метеоритный дождь", "Метеоры"),
-            Map.entry("Багровое пекло", "Инферно"),
-            Map.entry("Психоделический вихрь", "Психоделика"),
-            Map.entry("Радужное небо", "Радуга"),
-            Map.entry("Лунная ночь", "Луна"),
-            Map.entry("Солнечное затмение", "Затмение"),
-            Map.entry("Фиолетовые сумерки", "Сумерки"),
+            Map.entry("Неоновый горизонт", "Neon"),
+            Map.entry("Метеоритный дождь", "Meteors"),
+            Map.entry("Багровое пекло", "Inferno"),
+            Map.entry("Психоделический вихрь", "Psychedelia"),
+            Map.entry("Радужное небо", "Rainbow"),
+            Map.entry("Лунная ночь", "Moon"),
+            Map.entry("Солнечное затмение", "Eclipse"),
+            Map.entry("Фиолетовые сумерки", "Dusk"),
             Map.entry("Хрустальные грани", "Crystal"),
-            Map.entry("Океанские волны", "Океан"),
+            Map.entry("Океанские волны", "Ocean"),
             Map.entry("Вулканический пепел", "Вулкан"),
-            Map.entry("Снежная зима", "Зима"),
+            Map.entry("Снежная зима", "Winter"),
             Map.entry("Лавовый поток", "Lava"),
-            Map.entry("Световая призма", "Призма"),
-            Map.entry("Цифровая матрица", "Матрица"),
-            Map.entry("Звёздный дождь", "Звездопад"),
-            Map.entry("Пастельные облака", "Пастель"),
-            Map.entry("Ледяной разлом", "Ледник"),
+            Map.entry("Световая призма", "Prism"),
+            Map.entry("Цифровая матрица", "Matrix"),
+            Map.entry("Звёздный дождь", "Starfall"),
+            Map.entry("Пастельные облака", "Pastel"),
+            Map.entry("Ледяной разлом", "Glacier"),
             Map.entry("Плазменный поток", "Plasma"),
-            Map.entry("Цветущая сакура", "Сакура"),
-            Map.entry("Дыхание бездны", "Бездна"),
-            Map.entry("Цветовой спектр", "Спектр"),
-            Map.entry("Изумрудное сияние", "Изумруд"),
-            Map.entry("Грозовой разряд", "Разряд"),
-            Map.entry("Эфирная туманность", "Туманность 2"),
-            Map.entry("Живая плазма", "Плазма 2"),
+            Map.entry("Цветущая сакура", "Sakura"),
+            Map.entry("Дыхание бездны", "Abyss"),
+            Map.entry("Цветовой спектр", "Spectrum"),
+            Map.entry("Изумрудное сияние", "Emerald"),
+            Map.entry("Грозовой разряд", "Discharge"),
+            Map.entry("Эфирная туманность", "Nebula 2"),
+            Map.entry("Живая плазма", "Plasma 2"),
             Map.entry("Световые ленты", "Glow")
     );
 
     public static final String FOG_DO_NOTHING = "Ничего не делать";
-    public static final String FOG_CLEAR = "Очистить";
+    public static final String FOG_CLEAR = "Clear";
     public static final String FOG_OVERRIDE = "Переопределить";
     public static final String FOG_TYPE_NORMAL = "Normal";
     public static final String FOG_TYPE_ATMOSPHERIC = "Атмосферный";
     public static final String FOG_TYPE_SKY = "Небесный";
 
-    public static final String WEATHER_UNCHANGED = "Не менять";
+    public static final String WEATHER_UNCHANGED = "Keep";
     public static final String WEATHER_CLEAR = "Ясно";
-    public static final String WEATHER_RAIN = "Дождь";
-    public static final String WEATHER_THUNDER = "Гроза";
+    public static final String WEATHER_RAIN = "Rain";
+    public static final String WEATHER_THUNDER = "Storm";
 
-    public static ModeSetting mode = new ModeSetting("Время игры", "День", "День", "Ночь", "Вечер", "Sunset", "Sunrise", "Custom");
-    public static SliderSetting customTime = new SliderSetting("Ваше время", 6000, 0, 24000, 100, false)
+    public static ModeSetting mode = new ModeSetting("Game Time", "Day", "Day", "Night", "Evening", "Sunset", "Sunrise", "Custom");
+    public static SliderSetting customTime = new SliderSetting("Custom Time", 6000, 0, 24000, 100, false)
             .hidden(() -> !mode.is("Custom"));
 
     public static ModeSetting weather = new ModeSetting(
@@ -134,7 +134,7 @@ public class Ambience extends Module {
             WEATHER_THUNDER
     );
 
-    public static ModeSetting fog = new ModeSetting("Туман", FOG_DO_NOTHING, FOG_DO_NOTHING, FOG_CLEAR, FOG_OVERRIDE);
+    public static ModeSetting fog = new ModeSetting("Fog", FOG_DO_NOTHING, FOG_DO_NOTHING, FOG_CLEAR, FOG_OVERRIDE);
     public static ModeSetting fogType = new ModeSetting(
             "Тип тумана",
             FOG_TYPE_NORMAL,
@@ -142,17 +142,17 @@ public class Ambience extends Module {
             FOG_TYPE_ATMOSPHERIC,
             FOG_TYPE_SKY
     ).hidden(() -> !fog.is(FOG_OVERRIDE));
-    public static SliderSetting fogStart = (SliderSetting) new SliderSetting("Начало тумана", 0.5F, 0.05F, 1.5F, 0.05F, false)
+    public static SliderSetting fogStart = (SliderSetting) new SliderSetting("Fog Start", 0.5F, 0.05F, 1.5F, 0.05F, false)
             .hidden(() -> !isNormalTypeSelected());
-    public static SliderSetting fogEnd = (SliderSetting) new SliderSetting("Конец тумана", 1.0F, 0.1F, 3.0F, 0.05F, false)
+    public static SliderSetting fogEnd = (SliderSetting) new SliderSetting("Fog End", 1.0F, 0.1F, 3.0F, 0.05F, false)
             .hidden(() -> !isNormalTypeSelected());
-    public static BooleanSetting fogInLiquids = (BooleanSetting) new BooleanSetting("Туман в жидкостях", false)
+    public static BooleanSetting fogInLiquids = (BooleanSetting) new BooleanSetting("Fluid Fog", false)
             .description("Применяет настройки тумана также под водой, в лаве и рыхлом снегу")
             .hidden(() -> !isVolumetricTypeSelected());
 
-    public static ModeSetting fogColorMode = new ModeSetting("Цвет тумана", "Theme", "Theme", "Custom")
+    public static ModeSetting fogColorMode = new ModeSetting("Fog Color", "Theme", "Theme", "Custom")
             .hidden(() -> !fog.is(FOG_OVERRIDE) || !fogType.is(FOG_TYPE_NORMAL));
-    public static HueSetting fogColor = (HueSetting) new HueSetting("Свой цвет тумана", 40.0F)
+    public static HueSetting fogColor = (HueSetting) new HueSetting("Custom Fog Color", 40.0F)
             .hidden(() -> !fog.is(FOG_OVERRIDE) || !fogType.is(FOG_TYPE_NORMAL) || !fogColorMode.is("Custom"));
 
     public static SliderSetting atmosphericDensity = (SliderSetting) new SliderSetting(
@@ -165,7 +165,7 @@ public class Ambience extends Module {
             "Дальность тумана", 160.0F, 32.0F, 320.0F, 8.0F, false
     ).hidden(() -> !isVolumetricTypeSelected());
     public static ModeSetting atmosphericColorMode = new ModeSetting(
-            "Color Mode", "Лавандовый", "Небо", "Theme", "Лавандовый", "Серый"
+            "Color Mode", "Lavender", "Sky", "Theme", "Lavender", "Grey"
     ).hidden(() -> !isVolumetricTypeSelected());
     public static SliderSetting atmosphericScatteringHeight = (SliderSetting) new SliderSetting(
             "Высота рассеивания", 103.0F, -32.0F, 320.0F, 1.0F, false
@@ -177,7 +177,7 @@ public class Ambience extends Module {
             "Мягкость", 0.10F, 0.0F, 1.0F, 0.01F, false
     ).hidden(() -> !isVolumetricTypeSelected());
     public static BooleanSetting atmosphericRainbow = (BooleanSetting) new BooleanSetting(
-            "Радуга", false
+            "Rainbow", false
     ).hidden(() -> !isAtmosphericTypeSelected());
     public static BooleanSetting atmosphericExpert = (BooleanSetting) new BooleanSetting(
             "Экспертные настройки тумана", false
@@ -243,46 +243,46 @@ public class Ambience extends Module {
     ).description("Редко формирует непрерывный объёмный вихрь без частиц")
             .hidden(() -> !isAtmosphericTypeSelected() || !atmosphericExpert.get());
     public static ModeSetting atmosphericHurricaneRarity = new ModeSetting(
-            "Редкость ураганов", "Редко", "Очень редко", "Редко", "Иногда"
+            "Редкость ураганов", "Rarely", "Очень редко", "Rarely", "Иногда"
     ).hidden(() -> !isAtmosphericTypeSelected() || !atmosphericExpert.get() || !atmosphericHurricanes.get());
     public static SliderSetting atmosphericHurricaneStrength = (SliderSetting) new SliderSetting(
             "Сила урагана", 1.0F, 0.35F, 2.0F, 0.05F, false
     ).hidden(() -> !isAtmosphericTypeSelected() || !atmosphericExpert.get() || !atmosphericHurricanes.get());
 
-    public static BooleanSetting blurWorld = new BooleanSetting("Размытие мира", false).description("Добавляет красивое плавное размытие на туман игры");
+    public static BooleanSetting blurWorld = new BooleanSetting("World Blur", false).description("Adds a smooth blur to game fog");
     public static SliderSetting blurStrength = (SliderSetting) new SliderSetting("Blur Strength", 3.0F, 1.0F, 20.0F, 0.5F, false)
             .hidden(() -> !blurWorld.get());
-    public static SliderSetting blurFogDistance = (SliderSetting) new SliderSetting("Дистанция тумана", 80.0F, 0.0F, 200.0F, 1.0F, false)
+    public static SliderSetting blurFogDistance = (SliderSetting) new SliderSetting("Fog Distance", 80.0F, 0.0F, 200.0F, 1.0F, false)
             .hidden(() -> !blurWorld.get());
-    public static BooleanSetting blurLinear = new BooleanSetting("Линейная выборка", true)
+    public static BooleanSetting blurLinear = new BooleanSetting("Linear Sampling", true)
             .hidden(() -> !blurWorld.get());
     public static BooleanSetting blurRgbPuke = new BooleanSetting("Fog RGB Puke", false)
             .hidden(() -> !blurWorld.get());
-    public static SliderSetting blurRgbOpacity = (SliderSetting) new SliderSetting("RGB прозрачность", 15.0F, 1.0F, 100.0F, 1.0F, false)
+    public static SliderSetting blurRgbOpacity = (SliderSetting) new SliderSetting("RGB Opacity", 15.0F, 1.0F, 100.0F, 1.0F, false)
             .hidden(() -> !blurWorld.get() || !blurRgbPuke.get());
-    public static SliderSetting blurRgbSaturation = (SliderSetting) new SliderSetting("RGB насыщенность", 70.0F, 0.0F, 100.0F, 1.0F, false)
+    public static SliderSetting blurRgbSaturation = (SliderSetting) new SliderSetting("RGB Saturation", 70.0F, 0.0F, 100.0F, 1.0F, false)
             .hidden(() -> !blurWorld.get() || !blurRgbPuke.get());
-    public static SliderSetting blurRgbBrightness = (SliderSetting) new SliderSetting("RGB яркость", 100.0F, 0.0F, 100.0F, 1.0F, false)
+    public static SliderSetting blurRgbBrightness = (SliderSetting) new SliderSetting("RGB Brightness", 100.0F, 0.0F, 100.0F, 1.0F, false)
             .hidden(() -> !blurWorld.get() || !blurRgbPuke.get());
 
-    public static BooleanSetting skyShader = new BooleanSetting("Шейдер для неба", false).description("Добавляет красивый шейдер на небо, у которого очень много видов");
-    public static ModeSetting skyShaderMode = new ModeSetting("Общее небо", DEFAULT_SKY_MODE, SKY_MODES)
+    public static BooleanSetting skyShader = new BooleanSetting("Sky Shader", false).description("Adds a nice sky shader with many variants");
+    public static ModeSetting skyShaderMode = new ModeSetting("Global Sky", DEFAULT_SKY_MODE, SKY_MODES)
             .hidden(() -> !skyShader.get());
-    public static BooleanSetting worldSkyOverride = new BooleanSetting("Отдельное небо для текущего мира", false)
+    public static BooleanSetting worldSkyOverride = new BooleanSetting("Separate Sky For Current World", false)
             .hidden(() -> !skyShader.get());
-    public static ModeSetting worldSkyMode = new ModeSetting("Небо текущего мира", DEFAULT_SKY_MODE, SKY_MODES)
+    public static ModeSetting worldSkyMode = new ModeSetting("Current World Sky", DEFAULT_SKY_MODE, SKY_MODES)
             .hidden(() -> !skyShader.get() || !worldSkyOverride.get());
-    public static SliderSetting skySpeed = (SliderSetting) new SliderSetting("Скорость неба", 1.0F, 0.1F, 5.0F, 0.1F, false)
+    public static SliderSetting skySpeed = (SliderSetting) new SliderSetting("Sky Speed", 1.0F, 0.1F, 5.0F, 0.1F, false)
             .hidden(() -> !skyShader.get());
-    public static SliderSetting skyIntensity = (SliderSetting) new SliderSetting("Яркость неба", 1.0F, 0.2F, 2.0F, 0.05F, false)
+    public static SliderSetting skyIntensity = (SliderSetting) new SliderSetting("Sky Brightness", 1.0F, 0.2F, 2.0F, 0.05F, false)
             .hidden(() -> !skyShader.get());
-    public static BooleanSetting changeSaturation = new BooleanSetting("Изменить насыщенность игры", false).description("Изменяет насыщенность игры, и делает мир красивым");
-    public static SliderSetting saturationLevel = (SliderSetting) new SliderSetting("Уровень насыщенности", 1.0F, 0.0F, 2.0F, 0.05F, false).hidden(() -> !changeSaturation.get());
+    public static BooleanSetting changeSaturation = new BooleanSetting("Change Game Saturation", false).description("Changes game saturation and beautifies the world");
+    public static SliderSetting saturationLevel = (SliderSetting) new SliderSetting("Saturation Level", 1.0F, 0.0F, 2.0F, 0.05F, false).hidden(() -> !changeSaturation.get());
 
-    public static BooleanSetting wetWorld = (BooleanSetting) new BooleanSetting("WetWorld / отражения", false)
+    public static BooleanSetting wetWorld = (BooleanSetting) new BooleanSetting("WetWorld / Reflections", false)
             .description("Добавляет экранные отражения на горизонтальные поверхности мира");
     public static SliderSetting wetWorldReflection = (SliderSetting) new SliderSetting(
-            "Отражение", 70.0F, 0.0F, 100.0F, 5.0F, false
+            "Mirror", 70.0F, 0.0F, 100.0F, 5.0F, false
     ).hidden(() -> !wetWorld.get());
     public static SliderSetting wetWorldMoisture = (SliderSetting) new SliderSetting(
             "Количество влаги", 60.0F, 0.0F, 100.0F, 5.0F, false
@@ -291,9 +291,9 @@ public class Ambience extends Module {
             "Качество влаги", "Среднее", "Низкое", "Среднее", "High"
     ).hidden(() -> !wetWorld.get());
 
-    public static BooleanSetting winterSnowfall = (BooleanSetting) new BooleanSetting("Снегопад Silent", false)
+    public static BooleanSetting winterSnowfall = (BooleanSetting) new BooleanSetting("Silent Snowfall", false)
             .description("Объёмный снег с перспективой, кристаллами и коллизией по глубине мира");
-    public static BooleanSetting winterFrost = (BooleanSetting) new BooleanSetting("Иней на блоках", false)
+    public static BooleanSetting winterFrost = (BooleanSetting) new BooleanSetting("Frost On Blocks", false)
             .description("Иней покрывает открытые верхние грани и кромки поверхности");
     public static SliderSetting winterFrostAmount = (SliderSetting) new SliderSetting(
             "Сила инея", 0.7F, 0.1F, 1.0F, 0.05F, false
@@ -332,16 +332,16 @@ public class Ambience extends Module {
             "Дальность снегопада", 28.0F, 8.0F, 48.0F, 2.0F, false
     ).hidden(() -> !winterSnowfall.get());
     public static ModeSetting winterSnowStyle = (ModeSetting) new ModeSetting(
-            "Форма снежинок", "Смешанные", "Смешанные", "Crystals", "Хлопья"
+            "Форма снежинок", "Mixed", "Mixed", "Crystals", "Flakes"
     ).hidden(() -> !winterSnowfall.get());
     public static ModeSetting winterSnowQuality = (ModeSetting) new ModeSetting(
-            "Качество снега", "Balanced", "Экономное", "Balanced", "High"
+            "Качество снега", "Balanced", "Efficient", "Balanced", "High"
     ).hidden(() -> !winterSnowfall.get());
     public static HueSetting winterSnowColor = (HueSetting) new HueSetting(
             "Цвет снежинок", 66.0F, 0.08F, 1.0F
     ).hidden(() -> !winterSnowfall.get());
 
-    private final BooleanSetting cubesEnabled = new BooleanSetting("Кубы", false).description("Добаляет красивые кубы со свечением по миру, и не только кубы");
+    private final BooleanSetting cubesEnabled = new BooleanSetting("Cubes", false).description("Adds glowing cubes around the world, and more");
     private final CubesEngine cubes = new CubesEngine();
     private final AtmosphericFogController atmosphericFog = new AtmosphericFogController();
     private final AtmosphericFogEnvironment atmosphericEnvironment = new AtmosphericFogEnvironment();
@@ -350,7 +350,7 @@ public class Ambience extends Module {
     private realclient.renderengine.render.pipeline.WetWorldPipeline wetWorldPipeline;
     private realclient.renderengine.render.pipeline.AmbienceSnowPipeline ambienceSnowPipeline;
     private realclient.renderengine.render.pipeline.AmbienceFrostPipeline ambienceFrostPipeline;
-    private final BooleanSetting fallingThingsEnabled = new BooleanSetting("Падающие штуки", false);
+    private final BooleanSetting fallingThingsEnabled = new BooleanSetting("Falling Bits", false);
     private FlyingBeetle fallingThings;
 
     private static Ambience instance;
@@ -505,9 +505,9 @@ public class Ambience extends Module {
     }
 
     private static double getTargetVisualTime(long realTime) {
-        if (mode.is("День")) return 6000.0;
-        if (mode.is("Ночь")) return 18000.0;
-        if (mode.is("Вечер")) return 13000.0;
+        if (mode.is("Day")) return 6000.0;
+        if (mode.is("Night")) return 18000.0;
+        if (mode.is("Evening")) return 13000.0;
         if (mode.is("Sunset")) return 12000.0;
         if (mode.is("Sunrise")) return 23000.0;
         if (mode.is("Custom")) return customTime.current;
@@ -676,10 +676,10 @@ public class Ambience extends Module {
 
         if (object != null && object.has("Settings") && object.get("Settings").isJsonObject()) {
             JsonObject settings = object.getAsJsonObject("Settings");
-            migrateSkyModeSetting(settings, "Общее небо", skyShaderMode);
-            migrateSkyModeSetting(settings, "Небо текущего мира", worldSkyMode);
-            if (!settings.has("Общее небо") && settings.has("Тип шейдера неба")) {
-                String legacyMode = migrateSkyModeName(settings.get("Тип шейдера неба").getAsString());
+            migrateSkyModeSetting(settings, "Global Sky", skyShaderMode);
+            migrateSkyModeSetting(settings, "Current World Sky", worldSkyMode);
+            if (!settings.has("Global Sky") && settings.has("Sky Shader Type")) {
+                String legacyMode = migrateSkyModeName(settings.get("Sky Shader Type").getAsString());
                 if (isKnownSkyMode(legacyMode)) setSkyMode(skyShaderMode, legacyMode);
             }
         }
@@ -930,15 +930,15 @@ public class Ambience extends Module {
             );
             int atmosphericTint = atmosphericColorMode.is("Theme")
                     ? Renderer2D.ColorUtil.getClientColor()
-                    : atmosphericColorMode.is("Лавандовый") ? 0xFFC8A5EE
-                    : atmosphericColorMode.is("Серый") ? 0xFF9A9DA5
+                    : atmosphericColorMode.is("Lavender") ? 0xFFC8A5EE
+                    : atmosphericColorMode.is("Grey") ? 0xFF9A9DA5
                     : 0xFFFFFFFF;
             float tintRed = (atmosphericTint >> 16 & 0xFF) / 255.0F;
             float tintGreen = (atmosphericTint >> 8 & 0xFF) / 255.0F;
             float tintBlue = (atmosphericTint & 0xFF) / 255.0F;
-            float tintMode = atmosphericColorMode.is("Небо") ? 0.0F
+            float tintMode = atmosphericColorMode.is("Sky") ? 0.0F
                     : atmosphericColorMode.is("Theme") ? 1.0F
-                    : atmosphericColorMode.is("Лавандовый") ? 2.0F : 3.0F;
+                    : atmosphericColorMode.is("Lavender") ? 2.0F : 3.0F;
             long visualTime = getVisualTime(mc.world.getTimeOfDay());
             float celestialAngle = (float) ((((visualTime + tickDelta) % 24000.0F) - 6000.0F)
                     / 24000.0F * Math.PI * 2.0);
@@ -1034,10 +1034,10 @@ public class Ambience extends Module {
                 ambienceSnowPipeline = new realclient.renderengine.render.pipeline.AmbienceSnowPipeline();
             }
             int color = winterSnowColor.getRGB();
-            float quality = winterSnowQuality.is("Экономное") ? 1.0F
+            float quality = winterSnowQuality.is("Efficient") ? 1.0F
                     : winterSnowQuality.is("High") ? 3.0F : 2.0F;
             float shape = winterSnowStyle.is("Crystals") ? 1.0F
-                    : winterSnowStyle.is("Хлопья") ? 2.0F : 0.0F;
+                    : winterSnowStyle.is("Flakes") ? 2.0F : 0.0F;
             ambienceSnowPipeline.render(mc, projectionMatrix, viewMatrix,
                     new realclient.renderengine.render.pipeline.AmbienceSnowPipeline.Parameters(
                             winterSnowDensity.get().floatValue(), winterSnowSpeed.get().floatValue(),

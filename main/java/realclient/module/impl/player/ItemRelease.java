@@ -19,19 +19,19 @@ import realclient.module.api.setting.impl.MultiBooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 import realclient.utils.swap.InventoryUtils;
 
-@IModule(name = "ItemRelease", description = "Отпускает лук, арбалет и трезубец", category = Category.PLAYER, bind = -1)
+@IModule(name = "ItemRelease", description = "Releases bow, crossbow and trident", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ItemRelease extends Module {
 
-    private final BooleanSetting bow = new BooleanSetting("Лук", true);
+    private final BooleanSetting bow = new BooleanSetting("Bow", true);
     private final BooleanSetting трезубец = new BooleanSetting("Trident", false);
-    private final BooleanSetting арбалет = new BooleanSetting("Арбалет", true);
+    private final BooleanSetting арбалет = new BooleanSetting("Crossbow", true);
     private final MultiBooleanSetting items = new MultiBooleanSetting("Items", bow, трезубец, арбалет);
 
-    private final SliderSetting delay = new SliderSetting("Время натягивания", 4.0, 2.0, 20.0, 0.5);
+    private final SliderSetting delay = new SliderSetting("Draw Time", 4.0, 2.0, 20.0, 0.5);
 
     /** Charge crossbows in advance, then one key press grabs a loaded crossbow and fires it instantly. */
-    private final BooleanSetting crossbowBind = new BooleanSetting("Выстрел арбалетом по бинду", false)
+    private final BooleanSetting crossbowBind = new BooleanSetting("Crossbow Shoot On Bind", false)
             .description("Берёт заряженный арбалет из хотбара/инвентаря, моментально стреляет и возвращает слот");
     private final BindSettings crossbowKey = new BindSettings("Бинд арбалета", -1).hidden(() -> !crossbowBind.get());
     private boolean wasCrossbowKeyDown;

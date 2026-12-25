@@ -13,7 +13,7 @@ import realclient.module.api.Module;
  * shapes are emptied (see WebIgnoreBlockStateMixin graft), so objects behind
  * cobwebs can be interacted with.
  */
-@IModule(name = "NoWebController", description = "Позволяет взаимодействовать с объектами сквозь паутину", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "NoWebController", description = "Allows interacting with objects through cobweb", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class NoWebController extends Module {
     private static NoWebController instance;

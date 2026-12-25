@@ -55,7 +55,7 @@ public abstract class PillListElement extends HudElement {
         }
     }
 
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
             "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
     private final Map<String, RowState> states = new LinkedHashMap<>();

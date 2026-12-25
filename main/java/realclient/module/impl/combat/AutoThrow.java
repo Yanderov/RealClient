@@ -31,15 +31,15 @@ import realclient.module.impl.combat.aura.AttackAura;
  * is drinking a splash potion (or on bind). Compatible with AutoPotion: never
  * starts while AutoPotion is busy, and AutoPotion checks {@link #isBusy()} back.
  */
-@IModule(name = "AutoThrow", description = "Автоматически бросает взрывное зелье исцеления", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoThrow", description = "Automatically throws a splash healing potion", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoThrow extends Module {
     private static AutoThrow instance;
 
-    private final ModeSetting mode = new ModeSetting("Mode", "Automatic", "Automatic", "По бинду");
-    private final BindSettings button = new BindSettings("Кнопка", -1)
-            .hidden(() -> !mode.is("По бинду"));
-    private final SliderSetting healthTargets = new SliderSetting("Здоровье цели", 15.0, 1.0, 20.0, 0.5)
+    private final ModeSetting mode = new ModeSetting("Mode", "Automatic", "Automatic", "On Bind");
+    private final BindSettings button = new BindSettings("Button", -1)
+            .hidden(() -> !mode.is("On Bind"));
+    private final SliderSetting healthTargets = new SliderSetting("Target Health", 15.0, 1.0, 20.0, 0.5)
             .hidden(() -> !mode.is("Automatic"));
     private final SliderSetting distance = new SliderSetting("Distance", 3.0, 1.0, 6.0, 0.1)
             .hidden(() -> !mode.is("Automatic"));
@@ -103,7 +103,7 @@ public final class AutoThrow extends Module {
             int index = this.calculate();
             if (index < 0) {
                 if (flag && mc.player != null) {
-                    mc.player.sendMessage(Text.literal("В инвентаре нет взрывного зелья исцеления."), false);
+                    mc.player.sendMessage(Text.literal("No splash healing potion in inventory."), false);
                 }
             } else {
                 this.count = index;
@@ -233,7 +233,7 @@ public final class AutoThrow extends Module {
 
     @EventInit
     public void onPlayerTickEvent(EventUpdate event) {
-        if (mode.is("По бинду") && button.isPressed() && mc.currentScreen == null && this.stage == Stage.IDLE) {
+        if (mode.is("On Bind") && button.isPressed() && mc.currentScreen == null && this.stage == Stage.IDLE) {
             this.update(true);
         }
         if (!this.isValid()) {

@@ -9,43 +9,43 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.api.setting.impl.StringSetting;
 
-@IModule(name = "Chat Helper", description = "Вспомогательный набор функций для чата", category = Category.MISC, bind = -1)
+@IModule(name = "Chat Helper", description = "Helper functions for chat", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ChatHelper extends Module {
-    public final BooleanSetting highlightFriends = new BooleanSetting("Подсвечивать друзей", false);
-    public final BooleanSetting chatHistory = new BooleanSetting("История чата", true);
-    public final BooleanSetting antiSpam = new BooleanSetting("Анти Спам", true);
+    public final BooleanSetting highlightFriends = new BooleanSetting("Highlight Friends", false);
+    public final BooleanSetting chatHistory = new BooleanSetting("Chat History", true);
+    public final BooleanSetting antiSpam = new BooleanSetting("Anti Spam", true);
     public final BooleanSetting prefixEnabled = new BooleanSetting("Prefix enabled", false);
-    public final StringSetting prefix = new StringSetting("Префикс сообщения", "", 32)
+    public final StringSetting prefix = new StringSetting("Message Prefix", "", 32)
             .hidden(() -> !prefixEnabled.get());
     public final BooleanSetting suffixEnabled = new BooleanSetting("Suffix enabled", false);
-    public final StringSetting suffix = new StringSetting("Суффикс сообщения", "", 32)
+    public final StringSetting suffix = new StringSetting("Message Suffix", "", 32)
             .hidden(() -> !suffixEnabled.get());
     public final BooleanSetting wordBypass = new BooleanSetting("Word Bypass", false)
-            .description("Ставит «1» в конец каждого мата, чтобы обойти фильтр чата");
+            .description("Appends \"1\" to swears to bypass the chat filter");
 
     // Auto commands (moved from the AutoCommand module): three independent slots, each with
     // its own toggle, text and interval. A slot works only while its own toggle is on.
-    public final BooleanSetting auto1Enabled = new BooleanSetting("Команда 1", false);
-    public final StringSetting auto1Command = new StringSetting("Команда 1 текст", "", 64)
+    public final BooleanSetting auto1Enabled = new BooleanSetting("Command 1", false);
+    public final StringSetting auto1Command = new StringSetting("Command 1 Text", "", 64)
             .hidden(() -> !auto1Enabled.get());
-    public final SliderSetting auto1Interval = (SliderSetting) new SliderSetting("Каждые 1 сек", 60.0, 10.0, 300.0, 5.0)
+    public final SliderSetting auto1Interval = (SliderSetting) new SliderSetting("Every 1 sec", 60.0, 10.0, 300.0, 5.0)
             .hidden(() -> !auto1Enabled.get());
-    public final BooleanSetting auto2Enabled = new BooleanSetting("Команда 2", false);
-    public final StringSetting auto2Command = new StringSetting("Команда 2 текст", "", 64)
+    public final BooleanSetting auto2Enabled = new BooleanSetting("Command 2", false);
+    public final StringSetting auto2Command = new StringSetting("Command 2 Text", "", 64)
             .hidden(() -> !auto2Enabled.get());
-    public final SliderSetting auto2Interval = (SliderSetting) new SliderSetting("Каждые 2 сек", 60.0, 10.0, 300.0, 5.0)
+    public final SliderSetting auto2Interval = (SliderSetting) new SliderSetting("Every 2 sec", 60.0, 10.0, 300.0, 5.0)
             .hidden(() -> !auto2Enabled.get());
-    public final BooleanSetting auto3Enabled = new BooleanSetting("Команда 3", false);
-    public final StringSetting auto3Command = new StringSetting("Команда 3 текст", "", 64)
+    public final BooleanSetting auto3Enabled = new BooleanSetting("Command 3", false);
+    public final StringSetting auto3Command = new StringSetting("Command 3 Text", "", 64)
             .hidden(() -> !auto3Enabled.get());
-    public final SliderSetting auto3Interval = (SliderSetting) new SliderSetting("Каждые 3 сек", 60.0, 10.0, 300.0, 5.0)
+    public final SliderSetting auto3Interval = (SliderSetting) new SliderSetting("Every 3 sec", 60.0, 10.0, 300.0, 5.0)
             .hidden(() -> !auto3Enabled.get());
     private final long[] autoLastSentAt = new long[3];
 
     public ChatHelper() {
-        prefix.description = "Добавляется в начало каждого отправляемого сообщения";
-        suffix.description = "Добавляется в конец каждого отправляемого сообщения";
+        prefix.description = "Prepended to every sent message";
+        suffix.description = "Appended to every sent message";
         auto1Interval.description = "Интервал срабатывания команды (секунды)";
         auto2Interval.description = "Интервал срабатывания команды (секунды)";
         auto3Interval.description = "Интервал срабатывания команды (секунды)";

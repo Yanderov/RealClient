@@ -13,16 +13,16 @@ import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "ChunksAnimation", description = "Анимация появления чанков при загрузке мира", category = Category.VISUALS, bind = -1)
+@IModule(name = "ChunksAnimation", description = "Chunk appear animation on world load", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ChunksAnimation extends Module {
 
     public static ChunksAnimation INSTANCE;
 
-    public final ModeSetting direction = new ModeSetting("Направление", "Снизу", "Снизу", "Сверху", "Compression");
-    public final SliderSetting amplitude = new SliderSetting("Амплитуда", 64.0, 8.0, 200.0, 1.0);
-    public final SliderSetting duration = new SliderSetting("Длительность (мс)", 700.0, 200.0, 2500.0, 50.0);
-    public final ModeSetting easing = new ModeSetting("Сглаживание", "OutCubic", "Linear", "OutCubic", "OutQuint", "OutBack");
+    public final ModeSetting direction = new ModeSetting("Direction", "Bottom", "Bottom", "Top", "Compression");
+    public final SliderSetting amplitude = new SliderSetting("Amplitude", 64.0, 8.0, 200.0, 1.0);
+    public final SliderSetting duration = new SliderSetting("Duration (ms)", 700.0, 200.0, 2500.0, 50.0);
+    public final ModeSetting easing = new ModeSetting("Smoothing", "OutCubic", "Linear", "OutCubic", "OutQuint", "OutBack");
 
     private long birthTimestamp = 0L;
     private Object lastWorldRef = null;
@@ -64,7 +64,7 @@ public class ChunksAnimation extends Module {
         float remaining = 1.0F - this.applyEasing(t);
         float amp = (float) (double) this.amplitude.get();
 
-        if (this.direction.is("Сверху")) {
+        if (this.direction.is("Top")) {
             return -amp * remaining;
         }
         if (this.direction.is("Compression")) {

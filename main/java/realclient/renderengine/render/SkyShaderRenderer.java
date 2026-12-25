@@ -45,14 +45,14 @@ public final class SkyShaderRenderer {
     };
 
     public static final String[] MODE_NAMES = {
-            "Space", "Лето", "Clouds", "Sunset", "Glow",
-            "Galaxy", "Sunrise", "Гроза", "Nebula", "Неон",
-            "Метеоры", "Инферно", "Психоделика", "Радуга", "Луна",
-            "Затмение", "Сумерки", "Crystal", "Океан", "Вулкан",
-            "Зима", "Lava", "Призма", "Матрица", "Звездопад",
-            "Пастель", "Ледник", "Plasma", "Сакура", "Бездна",
-            "Спектр", "Кровавая луна", "Изумруд",
-            "Разряд", "Туманность 2", "Плазма 2", "Glow", "Берсерк"
+            "Space", "Summer", "Clouds", "Sunset", "Glow",
+            "Galaxy", "Sunrise", "Storm", "Nebula", "Neon",
+            "Meteors", "Inferno", "Psychedelia", "Rainbow", "Moon",
+            "Eclipse", "Dusk", "Crystal", "Ocean", "Вулкан",
+            "Winter", "Lava", "Prism", "Matrix", "Starfall",
+            "Pastel", "Glacier", "Plasma", "Sakura", "Abyss",
+            "Spectrum", "Blood Moon", "Emerald",
+            "Discharge", "Nebula 2", "Plasma 2", "Glow", "Berserk"
     };
 
     private static final Identifier SKY_VSH = Identifier.of("realclient", "core/sky/sky_fullscreen");

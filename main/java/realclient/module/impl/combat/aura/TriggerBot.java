@@ -37,27 +37,27 @@ public class TriggerBot extends AuraModule {
 
     public LivingEntity target;
 
-    private final NumberSetting attackRange = register(new NumberSetting("Дистанция удара", "Дистанция удара по цели.", 3.0D, 1.0D, 6.0D, 0.1D));
-    private final NumberSetting attackDelay = register(new NumberSetting("Задержка удара", "Минимальная задержка между ударами.", 0.0D, 0.0D, 1000.0D, 10.0D));
-    private final MultiModeSetting targetType = register(new MultiModeSetting("Targets", "Фильтр типов целей.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players", "Mobs", "Animals"));
-    private final MultiModeSetting attackSetting = register(new MultiModeSetting("Параметры", "Параметры атаки.", new String[]{"Only Critical", "Break Shield", "Release Shield", "Pause While Using", "Ignore Walls", "Hit Chance"}, "Only Critical", "Break Shield"));
-    private final BooleanSetting yieldAutoEat = register(new BooleanSetting("Уступать AutoEat",
-            "Пока AutoEat ест или собирается есть, TriggerBot ничего не делает.", true));
+    private final NumberSetting attackRange = register(new NumberSetting("Hit Distance", "Hit distance to target.", 3.0D, 1.0D, 6.0D, 0.1D));
+    private final NumberSetting attackDelay = register(new NumberSetting("Hit Delay", "Minimum delay between hits.", 0.0D, 0.0D, 1000.0D, 10.0D));
+    private final MultiModeSetting targetType = register(new MultiModeSetting("Targets", "Target type filter.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players", "Mobs", "Animals"));
+    private final MultiModeSetting attackSetting = register(new MultiModeSetting("Options", "Attack options.", new String[]{"Only Critical", "Break Shield", "Release Shield", "Pause While Using", "Ignore Walls", "Hit Chance"}, "Only Critical", "Break Shield"));
+    private final BooleanSetting yieldAutoEat = register(new BooleanSetting("Yield To AutoEat",
+            "While AutoEat is eating or about to eat, TriggerBot does nothing.", true));
     private boolean yielding;
     /** Player/world the timing state was built for; any switch discards it. */
     private Object sessionPlayer;
     private Object sessionWorld;
-    private final NumberSetting hitChance = register(new NumberSetting("Шанс удара", "Вероятность атаки цели.", 100.0D, 1.0D, 100.0D, 1.0D));
-    private final BooleanSetting smartCrits = register(new BooleanSetting("Smart Crits", "Разрешать умные удары с земли в ожидании крита.", false));
-    private final BooleanSetting tpsSync = register(new BooleanSetting("Синхронизация TPS", "Подстраивать момент удара под TPS сервера.", true));
+    private final NumberSetting hitChance = register(new NumberSetting("Hit Chance", "Chance to attack the target.", 100.0D, 1.0D, 100.0D, 1.0D));
+    private final BooleanSetting smartCrits = register(new BooleanSetting("Smart Crits", "Allow smart ground hits while waiting for a crit.", false));
+    private final BooleanSetting tpsSync = register(new BooleanSetting("TPS Sync", "Sync hit timing to server TPS.", true));
     private final BooleanSetting maxDamage = register(new BooleanSetting(
-            "Максимальный урон", "Подменяет предмет во второй руке перед критическим ударом для максимального урона.", false));
+            "Maximum Damage", "Swaps the offhand item before a crit for maximum damage.", false));
     private final BooleanSetting maxDamageGrimBypass = register(new BooleanSetting(
-            "Обход Grim", "Возвращает предмет из второй руки на следующем тике.", false));
+            "Grim Bypass", "Returns the offhand item on the next tick.", false));
 
     public TriggerBot() {
-        super("Triggerbot", "Автоматически атакует цель под прицелом.", Category.COMBAT);
-        this.displayName = "Триггер Бот";
+        super("Triggerbot", "Automatically attacks the target under the crosshair.", Category.COMBAT);
+        this.displayName = "Trigger Bot";
         instance = this;
         hitChance.visibleWhen(() -> attackSetting.isSelected("Hit Chance"));
         smartCrits.visibleWhen(() -> attackSetting.isSelected("Only Critical"));

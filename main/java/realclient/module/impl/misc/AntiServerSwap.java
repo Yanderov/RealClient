@@ -29,7 +29,7 @@ import realclient.utils.swap.NamedTaskScheduler;
  *   мы и так перехватываем пакет целиком).
  * - Сравнение isSameItemSameComponents -> areItemsAndComponentsEqual.
  */
-@IModule(name = "AntiServerSwap", description = "Эксперементальная функция для предотврашения визуальных несоответсвий между сервером и клиентом", category = Category.MISC, bind = -1)
+@IModule(name = "AntiServerSwap", description = "Experimental prevention of visual mismatches between server and client", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AntiServerSwap extends Module {
 

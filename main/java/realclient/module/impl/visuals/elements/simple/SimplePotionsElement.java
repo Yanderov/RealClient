@@ -156,7 +156,7 @@ public class SimplePotionsElement extends HudElement {
                 totalSlotHeight, maxNameW, maxValueW)) return;
         float nameColW = maxNameW + 24f;
         float valueColW = maxValueW + 24f;
-        float titleW = r.measureText(FontRegistry.SF_SEMI, "Эффекты", TITLE_SIZE, -0.15f).width;
+        float titleW = r.measureText(FontRegistry.SF_SEMI, "Effects", TITLE_SIZE, -0.15f).width;
         float rightBlockW = Math.max(14f + titleW + 40f, nameColW + COL_GAP + valueColW);
         if (rightBlockW > nameColW + COL_GAP + valueColW) nameColW = rightBlockW - COL_GAP - valueColW;
 

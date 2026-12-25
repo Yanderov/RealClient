@@ -22,6 +22,6 @@ public final class CrystalAuraData {
     public static PlayerEntity resolvePlayer() {
         AutoTrap autoTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
                 ? null : realclient.RealClient.get.manager.get(AutoTrap.class);
-        return autoTrapModule == null ? null : autoTrapModule.resolvePlayer();
+        return autoTrapModule == null ? null : autoTrapModule.findPlayer();
     }
 }

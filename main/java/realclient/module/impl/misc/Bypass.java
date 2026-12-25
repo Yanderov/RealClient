@@ -26,9 +26,9 @@ import realclient.utils.notifications.Notifications;
  * StorageContract / TlsHandshakeRenderUtil / TweetNacl) do not exist in
  * RealClient, so the settings, visibility rules, state labels and lifecycle
  * are ported verbatim but no remote-desktop session is opened; starting a
- * RustDesk/AnyDesk mode reports "Ошибка запуска" like the source ERROR state.
+ * RustDesk/AnyDesk mode reports "Launch Error" like the source ERROR state.
  */
-@IModule(name = "Bypass", description = "AnyDesk / RustDesk / управление демонстрацией Discord", category = Category.MISC, bind = -1)
+@IModule(name = "Bypass", description = "AnyDesk / RustDesk / Discord screen share control", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Bypass extends Module {
     private static final Logger LOGGER = LoggerFactory.getLogger("dimasik-bypass");
@@ -42,33 +42,33 @@ public final class Bypass extends Module {
 
     private final StringSetting ruDesktopId = new StringSetting("RuDesktop ID", "").hidden(this::hasTargetNegated);
     private final ModeSetting mode = new ModeSetting("Mode", "AnyDesk", "AnyDesk", "RustDesk (RuDesktop)", "Discord");
-    private final StringSetting sostoyanieRudesktop = new StringSetting("Состояние RuDesktop", "").hidden(this::hasTargetNegated);
-    private final SliderSetting kachestvo = new SliderSetting("Качество (%)", 50.0, 1.0, 100.0, 1.0).hidden(() -> !this.isVisible());
-    private final ModeSetting identichnost = new ModeSetting("Идентичность", "Ключ оригинала", "Ключ оригинала", "Случайный ключ")
+    private final StringSetting sostoyanieRudesktop = new StringSetting("RuDesktop State", "").hidden(this::hasTargetNegated);
+    private final SliderSetting kachestvo = new SliderSetting("Quality (%)", 50.0, 1.0, 100.0, 1.0).hidden(() -> !this.isVisible());
+    private final ModeSetting identichnost = new ModeSetting("Identity", "Original Key", "Original Key", "Random Key")
         .hidden(() -> !this.canRun());
     private final SliderSetting fps = new SliderSetting("FPS", 10.0, 1.0, 60.0, 1.0).hidden(() -> !this.isVisible());
-    private final ModeSetting setRudesktop = new ModeSetting("Сеть RuDesktop", "Системная", "Системная", "Прямой адаптер (без VPN)")
+    private final ModeSetting setRudesktop = new ModeSetting("RuDesktop Network", "System", "System", "Direct Adapter (no VPN)")
         .hidden(() -> !this.hasTarget());
-    private final ModeSetting oshibkaAnydesk = new ModeSetting("Ошибка AnyDesk", BypassWaylandMode.NONE.readText(),
+    private final ModeSetting oshibkaAnydesk = new ModeSetting("AnyDesk Error", BypassWaylandMode.NONE.readText(),
         Arrays.stream(BypassWaylandMode.values()).map(BypassWaylandMode::readText).toArray(String[]::new))
         .hidden(() -> this.hasTarget() || this.isVisible());
-    private final ModeSetting oshibkaRustdesk = new ModeSetting("Ошибка RustDesk", WaylandStage.NONE.readText(),
+    private final ModeSetting oshibkaRustdesk = new ModeSetting("RustDesk Error", WaylandStage.NONE.readText(),
         Arrays.stream(WaylandStage.values()).map(WaylandStage::readText).toArray(String[]::new))
         .hidden(() -> !this.hasTarget());
-    private final StringSetting textInputSetting = new StringSetting("Текст ошибки", WaylandStage.CUSTOM.getLabel())
+    private final StringSetting textInputSetting = new StringSetting("Error Text", WaylandStage.CUSTOM.getLabel())
         .hidden(() -> !(this.hasTarget() && computeWaylandStage() == WaylandStage.CUSTOM));
-    private final ButtonSetting actionSetting = new ButtonSetting("Переподключить", this::refresh).hidden(this::isVisibleNegated);
+    private final ButtonSetting actionSetting = new ButtonSetting("Reconnect", this::refresh).hidden(this::isVisibleNegated);
     private final StringSetting id = new StringSetting("ID", "").hidden(this::isVisible);
-    private final StringSetting sostoyanie = new StringSetting("Состояние", "").hidden(this::isVisibleNegatedFalse);
-    private final ButtonSetting skopirovatIdRudesktop = new ButtonSetting("Скопировать ID RuDesktop", () -> {
-        if (this.title.isEmpty()) dispatchText("RuDesktop: дождись регистрации");
+    private final StringSetting sostoyanie = new StringSetting("Status", "").hidden(this::isVisibleNegatedFalse);
+    private final ButtonSetting skopirovatIdRudesktop = new ButtonSetting("Copy RuDesktop ID", () -> {
+        if (this.title.isEmpty()) dispatchText("RuDesktop: wait for registration");
         else {
             mc.keyboard.setClipboard(this.title);
-            dispatchText("RuDesktop ID скопирован: " + this.title);
+            dispatchText("RuDesktop ID copied:" + this.title);
         }
     }).hidden(() -> !this.hasTarget());
-    private final ButtonSetting skopirovatId = new ButtonSetting("Скопировать ID", () -> {
-        if (this.text.isEmpty()) dispatchText("Дождись регистрации");
+    private final ButtonSetting skopirovatId = new ButtonSetting("Copy ID", () -> {
+        if (this.text.isEmpty()) dispatchText("Wait for registration");
         else {
             mc.keyboard.setClipboard(this.text);
             dispatchText(this.resolveText() + " ID copied: " + this.text);
@@ -107,7 +107,7 @@ public final class Bypass extends Module {
     }
 
     private boolean isReady() {
-        return this.identichnost.is("Ключ оригинала");
+        return this.identichnost.is("Original Key");
     }
 
     private String resolveText() {
@@ -127,7 +127,7 @@ public final class Bypass extends Module {
     }
 
     private static String findText(String peerId, String peerIp) {
-        return (peerId != null && !peerId.isBlank() && !peerId.equals("0") ? "ID " + peerId : "неизвестного ID")
+        return (peerId != null && !peerId.isBlank() && !peerId.equals("0") ? "ID " + peerId : "unknown ID")
             + (peerIp != null && !peerIp.isBlank() ? " (IP from request: " + peerIp + ")" : " (IP not provided)");
     }
 
@@ -138,17 +138,17 @@ public final class Bypass extends Module {
 
     private void processText(String detail) {
         LOGGER.warn("{} failed: {}", this.resolveText(), detail);
-        dispatchText(this.resolveText() + ": ошибка запуска, подробности в журнале");
-        this.label = "Ошибка запуска";
+        dispatchText(this.resolveText() + ": launch error, see log for details");
+        this.label = "Launch Error";
     }
 
     private void updateText(String detail) {
-        this.label = "Переподключение…";
+        this.label = "Reconnecting…";
         LOGGER.info("{} reconnecting: {}", this.resolveText(), detail);
     }
 
     private void update(boolean registered) {
-        this.label = "Ожидание подключения";
+        this.label = "Waiting for connection";
         if (registered) {
             String error = this.hasTarget() ? computeWaylandStage().readText() : computeBypassWaylandMode().readText();
             dispatchText(this.resolveText() + " ID: " + this.text + " · " + error);
@@ -157,8 +157,8 @@ public final class Bypass extends Module {
     }
 
     private void handleText(String peer) {
-        this.label = "Принятие отправлено";
-        dispatchText(this.resolveText() + ": запрос от " + peer + " accepted.");
+        this.label = "Accept sent";
+        dispatchText(this.resolveText() + ": request from" + peer + " accepted.");
     }
 
     private void apply() {
@@ -176,16 +176,16 @@ public final class Bypass extends Module {
     private void tick() {
         this.apply();
         long time = this.timestamp;
-        this.label = "Регистрация…";
+        this.label = "Registering…";
         if (this.isVisible()) {
             // BypassQualityState in source pushed quality/fps to the Discord
             // demo-control helper; unavailable here, values are kept only.
-            this.label = "Передача настроек включена";
+            this.label = "Settings transfer enabled";
             LOGGER.info("Discord demo-control quality={} fps={} (helper unavailable in RealClient)", this.kachestvo.get(), this.fps.get());
         } else if (this.hasTarget()) {
-            this.message = "Регистрация…";
+            this.message = "Registering…";
             processText("BypassRegistrationState/BypassWaitingState helpers are absent in RealClient");
-            this.message = "Ошибка запуска";
+            this.message = "Launch Error";
         } else {
             processText("BypassStoppedState helper is absent in RealClient");
         }
@@ -197,7 +197,7 @@ public final class Bypass extends Module {
         this.sostoyanieRudesktop.name = "RuDesktop: " + this.message;
         this.id.name = (this.hasTarget() ? "RustDesk ID: " : "ID: ") + (this.text.isEmpty() ? "—" : this.text);
         this.sostoyanie.name = this.isVisible()
-            ? "Discord: " + (this.enable ? "Передача настроек включена" : "Disabled")
+            ? "Discord: " + (this.enable ? "Settings transfer enabled" : "Disabled")
             : (this.hasTarget() ? this.resolveText() + ": " : "") + this.label;
     }
 

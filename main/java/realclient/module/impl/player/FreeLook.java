@@ -14,12 +14,12 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.BindSettings;
 import realclient.module.api.setting.impl.ModeSetting;
 
-@IModule(name = "FreeLook", description = "Осматриваться, не поворачивая игрока", category = Category.PLAYER, bind = -1)
+@IModule(name = "FreeLook", description = "Look around without turning the player", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class FreeLook extends Module {
 
-    public static ModeSetting modeSetting = new ModeSetting("Активация", "По нажатию", "По нажатию", "По зажатию");
-    public static BindSettings bindSetting = new BindSettings("Кнопка", -1);
+    public static ModeSetting modeSetting = new ModeSetting("Activation", "On Press", "On Press", "On Hold");
+    public static BindSettings bindSetting = new BindSettings("Button", -1);
 
     private boolean freeLookActive = false;
     private boolean wasKeyDown = false;
@@ -39,7 +39,7 @@ public class FreeLook extends Module {
         boolean keyDown = bindSetting.isPressed();
         String mode = modeSetting.get();
 
-        if (mode.equals("По зажатию")) {
+        if (mode.equals("On Hold")) {
             if (keyDown && !freeLookActive) {
                 activateFreeLook();
             } else if (!keyDown && freeLookActive) {
@@ -47,7 +47,7 @@ public class FreeLook extends Module {
             }
         }
 
-        if (mode.equals("По нажатию")) {
+        if (mode.equals("On Press")) {
             if (keyDown && !wasKeyDown) {
                 if (freeLookActive) {
                     deactivateFreeLook();

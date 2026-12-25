@@ -17,7 +17,7 @@ import realclient.utils.telemetry.LaunchNotificationClient;
 
 @IModule(
     name = "DiscordRPC",
-    description = "Активность в дискорде",
+    description = "Discord activity",
     category = Category.MISC,
     bind = -1
 )
@@ -41,7 +41,7 @@ public class DiscordRCP extends Module {
     private volatile ClientState currentState;
     private volatile long stateChangedAt;
     private final BooleanSetting launchNotifications = new BooleanSetting(
-        "Телеметрия запуска (Discord/ОС)", false);
+        "Launch telemetry (Discord/OS)", false);
 
     private static final String LARGE_IMAGE_URL = "https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif"; // animated GIF (the old GitHub URL is dead - 404)
     private static final String LARGE_IMAGE_TOOLTIP = "RealClient?";
@@ -83,7 +83,7 @@ public class DiscordRCP extends Module {
             this.rpc = DiscordRPC.INSTANCE;
         } catch (Throwable t) {
             this.started = false;
-            System.out.println("[DiscordRPC] не удалось загрузить нативную библиотеку Discord RPC: " + t.getClass().getSimpleName() + " " + (t.getMessage() == null ? "" : t.getMessage()));
+            System.out.println("[DiscordRPC] failed to load Discord RPC native library:" + t.getClass().getSimpleName() + " " + (t.getMessage() == null ? "" : t.getMessage()));
             t.printStackTrace();
             return;
         }
@@ -174,16 +174,16 @@ public class DiscordRCP extends Module {
         this.presence.button_label_2 = null;
         this.presence.button_url_2 = null;
         switch (state) {
-            case LOADING -> this.presence.details = "Загрузка клиента...";
-            case MAIN_MENU -> this.presence.details = "Главное меню";
-            case MULTIPLAYER_MENU -> this.presence.details = "Выбирает сервер";
-            case SINGLEPLAYER -> this.presence.details = "Одиночная игра";
+            case LOADING -> this.presence.details = "Loading client...";
+            case MAIN_MENU -> this.presence.details = "Main Menu";
+            case MULTIPLAYER_MENU -> this.presence.details = "Selecting server";
+            case SINGLEPLAYER -> this.presence.details = "Singleplayer";
             case IN_GAME -> {
                 String serverIp = this.getServerIp();
-                this.presence.details = serverIp.isEmpty() ? "Уже в сети" : serverIp;
+                this.presence.details = serverIp.isEmpty() ? "Already online" : serverIp;
             }
         }
-        this.presence.state = "Сессия: " + this.getPlayerName();
+        this.presence.state = "Session:" + this.getPlayerName();
     }
 
     private String getPlayerName() {

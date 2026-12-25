@@ -40,7 +40,7 @@ import realclient.utils.player.ServerAssistUseGuard;
 import realclient.utils.rotation.impl.MoveComponent;
 import realclient.utils.swap.InventoryUtils;
 
-@IModule(name = "ElytraSwap", description = "Свап элитр и фейерверк по бинду", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "ElytraSwap", description = "Elytra and firework swap by bind", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ElytraSwap extends Module {
    private static final String MOVEMENT_OWNER = "ElytraSwap";
@@ -49,13 +49,13 @@ public class ElytraSwap extends Module {
          Items.NETHERITE_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.IRON_CHESTPLATE,
          Items.GOLDEN_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, Items.LEATHER_CHESTPLATE);
 
-   private final BindSettings elytraBind      = new BindSettings("Бинд элитры", -1);
-   private final BindSettings fireworkBind    = new BindSettings("Бинд фейерверка", -1);
-   private final BooleanSetting autofly        = new BooleanSetting("Авто-взлёт", false);
-   private final BooleanSetting bypassgrim     = new BooleanSetting("Обходить Grim", true);
-   private final BooleanSetting bypassGround   = new BooleanSetting("Обходить Граунд", true);
+   private final BindSettings elytraBind      = new BindSettings("Elytra Bind", -1);
+   private final BindSettings fireworkBind    = new BindSettings("Firework Bind", -1);
+   private final BooleanSetting autofly        = new BooleanSetting("Auto Takeoff", false);
+   private final BooleanSetting bypassgrim     = new BooleanSetting("Bypass Grim", true);
+   private final BooleanSetting bypassGround   = new BooleanSetting("Bypass Ground", true);
    private final BooleanSetting syncInventoryWalk = new BooleanSetting("Sync InventoryWalk", true);
-   private final BooleanSetting checkBossBar   = new BooleanSetting("Проверка BossBar", true);
+   private final BooleanSetting checkBossBar   = new BooleanSetting("BossBar Check", true);
 
    private boolean swapElytraQueued;
    private boolean useFirework;

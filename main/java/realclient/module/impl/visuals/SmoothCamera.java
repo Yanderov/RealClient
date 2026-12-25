@@ -12,7 +12,7 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.utils.silentrot.render.SpawnCameraAnimation;
 
 /** Smooth Camera — порт SmoothCameraModule из Silent: плавная камера и быстрые плавные переходы при телепортации. */
-@IModule(name = "Smooth Camera", description = "Плавная камера и быстрые плавные переходы при телепортации в любом виде", category = Category.VISUALS, bind = -1)
+@IModule(name = "Smooth Camera", description = "Smooth camera and fast smooth transitions on teleport in any view", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class SmoothCamera extends Module {
 

@@ -18,7 +18,7 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.impl.combat.AutoTotem;
 import realclient.utils.combat.ServerActionCoordinator;
 
-@IModule(name = "AutoArmor", description = "Автоматически одевает броню", category = Category.MISC, bind = -1)
+@IModule(name = "AutoArmor", description = "Automatically equips armor", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoArmor extends Module {
 

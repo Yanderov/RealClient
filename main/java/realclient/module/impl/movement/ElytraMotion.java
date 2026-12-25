@@ -19,17 +19,17 @@ import realclient.module.impl.combat.aura.AttackAura;
 /**
  * Dimasik ElytraMotion port: zeroes the glide velocity inside the configured distance
  * to the aura target (unless ElytraTarget перегон is active), restoring the saved
- * velocity on zone exit when "Возвращать скорость" is on.
+ * velocity on zone exit when "Restore Speed" is on.
  * Compat for StrikeManager: isBypassFrozen() (dimasik has no such state; RW AirStuck
  * freeze is provided by AirStuck itself).
  */
-@IModule(name = "ElytraMotion", description = "Останавливает полёт рядом с целью", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "ElytraMotion", description = "Stops flight next to the target", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ElytraMotion extends Module {
     private static ElytraMotion instance;
 
     private final SliderSetting distance = new SliderSetting("Distance", 3.0, 1.0, 5.0, 0.1);
-    private final BooleanSetting vozvraschatSpeed = new BooleanSetting("Возвращать скорость", true);
+    private final BooleanSetting vozvraschatSpeed = new BooleanSetting("Restore Speed", true);
     private Vec3d vec;
 
     public ElytraMotion() {

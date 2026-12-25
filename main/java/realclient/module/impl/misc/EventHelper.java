@@ -25,7 +25,7 @@ import realclient.utils.waypoint.EventWaypointStorage;
 /**
  * Reads event announcements from chat, adds a waypoint and feeds the Events HUD.
  */
-@IModule(name = "EventHelper", description = "Ивенты RW: метки, HUD и GPS", category = Category.MISC, bind = -1)
+@IModule(name = "EventHelper", description = "RW Events: marks, HUD and GPS", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class EventHelper extends Module {
    private static final Map<String, String> EVENT_NAMES = new LinkedHashMap<>();
@@ -58,10 +58,10 @@ public final class EventHelper extends Module {
       EVENT_NAMES.put("смертельный сундук", "Смертельный сундук");
    }
 
-   private final BooleanSetting autoWaypoint = new BooleanSetting("Авто-метка", true)
-           .description("Ставить метку на ивент");
-   private final BooleanSetting autoGps = new BooleanSetting("Авто-GPS", true)
-           .description("Показывать компасную стрелку к новому ивенту");
+   private final BooleanSetting autoWaypoint = new BooleanSetting("Auto Mark", true)
+           .description("Mark Events");
+   private final BooleanSetting autoGps = new BooleanSetting("Auto GPS", true)
+           .description("Show compass arrow to the new event");
 
    private static final Pattern COUNTDOWN_WORDS = Pattern.compile(
            "(через|начн[её]тся|до начала|до старта|осталось|стартует|появится|появ[ия]тся|начало через)");

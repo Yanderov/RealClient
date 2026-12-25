@@ -27,7 +27,7 @@ import realclient.module.api.setting.Setting;
  * (по умолчанию один автоматически, остальные — через API). ID сущностей убывают от -1,
  * как в оригинале, чтобы не конфликтовать с серверными.
  */
-@IModule(name = "FakePlayer", description = "Создаёт и настраивает несколько фейковых игроков", category = Category.VISUALS, bind = -1)
+@IModule(name = "FakePlayer", description = "Creates and configures several fake players", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class FakePlayer extends Module {
     private static FakePlayer INSTANCE;

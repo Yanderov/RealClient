@@ -63,19 +63,19 @@ public class MultiModeSetting extends MultiBooleanSetting {
     private static String displayMode(String mode) {
         return switch (mode) {
             case "Players" -> "Players";
-            case "Naked Players" -> "Игроки без брони";
+            case "Naked Players" -> "Players Without Armor";
             case "Mobs" -> "Mobs";
             case "Animals" -> "Animals";
             case "Friends" -> "Friends";
-            case "Armor Stands" -> "Стойки для брони";
-            case "Invisible" -> "Невидимые";
+            case "Armor Stands" -> "Armor Stands";
+            case "Invisible" -> "Invisible";
             case "Only Critical" -> "Only Crits";
-            case "Break Shield" -> "Ломать щит";
-            case "Release Shield" -> "Отпускать щит";
-            case "Pause While Using" -> "Пауза при использовании";
-            case "Ignore Walls" -> "Игнорировать стены";
-            case "Hit Chance" -> "Шанс удара";
-            case "Sync TPS" -> "Синхронизация TPS";
+            case "Break Shield" -> "Break Shield";
+            case "Release Shield" -> "Release Shield";
+            case "Pause While Using" -> "Pause While Using";
+            case "Ignore Walls" -> "Ignore Walls";
+            case "Hit Chance" -> "Hit Chance";
+            case "Sync TPS" -> "TPS Sync";
             default -> mode;
         };
     }

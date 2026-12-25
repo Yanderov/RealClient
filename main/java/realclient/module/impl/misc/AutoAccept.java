@@ -25,7 +25,7 @@ import java.util.Locale;
  * itself is scheduled to the next tick and re-validates world, connection, the
  * acceptAll snapshot and the PvP gate before sending "tpaccept" / "tpaccept all".
  */
-@IModule(name = "AutoAccept", description = "Принимает запросы на телепортацию", category = Category.MISC, bind = -1)
+@IModule(name = "AutoAccept", description = "Accepts teleport requests", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AutoAccept extends Module {
 
@@ -44,8 +44,8 @@ public class AutoAccept extends Module {
 
     private static AutoAccept instance;
 
-    private final BooleanSetting acceptAll = new BooleanSetting("Принимать всех", false);
-    private final BooleanSetting onlyFriends = new BooleanSetting("Только от друзей", true)
+    private final BooleanSetting acceptAll = new BooleanSetting("Accept Everyone", false);
+    private final BooleanSetting onlyFriends = new BooleanSetting("Only From Friends", true)
             .hidden(() -> acceptAll.get());
 
     private long lastPvp;

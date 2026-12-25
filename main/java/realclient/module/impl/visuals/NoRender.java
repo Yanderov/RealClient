@@ -18,32 +18,32 @@ import realclient.module.api.setting.impl.MultiBooleanSetting;
 public class NoRender extends Module {
 
    public static final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
-           new BooleanSetting("Огонь на экране", true),
-           new BooleanSetting("Лава на экране", false),
-           new BooleanSetting("Вода на экране", false),
-           new BooleanSetting("Оверлей в блоке", false),
-           new BooleanSetting("Портал на экране", false),
-           new BooleanSetting("Виньетка", false),
-           new BooleanSetting("Иконки эффектов", false),
-           new BooleanSetting("Тошнота", false),
-           new BooleanSetting("Линия босса", true),
-           new BooleanSetting("Анимация тотема", true),
-           new BooleanSetting("Партиклы тотема", true),
-           new BooleanSetting("Тайтлы", true),
-           new BooleanSetting("Таблица", true),
-           new BooleanSetting("Тряску камеры", true),
-           new BooleanSetting("Плохие эффекты", true),
-           new BooleanSetting("Блеск зачарования", false),
-           new BooleanSetting("Сердца визера", false),
-           new BooleanSetting("Плохие сердца", false),
-           new BooleanSetting("Дождь", true),
+           new BooleanSetting("Fire Overlay", true),
+           new BooleanSetting("Lava Overlay", false),
+           new BooleanSetting("Water Overlay", false),
+           new BooleanSetting("Block Overlay", false),
+           new BooleanSetting("Portal Overlay", false),
+           new BooleanSetting("Vignette", false),
+           new BooleanSetting("Effect Icons", false),
+           new BooleanSetting("Nausea", false),
+           new BooleanSetting("Boss Bar", true),
+           new BooleanSetting("Totem Animation", true),
+           new BooleanSetting("Totem Particles", true),
+           new BooleanSetting("Titles", true),
+           new BooleanSetting("Scoreboard", true),
+           new BooleanSetting("Camera Shake", true),
+           new BooleanSetting("Bad Effects", true),
+           new BooleanSetting("Enchantment Glint", false),
+           new BooleanSetting("Wither Hearts", false),
+           new BooleanSetting("Bad Hearts", false),
+           new BooleanSetting("Rain", true),
            new BooleanSetting("Clouds", false),
-           new BooleanSetting("Блок-сущности", false),
-           new BooleanSetting("Тени", false),
-           new BooleanSetting("Частицы", false),
-           new BooleanSetting("Частицы удара", false),
-           new BooleanSetting("Серверные неймтеги", false),
-           new BooleanSetting("Серверные декорации", false)
+           new BooleanSetting("Block Entities", false),
+           new BooleanSetting("Shadows", false),
+           new BooleanSetting("Particles", false),
+           new BooleanSetting("Hit Particles", false),
+           new BooleanSetting("Server Nametags", false),
+           new BooleanSetting("Server Decorations", false)
    );
 
    public NoRender() {
@@ -60,6 +60,6 @@ public class NoRender extends Module {
    }
 
    public static boolean shouldHideBadEffectVisuals() {
-      return isElementActive("Плохие эффекты");
+      return isElementActive("Bad Effects");
    }
 }

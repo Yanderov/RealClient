@@ -53,7 +53,7 @@ import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "HeatVeil", description = "Локальное дрожание горячего воздуха над лавой, огнём и печами", category = Category.VISUALS, bind = -1)
+@IModule(name = "HeatVeil", description = "Local hot-air shimmer above lava, fire and furnaces", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class HeatVeil extends Module {
     private static final Identifier SHADER = Identifier.of("realclient", "core/heat_veil");
@@ -73,13 +73,13 @@ public final class HeatVeil extends Module {
                     .build());
 
     private final BooleanSetting lava = new BooleanSetting("Lava", true);
-    private final BooleanSetting fireIKostry = new BooleanSetting("Огонь и костры", true);
-    private final BooleanSetting magmaIPechi = new BooleanSetting("Магма и печи", true);
-    private final SliderSetting strengthIskazheniya = new SliderSetting("Сила искажения", 4.0, 0.5, 10.0, 0.25);
-    private final SliderSetting heightMareva = new SliderSetting("Высота марева", 2.2, 0.5, 4.0, 0.1);
-    private final SliderSetting speedVihrei = new SliderSetting("Скорость вихрей", 1.0, 0.2, 2.5, 0.1);
+    private final BooleanSetting fireIKostry = new BooleanSetting("Fire And Campfires", true);
+    private final BooleanSetting magmaIPechi = new BooleanSetting("Magma And Furnaces", true);
+    private final SliderSetting strengthIskazheniya = new SliderSetting("Distortion Strength", 4.0, 0.5, 10.0, 0.25);
+    private final SliderSetting heightMareva = new SliderSetting("Haze Height", 2.2, 0.5, 4.0, 0.1);
+    private final SliderSetting speedVihrei = new SliderSetting("Swirl Speed", 1.0, 0.2, 2.5, 0.1);
     private final SliderSetting radiusPoiska = new SliderSetting("Search Radius", 12.0, 4.0, 16.0, 1.0);
-    private final SliderSetting limitObemov = new SliderSetting("Лимит объёмов", 16.0, 4.0, 24.0, 1.0);
+    private final SliderSetting limitObemov = new SliderSetting("Volume Limit", 16.0, 4.0, 24.0, 1.0);
 
     private final Matrix4f matrix = new Matrix4f();
     private final FrustumIntersection frustum = new FrustumIntersection();

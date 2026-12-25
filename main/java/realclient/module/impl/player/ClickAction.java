@@ -31,7 +31,7 @@ import realclient.utils.player.InventoryActionUtil;
  * ticks later, SWAP back two ticks after that (+ container close sync). Doing
  * swap+throw+swapback in a single tick gets the throw rejected by the server.
  */
-@IModule(name = "ClickAction", description = "Действия по отдельным кнопкам", category = Category.PLAYER, bind = -1)
+@IModule(name = "ClickAction", description = "Actions On Separate Buttons", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ClickAction extends Module {
    private final BindSettings friendBind = new BindSettings("Кнопка друга", -1);

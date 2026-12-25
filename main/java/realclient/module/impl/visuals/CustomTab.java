@@ -30,15 +30,15 @@ import realclient.utils.render.text.TextColors;
  * Client-styled player list: rounded panel, player heads, colored ping, header/footer from the server,
  * with a slide-and-fade open animation and staggered rows.
  */
-@IModule(name = "Custom Tab", description = "Красивый таб в стиле клиента с анимацией", category = Category.VISUALS, bind = -1)
+@IModule(name = "Custom Tab", description = "Nice client-styled tab with animation", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class CustomTab extends Module {
     private static CustomTab instance;
     private static volatile long lastShownNanos;
     private static volatile PlayerListHud shownHud;
 
-    public static final BooleanSetting showPing = new BooleanSetting("Пинг в табе", true);
-    public static final BooleanSetting showHeads = new BooleanSetting("Головы в табе", true);
+    public static final BooleanSetting showPing = new BooleanSetting("Tab Ping", true);
+    public static final BooleanSetting showHeads = new BooleanSetting("Tab Heads", true);
     private static final int MAX_ROWS = 12;
 
     private float progress;

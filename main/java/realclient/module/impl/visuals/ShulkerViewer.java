@@ -35,14 +35,14 @@ import realclient.utils.inventory.ShulkerContents;
 import realclient.utils.inventory.ShulkerContentsCache;
 import realclient.utils.other.Mathf;
 
-@IModule(name = "Shulker Viewer", description = "Содержимое шалкеров", category = Category.VISUALS, bind = -1)
+@IModule(name = "Shulker Viewer", description = "Shulker Contents", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ShulkerViewer extends Module {
     private static final Identifier TOOLTIP_TEXTURE =
             Identifier.of("realclient", "textures/gui/shulker_box_tooltip.png");
     private static final int TEXTURE_SIZE = 256;
 
-    private final BooleanSetting worldPreview = new BooleanSetting("Показывать в мире", true);
+    private final BooleanSetting worldPreview = new BooleanSetting("Show In World", true);
     private final BindSettings previewBind = new BindSettings("Клавиша предпросмотра", GLFW.GLFW_KEY_LEFT_ALT);
     private final List<ItemEntity> shulkerDrops = new ArrayList<>();
     private final Comparator<ItemEntity> farthestFirst =

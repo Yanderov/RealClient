@@ -13,15 +13,15 @@ import realclient.renderengine.render.Renderer2D;
 import realclient.utils.gps.GpsController;
 
 /** Look of the ".gps" arrow. The arrow itself is switched by the command; these settings always apply. */
-@IModule(name = "GPS Arrow", description = "Цвет, размер и свечение стрелки .gps (включать не нужно)", category = Category.VISUALS, bind = -1)
+@IModule(name = "GPS Arrow", description = "Color, size and glow of the .gps arrow (no need to enable)", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class GpsArrow extends Module {
-    private static final BooleanSetting THEME_COLOR = new BooleanSetting("Цвет темы", true);
-    private static final HueSetting COLOR = (HueSetting) new HueSetting("Цвет стрелки", 200.0F)
+    private static final BooleanSetting THEME_COLOR = new BooleanSetting("Theme Color", true);
+    private static final HueSetting COLOR = (HueSetting) new HueSetting("Arrow Color", 200.0F)
             .hidden(THEME_COLOR::get);
-    private static final SliderSetting SIZE = new SliderSetting("Размер стрелки", 1.0, 0.5, 2.5, 0.05);
-    private static final SliderSetting GLOW_SIZE = new SliderSetting("Размер свечения", 12.0, 0.0, 40.0, 1.0);
-    private static final SliderSetting GLOW_STRENGTH = new SliderSetting("Сила свечения", 0.6, 0.0, 1.0, 0.05);
+    private static final SliderSetting SIZE = new SliderSetting("Arrow Size", 1.0, 0.5, 2.5, 0.05);
+    private static final SliderSetting GLOW_SIZE = new SliderSetting("Glow Size", 12.0, 0.0, 40.0, 1.0);
+    private static final SliderSetting GLOW_STRENGTH = new SliderSetting("Glow Strength", 0.6, 0.0, 1.0, 0.05);
 
     public GpsArrow() {
         addSettings(new Setting[]{THEME_COLOR, COLOR, SIZE, GLOW_SIZE, GLOW_STRENGTH});

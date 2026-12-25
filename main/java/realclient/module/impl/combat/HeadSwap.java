@@ -26,7 +26,7 @@ import realclient.utils.rotation.impl.MoveComponent;
  * swap the helmet slot — so it lands while running instead of being rejected.
  * (The old instant "Normal"/"Bypass" clicks while moving never landed on Grim.)
  */
-@IModule(name = "HeadSwap", description = "Быстро меняет выбранные предметы на голове", category = Category.COMBAT, bind = -1)
+@IModule(name = "HeadSwap", description = "Quickly swaps selected head items", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class HeadSwap extends Module {
     private enum Phase { IDLE, LOCKED, VERIFY }
@@ -35,10 +35,10 @@ public final class HeadSwap extends Module {
     private static final long LOCK_TIMEOUT_MS = 300L;
     private static final int MAX_ATTEMPTS = 3;
 
-    private final BindSettings swapKey = new BindSettings("Клавиша свапа", -1);
-    private final ModeSetting firstHelmet = new ModeSetting("Первый предмет", "Sphere", "Sphere", "Helmet", "Голова Джека", "Супермен", "Голова");
-    private final ModeSetting secondHelmet = new ModeSetting("Второй предмет", "Helmet", "Sphere", "Helmet", "Голова Джека", "Супермен", "Голова");
-    private final BooleanSetting notifications = new BooleanSetting("Уведомление", true);
+    private final BindSettings swapKey = new BindSettings("Swap Key", -1);
+    private final ModeSetting firstHelmet = new ModeSetting("First Item", "Sphere", "Sphere", "Helmet", "Jack Head", "Superman", "Head");
+    private final ModeSetting secondHelmet = new ModeSetting("Second Item", "Helmet", "Sphere", "Helmet", "Jack Head", "Superman", "Head");
+    private final BooleanSetting notifications = new BooleanSetting("Notification", true);
     private boolean wasDown;
 
     private Phase phase = Phase.IDLE;
@@ -213,9 +213,9 @@ public final class HeadSwap extends Module {
         if (stack == null || stack.isEmpty()) return false;
         return switch (type) {
             case "Helmet" -> isStandardHelmet(stack);
-            case "Голова Джека" -> isJackHead(stack);
-            case "Супермен" -> nameContains(stack, "superman", "супер", "сила супермена");
-            case "Голова" -> stack.isOf(Items.PLAYER_HEAD);
+            case "Jack Head" -> isJackHead(stack);
+            case "Superman" -> nameContains(stack, "superman", "супер", "сила супермена");
+            case "Head" -> stack.isOf(Items.PLAYER_HEAD);
             case "Sphere" -> stack.isOf(Items.PLAYER_HEAD) && !isJackHead(stack)
                     && !nameContains(stack, "superman", "супер", "сила супермена");
             default -> false;

@@ -22,7 +22,7 @@ import java.util.Locale;
  * directly (the same file a newer client reads). Already-applied state is
  * detected from that key before enabling.
  */
-@IModule(name = "Optimization", description = "Включает Prefer Vulkan и закрывает Майнкрафт после подтверждения", category = Category.MISC, bind = -1)
+@IModule(name = "Optimization", description = "Enables Prefer Vulkan and closes Minecraft after confirmation", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Optimization extends Module {
 

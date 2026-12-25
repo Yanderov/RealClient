@@ -28,12 +28,12 @@ import realclient.utils.render.text.FontObject;
 import realclient.utils.render.text.FontRegistry;
 
 /** Death markers (ported from Dimasik's DeathManager): a fading "DEAD" plate at each death spot. */
-@IModule(name = "DeathManager", description = "Метка на месте смерти", category = Category.VISUALS, bind = -1)
+@IModule(name = "DeathManager", description = "Mark At Death Location", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class DeathManager extends Module {
     private static final int MAX_MARKERS = 35;
 
-    private final SliderSetting timeHealth = new SliderSetting("Время жизни", 15000.0, 2000.0, 20000.0, 100.0);
+    private final SliderSetting timeHealth = new SliderSetting("Lifetime", 15000.0, 2000.0, 20000.0, 100.0);
     private final BooleanSetting players = new BooleanSetting("Players", true);
     private final BooleanSetting mobs = new BooleanSetting("Mobs", false);
 

@@ -285,9 +285,9 @@ public final class NeuroAngle extends RotateConstructor {
     public static String findText() {
         Model mlNeuroAimStore = instance;
         if (mlNeuroAimStore != null) {
-            return "Нейро-модель активна: " + text + " (h=" + mlNeuroAimStore.total + "x" + mlNeuroAimStore.ticks + ")";
+            return "Neuro model active:" + text + " (h=" + mlNeuroAimStore.total + "x" + mlNeuroAimStore.ticks + ")";
         } else {
-            return label.isEmpty() ? "Нейро-модель ещё не загружена" : "Ошибка нейро-модели: " + label;
+            return label.isEmpty() ? "Neuro model not loaded yet" : "Neuro model error:" + label;
         }
     }
 
@@ -652,8 +652,8 @@ public final class NeuroAngle extends RotateConstructor {
         boolean flag = isValid();
         Model mlNeuroAimStore = instance;
         return flag && mlNeuroAimStore != null
-            ? "Нейро-модель загружена (" + text + ", h=" + mlNeuroAimStore.total + "x" + mlNeuroAimStore.ticks + ")"
-            : "Не удалось загрузить нейро-модель: " + label;
+            ? "Neuro model loaded (" + text + ", h=" + mlNeuroAimStore.total + "x" + mlNeuroAimStore.ticks + ")"
+            : "Failed to load neuro model:" + label;
     }
 
     private static boolean isValid() {
@@ -665,7 +665,7 @@ public final class NeuroAngle extends RotateConstructor {
                 path = resolvePath();
                 if (Files.isRegularFile(path)) {
                     Model mlNeuroAimStore = resolveModel(path);
-                    text = path.getFileName().toString() + " (локальная)";
+                    text = path.getFileName().toString() + " (local)";
                     label = "";
                     instance = mlNeuroAimStore;
                     return true;
@@ -679,19 +679,19 @@ public final class NeuroAngle extends RotateConstructor {
             try (InputStream stream = Model.class.getClassLoader().getResourceAsStream("assets/realclient/ml/neuro_aim.bin")) {
                 if (stream != null) {
                     Model otherMlNeuroAimStore = readModel(stream);
-                    text = otherText.isEmpty() ? "встроенная" : "встроенная (локальная отклонена: " + otherText + ")";
+                    text = otherText.isEmpty() ? "bundled" : "bundled (local rejected:" + otherText + ")";
                     label = "";
                     instance = otherMlNeuroAimStore;
                     return true;
                 } else {
                     label = otherText.isEmpty()
-                        ? "отсутствует ресурс assets/realclient/ml/neuro_aim.bin"
-                        : otherText + "; отсутствует ресурс assets/dimasik/ml/neuro_aim.bin";
+                        ? "missing resource assets/realclient/ml/neuro_aim.bin"
+                        : otherText + "; missing resource assets/dimasik/ml/neuro_aim.bin";
                     return false;
                 }
             } catch (Exception err) {
                 String prevText = err.getMessage() == null ? err.getClass().getSimpleName() : err.getMessage();
-                label = otherText.isEmpty() ? prevText : otherText + "; встроенная: " + prevText;
+                label = otherText.isEmpty() ? prevText : otherText + "; bundled:" + prevText;
                 return false;
             }
         }

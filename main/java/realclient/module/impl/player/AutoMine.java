@@ -92,16 +92,16 @@ public final class AutoMine extends Module {
     private static final int VALUE_48 = 48;
     private static final double VALUE_6_0 = 6.0;
     private static final double[][] VALUES = new double[][]{{0.5, 0.5}, {0.3, 0.3}, {0.7, 0.3}, {0.3, 0.7}, {0.7, 0.7}};
-    private final BooleanSetting diamond = new BooleanSetting("Алмазы", true);
-    private final BooleanSetting netherite = new BooleanSetting("Незерит", true);
-    private final BooleanSetting gold = new BooleanSetting("Золото", false);
-    private final BooleanSetting iron = new BooleanSetting("Железо", false);
-    private final BooleanSetting redstone = new BooleanSetting("Редстоун", false);
-    private final BooleanSetting emerald = new BooleanSetting("Изумруды", false);
-    private final BooleanSetting lapis = new BooleanSetting("Лазурит", false);
-    private final BooleanSetting coal = new BooleanSetting("Уголь", false);
-    private final BooleanSetting copper = new BooleanSetting("Медь", false);
-    private final MultiBooleanSetting ores = new MultiBooleanSetting("Руды",
+    private final BooleanSetting diamond = new BooleanSetting("Diamonds", true);
+    private final BooleanSetting netherite = new BooleanSetting("Netherite", true);
+    private final BooleanSetting gold = new BooleanSetting("Gold", false);
+    private final BooleanSetting iron = new BooleanSetting("Iron", false);
+    private final BooleanSetting redstone = new BooleanSetting("Redstone", false);
+    private final BooleanSetting emerald = new BooleanSetting("Emeralds", false);
+    private final BooleanSetting lapis = new BooleanSetting("Lapis", false);
+    private final BooleanSetting coal = new BooleanSetting("Coal", false);
+    private final BooleanSetting copper = new BooleanSetting("Copper", false);
+    private final MultiBooleanSetting ores = new MultiBooleanSetting("Ores",
             diamond, netherite, gold, iron, redstone, emerald, lapis, coal, copper);
     private final SliderSetting searchRadius = new SliderSetting("Search Radius", 24.0, 6.0, 96.0, 2.0);
 

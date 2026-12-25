@@ -48,7 +48,7 @@ import realclient.utils.render.text.FontObject;
  * BravoHvH/Custom yaw/pitch boost tables; GroundedGrim packet-velocity tracking.
  * Hooked via EventOnTravelPost on calcGlidingVelocity (local player only).
  */
-@IModule(name = "ElytraBooster", description = "Усиливает ускорение от фейерверков при полёте на элитрах", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "ElytraBooster", description = "Boosts firework acceleration while flying on elytra", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ElytraBooster extends Module {
 
@@ -454,22 +454,22 @@ public class ElytraBooster extends Module {
     }
 
     public final ModeSetting mod = new ModeSetting(
-        "Мод", "ReallyWorld", "ReallyWorld", "ReallyWorldNew", "GroundedGrim", "BravoHvH", "Custom");
-    public final BooleanSetting risovatTekuschiyYaw = new BooleanSetting("Рисовать текущий Yaw или Pitch", false);
-    public final BooleanSetting adaptatsiyaSkorosti = new BooleanSetting("Адаптация скорости", false);
-    public final SliderSetting distanceDoTargets = new SliderSetting("Дистанция до цели", 3.0, 1.0, 5.0, 1.0)
+        "Mode", "ReallyWorld", "ReallyWorld", "ReallyWorldNew", "GroundedGrim", "BravoHvH", "Custom");
+    public final BooleanSetting risovatTekuschiyYaw = new BooleanSetting("Draw Current Yaw Or Pitch", false);
+    public final BooleanSetting adaptatsiyaSkorosti = new BooleanSetting("Speed Adaptation", false);
+    public final SliderSetting distanceDoTargets = new SliderSetting("Distance To Target", 3.0, 1.0, 5.0, 1.0)
             .hidden(() -> !adaptatsiyaSkorosti.get());
-    private final BooleanSetting test = new BooleanSetting("Тест", false)
+    private final BooleanSetting test = new BooleanSetting("Test", false)
             .hidden(() -> !mod.is("Custom"));
-    public final BooleanSetting antitarget = new BooleanSetting("Антитаргет", false)
+    public final BooleanSetting antitarget = new BooleanSetting("Anti-Target", false)
             .hidden(() -> !mod.is("ReallyWorld"));
-    public final BooleanSetting naborThroughRazgon = new BooleanSetting("Набор через разгон", true)
+    public final BooleanSetting naborThroughRazgon = new BooleanSetting("Build Up Speed", true)
             .hidden(() -> !mod.is("ReallyWorld"));
-    public final SliderSetting razgonBlokTik = new SliderSetting("Разгон (блок/тик)", 1.8, 0.8, 4.0, 0.05)
+    public final SliderSetting razgonBlokTik = new SliderSetting("Acceleration (block/tick)", 1.8, 0.8, 4.0, 0.05)
             .hidden(() -> !(mod.is("ReallyWorld") && naborThroughRazgon.get()));
     private final SliderSetting[] sliderSettings = new SliderSetting[46];
     private final SliderSetting[] currentSliderSettings = new SliderSetting[46];
-    public final StringSetting busterPoX = new StringSetting("Бустер по X", "")
+    public final StringSetting busterPoX = new StringSetting("Boost By X", "")
             .hidden(() -> !(mod.is("Custom") && !test.get()));
     public final SliderSetting poX = customSlider("0-5 По X");
     public final SliderSetting poXOption = customSlider("5-10 По X");
@@ -480,7 +480,7 @@ public class ElytraBooster extends Module {
     public final SliderSetting prevSliderSetting = customSlider("30-35 По X");
     public final SliderSetting activeSliderSetting = customSlider("35-40 По X");
     public final SliderSetting pendingSliderSetting = customSlider("40-45 По X");
-    public final StringSetting busterPoY = new StringSetting("Бустер по Y", "")
+    public final StringSetting busterPoY = new StringSetting("Boost By Y", "")
             .hidden(() -> !(mod.is("Custom") && !test.get()));
     public final SliderSetting poY = customSlider("0-5 По Y");
     public final SliderSetting poYOption = customSlider("5-10 По Y");
@@ -523,10 +523,10 @@ public class ElytraBooster extends Module {
     }
 
     private void applySliderSettings(SliderSetting[] otherSliderSettings, String text, String otherText) {
-        this.addSettings(new StringSetting(text + " — буст " + otherText, "")
+        this.addSettings(new StringSetting(text + " — boost" + otherText, "")
             .hidden(() -> !(mod.is("Custom") && test.get())));
         for (int i = 0; i < otherSliderSettings.length; i++) {
-            otherSliderSettings[i] = (SliderSetting) new SliderSetting(text + " " + i + "° По " + otherText, 1.5, 1.5, 2.5, 0.01)
+            otherSliderSettings[i] = (SliderSetting) new SliderSetting(text + " " + i + "° By " + otherText, 1.5, 1.5, 2.5, 0.01)
                 .hidden(() -> !(mod.is("Custom") && test.get()));
             this.addSettings(otherSliderSettings[i]);
         }

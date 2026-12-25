@@ -74,13 +74,13 @@ public final class FriendCommand implements Command {
                 handleClear(context);
                 break;
             default:
-                throw new CommandException("Неизвестное действие. Доступно: add/remove/list/clear");
+                throw new CommandException("Unknown action. Available: add/remove/list/clear");
         }
     }
 
     private void handleAdd(CommandContext context, String nickname) throws CommandException {
         if (nickname == null || nickname.isBlank()) {
-            throw new CommandException("Укажите ник игрока");
+            throw new CommandException("Specify a player name");
         }
 
         if (FriendStorage.isFriend(nickname)) {
@@ -96,7 +96,7 @@ public final class FriendCommand implements Command {
 
     private void handleRemove(CommandContext context, String nickname) throws CommandException {
         if (nickname == null || nickname.isBlank()) {
-            throw new CommandException("Укажите ник игрока");
+            throw new CommandException("Specify a player name");
         }
 
         if (!FriendStorage.isFriend(nickname)) {

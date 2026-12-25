@@ -32,12 +32,12 @@ import realclient.module.impl.combat.aura.AttackAura;
  * "Overtake Value") and Умный (tick simulation with collision). Compat API kept
  * for AttackAura/StrikeManager: predict/predictDonor/attackRange/getInstance.
  */
-@IModule(name = "ElytraTarget", description = "Наведение и перегон цели на элитрах", category = Category.COMBAT, bind = -1)
+@IModule(name = "ElytraTarget", description = "Elytra target tracking and pursuit", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ElytraTarget extends Module {
     private static ElytraTarget instance;
 
-    private final ModeSetting rotation = new ModeSetting("Ротация", "Быстрая", "Быстрая", "Текущая");
+    private final ModeSetting rotation = new ModeSetting("Rotation", "Fast", "Fast", "Current");
     private final ListSetting settings = new ListSetting("Settings",
             "Overtake", "Check Overtake Aim", "Hit After Overtake", "Show Hitbox");
     private final ModeSetting modPeregona = new ModeSetting("Overtake Mode", "Normal", "Normal", "Smart")
@@ -331,7 +331,7 @@ public class ElytraTarget extends Module {
     public boolean isValid() {
         return this.enable
             && mc.player != null
-            && this.rotation.is("Быстрая")
+            && this.rotation.is("Fast")
             && mc.player.isGliding()
             && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
     }

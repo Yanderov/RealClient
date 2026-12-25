@@ -25,7 +25,7 @@ import realclient.renderengine.render.Renderer2D;
 import realclient.utils.friends.FriendStorage;
 import realclient.utils.render.ColorUtil;
 
-@IModule(name = "Tracers", description = "Линии до игроков и целей", category = Category.VISUALS, bind = -1)
+@IModule(name = "Tracers", description = "Lines To Players And Targets", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Tracers extends Module {
 
@@ -33,12 +33,12 @@ public class Tracers extends Module {
     private static final int FRIEND_TRACER_COLOR = 0xFF00FF38;
     private static final MinecraftClient MC = MinecraftClient.getInstance();
 
-    private final SliderSetting height = new SliderSetting("Высота", 0.0, 0.0, 2.0, 0.05, false);
-    private final SliderSetting thickness = new SliderSetting("Толщина линий", 1.0, 0.3, 5.0, 0.1, false);
-    private final BooleanSetting ignoreNaked = new BooleanSetting("Игнорировать голых", false);
+    private final SliderSetting height = new SliderSetting("Height", 0.0, 0.0, 2.0, 0.05, false);
+    private final SliderSetting thickness = new SliderSetting("Line Thickness", 1.0, 0.3, 5.0, 0.1, false);
+    private final BooleanSetting ignoreNaked = new BooleanSetting("Ignore Naked", false);
 
     private final ModeSetting colorMode = new ModeSetting("Color", "Theme", "Theme", "Custom");
-    private final HueSetting customColor = (HueSetting) new HueSetting("Свой цвет", 40.0F)
+    private final HueSetting customColor = (HueSetting) new HueSetting("Custom Color", 40.0F)
             .hidden(() -> !colorMode.is("Custom"));
 
     private static final EquipmentSlot[] ARMOR_SLOTS = {

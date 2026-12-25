@@ -37,7 +37,7 @@ import realclient.utils.swap.InventoryUtils;
  * SmoothRotationMode (75° yaw / 45° pitch per-tick clamp, GCD snapping) is
  * applied via SilentRotation.
  */
-@IModule(name = "AutoExplosion", description = "Автоматически устанавливает и взрывает кристал", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoExplosion", description = "Automatically places and explodes crystals", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AutoExplosion extends Module {
     private BlockPos pos;
@@ -51,8 +51,8 @@ public class AutoExplosion extends Module {
     private float smoothYaw;
     private float smoothPitch;
 
-    private final BooleanSetting neVzryvatSebya = new BooleanSetting("Не взрывать себя", true);
-    private final BooleanSetting ostavlyatKristalV = new BooleanSetting("Оставлять кристал в руке", true);
+    private final BooleanSetting neVzryvatSebya = new BooleanSetting("Never Damage Self", true);
+    private final BooleanSetting ostavlyatKristalV = new BooleanSetting("Keep Crystal In Hand", true);
 
     public AutoExplosion() {
         addSettings(neVzryvatSebya, ostavlyatKristalV);

@@ -17,6 +17,18 @@ public class SettingRenderer {
     private static final float SLIDER_ROW_H = 40f;
     private static final float IOS_PADDING = 16f;
 
+    /** Truncates text with an ellipsis so long labels never slide under neighbouring controls. */
+    private static String fit(Renderer2D renderer, String text, float size, float maxWidth) {
+        if (text == null || text.isEmpty() || maxWidth <= 0f) {
+            return text == null ? "" : text;
+        }
+        String shown = text;
+        while (shown.length() > 1 && renderer.measureText(FontRegistry.SF_MEDIUM, shown + "…", size).width > maxWidth) {
+            shown = shown.substring(0, shown.length() - 1);
+        }
+        return shown.equals(text) ? text : shown + "…";
+    }
+
     public static class SelectorState {
         public boolean expanded = false;
         public final Animation2 expandAnim = new Animation2();
@@ -73,17 +85,20 @@ public class SettingRenderer {
         state.rowHover.run(rowHovered ? 1.0 : 0.0, 0.25, Easings.CUBIC_OUT);
         float rowHT = (float) state.rowHover.get();
 
-        renderer.text(FontRegistry.SF_MEDIUM, cX + IOS_PADDING, cY + SETTING_ROW_H / 2f + 5, 27, label, labelColor);
-
         float selW = 80f;
         float selBaseH = SETTING_ROW_H - 8f;
         float selExpandH = options.length * SETTING_OPTION_H * expandT;
         float selTotalH = selBaseH + selExpandH;
         float selX = cX + cW - IOS_PADDING - selW;
         float selY = cY + 4f;
+
+        renderer.text(FontRegistry.SF_MEDIUM, cX + IOS_PADDING, cY + SETTING_ROW_H / 2f + 5, 27,
+                fit(renderer, label, 27, selX - (cX + IOS_PADDING) - 10f), labelColor);
+
         int selBg = ColorUtil.getColor(35);
         renderer.rect(selX, selY, selW, selTotalH, 4, selBg);
-        renderer.text(FontRegistry.SF_MEDIUM, selX + 10, selY + selBaseH / 2f + 4, 22, options[state.selectedIndex], labelColor);
+        renderer.text(FontRegistry.SF_MEDIUM, selX + 10, selY + selBaseH / 2f + 4, 22,
+                fit(renderer, options[state.selectedIndex], 22, selW - 28f), labelColor);
         renderer.textRight(FontRegistry.ICON, selX + selW - 6, selY + selBaseH / 2f + 6, 22, "s",
                 ColorUtil.overCol(ColorUtil.replAlpha(-1, 80), ColorUtil.replAlpha(-1, 220), rowHT));
 
@@ -107,7 +122,8 @@ public class SettingRenderer {
                     if (isSelected) optBg2 = ColorUtil.replAlpha(accentColor, 35);
                     renderer.rect(selX + 2, optY + 1, selW - 4, optH - 2, 3, ColorUtil.overCol(optBg, optBg2, 1.0f));
                 }
-                renderer.text(FontRegistry.SF_MEDIUM, selX + 10, optY + optH / 2f + 4, 22, options[i], optLabelColor);
+                renderer.text(FontRegistry.SF_MEDIUM, selX + 10, optY + optH / 2f + 4, 22,
+                        fit(renderer, options[i], 22, selW - 30f), optLabelColor);
                 if (isSelected) renderer.textRight(FontRegistry.ICON, selX + selW - 8, optY + optH / 2f + 6, 18, "q", accentColor);
             }
         }
@@ -149,7 +165,8 @@ public class SettingRenderer {
         state.hoverAnims[index].run(sliderHovered ? 1.0 : 0.0, 0.2, Easings.CUBIC_OUT);
         float slHT = (float) state.hoverAnims[index].get();
 
-        renderer.text(FontRegistry.SF_MEDIUM, cX + IOS_PADDING, cY + SLIDER_ROW_H / 2f + 5, 22, label,
+        renderer.text(FontRegistry.SF_MEDIUM, cX + IOS_PADDING, cY + SLIDER_ROW_H / 2f + 5, 22,
+                fit(renderer, label, 22, 152f),
                 ColorUtil.overCol(subLabelColor, labelColor, slHT));
 
         float sliderX = cX + IOS_PADDING + 160;
@@ -184,13 +201,15 @@ public class SettingRenderer {
                                       String label, ToggleState state, int accentColor,
                                       float lmx, float lmy) {
         int labelColor = ColorUtil.getColor(220, 220, 220);
-        renderer.text(FontRegistry.SF_MEDIUM, cX + IOS_PADDING, cY + SETTING_ROW_H / 2f + 5, 28, label, labelColor);
 
         float toggleW = 42;
         float toggleH = 20;
         float toggleX = cX + cW - IOS_PADDING - toggleW;
         float toggleY = cY + SETTING_ROW_H / 2f - toggleH / 2f;
         float toggleR = toggleH / 2f;
+
+        renderer.text(FontRegistry.SF_MEDIUM, cX + IOS_PADDING, cY + SETTING_ROW_H / 2f + 5, 28,
+                fit(renderer, label, 28, toggleX - (cX + IOS_PADDING) - 10f), labelColor);
 
         if (state.dragging) {
             float dragDX = (lmx - state.dragStartX) / (toggleW * 0.5f);

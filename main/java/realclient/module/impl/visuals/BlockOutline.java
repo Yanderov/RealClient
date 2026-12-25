@@ -35,16 +35,16 @@ import realclient.renderengine.render.Renderer2D;
 import realclient.renderengine.render.WaveBlockOverlayRenderer;
 import realclient.utils.render.ColorUtil;
 
-@IModule(name = "Shader Block", description = "Анимированная обводка блока", category = Category.VISUALS, bind = -1)
+@IModule(name = "Shader Block", description = "Animated block outline", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class BlockOutline extends Module {
 
-    public final ModeSetting shaderMode = new ModeSetting("Режим шейдера", "Default",
+    public final ModeSetting shaderMode = new ModeSetting("Shader Mode", "Default",
         "Default", "Cloud", "Rainbow", "Water", "Ocean");
     public final SliderSetting shaderAlpha = new SliderSetting("Shader Opacity", 0.75, 0.05, 1.0, 0.05)
         .hidden(() -> shaderMode.is("Default"));
-    public final BooleanSetting breakEffect = new BooleanSetting("Эффект ломания", true);
-    public final SliderSetting breakSpeed = new SliderSetting("Скорость эффекта", 1.0, 0.5, 3.0, 0.1, false);
+    public final BooleanSetting breakEffect = new BooleanSetting("Break Effect", true);
+    public final SliderSetting breakSpeed = new SliderSetting("Effect Speed", 1.0, 0.5, 3.0, 0.1, false);
 
     private float smoothTopAlpha = -1.0f;
     private float smoothBottomAlpha = -1.0f;

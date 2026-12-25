@@ -26,11 +26,11 @@ public class NoRenderHeartTypeMixin {
         if (RealClient.isModInitialized()) {
             NoRender nr = RealClient.get.manager.get(NoRender.class);
             if (nr != null && nr.enable) {
-                if (NoRender.elements.get("Плохие сердца")
+                if (NoRender.elements.get("Bad Hearts")
                         && (effect.matches(StatusEffects.POISON) || effect.matches(StatusEffects.HUNGER))) {
                     return false;
                 }
-                if (NoRender.elements.get("Сердца визера") && effect.matches(StatusEffects.WITHER)) {
+                if (NoRender.elements.get("Wither Hearts") && effect.matches(StatusEffects.WITHER)) {
                     return false;
                 }
             }

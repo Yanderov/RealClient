@@ -439,7 +439,7 @@ public class AccountSwitcherWindow {
         r.rect(clearX, clearY, clearW, clearH, CARD_CORNER, MonoColor.getColor(255, 9));
         r.gradient(clearX, clearY, clearW, clearH, CARD_CORNER, color2, color2, colorClear, colorClear);
         r.rectOutline(clearX, clearY, clearW, clearH, CARD_CORNER, MonoColor.getColor(255, 255, 255, 15), 1);
-        String clLabel = clearArmed ? t("Точно?", "Sure?") : t("Очистить", "Clear");
+        String clLabel = clearArmed ? t("Точно?", "Sure?") : t("Clear", "Clear");
         int clText = clearArmed
                 ? MonoColor.getColor(255, 225, 227, 255)
                 : ColorUtil.overCol(MonoColor.getColor(255, 255, 255, 125), MonoColor.getColor(255, 120, 125, 255), clT);

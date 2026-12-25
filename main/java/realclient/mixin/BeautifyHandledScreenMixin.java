@@ -24,7 +24,7 @@ import realclient.module.impl.visuals.Beautify;
 import realclient.renderengine.render.Renderer2D;
 
 /**
- * Beautify "Инвентарь и контейнеры": the vanilla grey texture of the inventory, chests and shulker boxes is
+ * Beautify "Inventory And Containers": the vanilla grey texture of the inventory, chests and shulker boxes is
  * replaced by a dark rounded panel with rounded slot cells (nine-slice GUI sprites, so items, tooltips and the
  * menu blur keep their normal order). Titles become light so they stay readable.
  */

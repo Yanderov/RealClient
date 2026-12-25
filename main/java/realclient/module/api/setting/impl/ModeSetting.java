@@ -39,7 +39,7 @@ public class ModeSetting extends Setting {
 
       String requestedMode = currentMode == null ? "" : currentMode.trim();
       if (normalizedModes.isEmpty()) {
-         normalizedModes.add(requestedMode.isEmpty() ? "По умолчанию" : requestedMode);
+         normalizedModes.add(requestedMode.isEmpty() ? "Default" : requestedMode);
       }
 
       int resolvedIndex = -1;

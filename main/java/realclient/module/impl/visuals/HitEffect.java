@@ -69,11 +69,11 @@ import realclient.renderengine.render.Renderer2D;
 
 /**
  * Hit effects ported line-by-line from Dimasik's HitEffect: the mode priority is
- * sphere (hit_sphere shader billboards with the "Пропадание" fade modes) over marker
+ * sphere (hit_sphere shader billboards with the "Fade Out" fade modes) over marker
  * over bubble shards, plus the attack sound, the model squish animation and the
  * mace matrix trigger kept from our previous HitVisuals module.
  */
-@IModule(name = "HitEffect", description = "Эффекты при ударе", category = Category.VISUALS, bind = -1)
+@IModule(name = "HitEffect", description = "Hit Effects", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class HitEffect extends Module {
     public static HitEffect INSTANCE;
@@ -154,56 +154,56 @@ public final class HitEffect extends Module {
     private static final UvCell[] UV_TABLE = buildUvTable();
 
     // ---- settings (Dimasik HitEffect, names/defaults/ranges verbatim) ----
-    private final BooleanSetting visual = new BooleanSetting("Визуал", true);
+    private final BooleanSetting visual = new BooleanSetting("Visuals", true);
     private final MultiBooleanSetting mode = (MultiBooleanSetting) new MultiBooleanSetting("Mode",
-            new BooleanSetting("Пузырь", true),
+            new BooleanSetting("Bubble", true),
             new BooleanSetting("Sphere", true),
             new BooleanSetting("Marker", true))
             .hidden(() -> !visual.get());
-    private final MultiBooleanSetting propadanie = (MultiBooleanSetting) new MultiBooleanSetting("Пропадание",
-            new BooleanSetting("Альфа", true),
+    private final MultiBooleanSetting propadanie = (MultiBooleanSetting) new MultiBooleanSetting("Fade Out",
+            new BooleanSetting("Alpha", true),
             new BooleanSetting("Rift", false),
             new BooleanSetting("Compression", false),
             new BooleanSetting("Spiral", false))
             .hidden(() -> !visual.get() || !mode.get("Sphere"));
     private final SliderSetting speed = (SliderSetting) new SliderSetting("Speed", 1.0, 0.25, 3.0, 0.05)
             .hidden(() -> !visual.get() || !mode.get("Sphere"));
-    private final SliderSetting dlitelnostMs = (SliderSetting) new SliderSetting("Длительность (мс)", 450.0, 100.0, 2000.0, 10.0)
+    private final SliderSetting dlitelnostMs = (SliderSetting) new SliderSetting("Duration (ms)", 450.0, 100.0, 2000.0, 10.0)
             .hidden(() -> !visual.get() || !mode.get("Sphere"));
     private final SliderSetting size = (SliderSetting) new SliderSetting("Size", 1.25, 0.3, 3.0, 0.05)
             .hidden(() -> !visual.get() || !mode.get("Sphere"));
-    private final SliderSetting sizeMarkera = (SliderSetting) new SliderSetting("Размер маркера", 0.5, 0.1, 2.0, 0.05)
+    private final SliderSetting sizeMarkera = (SliderSetting) new SliderSetting("Marker Size", 0.5, 0.1, 2.0, 0.05)
             .hidden(() -> !visual.get() || !mode.get("Marker"));
-    private final SliderSetting timePoyavleniya = (SliderSetting) new SliderSetting("Время появления", 100.0, 50.0, 500.0, 10.0)
+    private final SliderSetting timePoyavleniya = (SliderSetting) new SliderSetting("Appear Time", 100.0, 50.0, 500.0, 10.0)
             .hidden(() -> !visual.get() || !mode.get("Marker"));
-    private final SliderSetting timePokaza = (SliderSetting) new SliderSetting("Время показа", 300.0, 100.0, 1000.0, 50.0)
+    private final SliderSetting timePokaza = (SliderSetting) new SliderSetting("Show Time", 300.0, 100.0, 1000.0, 50.0)
             .hidden(() -> !visual.get() || !mode.get("Marker"));
-    private final SliderSetting timeIscheznoveniya = (SliderSetting) new SliderSetting("Время исчезновения", 200.0, 50.0, 500.0, 10.0)
+    private final SliderSetting timeIscheznoveniya = (SliderSetting) new SliderSetting("Disappear Time", 200.0, 50.0, 500.0, 10.0)
             .hidden(() -> !visual.get() || !mode.get("Marker"));
-    private final BooleanSetting scaleAnim = (BooleanSetting) new BooleanSetting("Масштаб-анимация", true)
+    private final BooleanSetting scaleAnim = (BooleanSetting) new BooleanSetting("Scale Animation", true)
             .hidden(() -> !visual.get() || !mode.get("Marker"));
     private final BooleanSetting glow = (BooleanSetting) new BooleanSetting("Glow", true)
             .hidden(() -> !visual.get() || !mode.get("Marker"));
-    private final BooleanSetting moreEffects = (BooleanSetting) new BooleanSetting("Больше эффектов", true)
+    private final BooleanSetting moreEffects = (BooleanSetting) new BooleanSetting("More Effects", true)
             .hidden(() -> !visual.get() || !mode.get("Sphere"));
     private final BooleanSetting autoColorUnder = (BooleanSetting) new BooleanSetting("Auto Theme Color", true)
             .hidden(() -> !visual.get());
     private final ModeSetting colorPreset = (ModeSetting) new ModeSetting("Color", "Theme",
             "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
             .hidden(() -> !visual.get() || autoColorUnder.get());
-    private final ModeSetting colorPreset2 = (ModeSetting) new ModeSetting("Цвет 2", "Purple",
+    private final ModeSetting colorPreset2 = (ModeSetting) new ModeSetting("Color 2", "Purple",
             "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
-            .hidden(() -> !visual.get() || autoColorUnder.get() || !(mode.get("Пузырь") || mode.get("Sphere")));
-    private final BooleanSetting hitSound = new BooleanSetting("Звук", true);
-    private final SliderSetting volume = (SliderSetting) new SliderSetting("Громкость", 0.4, 0.1, 1.0, 0.05)
+            .hidden(() -> !visual.get() || autoColorUnder.get() || !(mode.get("Bubble") || mode.get("Sphere")));
+    private final BooleanSetting hitSound = new BooleanSetting("Sound", true);
+    private final SliderSetting volume = (SliderSetting) new SliderSetting("Volume", 0.4, 0.1, 1.0, 0.05)
             .hidden(() -> !hitSound.get());
 
     // ---- squish animation (kept from HitVisuals, used by LivingEntityRendererMixin) ----
     private final TitleSetting hitAnimationTitle = new TitleSetting("HitAnimation");
-    public final SliderSetting squishDuration = new SliderSetting("Длительность сжатия", 250.0, 50.0, 600.0, 10.0);
-    public final SliderSetting squishAmount = new SliderSetting("Сила сжатия", 0.35, 0.05, 0.7, 0.05);
+    public final SliderSetting squishDuration = new SliderSetting("Compression Duration", 250.0, 50.0, 600.0, 10.0);
+    public final SliderSetting squishAmount = new SliderSetting("Compression Strength", 0.35, 0.05, 0.7, 0.05);
     public static final Map<Integer, Long> HIT_TIMES = new ConcurrentHashMap<>();
-    public final BooleanSetting maceMatrix = new BooleanSetting("Matrix при сильном ударе булавой", true);
+    public final BooleanSetting maceMatrix = new BooleanSetting("Matrix On Strong Mace Hit", true);
 
     private final ArrayList<HitEffectShard> shardList = new ArrayList<>();
     private final ArrayList<SphereParticle> sphereParticleList = new ArrayList<>();
@@ -663,7 +663,7 @@ public final class HitEffect extends Module {
         }
     }
 
-    /** "Больше эффектов" bloom orbit quads (Dimasik onWorldRender tail). */
+    /** "More Effects" bloom orbit quads (Dimasik onWorldRender tail). */
     private void renderOrbitQuads(Matrix4f poseMatrix, Vec3d right, Vec3d up, ArrayList<OrbitQuad> quads, long now) {
         if (bloomAllocator == null) bloomAllocator = new BufferAllocator(65536);
         if (bloomImmediate == null) bloomImmediate = VertexConsumerProvider.immediate(bloomAllocator);
@@ -764,7 +764,7 @@ public final class HitEffect extends Module {
             return Renderer2D.ColorUtil.getClientColor();
         }
         int color1 = presetColor(colorPreset.get());
-        if (!mode.get("Пузырь") && !mode.get("Sphere")) {
+        if (!mode.get("Bubble") && !mode.get("Sphere")) {
             return color1;
         }
         int color2 = presetColor(colorPreset2.get());
@@ -788,7 +788,7 @@ public final class HitEffect extends Module {
         if (propadanie.get("Rift")) return "Rift";
         if (propadanie.get("Compression")) return "Compression";
         if (propadanie.get("Spiral")) return "Spiral";
-        return "Альфа";
+        return "Alpha";
     }
 
     private static float getEffectScale(String fadeMode) {
@@ -922,7 +922,7 @@ public final class HitEffect extends Module {
         }
     }
 
-    /** Dimasik HitEffectAnimation: getAlpha is the opacity envelope, getScaleMultiplier the "Масштаб-анимация" envelope. */
+    /** Dimasik HitEffectAnimation: getAlpha is the opacity envelope, getScaleMultiplier the "Scale Animation" envelope. */
     static class HitMarkerAnimation {
         final Vec3d position;
         final long birthTime;

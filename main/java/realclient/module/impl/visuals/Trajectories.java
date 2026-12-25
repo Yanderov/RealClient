@@ -52,7 +52,7 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 import realclient.utils.render.ColorUtil;
 
-@IModule(name = "Trajectories", description = "Показывает траекторию предмета в руке", category = Category.VISUALS, bind = -1)
+@IModule(name = "Trajectories", description = "Shows held item trajectory", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Trajectories extends Module {
 
@@ -108,15 +108,15 @@ public class Trajectories extends Module {
       }
    }
 
-   private final SliderSetting lineWidth = new SliderSetting("Ширина линии", 2.2, 0.5, 5.0, 0.1, false);
+   private final SliderSetting lineWidth = new SliderSetting("Line Width", 2.2, 0.5, 5.0, 0.1, false);
    private final BooleanSetting glow = new BooleanSetting("Glow", true);
-   private final SliderSetting glowSize = new SliderSetting("Размер свечения", 1.0, 0.2, 3.0, 0.1, false)
+   private final SliderSetting glowSize = new SliderSetting("Glow Size", 1.0, 0.2, 3.0, 0.1, false)
          .hidden(() -> !glow.get());
-   private final SliderSetting impactSize = new SliderSetting("Размер метки", 1.0, 0.3, 3.0, 0.1, false);
-   private final BooleanSetting bowToggle = new BooleanSetting("Лук", true);
-   private final BooleanSetting crossbowToggle = new BooleanSetting("Арбалет", true);
+   private final SliderSetting impactSize = new SliderSetting("Mark Size", 1.0, 0.3, 3.0, 0.1, false);
+   private final BooleanSetting bowToggle = new BooleanSetting("Bow", true);
+   private final BooleanSetting crossbowToggle = new BooleanSetting("Crossbow", true);
    private final BooleanSetting tridentToggle = new BooleanSetting("Trident", true);
-   private final BooleanSetting pearlToggle = new BooleanSetting("Перла", true);
+   private final BooleanSetting pearlToggle = new BooleanSetting("Pearl", true);
 
    private BufferAllocator allocator;
    private Immediate immediate;

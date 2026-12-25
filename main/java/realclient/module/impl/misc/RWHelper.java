@@ -46,7 +46,7 @@ import realclient.utils.render.ColorUtil;
  * "stop first, swap silently, use, swap back" flow, menu closer, chat filter, /fix all after PvP and the
  * anti-flight radius.
  */
-@IModule(name = "RWHelper", description = "Помощник для ReallyWorld", category = Category.MISC, bind = -1)
+@IModule(name = "RWHelper", description = "Helper for ReallyWorld", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class RWHelper extends Module {
    private static final String MENU_TITLE = "ꈁꀀꈂꌁꈂꀁ§0ꈃꄀ";
@@ -59,13 +59,13 @@ public final class RWHelper extends Module {
          "(?<![\\p{L}\\d])(?:акриен(?:а|у|ом|е|чик)?|рич(?:а|у|ом|ей|е)?|ньюкод(?:ом|а|у|ами|ик|е)?|экспенсив(?:ом|а|у|ами|е)?|импакт(?:ом|а|у|ами|ик|е)?|экселлент(?:ом|а|у|ами|ик|е)?|экселент(?:ом|а|у|ами|ик)?|катлаван(?:ом|а|у|ами|чик)?|катлован(?:ом|а|у|ами|чик)?|целестиал(?:ом|а|у|ами|е)?|целк(?:ой|а|у|ами|очка|е)?|матикс(?:ом|а|у|ами|е)?|инерти(?:я|ей|ю|ями|е)?|эксп(?:а|ой|ою|у|уличка|е)?|флюгер(?:ом|а|у|ами)?|рикер(?:а|у|ом|очек)?|фанпе(?:й|ю|я|ем|е|йчик)?|вексайд(?:ом|а|у|ами|ик|е)?|нурсултан(?:а|у|е|ом|чик)?|нурик(?:а|у|ом|е)?|нурлан(?:а|у|ом|чик|е)?|векс(?:ом|у|а|ами|ик|е)?|релейк(?:ом|у|а|ами|е)?|арбуз(?:ом|а|у|ами|ик|е)?|вилд(?:ом|у|а|ами|ик|е)?|фантайм(?:е|а|у)?|холик(?:е|а|у)?|холиворлд(?:а|у|е)?|рокстар(?:ом|а|у|ами|чик|е)?|рогалик(?:а|у|ом|е)?|тандерхак(?:ом|у|и|ами|а|е)?|ликвидбаунс(?:а|у|ами|е)?|expensive|celestial|newcode|arbuz|akrien|nursultan|relake|wild|wurst|catlovan|excellent|rockstar|catlavan|impact|matix|inertia|wexside|wex|nurik|nurlan|rich|funpay|fluger|riker|funtime|holyworld|wwe|hvh|rogalik|thunderhack|liquidbounce)(?![\\p{L}\\d])",
          Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
-   private final BooleanSetting closeMenu = new BooleanSetting("Закрывать меню", false)
+   private final BooleanSetting closeMenu = new BooleanSetting("Close Menu", false)
          .description("Закрывает стартовое серверное меню ReallyWorld");
-   private final BooleanSetting chatFilter = new BooleanSetting("Фильтр чата", false)
+   private final BooleanSetting chatFilter = new BooleanSetting("Chat Filter", false)
          .description("Отменяет отправку сообщений с названиями других клиентов");
-   private final BooleanSetting autoFixAll = new BooleanSetting("/fix all после PvP", false)
+   private final BooleanSetting autoFixAll = new BooleanSetting("/fix all after PvP", false)
          .description("Отправляет /fix all через 2 секунды после конца PvP-режима");
-   private final BooleanSetting antiFlyRadius = new BooleanSetting("Радиус анти-полёта", false)
+   private final BooleanSetting antiFlyRadius = new BooleanSetting("Anti-Fly Radius", false)
          .description("Рисует радиус действия Анти-Полёта, пока предмет в руке");
 
    private final List<HelperItem> helperItems = new ArrayList<>();
@@ -79,8 +79,8 @@ public final class RWHelper extends Module {
       helperItems.add(new HelperItem(Items.FLOWER_BANNER_PATTERN, new BindSettings("Свиток опыта", -1), null));
       helperItems.add(new HelperItem(Items.HEART_OF_THE_SEA, new BindSettings("Эндер ловушка", -1),
             slot -> slot.getStack().getName().getString().equals("Эндер Ловушка")));
-      helperItems.add(new HelperItem(Items.HEART_OF_THE_SEA, new BindSettings("Ловушка", -1),
-            slot -> slot.getStack().getName().getString().equals("Ловушка")));
+      helperItems.add(new HelperItem(Items.HEART_OF_THE_SEA, new BindSettings("Trap", -1),
+            slot -> slot.getStack().getName().getString().equals("Trap")));
 
       List<Setting> settings = new ArrayList<>(List.of(closeMenu, chatFilter, autoFixAll, antiFlyRadius));
       for (HelperItem item : helperItems) settings.add(item.bind);

@@ -64,7 +64,7 @@ import realclient.utils.friends.FriendStorage;
  * prismatic shader (Crystal / Void / Outline-rim modes) in visible and/or depth passes,
  * sampling a snapshot of the framebuffer taken before the chams pass.
  */
-@IModule(name = "Chams", description = "Шейдерная заливка и обводка моделей", category = Category.VISUALS, bind = -1)
+@IModule(name = "Chams", description = "Shader fill and outline of models", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class Chams extends Module {
     private static final Identifier SHADER = Identifier.of("realclient", "core/prismatic_chams");
@@ -106,28 +106,28 @@ public final class Chams extends Module {
     private final MultiBooleanSetting targets = new MultiBooleanSetting("Targets",
             new BooleanSetting("Players", true),
             new BooleanSetting("Friends", true),
-            new BooleanSetting("Мобов", true),
-            new BooleanSetting("Себя", false),
-            new BooleanSetting("Невидимых", true));
-    private final ModeSetting mode = new ModeSetting("Mode", "Glow", "Glow", "Войд", "Outline");
-    private final ModeSetting depth = new ModeSetting("Глубина", "Гибрид", "Гибрид", "По сцене", "Сквозь стены");
-    private final BooleanSetting hideArmorAndItems = (BooleanSetting) new BooleanSetting("Скрывать броню и предметы", true)
+            new BooleanSetting("Mobs", true),
+            new BooleanSetting("Self", false),
+            new BooleanSetting("Invisible", true));
+    private final ModeSetting mode = new ModeSetting("Mode", "Glow", "Glow", "Void", "Outline");
+    private final ModeSetting depth = new ModeSetting("Depth", "Hybrid", "Hybrid", "Scene", "Through Walls");
+    private final BooleanSetting hideArmorAndItems = (BooleanSetting) new BooleanSetting("Hide Armor And Items", true)
             .hidden(() -> !mode.is("Glow"));
-    private final BooleanSetting hideVanillaShadow = new BooleanSetting("Скрывать ванильную тень", true);
+    private final BooleanSetting hideVanillaShadow = new BooleanSetting("Hide Vanilla Shadow", true);
     private final SliderSetting distance = new SliderSetting("Distance", 96.0, 8.0, 256.0, 1.0);
     private final BooleanSetting autoColorUnder = new BooleanSetting("Auto Theme Color", true);
-    private final HueSetting topAccent = (HueSetting) new HueSetting("Верхний акцент", hueOf(-14757377), saturationOf(-14757377), brightnessOf(-14757377))
+    private final HueSetting topAccent = (HueSetting) new HueSetting("Top Accent", hueOf(-14757377), saturationOf(-14757377), brightnessOf(-14757377))
             .hidden(() -> autoColorUnder.get());
-    private final HueSetting bottomAccent = (HueSetting) new HueSetting("Нижний акцент", hueOf(-3068161), saturationOf(-3068161), brightnessOf(-3068161))
+    private final HueSetting bottomAccent = (HueSetting) new HueSetting("Bottom Accent", hueOf(-3068161), saturationOf(-3068161), brightnessOf(-3068161))
             .hidden(() -> autoColorUnder.get() || mode.is("Glow"));
     private final SliderSetting glow = (SliderSetting) new SliderSetting("Glow", 1.2, 0.0, 3.0, 0.05)
             .hidden(() -> !mode.is("Glow"));
-    private final SliderSetting glowRadius = (SliderSetting) new SliderSetting("Радиус свечения", 1.4, 0.5, 4.0, 0.1)
+    private final SliderSetting glowRadius = (SliderSetting) new SliderSetting("Glow Radius", 1.4, 0.5, 4.0, 0.1)
             .hidden(() -> !mode.is("Glow"));
-    private final SliderSetting intensity = new SliderSetting("Интенсивность", 1.35, 0.35, 3.0, 0.05);
+    private final SliderSetting intensity = new SliderSetting("Intensity", 1.35, 0.35, 3.0, 0.05);
     private final SliderSetting opacity = new SliderSetting("Opacity", 1.0, 0.25, 1.0, 0.01);
-    private final SliderSetting refraction = (SliderSetting) new SliderSetting("Преломление", 0.72, 0.35, 1.15, 0.01)
-            .hidden(() -> !mode.is("Войд"));
+    private final SliderSetting refraction = (SliderSetting) new SliderSetting("Refraction", 0.72, 0.35, 1.15, 0.01)
+            .hidden(() -> !mode.is("Void"));
 
     private final Map<LivingEntity, LivingEntityRenderState> playerStates = new java.util.IdentityHashMap<>();
     private final java.util.Set<LivingEntity> activeEntities = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -506,12 +506,12 @@ public final class Chams extends Module {
     private void prepareFrameStyle() {
         // Миграция старых режимов оригинала (refresh() в Dimasik): Void -> Войд, Crystal/Кристалл -> Свечение.
         if ("Void".equals(mode.get())) {
-            mode.set("Войд");
+            mode.set("Void");
         } else if ("Crystal".equals(mode.get()) || "Crystal".equals(mode.get())) {
             mode.set("Glow");
         }
-        frameMode = mode.is("Войд") ? 1 : mode.is("Outline") ? 2 : 0;
-        frameDepthPass = depth.is("По сцене") ? 0.0F : depth.is("Сквозь стены") ? 1.0F : 2.0F;
+        frameMode = mode.is("Void") ? 1 : mode.is("Outline") ? 2 : 0;
+        frameDepthPass = depth.is("Scene") ? 0.0F : depth.is("Through Walls") ? 1.0F : 2.0F;
         frameIntensity = intensity.get().floatValue();
         frameOpacity = opacity.get().floatValue();
         frameRefraction = refraction.get().floatValue();
@@ -549,9 +549,9 @@ public final class Chams extends Module {
 
     public boolean affects(LivingEntity entity) {
         if (!enable || entity == null || !entity.isAlive()) return false;
-        if (entity.isInvisible() && !targets.get("Невидимых")) return false;
+        if (entity.isInvisible() && !targets.get("Invisible")) return false;
         if (entity == mc.player) {
-            return targets.get("Себя")
+            return targets.get("Self")
                     && !(mc.options.getPerspective() == Perspective.FIRST_PERSON && mc.getCameraEntity() == entity);
         }
         if (entity instanceof PlayerEntity player) {
@@ -559,7 +559,7 @@ public final class Chams extends Module {
             return FriendStorage.isFriend(player.getName().getString())
                     ? targets.get("Friends") : targets.get("Players");
         }
-        return targets.get("Мобов");
+        return targets.get("Mobs");
     }
 
     public boolean affects(PlayerEntity player) {

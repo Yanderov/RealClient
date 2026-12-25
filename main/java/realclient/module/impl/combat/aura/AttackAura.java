@@ -135,7 +135,7 @@ public class AttackAura extends AuraModule {
     private boolean critPathWasActive;
 
     public AttackAura() {
-        super("Aura", "Автоматически атакует ближайшие цели.", Category.COMBAT);
+        super("Aura", "Automatically attacks the nearest targets.", Category.COMBAT);
         this.displayName = "Aura";
         neiroStyle.visibleWhen(() -> mode.is("Neuro"));
         neiroRandomUdara.visibleWhen(() -> mode.is("Neuro"));
@@ -159,7 +159,7 @@ public class AttackAura extends AuraModule {
         if (cur != null && ("Matrix".equals(cur) || "Smooth".equals(cur)
                 || "Legit".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
                 || "SpookyTime".equals(cur) || "SPAngle".equals(cur) || "RW bypass".equals(cur)
-                || "Фантайм".equals(cur) || "AresMine".equals(cur) || "Fov".equals(cur))) {
+                || "FunTime".equals(cur) || "AresMine".equals(cur) || "Fov".equals(cur))) {
             setMode(mode, "Smooth");
         }
     }

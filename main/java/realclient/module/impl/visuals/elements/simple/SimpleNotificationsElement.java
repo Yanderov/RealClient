@@ -19,7 +19,7 @@ public class SimpleNotificationsElement extends HudElement {
     private static final float FALLBACK_HEIGHT = 42f;
 
     private final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
             "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
 

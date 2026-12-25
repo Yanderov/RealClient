@@ -82,7 +82,7 @@ public final class ElytraMotionReallyWorldState {
             boolean flag = false;
 
             for (Setting setting : elytraMotionModule.getSettings()) {
-                if (setting instanceof ModeSetting otherModeSetting && "Мод".equals(otherModeSetting.name)) {
+                if (setting instanceof ModeSetting otherModeSetting && "Mode".equals(otherModeSetting.name)) {
                     flag = otherModeSetting.is("ReallyWorld");
                 }
             }

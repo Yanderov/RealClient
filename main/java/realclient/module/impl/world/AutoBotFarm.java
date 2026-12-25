@@ -43,14 +43,14 @@ import realclient.utils.notifications.Notifications;
  * timeouts, used-history file and chat messages are preserved, while the
  * mass-quest solving step is reduced to kit-start + shop purchase flow.
  */
-@IModule(name = "AutoBotFarm", description = "Выполняет БП ботами и передаёт награды", category = Category.PVE, bind = -1)
+@IModule(name = "AutoBotFarm", description = "Runs BP with bots and transfers rewards", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AutoBotFarm extends Module {
-    private final BooleanSetting povtoryatTsikl = new BooleanSetting("Повторять цикл", true);
-    private final ModeSetting targetRomashek = new ModeSetting("Цель ромашек", "150 ромашек", "150 ромашек", "79 ромашек");
-    private final ModeSetting bot = new ModeSetting("Бот", "Автоматически", "Автоматически");
-    private final SliderSetting amountBotov = new SliderSetting("Количество ботов", 1.0, 1.0, 3.0, 1.0);
-    private final SliderSetting pauseMezhduBotami = new SliderSetting("Пауза между ботами (сек)", 3.0, 1.0, 30.0, 1.0);
+    private final BooleanSetting povtoryatTsikl = new BooleanSetting("Repeat Cycle", true);
+    private final ModeSetting targetRomashek = new ModeSetting("Daisy Goal", "150 Daisies", "150 Daisies", "79 Daisies");
+    private final ModeSetting bot = new ModeSetting("Bot", "Automatic", "Automatic");
+    private final SliderSetting amountBotov = new SliderSetting("Bot Count", 1.0, 1.0, 3.0, 1.0);
+    private final SliderSetting pauseMezhduBotami = new SliderSetting("Pause Between Bots (sec)", 3.0, 1.0, 30.0, 1.0);
     private final Set<String> strings = new LinkedHashSet<>();
     private final List<KitStartState> kitStartStates = new ArrayList<>();
     private KitStartState kitStartState;
@@ -74,8 +74,8 @@ public final class AutoBotFarm extends Module {
     public enum Stage {
         OFF("Disabled"), NEXT("Следующий бот"), CONNECT("Вход"), JOIN("Выбор грифа"),
         PROBE("Проверка заданий"), KIT("Кит старт"), QUESTS("Задания БП"), SHOP("Покупка награды"),
-        PURCHASE("Подтверждение покупки"), TPA("Телепортация"), APPROACH("Передача награды"),
-        DROP("Передача награды"), CONFIRM("Подтверждение передачи"), DONE("Завершено");
+        PURCHASE("Подтверждение покупки"), TPA("Телепортация"), APPROACH("Reward Transfer"),
+        DROP("Reward Transfer"), CONFIRM("Подтверждение передачи"), DONE("Завершено");
         final String message;
         Stage(String message) { this.message = message; }
     }
@@ -217,7 +217,7 @@ public final class AutoBotFarm extends Module {
         if (now - this.timestamp >= 1000L) {
             this.timestamp = now;
             ArrayList<String> options = new ArrayList<>();
-            options.add("Автоматически");
+            options.add("Automatic");
             for (BotSession session : availableBots()) options.add(session.name());
             // Target ModeSetting options are immutable after construction; the
             // source rebuilt them each second. Kept as a no-op refresh hook.
@@ -418,14 +418,14 @@ public final class AutoBotFarm extends Module {
                                 .anyMatch(slot -> slot.inventory != botPlayer.getInventory() && slot.getStack().isOf(Items.SUNFLOWER));
                     }
                     if (!menuOpen) {
-                        applyTime(20000L, "Меню БП не открылось");
+                        applyTime(20000L, "BP menu did not open");
                         return;
                     }
                     if (!hasSunflower) return;
                     if (this.session != null) {
                         BotManager.get().run(this.session, () -> this.session.player().closeHandledScreen());
                     }
-                    int target = AutoBotFarm.this.targetRomashek.is("79 ромашек") ? 79 : 149;
+                    int target = AutoBotFarm.this.targetRomashek.is("79 Daisies") ? 79 : 149;
                     int griefCount = PriceFormatter.parseScoreboard(mc.world.getScoreboard());
                     if (griefCount >= 0 && PriceFormatter.calculate(griefCount) > target && !this.active) {
                         dispatchChat("У " + this.session.name() + " нет подходящей пары заданий");
@@ -436,7 +436,7 @@ public final class AutoBotFarm extends Module {
                     this.massState = new AutoBotFarmMassState();
                     this.massState.setLabel(this.session == null ? "" : this.session.name());
                     this.massState.setHovered(true);
-                    this.massState.assignText(AutoBotFarm.this.targetRomashek.is("79 ромашек") ? "79E" : "149E");
+                    this.massState.assignText(AutoBotFarm.this.targetRomashek.is("79 Daisies") ? "79E" : "149E");
                     sendBotCommand("kit start");
                     applyStage(Stage.KIT);
                 }
@@ -480,14 +480,14 @@ public final class AutoBotFarm extends Module {
                     boolean rewardPresent = false;
                     if (this.session != null && this.session.player() != null) {
                         var handler = this.session.player().currentScreenHandler;
-                        int index = PriceFormatter.calculate(AutoBotFarm.this.targetRomashek.is("79 ромашек") ? 79 : 150);
+                        int index = PriceFormatter.calculate(AutoBotFarm.this.targetRomashek.is("79 Daisies") ? 79 : 150);
                         rewardPresent = handler != null && index < handler.slots.size() && !handler.getSlot(index).getStack().isEmpty();
                     }
                     if (!rewardPresent) {
                         applyTime(20000L, "Награда не появилась в /eventshop");
                         return;
                     }
-                    int index = PriceFormatter.calculate(AutoBotFarm.this.targetRomashek.is("79 ромашек") ? 79 : 150);
+                    int index = PriceFormatter.calculate(AutoBotFarm.this.targetRomashek.is("79 Daisies") ? 79 : 150);
                     this.itemStacks = this.session.player() == null ? List.of() : selectItems(this.session.player());
                     BotManager.get().run(this.session, () -> {
                         ClientPlayerEntity botPlayer = this.session.player();

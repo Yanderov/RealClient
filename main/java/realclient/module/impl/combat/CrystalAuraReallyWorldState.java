@@ -72,18 +72,18 @@ public final class CrystalAuraReallyWorldState {
                     int size = this.select();
                     if (size < 0) {
                         if (active) {
-                            this.handleText("Нет подмосток в хотбаре");
+                            this.handleText("No scaffolding in hotbar");
                         } else {
-                            this.processText("Нет полублока в хотбаре");
+                            this.processText("No slab in hotbar");
                         }
                     } else if (mc.world.getBlockState(this.currentBlockPos).isReplaceable() && !PendingPredictionState.isPosValid(this.currentBlockPos)) {
                         this.neighborEntry = this.computeNeighborEntry(mc.player.getEyePos(), mc.player.getInventory().getStack(size));
                         if (this.neighborEntry != null) {
                             this.rotationController.isValidVec(this.owner, this.neighborEntry.hitVec(), 40, this);
                         } else if (active) {
-                            this.handleText("Нет доступной опоры для подмосток");
+                            this.handleText("No support available for scaffolding");
                         } else {
-                            this.processText("Нет доступной опоры для полублока над головой");
+                            this.processText("No support available for slab above head");
                             this.delay = index + 5;
                         }
                     }
@@ -196,7 +196,7 @@ public final class CrystalAuraReallyWorldState {
                         this.text = "";
                         return;
                     }
-                    this.processText("Установка полублока отклонена");
+                    this.processText("Slab placement rejected");
                     return;
                 }
                 if (interactionResult.isAccepted()) {
@@ -204,7 +204,7 @@ public final class CrystalAuraReallyWorldState {
                     this.blockPos = this.currentBlockPos;
                     this.count = mc.player.age + PendingPredictionState.interpolate();
                 } else {
-                    this.handleText("Установка подмосток отклонена");
+                    this.handleText("Scaffolding placement rejected");
                 }
             } finally {
                 this.refresh();
@@ -217,7 +217,7 @@ public final class CrystalAuraReallyWorldState {
         BlockPos nextPos = otherPos.up();
         if (this.blockPos != null && !PendingPredictionState.isPosValid(this.blockPos)) {
             if (!mc.world.getBlockState(this.blockPos).isOf(Blocks.SCAFFOLDING)) {
-                this.handleText("Сервер отклонил установку подмосток");
+                this.handleText("Server rejected scaffolding placement");
                 return false;
             }
             this.blockPos = null;
@@ -233,11 +233,11 @@ public final class CrystalAuraReallyWorldState {
             this.pos = otherPos;
             this.count = index + PendingPredictionState.interpolate();
         } else if (!this.pos.equals(otherPos)) {
-            this.handleText("Позиция изменилась во время установки подмосток");
+            this.handleText("Position changed during scaffolding placement");
             return false;
         }
         if (index >= this.count) {
-            this.handleText("Не удалось установить подмостки вовремя");
+            this.handleText("Could not place scaffolding in time");
             return false;
         }
         if (this.blockPos == null && !PendingPredictionState.isPosValid(otherPos) && !PendingPredictionState.isPosValid(nextPos)) {
@@ -250,14 +250,14 @@ public final class CrystalAuraReallyWorldState {
                     }
                 }
                 if (size > 0) {
-                    this.handleText("Недостаточно подмосток в хотбаре");
+                    this.handleText("Not enough scaffolding in hotbar");
                     return false;
                 } else {
                     this.currentBlockPos = flag ? otherPos : nextPos;
                     return true;
                 }
             } else {
-                this.handleText("Место для подмосток занято");
+                this.handleText("Scaffolding spot occupied");
                 return false;
             }
         } else {

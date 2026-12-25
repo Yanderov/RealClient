@@ -59,25 +59,25 @@ import net.minecraft.world.RaycastContext.ShapeType;
 
 @IModule(
         name = "CropFarmer",
-        description = "Выращивает урожай и относит его в выбранные сундуки",
+        description = "Grows crops and deposits them into selected chests",
         category = Category.PVE,
         bind = -1
 )
 @Environment(EnvType.CLIENT)
 public final class CropFarmer extends Module {
-    private static final String RETURN_CUSTOM = "Своя команда";
-    private final ModeSetting kultura = new ModeSetting("Культура", "Пшеница", "Пшеница", "Картошка", "Морковь", "Свекла");
+    private static final String RETURN_CUSTOM = "Custom Command";
+    private final ModeSetting kultura = new ModeSetting("Crop", "Wheat", "Wheat", "Potato", "Carrot", "Beetroot");
     private final ModeSetting vozvraschenieNaUchastok = new ModeSetting(
-            "Возвращение на участок", "/home", "/home", "/clanhome", RETURN_CUSTOM);
-    private final BindSettings vybratHranilische = new BindSettings("Выбрать хранилище", -1);
-    private final BooleanSetting delitsyaProgressom = new BooleanSetting("Делиться прогрессом", false);
+            "Return To Plot", "/home", "/home", "/clanhome", RETURN_CUSTOM);
+    private final BindSettings vybratHranilische = new BindSettings("Select Storage", -1);
+    private final BooleanSetting delitsyaProgressom = new BooleanSetting("Share Progress", false);
     private final BooleanSetting invSell = new BooleanSetting("InvSell", false);
     private AutoSell invSellAutoSell;
     private boolean invSellPause;
     private boolean invSellEnabledSell;
     private int invSellStartTicks;
     private int invSellCooldownUntil;
-    private final SliderSetting sphereCooldown = new SliderSetting("КД шара (сек)", 4.0, 0.0, 30.0, 0.5);
+    private final SliderSetting sphereCooldown = new SliderSetting("Orb Cooldown (sec)", 4.0, 0.0, 30.0, 0.5);
     private long lastSphereUseAt;
     private int sphereSneakTicks;
     private boolean storageKeyDown;
@@ -136,9 +136,9 @@ public final class CropFarmer extends Module {
         String text3 = this.kultura.get();
 
         return switch (text3) {
-            case "Картошка" -> Blocks.POTATOES;
-            case "Морковь" -> Blocks.CARROTS;
-            case "Свекла" -> Blocks.BEETROOTS;
+            case "Potato" -> Blocks.POTATOES;
+            case "Carrot" -> Blocks.CARROTS;
+            case "Beetroot" -> Blocks.BEETROOTS;
             default -> Blocks.WHEAT;
         };
     }
@@ -147,9 +147,9 @@ public final class CropFarmer extends Module {
         String text3 = this.kultura.get();
 
         return switch (text3) {
-            case "Картошка" -> Items.POTATO;
-            case "Морковь" -> Items.CARROT;
-            case "Свекла" -> Items.BEETROOT_SEEDS;
+            case "Potato" -> Items.POTATO;
+            case "Carrot" -> Items.CARROT;
+            case "Beetroot" -> Items.BEETROOT_SEEDS;
             default -> Items.WHEAT_SEEDS;
         };
     }
@@ -441,11 +441,11 @@ public final class CropFarmer extends Module {
                                                 this.ticks7 = this.ticks + 3;
                                                 this.current(
                                                     5000L,
-                                                    "Собираю " + this.getText(),
-                                                    "Продолжаю сбор " + this.getText2(),
-                                                    "Убираю созревший урожай: " + this.getText(),
-                                                    "Выращиваю " + this.computeText(),
-                                                    "Работаю на участке: " + this.kultura.get().toLowerCase(Locale.ROOT)
+                                                    "Harvesting" + this.getText(),
+                                                    "Continuing harvest" + this.getText2(),
+                                                    "Harvesting ripe crop:" + this.getText(),
+                                                    "Growing" + this.computeText(),
+                                                    "Working on plot:" + this.kultura.get().toLowerCase(Locale.ROOT)
                                                 );
                                             } else if (flag4) {
                                                 this.updateItem(vec3, outlineShape);
@@ -519,9 +519,9 @@ public final class CropFarmer extends Module {
                                         } else if (this.ticks - this.value5 < 120 && this.ticks - this.ticks5 < 60) {
                                             this.current(
                                                 5000L,
-                                                "Подбираю " + this.getText4(),
-                                                "Подбираю оставшийся урожай: " + this.getText4(),
-                                                "Забираю урожай: " + this.kultura.get().toLowerCase(Locale.ROOT)
+                                                "Picking up" + this.getText4(),
+                                                "Picking up remaining crop:" + this.getText4(),
+                                                "Collecting crop:" + this.kultura.get().toLowerCase(Locale.ROOT)
                                             );
                                             if (maxValue < 0.25) {
                                                 this.run2();
@@ -677,7 +677,7 @@ public final class CropFarmer extends Module {
                     this.value6 = this.ticks + 10;
                 }
             } else {
-                this.current(2000L, "Переношу урожай в хранилище");
+                this.current(2000L, "Depositing crop into storage");
                 BlockPos blockPos = mc.player.getBlockPos();
                 java.util.ArrayDeque<net.minecraft.util.math.BlockPos> deque = new ArrayDeque();
                 java.util.HashMap<net.minecraft.util.math.BlockPos, net.minecraft.util.math.BlockPos> map = new HashMap();
@@ -962,9 +962,9 @@ public final class CropFarmer extends Module {
         String text3 = this.kultura.get();
 
         return switch (text3) {
-            case "Картошка" -> "картошку";
-            case "Морковь" -> "морковь";
-            case "Свекла" -> "свёклу";
+            case "Potato" -> "картошку";
+            case "Carrot" -> "морковь";
+            case "Beetroot" -> "свёклу";
             default -> "пшеницу";
         };
     }
@@ -973,9 +973,9 @@ public final class CropFarmer extends Module {
         String text3 = this.kultura.get();
 
         return switch (text3) {
-            case "Картошка" -> "картошки";
-            case "Морковь" -> "моркови";
-            case "Свекла" -> "свёклы";
+            case "Potato" -> "картошки";
+            case "Carrot" -> "моркови";
+            case "Beetroot" -> "свёклы";
             default -> "пшеницы";
         };
     }
@@ -984,9 +984,9 @@ public final class CropFarmer extends Module {
         String text3 = this.kultura.get();
 
         return switch (text3) {
-            case "Картошка" -> "картошечка";
-            case "Морковь" -> "морковочка";
-            case "Свекла" -> "свёколка";
+            case "Potato" -> "картошечка";
+            case "Carrot" -> "морковочка";
+            case "Beetroot" -> "свёколка";
             default -> "пшеничка";
         };
     }
@@ -995,9 +995,9 @@ public final class CropFarmer extends Module {
         String text3 = this.kultura.get();
 
         return switch (text3) {
-            case "Картошка" -> "картошку";
-            case "Морковь" -> "морковь";
-            case "Свекла" -> "свёклу и семена свёклы";
+            case "Potato" -> "картошку";
+            case "Carrot" -> "морковь";
+            case "Beetroot" -> "свёклу и семена свёклы";
             default -> "пшеницу и семена пшеницы";
         };
     }

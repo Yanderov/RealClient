@@ -68,7 +68,7 @@ import realclient.utils.notifications.Notifications;
  * (update()->reset(), isReady(ms)->isReached(ms), isTimeValid(ms,true)->every(ms) semantics;
  * source isTimeValid check-then-reset matches every()).
  */
-@IModule(name = "KeyFinder", description = "Автоматически ищет ключ-карты на ReallyWorld", category = Category.PVE, bind = -1)
+@IModule(name = "KeyFinder", description = "Automatically searches for keycards on ReallyWorld", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public class KeyFinder extends Module {
     private final SliderSetting radiusPoiska = new SliderSetting("Search Radius", 64.0, 4.0, 64.0, 1.0);

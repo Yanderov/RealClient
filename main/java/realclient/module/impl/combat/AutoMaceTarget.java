@@ -106,22 +106,22 @@ import net.minecraft.util.math.Vec2f;
  * AutoMaceTarget ported from Dimasik client (com.dimasik.module.combat.AutoMaceTargetModule, Mojang mappings).
  * Entry/State helpers are nested copies of AutoMaceTargetEntry / AutoMaceTargetState.
  */
-@IModule(name = "AutoMaceTarget", description = "Взлетает на элитрах с фейерверком, пикирует в цель и бьёт булавой со свапом нагрудника", category = Category.COMBAT, bind = -1)
+@IModule(name = "AutoMaceTarget", description = "Takes off on elytra with firework, dives at the target and hits with a mace with chestplate swap", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AutoMaceTarget extends Module {
 
     private final ModeSetting mode = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld", "Normal", "HvH");
-    private final BooleanSetting otkidyvatPerl = new BooleanSetting("Откидывать пёрл", true).hidden(() -> !this.mode.is("HvH"));
-    private final BooleanSetting mansitOtPikirovaniya = new BooleanSetting("Мансить от пикирования", true);
-    private final BindSettings buttonAtaki = new BindSettings("Кнопка атаки", -1);
+    private final BooleanSetting otkidyvatPerl = new BooleanSetting("Knockback Pearl", true).hidden(() -> !this.mode.is("HvH"));
+    private final BooleanSetting mansitOtPikirovaniya = new BooleanSetting("Dodge Dive", true);
+    private final BindSettings buttonAtaki = new BindSettings("Attack Button", -1);
     private final SliderSetting radiusPoiska = new SliderSetting("Search Radius", 64.0, 16.0, 128.0, 1.0);
-    private final SliderSetting angleVzleta = new SliderSetting("Угол взлёта", 55.0, 45.0, 90.0, 1.0);
-    private final SliderSetting heightPikirovaniya = new SliderSetting("Высота пикирования", 40.0, 5.0, 50.0, 1.0);
-    private final SliderSetting distanceNagrudnika = new SliderSetting("Дистанция нагрудника", 10.0, 1.0, 18.0, 0.5);
-    private final SliderSetting distanceUdara = new SliderSetting("Дистанция удара", 3.2, 2.5, 4.5, 0.1);
-    private final BooleanSetting predictBystryh = new BooleanSetting("Предикт быстрых", true);
-    private final BooleanSetting breakShield = new BooleanSetting("Ломать щит", true);
-    private final BooleanSetting otobrazhatTarget = new BooleanSetting("Отображать цель", true);
+    private final SliderSetting angleVzleta = new SliderSetting("Takeoff Angle", 55.0, 45.0, 90.0, 1.0);
+    private final SliderSetting heightPikirovaniya = new SliderSetting("Dive Height", 40.0, 5.0, 50.0, 1.0);
+    private final SliderSetting distanceNagrudnika = new SliderSetting("Chestplate Distance", 10.0, 1.0, 18.0, 0.5);
+    private final SliderSetting distanceUdara = new SliderSetting("Hit Distance", 3.2, 2.5, 4.5, 0.1);
+    private final BooleanSetting predictBystryh = new BooleanSetting("Predict Fast", true);
+    private final BooleanSetting breakShield = new BooleanSetting("Break Shield", true);
+    private final BooleanSetting otobrazhatTarget = new BooleanSetting("Show Target", true);
     private final UiWidget uiWidget = new UiWidget();
     private final RotationModeImplHelper rotationModeImpl = new RotationModeImplHelper();
     private final Map<Integer, TargetCandidate> map = new HashMap<>();
@@ -597,7 +597,7 @@ public class AutoMaceTarget extends Module {
 
     private void refresh() {
         if (this.isVisible() && this.currentLivingEntity != null && (!this.currentLivingEntity.isAlive() || effectiveHealth(this.currentLivingEntity) <= 0.0F)) {
-            this.handleText("Цель убита");
+            this.handleText("Target killed");
         }
 
         if (this.isSynced()) {
@@ -1280,12 +1280,12 @@ public class AutoMaceTarget extends Module {
             }
 
             if (this.count > 30) {
-                this.handleText("Не удалось надеть элитры");
+                this.handleText("Could not equip elytra");
                 this.process(false);
             } else if (!this.enabledCurrent || uiStates().isEmpty()) {
                 int index = this.weigh();
                 if (index < 0) {
-                    this.handleText("Нет элитр в инвентаре");
+                    this.handleText("No elytra in inventory");
                     this.process(false);
                 } else {
                     if (this.isCountValid(index, "amt_elytra", null)) {
@@ -1312,7 +1312,7 @@ public class AutoMaceTarget extends Module {
 
     private void format() {
         if (!this.isValid()) {
-            this.handleText("Нет элитр в инвентаре");
+            this.handleText("No elytra in inventory");
         } else {
             Vector2f otherVec = this.resolveVector2f();
             LivingEntity entity = this.interpolateVector2f(otherVec);
@@ -1321,19 +1321,19 @@ public class AutoMaceTarget extends Module {
                 && AutoMaceTargetEntry.isReady(flag, mc.player.getY() - entity.getY(), this.calculateVec(entity.getBoundingBox().getCenter()));
             if (!active) {
                 if (!this.isDirty()) {
-                    this.handleText("Нет фейерверков в инвентаре");
+                    this.handleText("No fireworks in inventory");
                     return;
                 }
 
                 float delta = this.measure();
                 if (delta > AutoMaceTargetEntry.measure(flag, this.isVisible())) {
-                    this.handleText(String.format(Locale.US, "Фейерверк в КД (%.1f сек)", delta));
+                    this.handleText(String.format(Locale.US, "Firework Cooldown (%.1f sec)", delta));
                     return;
                 }
             }
 
             if (this.selectLiving(entity) == -1) {
-                this.handleText("Нет булавы в инвентаре");
+                this.handleText("No mace in inventory");
             } else {
                 uiRefresh();
                 this.lastObject = mc.world;
@@ -2507,7 +2507,7 @@ public class AutoMaceTarget extends Module {
                 this.applyStage(Stage.TAKEOFF);
             } else {
                 if (this.count > 20) {
-                    this.handleText("Потерян полёт на элитрах");
+                    this.handleText("Elytra flight lost");
                     this.process(true);
                 }
             }
@@ -2552,7 +2552,7 @@ public class AutoMaceTarget extends Module {
                             }
 
                             if (alpha > ratio || this.count > index) {
-                                this.handleText(String.format(Locale.US, "Фейерверк в КД (%.1f сек)", alpha));
+                                this.handleText(String.format(Locale.US, "Firework Cooldown (%.1f sec)", alpha));
                                 this.process(true);
                             }
 
@@ -2567,7 +2567,7 @@ public class AutoMaceTarget extends Module {
 
                         if (!this.isAvailable()) {
                             if (this.count > index) {
-                                this.handleText("Не удалось запустить фейерверк");
+                                this.handleText("Could not launch firework");
                                 this.process(true);
                             }
 
@@ -3393,7 +3393,7 @@ public class AutoMaceTarget extends Module {
                     this.tick(0);
                     this.reconcile();
                 } else {
-                    this.handleText("Не удалось раскрыть элитры");
+                    this.handleText("Could not deploy elytra");
                     this.process(true);
                 }
             }
@@ -3662,13 +3662,13 @@ public class AutoMaceTarget extends Module {
                         if (mc.player.isUsingItem()) {
                             this.advance();
                         } else if (!this.isValid()) {
-                            this.handleText("Нет элитр в инвентаре");
+                            this.handleText("No elytra in inventory");
                             this.apply(0);
                         } else if (!this.isDirty() && !this.enabled) {
-                            this.handleText("Закончились фейерверки");
+                            this.handleText("Out of fireworks");
                             this.apply(0);
                         } else if (this.selectLiving(this.livingEntity) == -1) {
-                            this.handleText("Нет булавы в инвентаре");
+                            this.handleText("No mace in inventory");
                             this.apply(0);
                         } else {
                             float ratio = this.measure();
@@ -3683,7 +3683,7 @@ public class AutoMaceTarget extends Module {
                                 }
                             } else {
                                 if (ratio > 0.05F) {
-                                    this.handleText(String.format(Locale.US, "Фейерверк в КД (%.1f сек)", ratio));
+                                    this.handleText(String.format(Locale.US, "Firework Cooldown (%.1f sec)", ratio));
                                 }
 
                                 this.apply(0);
@@ -3723,7 +3723,7 @@ public class AutoMaceTarget extends Module {
             this.configure();
             if (flag && this.allows() && this.isReady() && mc.currentScreen == null) {
                 if (this.stage != Stage.IDLE) {
-                    this.handleText("Заход отменён");
+                    this.handleText("Run cancelled");
                     this.process(true);
                 } else {
                     this.format();
@@ -4123,7 +4123,7 @@ public class AutoMaceTarget extends Module {
                             }
 
                             if (this.livingEntity == null) {
-                                this.handleText("Таргет не найден");
+                                this.handleText("Target not found");
                                 this.process(true);
                                 return;
                             }

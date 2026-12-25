@@ -37,7 +37,7 @@ public final class ServerUtil {
 
     public static int unitPrice(ItemStack stack, Server server) {
         if (server == Server.HOLYWORLD || server == Server.UNKNOWN) return -1;
-        return unitPrice(stack, server == Server.FUNTIME ? "$ Ценa: " : "$ Цена: ");
+        return unitPrice(stack, server == Server.FUNTIME ? "$ Price:" : "$ Price:");
     }
 
     public static int unitPrice(ItemStack stack, String marker) {

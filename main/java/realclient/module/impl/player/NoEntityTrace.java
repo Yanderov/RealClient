@@ -18,7 +18,7 @@ import realclient.module.api.setting.impl.BooleanSetting;
 @Environment(EnvType.CLIENT)
 public class NoEntityTrace extends Module {
 
-   private final BooleanSetting noSword = new BooleanSetting("Выключать с мечом", true);
+   private final BooleanSetting noSword = new BooleanSetting("Disable With Sword", true);
    private static NoEntityTrace instance;
 
    public NoEntityTrace() {

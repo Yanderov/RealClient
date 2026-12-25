@@ -22,13 +22,13 @@ import realclient.module.api.setting.impl.SliderSetting;
  * Type-5 on/off). Default preset is Type-3.
  * Playback goes through javax.sound Clip with the volume slider as gain, off-thread.
  */
-@IModule(name = "ClientSounds", description = "Звуки", category = Category.MISC, bind = -1)
+@IModule(name = "ClientSounds", description = "Sounds", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ClientSounds extends Module {
     public static ClientSounds INSTANCE;
 
-    public final ModeSetting mode = new ModeSetting("Мод", "Type-3", "Type-1", "Type-2", "Type-3", "Type-4", "Type-5");
-    public final SliderSetting volume = new SliderSetting("Громкость", 100.0, 1.0, 100.0, 1.0);
+    public final ModeSetting mode = new ModeSetting("Mode", "Type-3", "Type-1", "Type-2", "Type-3", "Type-4", "Type-5");
+    public final SliderSetting volume = new SliderSetting("Volume", 100.0, 1.0, 100.0, 1.0);
 
     public ClientSounds() {
         INSTANCE = this;

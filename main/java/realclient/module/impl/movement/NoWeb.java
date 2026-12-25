@@ -33,7 +33,7 @@ import realclient.utils.swap.InventoryUtils;
  * The flow triggers once per cobweb entry and never touches the inventory while
  * the player is not trapped.
  */
-@IModule(name = "NoWeb", description = "Свободное движение в паутине и авто-ведро воды", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "NoWeb", description = "Free movement in cobweb and auto water bucket", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class NoWeb extends Module {
     private enum Phase { IDLE, EQUIP, AIM, PLACE, RETRIEVE, RESTORE }
@@ -41,12 +41,12 @@ public final class NoWeb extends Module {
     private static final String LOCK_OWNER = "NoWeb";
     private static final long LOCK_TIMEOUT_MS = 1500L;
 
-    private final ModeSetting mode = new ModeSetting("Мод", "ReallyWorld", "ReallyWorld", "Custom");
+    private final ModeSetting mode = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld", "Custom");
     private final SliderSetting speed = (SliderSetting) new SliderSetting("Speed", 0.21, 0.1, 1.0, 0.01)
             .hidden(() -> !mode.is("Custom"));
-    private final SliderSetting speedY = (SliderSetting) new SliderSetting("Скорость по Y", 0.9, 0.1, 2.0, 0.01)
+    private final SliderSetting speedY = (SliderSetting) new SliderSetting("Speed By Y", 0.9, 0.1, 2.0, 0.01)
             .hidden(() -> !mode.is("Custom"));
-    private final BooleanSetting autoBucket = new BooleanSetting("Авто-ведро воды", true);
+    private final BooleanSetting autoBucket = new BooleanSetting("Auto Water Bucket", true);
 
     private boolean wasInWeb;
     private Phase phase = Phase.IDLE;

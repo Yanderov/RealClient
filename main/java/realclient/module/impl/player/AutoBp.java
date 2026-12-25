@@ -92,10 +92,10 @@ public class AutoBp extends Module {
     public boolean f_TvrDQ8nMbr;
     public boolean f_DKNJFuKyWU;
     public long f_ShoamX4Dnz;
-    public ModeSetting f_Dtzd7G7eQB = new ModeSetting("Mode", "Выполнить квесты", "Check Rewards", "Выполнить квесты");
+    public ModeSetting f_Dtzd7G7eQB = new ModeSetting("Mode", "Run Quests", "Check Rewards", "Run Quests");
     public boolean f_d33JyvZMZg;
     public static int f_8YctamR2nm;
-    public static String f_WmScbESRl4 = "Выполнить квесты";
+    public static String f_WmScbESRl4 = "Run Quests";
     public boolean f_FT2NrvjY4a;
     public boolean f_p9ElR835HZ;
     public static String f_oqg3y7HCBv = "Check Rewards";
@@ -176,7 +176,7 @@ public class AutoBp extends Module {
     public static int f_v6hzUFrNvq;
     public Vec3d f_h9NWTsOmEo;
     public static int f_3h3uLK3KQk;
-    public ModeSetting f_4ew31L1Im4 = new ModeSetting("Кол-во ромашек", "79E", "79E", "149E").hidden(() -> !(this.f_Dtzd7G7eQB.is("Выполнить квесты")));
+    public ModeSetting f_4ew31L1Im4 = new ModeSetting("Daisy Count", "79E", "79E", "149E").hidden(() -> !(this.f_Dtzd7G7eQB.is("Run Quests")));
     public int f_wUy1oqABVd;
     public static int f_eCwPkwm5SD;
     public Runnable f_t6fg6P5sdR;
@@ -196,9 +196,9 @@ public class AutoBp extends Module {
     public static int f_yCOf4CAvSl;
     public static String f_bWQWtyXP9j = "completed";
     public static int f_i5GpDHQWG1;
-    public BooleanSetting f_khMrBQJaQ3 = new BooleanSetting("Скипать полные грифы", true).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+    public BooleanSetting f_khMrBQJaQ3 = new BooleanSetting("Skip Full Griefs", true).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
     public static int f_BSDUxleMsk;
-    public BooleanSetting f_0CecHcKdfe = new BooleanSetting("Остановить когда найдёт шар", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+    public BooleanSetting f_0CecHcKdfe = new BooleanSetting("Stop When Orb Found", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
     public static int f_uzQH8uh1Q4;
     public int f_gv7KDlhnFH;
     public int f_2ikVNiSQxh;
@@ -308,13 +308,13 @@ public class AutoBp extends Module {
     }
 
     public void c() {
-        Bp0345.c("§aСтарт §7— Щиты");
+        Bp0345.c("§aStart §7— Shields");
         this.f_wfsrbh6wSM.a(this.f_rNhiHDCtut);
         this.f_wfsrbh6wSM.a(this::m, this::B);
     }
 
     public void C() {
-        Bp0345.c("§7Нет кита старт — §f/kit start");
+        Bp0345.c("§7No kit start — §f/kit start");
         Bp0345.C("/kit start");
         this.f_zYPcG2LSqM = AutoBp.Kw_false.KIT_WAIT;
         this.f_0yQaMsL4fO = 0;
@@ -466,7 +466,7 @@ public class AutoBp extends Module {
                 return true;
             }
 
-            Bp0345.c("§7Завис на шаге §f" + this.f_zYPcG2LSqM.name() + "§7 — закрываем меню и повторяем");
+            Bp0345.c("§7Stuck at step §f" + this.f_zYPcG2LSqM.name() + "§7 — closing menu and retrying");
             this.f_Ng00qK1Jr6.clear();
             this.f_ewHl62fdOX = 0;
             if (MinecraftClient.getInstance().currentScreen != null) {
@@ -613,7 +613,7 @@ public class AutoBp extends Module {
 
     public void H() {
         this.a(
-            "Кристаллы энда",
+            "End Crystals",
             this::kw_final,
             new AutoBp.Kw_case(Items.GLASS, "glass", "glass", AutoBp::n),
             new AutoBp.Kw_case(
@@ -757,7 +757,7 @@ public class AutoBp extends Module {
     }
 
     public void k() {
-        Bp0345.c("§aСтарт §7— Глаза эндера");
+        Bp0345.c("§aStart §7— Eyes of Ender");
         this.f_TanhK74CxB.a(this.f_yaMnJQADW8);
         this.f_TanhK74CxB.a(this::d, this::B, this.f_VkzxqGXGGT);
     }
@@ -767,7 +767,7 @@ public class AutoBp extends Module {
     }
 
     public void K() {
-        Bp0345.c("§aСтарт §7— Зельеварки");
+        Bp0345.c("§aStart §7— Brewing Stands");
         this.f_ddPkuXt9bR.a(this.f_4Tif4KOgJa);
         this.f_ddPkuXt9bR.a(this::v, this::B, this.f_VkzxqGXGGT);
     }
@@ -778,7 +778,7 @@ public class AutoBp extends Module {
 
     public void l() {
         this.f_ihhU2e5hwP = false;
-        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_DnpoTjAjcv)), "Кристаллы энда");
+        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_DnpoTjAjcv)), "End Crystals");
         this.kw_interface();
         this.y();
     }
@@ -789,7 +789,7 @@ public class AutoBp extends Module {
 
     public void m() {
         this.f_kPee0T4ClG = false;
-        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_e2Lm9QngMZ)), "Щиты");
+        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_e2Lm9QngMZ)), "Shields");
         this.kw_interface();
         this.y();
     }
@@ -804,7 +804,7 @@ public class AutoBp extends Module {
         if (!this.f_gWQHmzpV6a) {
             Bp0345.C("/warp farm");
             this.V();
-            Bp0345.c("§7Огниво на 1 — телепорт на farm");
+            Bp0345.c("§7Flint and steel on 1 — teleport to farm");
             this.f_gWQHmzpV6a = true;
         }
 
@@ -884,7 +884,7 @@ public class AutoBp extends Module {
     public void e(BlockPos blockPos) {
         IBaritone var2 = this.O();
         if (var2 == null) {
-            Bp0345.c("§cBaritone не найден");
+            Bp0345.c("§cBaritone not found");
         } else {
             this.o();
             if (this.f_QtSl7fnfTl == null || !this.f_QtSl7fnfTl.equals(blockPos)) {
@@ -1024,9 +1024,9 @@ public class AutoBp extends Module {
                         this.f_VKGT0qpPRb = 1;
                         this.f_QhPaUuuvPa = 0;
                     } else {
-                        Bp0345.c("§aКвест выполнен §7— Скрафтить 30000");
+                        Bp0345.c("§aQuest done §7— Craft 30000");
                         if (this.f_jdbtXkAsuF) {
-                            this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_0TqDUX2ba8)), "Скрафтить 30000");
+                            this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_0TqDUX2ba8)), "Craft 30000");
                         }
 
                         this.kw_switch();
@@ -1087,7 +1087,7 @@ public class AutoBp extends Module {
         this.f_vqlM6tYazQ = Math.max(0, this.f_vqlM6tYazQ - 1);
         this.f_2ikVNiSQxh = 0;
         this.f_JouCVeMqYc++;
-        Bp0345.c("§7Регион — другой блок" + (this.f_JouCVeMqYc >= 3 ? " §8→ /rtpdefault" : ""));
+        Bp0345.c("§7Region — different block" + (this.f_JouCVeMqYc >= 3 ? " §8→ /rtpdefault" : ""));
         if (this.r() == null || this.f_JouCVeMqYc >= 3) {
             this.b("Защищённый регион");
         }
@@ -1304,7 +1304,7 @@ public class AutoBp extends Module {
 
     public void v() {
         this.f_d33JyvZMZg = false;
-        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_u7J57acsUQ)), "Зельеварки");
+        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_u7J57acsUQ)), "Brewing Stands");
         this.kw_interface();
         this.f_VkzxqGXGGT = true;
         this.y();
@@ -1436,10 +1436,10 @@ public class AutoBp extends Module {
         if (this.f_yyWh3B86IS > 20 && this.kw_package()) {
             RwJoiner var1 = RwJoiner.INSTANCE;
             if (var1 == null) {
-                Bp0345.b("Нет ServerJoiner");
+                Bp0345.b("No ServerJoiner");
                 this.setState(false);
             } else {
-                Bp0345.c("§7Хаб — заходим на §fгриф #" + this.f_nT09vSqIPT);
+                Bp0345.c("§7Hub — joining §fgrief #" + this.f_nT09vSqIPT);
                 var1.b(this.f_nT09vSqIPT);
                 this.f_zYPcG2LSqM = AutoBp.Kw_false.REJOIN_JOIN;
                 this.f_yyWh3B86IS = 0;
@@ -1562,21 +1562,21 @@ public class AutoBp extends Module {
                     this.f_5tlOAqfsi1 = var1;
                     MinecraftClient.getInstance().player.closeHandledScreen();
                     if (var1.f_UeS7rN4k0R && !var1.f_4yu8VM7vUU && var7 >= var2) {
-                        Bp0345.c("§7Скрафтить 30000 уже выполнен — дальше");
+                        Bp0345.c("§7Craft 30000 already done — next");
                         this.a(this::W);
                     } else if (var5 >= var2) {
-                        Bp0345.b("Ромашки собраны (" + var5 + "/" + var2 + ")");
+                        Bp0345.b("Daisies collected (" + var5 + "/" + var2 + ")");
                         this.setState(false);
                     } else {
                         if (var7 >= var2) {
-                            Bp0345.c("§7Ромашки: есть §f" + var5 + "§7 + в квестах §f" + var6 + "§7 = §f" + var7 + "§7/§f" + var2);
+                            Bp0345.c("§7Daisies: have §f" + var5 + "§7 + in quests §f" + var6 + "§7 = §f" + var7 + "§7/§f" + var2);
                             if (var1.f_4yu8VM7vUU) {
                                 this.a(this::kw_if);
                             } else if (this.d(var1)) {
-                                Bp0345.c("§7Квест на 30000 не найден — дальше");
+                                Bp0345.c("§7Craft 30000 quest not found — next");
                                 this.a(this::W);
                             } else {
-                                Bp0345.b("Ромашки собраны (" + var5 + "/" + var2 + ")");
+                                Bp0345.b("Daisies collected (" + var5 + "/" + var2 + ")");
                                 this.setState(false);
                             }
                         } else if (var1.f_CuHEsYQNl3 > 0) {
@@ -1591,7 +1591,7 @@ public class AutoBp extends Module {
             }
         } else {
             if (this.f_FT2NrvjY4a && this.f_wUy1oqABVd >= 60) {
-                Bp0345.b("Меню БП не открылось");
+                Bp0345.b("BP menu did not open");
                 this.setState(false);
             }
         }
@@ -1679,7 +1679,7 @@ public class AutoBp extends Module {
                 if (this.f_iCqtygGh1A == 0) {
                     this.f_iCqtygGh1A = 1;
                     int var9 = MinecraftClient.getInstance().player.getInventory().getSelectedSlot();
-                    Bp0345.c("§7Огниво не тратится — свапаем слот");
+                    Bp0345.c("§7Flint and steel not consumed — swapping slot");
                     this.C((var9 + 1) % 9);
                     this.f_fcexzGrqat = var9;
                     this.f_rKCYfPLLmE = 0;
@@ -1688,14 +1688,14 @@ public class AutoBp extends Module {
                     if (this.f_8UJgHuZ133 > 0L && var8 < 16000L) {
                         if (!this.f_rxRxV4XGYI) {
                             long var10 = (16000L - var8 + 999L) / 1000L;
-                            Bp0345.c("§7КД /rtpdefault (§f" + var10 + "§7 сек) — пока пробуем ломать дальше");
+                            Bp0345.c("§7Cooldown /rtpdefault (§f" + var10 + "§7 sec) — keep trying to break meanwhile");
                             this.f_rxRxV4XGYI = true;
                         }
                     } else {
                         this.f_rxRxV4XGYI = false;
                         this.f_iCqtygGh1A = 0;
                         this.u();
-                        Bp0345.c("§7Огниво всё ещё не тратится — снова /rtpdefault");
+                        Bp0345.c("§7Flint and steel still not consumed — /rtpdefault again");
                         this.f_zYPcG2LSqM = AutoBp.Kw_false.BREAK_RTP;
                         this.f_VKGT0qpPRb = 1;
                     }
@@ -1941,7 +1941,7 @@ public class AutoBp extends Module {
         if (this.f_VKGT0qpPRb > 0) {
             this.f_VKGT0qpPRb--;
         } else if (++this.f_EzVByzPI9m > 200) {
-            Bp0345.c("§7Не удалось убрать сетку крафта — дальше");
+            Bp0345.c("§7Could not clear crafting grid — next");
             this.kw_this();
         } else if (!(MinecraftClient.getInstance().currentScreen instanceof InventoryScreen)) {
             if (MinecraftClient.getInstance().currentScreen != null) {
@@ -1963,8 +1963,8 @@ public class AutoBp extends Module {
     }
 
     public void kw_if() {
-        this.a("Скрафтить 30000", () -> {
-            Bp0345.c("§aСтарт §7— Скрафтить 30000");
+        this.a("Craft 30000", () -> {
+            Bp0345.c("§aStart §7— Craft 30000");
             this.f_zYPcG2LSqM = AutoBp.Kw_false.OPEN_INVENTORY;
             this.f_VKGT0qpPRb = 1;
         }, new AutoBp.Kw_case(Items.OAK_LOG, "дубовое бревно", "брёвна", this::P));
@@ -1981,11 +1981,11 @@ public class AutoBp extends Module {
     }
 
     public AutoBp() {
-        this.f_CCV9nz7Y8L = new BooleanSetting("Рандомный гриф", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
-        this.f_griefFrom = new SliderSetting("Гриф с", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
-        this.f_griefTo = new SliderSetting("Гриф по", 88.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+        this.f_CCV9nz7Y8L = new BooleanSetting("Random Grief", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+        this.f_griefFrom = new SliderSetting("Grief with", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+        this.f_griefTo = new SliderSetting("Grief by", 88.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
         this.f_lwpCjCHGNv = new Bp0145();
-        this.f_LaamoPNndA = new BooleanSetting("Уведомление на компьютер", false);
+        this.f_LaamoPNndA = new BooleanSetting("Desktop Notification", false);
         this.f_Ng00qK1Jr6 = new ArrayDeque();
         this.f_zYPcG2LSqM = AutoBp.Kw_false.WAITING_BP;
         this.f_nT09vSqIPT = -1;
@@ -2007,7 +2007,7 @@ public class AutoBp extends Module {
     }
 
     public void kw_do() {
-        Bp0345.c("§aСтарт §7— Хлеб");
+        Bp0345.c("§aStart §7— Bread");
         this.f_YDjuoNROuL.a(this.f_BiCkR0rHSm);
         this.f_YDjuoNROuL.a(this::z, this::B, this.f_VkzxqGXGGT);
     }
@@ -2024,7 +2024,7 @@ public class AutoBp extends Module {
                 this.f_dR9hOMbKol = true;
                 this.f_ShoamX4Dnz = this.f_8UJgHuZ133 + 16000L;
                 long var4 = (16000L - var2 + 999L) / 1000L;
-                Bp0345.c("§7" + string + " — ждём /rtpdefault §f" + var4 + "§7 сек");
+                Bp0345.c("§7" + string + " — waiting for /rtpdefault §f" + var4 + "§7 sec");
                 this.f_86N0HIi46a.clear();
             } else {
                 this.f_dR9hOMbKol = false;
@@ -2055,7 +2055,7 @@ public class AutoBp extends Module {
             this.kw_assert();
         } else if (this.f_zYPcG2LSqM == AutoBp.Kw_false.KIT_WAIT && string.contains("подождите") && string.contains("набор")) {
             this.f_hrSHYwuWA5 = true;
-            Bp0345.c("§7Кит старт на КД — делаем квесты без него, недостающее купим на маркете");
+            Bp0345.c("§7Kit start on cooldown — doing quests without it, missing items bought on market");
             Runnable var4 = this.f_j6yvyVNTEn;
             this.f_j6yvyVNTEn = null;
             if (var4 != null) {
@@ -2096,9 +2096,9 @@ public class AutoBp extends Module {
                             || string.contains("квест выпалнен")
                     );
                 if (var3 && this.x()) {
-                    Bp0345.c("§aКвест выполнен §7— Скрафтить 30000");
+                    Bp0345.c("§aQuest done §7— Craft 30000");
                     if (this.f_jdbtXkAsuF) {
-                        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_0TqDUX2ba8)), "Скрафтить 30000");
+                        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_0TqDUX2ba8)), "Craft 30000");
                     }
 
                     this.kw_switch();
@@ -2113,7 +2113,7 @@ public class AutoBp extends Module {
         } else {
             int var1 = this.kw_while();
             if (var1 >= this.f_tepMoFgN8g) {
-                Bp0345.b("Ромашки собраны (" + var1 + "/" + this.f_tepMoFgN8g + ")");
+                Bp0345.b("Daisies collected (" + var1 + "/" + this.f_tepMoFgN8g + ")");
                 this.u();
                 this.setState(false);
                 return true;
@@ -2124,7 +2124,7 @@ public class AutoBp extends Module {
     }
 
     public void kw_class() {
-        Bp0345.c("§aСтарт §7— Золотые яблоки");
+        Bp0345.c("§aStart §7— Golden Apples");
         this.f_bg7xbTDh4n.a(this.f_mLzLooB3A5);
         this.f_bg7xbTDh4n.a(this::kw_public, this::B, this.f_VkzxqGXGGT);
     }
@@ -2150,7 +2150,7 @@ public class AutoBp extends Module {
             Bp0345.b("Квесты кончились — создайте новый аккаунт");
             this.setState(false);
         } else {
-            Bp0345.c("§aСтарт §7— Сломать 200");
+            Bp0345.c("§aStart §7— Break 200");
             this.f_3gPUqy5lt0 = -1;
             this.f_Ydk2gchf2K = 0;
             this.f_3pHMkL1pFb = false;
@@ -2380,7 +2380,7 @@ public class AutoBp extends Module {
     }
 
     public void kw_final() {
-        Bp0345.c("§aСтарт §7— Кристаллы энда");
+        Bp0345.c("§aStart §7— End Crystals");
         this.f_ck76aL2aK2.a(this.f_9hLVZiaad7);
         this.f_ck76aL2aK2.a(this::l, this::B);
     }
@@ -2400,9 +2400,9 @@ public class AutoBp extends Module {
             if ("money".equals(string) && this.f_djy4dhQIsd < 2 && Bp0271.D()) {
                 this.f_djy4dhQIsd++;
                 long var3 = Math.max(1L, this.f_VGuukSaUs4.D());
-                Bp0345.c("§7Мало монет на §f" + kw_case.label() + "§7 — продаём лишнее");
+                Bp0345.c("§7Not enough coins for §f" + kw_case.label() + "§7 — selling surplus");
                 boolean var5 = this.f_V6NXz6DerX.a(var3, this::kw_import, () -> {
-                    this.c("мало монет на " + kw_case.label() + " и нечего продать");
+                    this.c("low coins for" + kw_case.label() + " and nothing to sell");
                     this.setState(false);
                 });
                 if (var5) {
@@ -2410,7 +2410,7 @@ public class AutoBp extends Module {
                 }
             }
             String var6 = switch (string) {
-                case "money" -> "мало монет на " + kw_case.label() + " и нечего продать";
+                case "money" -> "low coins for" + kw_case.label() + " and nothing to sell";
                 case "nolot" -> kw_case.label() + " нет на маркете";
                 default -> "не удалось купить " + kw_case.label();
             };
@@ -2526,7 +2526,7 @@ public class AutoBp extends Module {
                 var1.d(false);
             }
 
-            Bp0345.c("§aСнова на грифе #" + this.f_nT09vSqIPT);
+            Bp0345.c("§aBack on grief #" + this.f_nT09vSqIPT);
             this.f_zYPcG2LSqM = AutoBp.Kw_false.REJOIN_ARRIVE;
             this.f_yyWh3B86IS = 0;
         } else {
@@ -2615,7 +2615,7 @@ public class AutoBp extends Module {
     public void kw_default() {
         this.f_0yQaMsL4fO++;
         if (this.kw_implements()) {
-            Bp0345.c("§aКит старт получен");
+            Bp0345.c("§aKit start received");
             Runnable var1 = this.f_j6yvyVNTEn;
             this.f_j6yvyVNTEn = null;
             this.f_i3GHQLTtar = 0;
@@ -2624,7 +2624,7 @@ public class AutoBp extends Module {
             }
         } else {
             if (this.f_0yQaMsL4fO > 100) {
-                Bp0345.b("Не выдали /kit start");
+                Bp0345.b("/kit start not given");
                 this.setState(false);
             }
         }
@@ -2639,7 +2639,7 @@ public class AutoBp extends Module {
 
     public void kw_assert() {
         if (this.f_i3GHQLTtar >= 2) {
-            Bp0345.b("Не выдали /kit start");
+            Bp0345.b("/kit start not given");
             this.setState(false);
         } else {
             int var1 = Bp0345.B();
@@ -2650,7 +2650,7 @@ public class AutoBp extends Module {
                 this.f_i3GHQLTtar++;
                 this.f_nT09vSqIPT = var1;
                 this.f_yyWh3B86IS = 0;
-                Bp0345.c("§7Перезаход на §fгриф #" + var1 + "§7 — /hub");
+                Bp0345.c("§7Rejoining §fgrief #" + var1 + "§7 — /hub");
                 if (MinecraftClient.getInstance().currentScreen != null) {
                     MinecraftClient.getInstance().player.closeHandledScreen();
                 }
@@ -2779,7 +2779,7 @@ public class AutoBp extends Module {
             if (this.f_8UJgHuZ133 > 0L && var1 < 16000L) {
                 long var3 = (16000L - var1 + 999L) / 1000L;
                 if (!this.f_rxRxV4XGYI) {
-                    Bp0345.c("§7КД /rtpdefault — ждём §f" + var3 + "§7 сек");
+                    Bp0345.c("§7Cooldown /rtpdefault — waiting §f" + var3 + "§7 sec");
                     this.f_rxRxV4XGYI = true;
                 }
 
@@ -2873,7 +2873,7 @@ public class AutoBp extends Module {
 
     public void aa() {
         this.a(
-            "Щиты",
+            "Shields",
             this::c,
             new AutoBp.Kw_case(Items.IRON_INGOT, "железный слиток", "железный слиток", AutoBp::kw_extends),
             new AutoBp.Kw_case(Items.OAK_LOG, "дубовое бревно", "дубовые брёвна", this::kw_true)

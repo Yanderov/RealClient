@@ -45,7 +45,7 @@ public final class ArmorWarnings {
          ItemStack previous = LAST.get(slot);
          if (stack.isEmpty()) {
             if (previous != null && !previous.isEmpty() && previous.isDamageable() && percent(previous) <= 30) {
-               Notifications.add(previous.copy(), name(slot) + Lang.t(" сломан", " broke"), 6.0);
+               Notifications.add(previous.copy(), name(slot) + Lang.t(" broken", " broke"), 6.0);
                beep(volume, 1.05F);
             }
             LEVELS.remove(slot);

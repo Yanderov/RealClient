@@ -7,7 +7,7 @@ import realclient.module.api.Module;
 import realclient.utils.combat.CriticalHitMath;
 import realclient.wonderful.runtime.WonderfulRuntime;
 
-@IModule(name = "TpsSync", description = "Синхронизация задержки атак с TPS", category = Category.COMBAT, bind = -1)
+@IModule(name = "TpsSync", description = "Sync attack delay with TPS", category = Category.COMBAT, bind = -1)
 public final class WonderfulTpsSync extends Module {
     public WonderfulTpsSync() {
         WonderfulRuntime.getInstance().attachTpsSync(this);

@@ -55,7 +55,7 @@ import realclient.utils.friends.FriendStorage;
  * and crystals in favorable conditions, modes ReallyWorld/LonyGrief, wall bypasses
  * (полублок/подмостки), Matrix/RW checks, anti-suicide, auto-dig, delayed confirmation.
  */
-@IModule(name = "CrystalAura", description = "Автоматически ставит обсидиан/кристал в выгодных условиях", category = Category.COMBAT, bind = -1)
+@IModule(name = "CrystalAura", description = "Automatically places obsidian/crystal in favorable conditions", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class CrystalAura extends Module {
     private static CrystalAura instance;
@@ -78,7 +78,7 @@ public class CrystalAura extends Module {
         this.enabled = true;
         if (!this.running) {
             this.running = true;
-            this.dispatch(otherText + ". Продолжаю без подмосток.");
+            this.dispatch(otherText + ". Continuing without scaffolding.");
         }
     });
     private final CrystalAuraReallyWorldEntry worldEntry = new CrystalAuraReallyWorldEntry(this);
@@ -87,7 +87,7 @@ public class CrystalAura extends Module {
         "Wall Bypass", "None", "ReallyWorld Half-Block", "None", "ReallyWorld Scaffolding") {
         @Override
         public void set(String otherText) {
-            super.set("ReallyWorld Нити".equals(otherText) ? "ReallyWorld Half-Block" : otherText);
+            super.set("ReallyWorld Threads".equals(otherText) ? "ReallyWorld Half-Block" : otherText);
         }
     };
     private final BooleanSetting bypassMatrix = new BooleanSetting("Matrix Bypass", false);
@@ -933,9 +933,7 @@ public class CrystalAura extends Module {
             if (!this.accepts() && !this.checkCondition()) {
                 return !playerList.isEmpty() && this.matchesPlayer(playerList.getFirst());
             }
-            AutoWebTrap autoWebTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                    ? null : realclient.RealClient.get.manager.get(AutoWebTrap.class);
-            return playerList.stream().anyMatch(this::matchesPlayer) || autoWebTrapModule != null && this.matchesPlayer(autoWebTrapModule.findPlayer());
+            return playerList.stream().anyMatch(this::matchesPlayer);
         } else {
             return false;
         }
@@ -1257,9 +1255,7 @@ public class CrystalAura extends Module {
 
     private List<PlayerEntity> resolveItems() {
         List<PlayerEntity> playerList = this.findItems(this.radiusTargets.get().floatValue());
-        AutoWebTrap autoWebTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                ? null : realclient.RealClient.get.manager.get(AutoWebTrap.class);
-        PlayerEntity otherPlayer = autoWebTrapModule != null && autoWebTrapModule.enable ? autoWebTrapModule.resolvePlayer() : null;
+        PlayerEntity otherPlayer = null;
         if (otherPlayer == null) {
             otherPlayer = CrystalAuraData.resolvePlayer();
         }
@@ -1706,11 +1702,9 @@ public class CrystalAura extends Module {
     }
 
     private boolean hasTarget() {
-        AutoWebTrap autoWebTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
-                ? null : realclient.RealClient.get.manager.get(AutoWebTrap.class);
         AutoTrap autoTrapModule = realclient.RealClient.get == null || realclient.RealClient.get.manager == null
                 ? null : realclient.RealClient.get.manager.get(AutoTrap.class);
-        return CrystalAuraData.isValid() || autoWebTrapModule != null && autoWebTrapModule.isReady() || autoTrapModule != null && autoTrapModule.isValid();
+        return CrystalAuraData.isValid();
     }
 
     public boolean render(double delta, double alpha, double scale) {

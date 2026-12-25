@@ -35,35 +35,35 @@ import realclient.module.api.setting.impl.MultiBooleanSetting;
 @Environment(EnvType.CLIENT)
 public class NoInteract extends Module {
 
-   private final BooleanSetting allBlocks = new BooleanSetting("Все блоки", false);
+   private final BooleanSetting allBlocks = new BooleanSetting("All Blocks", false);
    private final BooleanSetting heads = new BooleanSetting("Heads / spheres", true)
       .description("Never place player heads (including Ice/Blood spheres) with a right click");
    private final BooleanSetting chests = new BooleanSetting("Chests", true);
-   private final BooleanSetting trappedChests = new BooleanSetting("Сундуки с ловушкой", true);
-   private final BooleanSetting barrels = new BooleanSetting("Бочки", true);
-   private final BooleanSetting enderChests = new BooleanSetting("Эндер сундуки", true);
-   private final BooleanSetting shulker = new BooleanSetting("Шалкеры", true);
-   private final BooleanSetting hoppers = new BooleanSetting("Воронки", true);
-   private final BooleanSetting furnaces = new BooleanSetting("Печи", true);
-   private final BooleanSetting blastFurnaces = new BooleanSetting("Печи домны", true);
-   private final BooleanSetting smokers = new BooleanSetting("Коптильни", true);
-   private final BooleanSetting craftingTables = new BooleanSetting("Верстаки", true);
-   private final BooleanSetting anvils = new BooleanSetting("Наковальни", true);
-   private final BooleanSetting brewingStands = new BooleanSetting("Зельеварки", true);
-   private final BooleanSetting enchantingTables = new BooleanSetting("Столы зачарований", true);
-   private final BooleanSetting lecterns = new BooleanSetting("Амвоны", true);
-   private final BooleanSetting beacons = new BooleanSetting("Биконы", true);
-   private final BooleanSetting beds = new BooleanSetting("Кровати", true);
-   private final BooleanSetting doors = new BooleanSetting("Двери", true);
-   private final BooleanSetting trapdoors = new BooleanSetting("Люки", true);
-   private final BooleanSetting buttons = new BooleanSetting("Кнопки", true);
-   private final BooleanSetting levers = new BooleanSetting("Рычаги", true);
-   private final BooleanSetting noteBlock = new BooleanSetting("Нотный блок", true);
-   private final BooleanSetting jukebox = new BooleanSetting("Граммофоны", true);
+   private final BooleanSetting trappedChests = new BooleanSetting("Trapped Chests", true);
+   private final BooleanSetting barrels = new BooleanSetting("Barrels", true);
+   private final BooleanSetting enderChests = new BooleanSetting("Ender Chests", true);
+   private final BooleanSetting shulker = new BooleanSetting("Shulkers", true);
+   private final BooleanSetting hoppers = new BooleanSetting("Hoppers", true);
+   private final BooleanSetting furnaces = new BooleanSetting("Furnaces", true);
+   private final BooleanSetting blastFurnaces = new BooleanSetting("Blast Furnaces", true);
+   private final BooleanSetting smokers = new BooleanSetting("Smokers", true);
+   private final BooleanSetting craftingTables = new BooleanSetting("Crafting Tables", true);
+   private final BooleanSetting anvils = new BooleanSetting("Anvils", true);
+   private final BooleanSetting brewingStands = new BooleanSetting("Brewing Stands", true);
+   private final BooleanSetting enchantingTables = new BooleanSetting("Enchanting Tables", true);
+   private final BooleanSetting lecterns = new BooleanSetting("Anvils", true);
+   private final BooleanSetting beacons = new BooleanSetting("Beacons", true);
+   private final BooleanSetting beds = new BooleanSetting("Beds", true);
+   private final BooleanSetting doors = new BooleanSetting("Doors", true);
+   private final BooleanSetting trapdoors = new BooleanSetting("Trapdoors", true);
+   private final BooleanSetting buttons = new BooleanSetting("Buttons", true);
+   private final BooleanSetting levers = new BooleanSetting("Levers", true);
+   private final BooleanSetting noteBlock = new BooleanSetting("Note Blocks", true);
+   private final BooleanSetting jukebox = new BooleanSetting("Jukeboxes", true);
    private final BooleanSetting minecarts = new BooleanSetting("Minecarts", true);
-   private final BooleanSetting boats = new BooleanSetting("Лодки", true);
+   private final BooleanSetting boats = new BooleanSetting("Boats", true);
 
-   private final MultiBooleanSetting containers = new MultiBooleanSetting("Контейнеры",
+   private final MultiBooleanSetting containers = new MultiBooleanSetting("Containers",
       chests, trappedChests, barrels, enderChests, shulker, hoppers,
       furnaces, blastFurnaces, smokers, craftingTables, anvils,
       brewingStands, enchantingTables, lecterns, beacons, beds,

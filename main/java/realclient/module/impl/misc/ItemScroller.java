@@ -8,7 +8,7 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "ItemScroller", description = "Быстрое перекладывание предметов", category = Category.MISC, bind = -1)
+@IModule(name = "ItemScroller", description = "Fast item moving", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class ItemScroller extends Module {
 

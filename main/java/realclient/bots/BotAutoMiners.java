@@ -7,7 +7,7 @@ import realclient.bots.mine.BotMiner;
 import realclient.bots.mine.BotRejoin;
 import realclient.module.impl.player.Bots;
 
-/** One mining engine per bot while "AutoMine у ботов" is on. */
+/** One mining engine per bot while "Bot AutoMine" is on. */
 public final class BotAutoMiners {
     private static final Map<String, BotMiner> MINERS = new HashMap<>();
 

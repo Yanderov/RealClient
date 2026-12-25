@@ -36,7 +36,7 @@ import realclient.utils.silentrot.setting.BooleanSetting;
  * AuctionHelper — порт AuctionHelperModule из Silent, только режим ReallyWorld: подсветка самых выгодных лотов
  * (зелёный/жёлтый/оранжевый), красная подсветка просроченных, строка «Цена за 1 шт» и эффекты зелий в подсказке.
  */
-@IModule(name = "AuctionHelper", description = "Подсветка выгодных лотов и цен на аукционе ReallyWorld", category = Category.MISC, bind = -1)
+@IModule(name = "AuctionHelper", description = "Highlights profitable lots and prices at the ReallyWorld auction", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AuctionHelper extends SilentModule {
 
@@ -49,8 +49,8 @@ public class AuctionHelper extends SilentModule {
     private static final Pattern NON_NAME_CHARACTER = Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
-    public final BooleanSetting moreThanOne = this.register(new BooleanSetting("Больше одного", false));
-    public final BooleanSetting priceForOneItem = this.register(new BooleanSetting("Цена за 1 предмет", true));
+    public final BooleanSetting moreThanOne = this.register(new BooleanSetting("More Than One", false));
+    public final BooleanSetting priceForOneItem = this.register(new BooleanSetting("Price Per Item", true));
 
     private static HandledScreen<?> cachedScreen;
     private static int cachedMenuHash;
@@ -275,7 +275,7 @@ public class AuctionHelper extends SilentModule {
     }
 
     private static String unitPriceLabel(String price) {
-        return "§7Цена за 1 шт: §6" + price;
+        return "§7Price per item: §6" + price;
     }
 
     private static void insertAfterPrice(List<Text> texts, Text text) {

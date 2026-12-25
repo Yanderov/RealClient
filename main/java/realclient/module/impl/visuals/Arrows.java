@@ -25,7 +25,7 @@ import realclient.utils.friends.FriendStorage;
 import realclient.utils.render.ColorUtil;
 import realclient.utils.render.text.FontObject;
 
-@IModule(name = "Arrows", description = "Рисует указатели на позиции разных существ", category = Category.VISUALS, bind = -1)
+@IModule(name = "Arrows", description = "Draws pointers to positions of various entities", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Arrows extends Module {
 
@@ -39,31 +39,31 @@ public class Arrows extends Module {
    private static final double MIN_DIRECTION_SQUARED = 1.0E-8D;
 
    private final MultiBooleanSetting rendering = new MultiBooleanSetting(
-         "Отображать",
+         "Show",
          new BooleanSetting("Players", true),
          new BooleanSetting("Friends", true),
-         new BooleanSetting("Голых", false),
+         new BooleanSetting("Naked", false),
          new BooleanSetting("Items", false));
    /** "Custom": the colour pickers below; "Theme": the client colour for every arrow (follows the GUI theme). */
    private final realclient.module.api.setting.impl.ModeSetting colorMode =
          new realclient.module.api.setting.impl.ModeSetting("Color Mode", "Custom", "Custom", "Theme");
-   private final HueSetting playerColor = new HueSetting("Цвет игроков", 0.0F, 0.0F, 1.0F)
-         .hidden(() -> colorMode.is("Theme") || !(rendering.get("Players") || rendering.get("Голых")));
-   private final HueSetting friendColor = new HueSetting("Цвет друзей", 35.333F, 1.0F, 1.0F)
+   private final HueSetting playerColor = new HueSetting("Player Color", 0.0F, 0.0F, 1.0F)
+         .hidden(() -> colorMode.is("Theme") || !(rendering.get("Players") || rendering.get("Naked")));
+   private final HueSetting friendColor = new HueSetting("Friend Color", 35.333F, 1.0F, 1.0F)
          .hidden(() -> colorMode.is("Theme") || !rendering.get("Friends"));
-   private final HueSetting itemColor = new HueSetting("Цвет предметов", 0.0F, 1.0F, 1.0F)
+   private final HueSetting itemColor = new HueSetting("Item Color", 0.0F, 1.0F, 1.0F)
          .hidden(() -> colorMode.is("Theme") || !rendering.get("Items"));
-   private final BooleanSetting onlyIfNotVisible = new BooleanSetting("Показывать только если не видишь", false).description("Не будет показывать стрелку, если в зоне камеры есть игрок");
-   private final SliderSetting radius = new SliderSetting("Радиус", 40.0, 30.0, 80.0, 5.0);
+   private final BooleanSetting onlyIfNotVisible = new BooleanSetting("Show Only If Not Visible", false).description("Hides the arrow when a player is in camera view");
+   private final SliderSetting radius = new SliderSetting("Radius", 40.0, 30.0, 80.0, 5.0);
    private final SliderSetting size = new SliderSetting("Size", 16.0, 8.0, 34.0, 1.0);
    private final BooleanSetting glow = new BooleanSetting("Glow", true);
-   private final BooleanSetting distanceFade = new BooleanSetting("Прозрачность по дистанции", true);
-   private final BooleanSetting showDistance = new BooleanSetting("Показывать дистанцию", false);
+   private final BooleanSetting distanceFade = new BooleanSetting("Opacity By Distance", true);
+   private final BooleanSetting showDistance = new BooleanSetting("Show Distance", false);
 
-   private final BooleanSetting partyFriends = new BooleanSetting("Друзья пати", true);
-   private final HueSetting partyColor = new HueSetting("Цвет пати", 82.0F, 0.85F, 1.0F)
+   private final BooleanSetting partyFriends = new BooleanSetting("Party Friends", true);
+   private final HueSetting partyColor = new HueSetting("Party Color", 82.0F, 0.85F, 1.0F)
          .hidden(() -> !partyFriends.get());
-   private final BooleanSetting partyNameDistance = new BooleanSetting("Ник и дистанция", true)
+   private final BooleanSetting partyNameDistance = new BooleanSetting("Name And Distance", true)
          .hidden(() -> !partyFriends.get());
 
    public Arrows() {
@@ -183,7 +183,7 @@ public class Arrows extends Module {
          return rendering.get("Friends");
       }
       if (isNaked) {
-         return rendering.get("Голых");
+         return rendering.get("Naked");
       }
       return rendering.get("Players");
    }

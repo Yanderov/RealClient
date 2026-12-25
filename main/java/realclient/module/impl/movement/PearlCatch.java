@@ -19,7 +19,7 @@ import realclient.utils.silentrot.combat.CombatItemUse;
  * at when pressed. No jump and no delay between the two throws. Both uses
  * carry the captured look angles (silent rotation restored next tick).
  */
-@IModule(name = "PearlCatch", description = "Заряд ветра и перл по взгляду по бинду", category = Category.MOVEMENT, bind = -1)
+@IModule(name = "PearlCatch", description = "Wind charge and pearl along look by bind", category = Category.MOVEMENT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class PearlCatch extends Module {
 

@@ -49,7 +49,7 @@ import realclient.module.api.setting.impl.ButtonSetting;
 import realclient.utils.chat.ClientChat;
 import realclient.utils.config.RealClientPaths;
 
-@IModule(name = "RWFixer", description = "Автоматически исправляет ресурспак на ReallyWorld и PlayRW", category = Category.MISC, bind = -1)
+@IModule(name = "RWFixer", description = "Automatically fixes the resource pack on ReallyWorld and PlayRW", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class RwFixer extends Module {
     private static final File DIMASIK_RESOURCEPACKS = new File(RealClientPaths.dataDirectory(), "resourcepacks");
@@ -58,9 +58,9 @@ public class RwFixer extends Module {
     private static final byte[] BYTES = new byte[]{80, 75, 3, 4};
     private static final Pattern TEXTURES_SS = Pattern.compile("\"textures\"\\s*:\\s*\\{([^}]*)}", 32);
     private static final Pattern S_S = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"([^\"]+)\"");
-    private final BooleanSetting spufStatusa = new BooleanSetting("Спуф статуса", true);
-    private final BooleanSetting notifications = new BooleanSetting("Уведомления", true);
-    private final ButtonSetting actionSetting = new ButtonSetting("Открыть папку", this::refresh);
+    private final BooleanSetting spufStatusa = new BooleanSetting("Status Spoof", true);
+    private final BooleanSetting notifications = new BooleanSetting("Notifications", true);
+    private final ButtonSetting actionSetting = new ButtonSetting("Open Folder", this::refresh);
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "RWFixer");
         thread.setDaemon(true);

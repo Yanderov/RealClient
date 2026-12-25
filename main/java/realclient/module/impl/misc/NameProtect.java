@@ -45,15 +45,15 @@ public class NameProtect extends Module {
 
     private static final String BRAND = "RealClient";
 
-    public StringSetting name = new StringSetting("Ваше новое имя", "RealClient");
+    public StringSetting name = new StringSetting("Your New Name", "RealClient");
 
-    public BooleanSetting hideFriends = new BooleanSetting("Скрывать друзей", false);
+    public BooleanSetting hideFriends = new BooleanSetting("Hide Friends", false);
 
-    public BooleanSetting grief = new BooleanSetting("Скрывать гриф", false);
+    public BooleanSetting grief = new BooleanSetting("Hide Grief", false);
 
-    public BooleanSetting censorChat = new BooleanSetting("Цензура", false);
+    public BooleanSetting censorChat = new BooleanSetting("Censor", false);
 
-    public BooleanSetting defaultSkins = new BooleanSetting("Дефолтные скины", false);
+    public BooleanSetting defaultSkins = new BooleanSetting("Default Skins", false);
 
     private static final int WHITE_RGB = 0xFFFFFF;
 

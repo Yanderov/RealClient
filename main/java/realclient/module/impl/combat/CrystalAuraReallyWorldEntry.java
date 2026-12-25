@@ -191,7 +191,7 @@ public final class CrystalAuraReallyWorldEntry {
                     }
                     this.delay = mc.player.age + 3;
                     this.interval++;
-                    this.handleText("Установка подмостков отклонена");
+                    this.handleText("Scaffolding placement rejected");
                     return;
                 }
             } finally {
@@ -596,7 +596,7 @@ public final class CrystalAuraReallyWorldEntry {
             if (size < 0) {
                 this.process(false);
                 this.running = false;
-                this.handleText("Нет подмостков в хотбаре");
+                this.handleText("No scaffolding in hotbar");
             } else {
                 BlockPos prevPos = this.scan(otherPos) ? otherPos : (this.scan(nextPos) ? nextPos : null);
                 if (prevPos != null && index >= this.duration) {
@@ -620,7 +620,7 @@ public final class CrystalAuraReallyWorldEntry {
                             }
                         }
                         if (otherNeighborEntry == null) {
-                            this.handleText("Нет доступной опоры для подмостков");
+                            this.handleText("No support available for scaffolding");
                             if (++this.interval >= 3) {
                                 this.interval = 0;
                                 this.duration = index + 15;
@@ -874,7 +874,7 @@ public final class CrystalAuraReallyWorldEntry {
             int size = this.select();
             if (size < 0) {
                 this.locked = false;
-                this.handleText("Нет подходящих блоков в хотбаре для потолка");
+                this.handleText("No suitable blocks in hotbar for ceiling");
             } else {
                 if (this.countLast <= 0) {
                     this.countLast = index;
@@ -882,7 +882,7 @@ public final class CrystalAuraReallyWorldEntry {
                     this.locked = false;
                     this.countLast = 0;
                     this.stride = index + 25;
-                    this.handleText("Не удалось поставить блок над головой");
+                    this.handleText("Could not place block above head");
                     return;
                 }
                 ItemStack stack = mc.player.getInventory().getStack(size);

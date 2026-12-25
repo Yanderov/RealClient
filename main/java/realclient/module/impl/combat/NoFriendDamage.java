@@ -13,7 +13,7 @@ import realclient.utils.friends.FriendStorage;
 
 @IModule(
     name = "NoFriendDamage",
-    description = "Предотвращает урон по друзьям",
+    description = "Prevents damage to friends",
     category = Category.COMBAT,
     bind = -1
 )

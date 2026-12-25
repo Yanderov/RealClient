@@ -39,17 +39,17 @@ import java.util.concurrent.ConcurrentHashMap;
         bind = -1
 )
 public final class FoletSword extends Module {
-    public static final String NO_SKIN = "Не менять";
+    public static final String NO_SKIN = "Keep";
     private static final String ITEM_MAPPINGS_KEY = "ItemMappings";
 
     private enum WeaponType {
-        SWORD("Меч"),
+        SWORD("Sword"),
         TRIDENT("Trident"),
         MACE("Mace"),
-        AXE("Топор"),
-        SCYTHE("Коса"),
-        SPEAR("Копьё"),
-        THROWABLE("Метательное");
+        AXE("Axe"),
+        SCYTHE("Scythe"),
+        SPEAR("Spear"),
+        THROWABLE("Throwable");
 
         private final String title;
 
@@ -236,11 +236,11 @@ public final class FoletSword extends Module {
     private static final String[] SPEAR_SKINS = skinsFor(WeaponType.SPEAR);
     private static final String[] THROWABLE_SKINS = skinsFor(WeaponType.THROWABLE);
 
-    public final BooleanSetting selfOnly = new BooleanSetting("Только для себя", true);
+    public final BooleanSetting selfOnly = new BooleanSetting("Only For Self", true);
     public final BindSettings selectItemBind = new BindSettings("Выбрать предмет", -1);
     public final BindSettings resetItemBind = new BindSettings("Сбросить предмет", -1);
     public final BindSettings resetAllBind = new BindSettings("Сбросить все привязки", -1);
-    public final ModeSetting weaponType = new ModeSetting("Тип оружия", WeaponType.SWORD.title, TYPE_NAMES);
+    public final ModeSetting weaponType = new ModeSetting("Weapon Type", WeaponType.SWORD.title, TYPE_NAMES);
     public final ModeSetting swordSkin = skinSetting(WeaponType.SWORD, SWORD_SKINS, NO_SKIN);
     public final ModeSetting tridentSkin = skinSetting(WeaponType.TRIDENT, TRIDENT_SKINS, NO_SKIN);
     public final ModeSetting maceSkin = skinSetting(WeaponType.MACE, MACE_SKINS, NO_SKIN);
@@ -577,7 +577,7 @@ public final class FoletSword extends Module {
         String[] options = new String[skins.length + 1];
         options[0] = NO_SKIN;
         System.arraycopy(skins, 0, options, 1, skins.length);
-        return new ModeSetting("Облик", defaultSkin, options)
+        return new ModeSetting("Skin", defaultSkin, options)
                 .hidden(() -> !weaponType.is(type.title));
     }
 

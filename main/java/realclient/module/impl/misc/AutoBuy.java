@@ -782,17 +782,17 @@ public class AutoBuy extends Module {
                                             }
                                             this.clear();
                                             mc.player.closeHandledScreen();
-                                            chatComponent.addMessage(Text.literal("AutoBuy: страниц " + this.total + ", обновлено цен " + size));
+                                            chatComponent.addMessage(Text.literal("AutoBuy: pages" + this.total + ", prices updated" + size));
                                             this.handleText(
-                                                "ReallyWorld · Парсер завершён · страниц "
+                                                "ReallyWorld · Parser done · pages"
                                                     + this.total
-                                                    + ", обновлено цен "
+                                                    + ", prices updated"
                                                     + size
-                                                    + (list.isEmpty() ? "" : ", не найдены: " + String.join(", ", list))
+                                                    + (list.isEmpty() ? "" : ", not found:" + String.join(", ", list))
                                             );
                                             if (!list.isEmpty()) {
                                                 chatComponent.addMessage(Text.literal(
-                                                    "Не найдены на аукционе (" + list.size() + "), цены не изменены: " + String.join(", ", list)
+                                                    "Not found at auction (" + list.size() + "), prices unchanged:" + String.join(", ", list)
                                                 ).formatted(Formatting.GOLD));
                                             }
                                         }
@@ -814,13 +814,13 @@ public class AutoBuy extends Module {
             }
         } else {
             this.clear();
-            this.handleText("ReallyWorld · Парсер прерван, цены не изменены");
-            mc.inGameHud.getChatHud().addMessage(Text.literal("AutoBuy: обход прерван, цены сохранены без изменений"));
+            this.handleText("ReallyWorld · Parser interrupted, prices unchanged");
+            mc.inGameHud.getChatHud().addMessage(Text.literal("AutoBuy: scan interrupted, prices kept unchanged"));
         }
     }
 
     public void refresh() {
-        this.autoBuyChatIdState.handleText("AutoBuy · Проверка уведомлений");
+        this.autoBuyChatIdState.handleText("AutoBuy · Checking notifications");
     }
 
     private SlotEntry resolveSlotEntry(ItemStack otherStack) {
@@ -971,7 +971,7 @@ public class AutoBuy extends Module {
                 if (curText != null && this.dirty && time - this.expiresAt <= 4000L) {
                     if (nextText.contains("not enough") || nextText.contains("not enough")) {
                         this.title = null;
-                        this.handleText("Недостаточно средств · " + curText);
+                        this.handleText("Insufficient funds ·" + curText);
                     } else if (nextText.contains("already bought")
                         || nextText.contains("already bought")
                         || nextText.contains("bought by another")
@@ -979,7 +979,7 @@ public class AutoBuy extends Module {
                         this.title = null;
                     } else if (nextText.contains("you bought") || nextText.contains("you successfully bought") || nextText.contains("you purchased")) {
                         this.title = null;
-                        this.handleText("Покупка · " + curText);
+                        this.handleText("Purchase ·" + curText);
                     }
                 }
                 if (this.label != null && (nextText.contains("not enough") || nextText.contains("not enough"))) {
@@ -991,7 +991,7 @@ public class AutoBuy extends Module {
     }
 
     public void syncState() {
-        this.autoBuyChatIdStateValue.handleText("AutoBuy · Проверка уведомлений");
+        this.autoBuyChatIdStateValue.handleText("AutoBuy · Checking notifications");
     }
 
     public void prepare() {

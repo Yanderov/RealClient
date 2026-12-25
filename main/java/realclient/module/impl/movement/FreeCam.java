@@ -19,11 +19,11 @@ import realclient.module.api.setting.impl.SliderSetting;
  * Free camera, ported 1:1 from the dimasik FreeCam: the camera flies on its own yaw/pitch, the player keeps its
  * rotation and stands still, the perspective is forced to first person and the camera glides back on disable.
  */
-@IModule(name = "FreeCam", description = "Свободная камера", category = Category.MISC, bind = -1)
+@IModule(name = "FreeCam", description = "Free Camera", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class FreeCam extends Module {
-   private final SliderSetting speedXZ = new SliderSetting("Скорость XZ", 0.5, 0.1, 1.5, 0.05, false);
-   private final SliderSetting speedY = new SliderSetting("Скорость Y", 0.5, 0.1, 1.5, 0.05, false);
+   private final SliderSetting speedXZ = new SliderSetting("XZ Speed", 0.5, 0.1, 1.5, 0.05, false);
+   private final SliderSetting speedY = new SliderSetting("Y Speed", 0.5, 0.1, 1.5, 0.05, false);
 
    private Vec3d cameraPos;
    private Vec3d prevCameraPos;

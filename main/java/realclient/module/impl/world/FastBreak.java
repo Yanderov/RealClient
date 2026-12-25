@@ -11,7 +11,7 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.impl.SliderSetting;
 
 /** Dimasik FastBreak: zeroes the block-break cooldown and fast-forwards progress past the speed threshold. */
-@IModule(name = "FastBreak", description = "Ускоряет ломание блоков", category = Category.MISC, bind = -1)
+@IModule(name = "FastBreak", description = "Speeds up block breaking", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class FastBreak extends Module {
     private final SliderSetting speed = new SliderSetting("Speed", 0.8, 0.1, 1.0, 0.1);

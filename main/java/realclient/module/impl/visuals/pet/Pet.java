@@ -18,14 +18,14 @@ import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.impl.visuals.custompet.CustomPetFollowerController;
 import realclient.module.impl.visuals.custompet.CustomPetVariant;
 
-@IModule(name = "Pet", description = "Питомец", category = Category.VISUALS, bind = -1)
+@IModule(name = "Pet", description = "Pet", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Pet extends Module {
 
-   public final ModeSetting petType = new ModeSetting("Выбор Питомца", "Дракон", "Дракон", "Коровка", "Спайк", "Жаба");
+   public final ModeSetting petType = new ModeSetting("Pet Selection", "Dragon", "Dragon", "Cow", "Spike", "Toad");
    private final ModeSetting toadVariant = new ModeSetting(
       "Вид жабы", CustomPetVariant.NITWIT.getSettingValue(), CustomPetVariant.settingValues())
-      .hidden(() -> !this.petType.is("Жаба"));
+      .hidden(() -> !this.petType.is("Toad"));
    private final SliderSetting size = new SliderSetting("Size", 1.0, 0.1, 5.0, 0.1, false);
 
    private final DragonModel dragonModel = new DragonModel();
@@ -140,18 +140,18 @@ public class Pet extends Module {
    }
 
    public boolean isDragonSelected() {
-      return this.petType.is("Дракон");
+      return this.petType.is("Dragon");
    }
 
    public boolean isCowSelected() {
-      return this.petType.is("Коровка");
+      return this.petType.is("Cow");
    }
 
    public boolean isSpikeSelected() {
-      return this.petType.is("Спайк");
+      return this.petType.is("Spike");
    }
 
    public boolean isToadSelected() {
-      return this.petType.is("Жаба");
+      return this.petType.is("Toad");
    }
 }

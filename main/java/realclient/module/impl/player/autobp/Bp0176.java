@@ -104,7 +104,7 @@ public class Bp0176 {
         this.f_z4ty0xKypt = false;
         this.f_pYscq3H6SN = kw_goto;
         Bp0470.a();
-        Bp0345.c("§7Инв полный — освобождаем слот");
+        Bp0345.c("§7Inventory full — freeing slot");
         this.f_ifs0eldhtD = Bp0176.Kw_goto.ENSURE_BUY_SPACE;
         this.f_SI2YaVOKDf = 2;
     }
@@ -292,10 +292,10 @@ public class Bp0176 {
     public boolean E() {
         this.f_0N223V26Jg--;
         if (this.f_0N223V26Jg > 0) {
-            Bp0345.c("§aКвест выполнен §7— Зельеварки §8(ещё %d, продолжаем крафт)".formatted(this.f_0N223V26Jg));
+            Bp0345.c("§aQuest done §7— Brewing Stands §8(%d more, continuing craft)".formatted(this.f_0N223V26Jg));
             return false;
         } else {
-            Bp0345.c("§aКвест выполнен §7— Зельеварки");
+            Bp0345.c("§aQuest done §7— Brewing Stands");
             return true;
         }
     }
@@ -377,7 +377,7 @@ public class Bp0176 {
         }
 
         long var10 = Bp0163.A();
-        Bp0345.c("§7Баланс §f" + var10 + "§7 < §f" + (var8 > 0L ? var8 : "?") + "§7 — продаём лишнее");
+        Bp0345.c("§7Balance §f" + var10 + "§7 < §f" + (var8 > 0L ? var8 : "?") + "§7 — selling surplus");
         this.a(Math.max(var6, Math.max(this.f_Epm81iEmKq, 1L)), kw_goto);
         return true;
     }
@@ -470,7 +470,7 @@ public class Bp0176 {
                 this.B("Stuck — re-enable");
                 return true;
             } else {
-                Bp0345.c("§7Завис на шаге §f" + this.f_ifs0eldhtD.name() + "§7 — закрываем меню и повторяем");
+                Bp0345.c("§7Stuck at step §f" + this.f_ifs0eldhtD.name() + "§7 — closing menu and retrying");
                 this.f_z4ty0xKypt = false;
                 this.c();
                 this.L();
@@ -608,7 +608,7 @@ public class Bp0176 {
 
                             this.c();
                             this.K();
-                            Bp0345.c("§7Стержень §f" + Bp0470.A(Items.BLAZE_ROD) + "§7/§f1§7 — докуем §f" + this.k());
+                            Bp0345.c("§7Rod §f" + Bp0470.A(Items.BLAZE_ROD) + "§7/§f1§7 — buying more §f" + this.k());
                             Bp0345.C("/market search огненный стержень");
                             this.f_ifs0eldhtD = Bp0176.Kw_goto.BUY_BLAZE;
                             this.f_SI2YaVOKDf = 1;
@@ -620,8 +620,8 @@ public class Bp0176 {
                             }
 
                             if (!Bp0470.b()) {
-                                Bp0345.c("§cНет места в инвентаре для покупки");
-                                this.B("Инвентарь полон");
+                                Bp0345.c("§cNo inventory space for purchase");
+                                this.B("Inventory full");
                                 return;
                             }
 
@@ -727,7 +727,7 @@ public class Bp0176 {
                             this.c();
                             this.K();
                             int var3 = this.g();
-                            Bp0345.c("§7Булыжник §f" + Bp0470.A(Items.COBBLESTONE) + "§7/§f3§7 — докуем §f" + var3);
+                            Bp0345.c("§7Cobblestone §f" + Bp0470.A(Items.COBBLESTONE) + "§7/§f3§7 — buying more §f" + var3);
                             Bp0345.C("/market search булыжник");
                             this.f_ifs0eldhtD = Bp0176.Kw_goto.CLICK_COBBLE;
                             this.f_SI2YaVOKDf = 1;
@@ -1097,7 +1097,7 @@ public class Bp0176 {
     }
 
     public void A(Bp0176.Kw_goto kw_goto) {
-        Bp0345.c("§7Лот купили раньше — ищем заново");
+        Bp0345.c("§7Lot bought first — searching again");
         this.f_z4ty0xKypt = false;
         this.c();
         this.l();

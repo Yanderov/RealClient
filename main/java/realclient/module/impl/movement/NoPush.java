@@ -20,11 +20,11 @@ import realclient.module.api.setting.impl.BooleanSetting;
 @Environment(EnvType.CLIENT)
 public class NoPush extends Module {
 
-   public final MultiBooleanSetting modes = new MultiBooleanSetting("Игнорировать",
+   public final MultiBooleanSetting modes = new MultiBooleanSetting("Ignore",
       new BooleanSetting("Players", true),
-      new BooleanSetting("Воду", false),
-      new BooleanSetting("Блоки", true),
-      new BooleanSetting("Удочку", true)
+      new BooleanSetting("Water", false),
+      new BooleanSetting("Blocks", true),
+      new BooleanSetting("Fishing Rod", true)
    );
 
    private boolean wasNoClip = false;
@@ -62,15 +62,15 @@ public class NoPush extends Module {
    }
 
    public boolean shouldIgnoreWater() {
-      return modes.get("Воду");
+      return modes.get("Water");
    }
 
    public boolean shouldIgnoreBlocks() {
-      return modes.get("Блоки");
+      return modes.get("Blocks");
    }
 
    public boolean shouldIgnoreFishing() {
-      return modes.get("Удочку");
+      return modes.get("Fishing Rod");
    }
 
    @Override

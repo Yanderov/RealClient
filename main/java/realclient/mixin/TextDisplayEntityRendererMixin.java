@@ -30,7 +30,7 @@ public abstract class TextDisplayEntityRendererMixin {
                                                int light,
                                                float opacity,
                                                CallbackInfo ci) {
-        if (NoRender.isElementActive("Серверные неймтеги")) {
+        if (NoRender.isElementActive("Server Nametags")) {
             ci.cancel();
         }
     }

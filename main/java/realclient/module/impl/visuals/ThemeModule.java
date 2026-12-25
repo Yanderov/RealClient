@@ -12,10 +12,10 @@ import realclient.module.Theme;
 import realclient.utils.render.math.animation.anim.util.Animation2;
 import realclient.utils.render.math.animation.anim.util.Easings;
 
-@IModule(name = "Theme", description = "Управление темой оформления", category = Category.VISUALS, bind = 0)
+@IModule(name = "Theme", description = "Theme Management", category = Category.VISUALS, bind = 0)
 public class ThemeModule extends Module {
 
-    public final ThemeSetting theme = new ThemeSetting("Тема клиента", Theme.Lavender);
+    public final ThemeSetting theme = new ThemeSetting("Client Theme", Theme.Lavender);
 
     public ThemeModule() {
         this.addSettings(theme);

@@ -18,29 +18,29 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 
-@IModule(name = "Custom Hand", description = "Анимация и эффекты руки", category = Category.VISUALS, bind = -1)
+@IModule(name = "Custom Hand", description = "Hand animation and effects", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class CustomHand extends Module {
 
    public static CustomHand INSTANCE;
    private static final long PREVIEW_TIMEOUT_MS = 250L;
 
-   private final BooleanSetting swingEnabled = new BooleanSetting("Анимация взмаха", true);
-   private final ModeSetting swingType = new ModeSetting("Тип взмаха", "Рубящий",
-      "Off", "Рубящий", "Размашистый", "Плавный", "Плавный II", "Круговой", "Апперкот", "Укол",
-      "Мельница", "Катана", "Normal", "Блок", "За спину", "Маятник", "Наклон", "Боньк", "Вращение 360°")
+   private final BooleanSetting swingEnabled = new BooleanSetting("Swing Animation", true);
+   private final ModeSetting swingType = new ModeSetting("Swing Type", "Chop",
+      "Off", "Chop", "Wide", "Smooth", "Smooth II", "Circular", "Uppercut", "Stab",
+      "Windmill", "Katana", "Normal", "Block", "Behind Back", "Pendulum", "Tilt", "Bonk", "360° Spin")
       .hidden(() -> !swingEnabled.get());
-   private final SliderSetting hitStrength = new SliderSetting("Сила взмаха", 1, 0.5, 3, 0.01, false)
+   private final SliderSetting hitStrength = new SliderSetting("Swing Strength", 1, 0.5, 3, 0.01, false)
       .hidden(() -> !swingEnabled.get() || this.usesSourcePreset(this.swingType.get()));
-   private final SliderSetting dropDownCorner = new SliderSetting("Угол DropDown", 12, 1, 360, 1, false)
+   private final SliderSetting dropDownCorner = new SliderSetting("DropDown Angle", 12, 1, 360, 1, false)
       .hidden(() -> !swingEnabled.get() || !swingType.is("DropDown"));
-   private final SliderSetting dropDownSlant = new SliderSetting("Наклон DropDown", 12, 1, 360, 1, false)
+   private final SliderSetting dropDownSlant = new SliderSetting("DropDown Tilt", 12, 1, 360, 1, false)
       .hidden(() -> !swingEnabled.get() || !swingType.is("DropDown"));
-   private final SliderSetting swingSpeed = new SliderSetting("Длительность взмаха", 1, 0.5, 4, 0.01, false)
+   private final SliderSetting swingSpeed = new SliderSetting("Swing Duration", 1, 0.5, 4, 0.01, false)
       .hidden(() -> !swingEnabled.get() || this.usesSourcePreset(this.swingType.get()));
-   private final BooleanSetting onlySwing = new BooleanSetting("Только при взмахе", false)
+   private final BooleanSetting onlySwing = new BooleanSetting("Only On Swing", false)
       .hidden(() -> !swingEnabled.get()).description("Анимация на меч будет работать только при ударе/взмахе");
-   private final BooleanSetting hideVanilla = new BooleanSetting("Скрыть ванильную анимацию", false).description("Убирает сдвиг предмета вниз при ударе или взмахе")
+   private final BooleanSetting hideVanilla = new BooleanSetting("Hide Vanilla Animation", false).description("Removes item dip down on hit or swing")
       .hidden(() -> !swingEnabled.get());
 
    private float spinAngle;
@@ -138,7 +138,7 @@ public class CustomHand extends Module {
       float strength = this.hitStrength.get().floatValue();
 
       switch (swingType) {
-         case "Рубящий" -> {
+         case "Chop" -> {
             matrix.translate(0.56F * i, -0.44F, -0.72F);
             matrix.translate(0.0F, 0.33F * -0.6F, 0.0F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45.0F * i));
@@ -159,7 +159,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-30));
             matrix.translate(0, -0.1F, 0.05F);
          }
-         case "Размашистый" -> {
+         case "Wide" -> {
             matrix.translate(0.56F * i, -0.32F, -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(70 * i));
             matrix.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-20 * i));
@@ -180,7 +180,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sin2 * -155 * strength));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-100));
          }
-         case "Плавный" -> {
+         case "Smooth" -> {
             matrix.translate(i * 0.56F, -0.42F, -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) i * (45.0F + sin1 * -20.0F * strength)));
             matrix.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) i * sin2 * -20.0F * strength));
@@ -188,7 +188,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) i * -45.0F));
             matrix.translate(0, -0.1, 0);
          }
-         case "Плавный II" -> {
+         case "Smooth II" -> {
             matrix.translate(i * 0.56F, -0.42F, -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sin2 * -80.0F * strength));
             matrix.translate(0, -0.1, 0);
@@ -203,7 +203,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-60));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sinSmooth * -60 * strength));
          }
-         case "Круговой" -> {
+         case "Circular" -> {
             matrix.translate(i * 0.56F, -0.32F, -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(30 * i));
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sin2 * 75 * i * strength));
@@ -217,26 +217,26 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sin2 * -60.0F * strength));
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sin2 * -30.0F * strength));
          }
-         case "Апперкот" -> {
+         case "Uppercut" -> {
             matrix.translate(0.56F * i, -0.5F, -0.7F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45.0F * i));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sin2 * -85.0F * strength));
             matrix.translate(-0.1F, 0.28F, 0.2F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-85.0F));
          }
-         case "Укол" -> {
+         case "Stab" -> {
             matrix.translate(i * 0.56F, -0.52F, -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(50.0F));
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-60.0F * i));
             matrix.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(110.0F + 20.0F * sin2 * strength));
          }
-         case "Мельница" -> {
+         case "Windmill" -> {
             matrix.translate(i * 0.56F, -0.52F, -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(50.0F));
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-30.0F * (1.0F - sin2) - 30.0F));
             matrix.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(110.0F));
          }
-         case "Катана" -> {
+         case "Katana" -> {
             float anim = MathHelper.sin(MathHelper.sqrt(swingProgress) * (float) Math.PI);
             matrix.scale(0.6F, 0.5F, 0.4F);
             matrix.translate(i * 0.56F, -0.52F, -0.72F);
@@ -253,14 +253,14 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-28.0F - strength * 7.0F * smoothAnim));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-82.0F - strength * 13.0F * anim));
          }
-         case "Боньк" -> {
+         case "Bonk" -> {
             float progress = CustomHandSwingPresetMath.bonkProgress(swingProgress);
             matrix.translate(0.0F, -0.4F, -0.65000004F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-45.0F * progress));
             matrix.translate(0.0F, 0.4F, 0.65000004F);
             matrix.translate(i * 0.56F, -0.52F, -0.72F);
          }
-         case "Вращение 360°" -> {
+         case "360° Spin" -> {
             float progress = CustomHandSwingPresetMath.rotate360Progress(swingProgress);
             matrix.translate(0.0F, -0.4F, -0.65000004F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-360.0F * progress));
@@ -293,7 +293,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(sin1 * 15.0F * strength));
             matrix.translate(sin2 * 0.18F * strength, sin2 * 0.59F * strength, 0.0F);
          }
-         case "Блок" -> {
+         case "Block" -> {
             float gx = MathHelper.sin(MathHelper.sqrt(swingProgress) * (float) Math.PI);
             matrix.translate(0.56F * i, -0.5F, -0.7F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45 * i));
@@ -301,7 +301,7 @@ public class CustomHand extends Module {
             matrix.translate(-0.1F * i, 0.28F, 0.2F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-85.0F));
          }
-         case "За спину" -> {
+         case "Behind Back" -> {
             float g = MathHelper.sin(MathHelper.sqrt(swingProgress) * (float) Math.PI);
             matrix.translate(0.65F * i, -0.45F, -0.9F);
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(50.0F));
@@ -332,7 +332,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(this.dropDownCorner.get().floatValue()));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-this.dropDownSlant.get().floatValue() * anim * strength));
          }
-         case "Маятник" -> {
+         case "Pendulum" -> {
             float panderAnim = MathHelper.sin(swingProgress * (float) Math.PI);
             matrix.translate(i * 0.56F, -0.52F, -0.72F);
             matrix.translate((0.3F - panderAnim * 0.15F) * i, 0.2F, -0.15F - panderAnim * 0.13F);
@@ -340,7 +340,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((-16.0F - 8.0F * panderAnim) * i));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-83.0F - 26.0F * panderAnim));
          }
-         case "Наклон" -> {
+         case "Tilt" -> {
             float anim = (float) Math.sin(swingProgress * (Math.PI / 2) * 2.0);
             float rotate = 35.0F * strength;
             matrix.translate(i * 0.56F, -0.52F, -0.72F);

@@ -16,7 +16,7 @@ import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
 
-@IModule(name = "GuiFixRW", description = "Исправляет выброс предметов из открытых контейнеров", category = Category.MISC, bind = -1)
+@IModule(name = "GuiFixRW", description = "Fixes items being thrown out of open containers", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class GuiFixRW extends Module {
     private static GuiFixRW instance;

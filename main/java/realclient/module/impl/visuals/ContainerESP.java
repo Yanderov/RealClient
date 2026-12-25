@@ -39,23 +39,23 @@ import realclient.mixin.FrustumInvoker;
 import java.util.ArrayList;
 import java.util.List;
 
-@IModule(name = "Storage ESP", description = "Контур вокруг сундуков и других хранилищ", category = Category.VISUALS, bind = -1)
+@IModule(name = "Storage ESP", description = "Outline around chests and other storage", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ContainerESP extends Module {
 
     private static final int SCAN_RADIUS = 8;
 
     private final BooleanSetting chests = new BooleanSetting("Chests", true);
-    private final BooleanSetting enderChests = new BooleanSetting("Эндер-сундуки", true);
-    private final BooleanSetting barrels = new BooleanSetting("Бочки", true);
-    private final BooleanSetting shulkers = new BooleanSetting("Шалкеры", true);
-    private final BooleanSetting spawners = new BooleanSetting("Спавнеры", true);
+    private final BooleanSetting enderChests = new BooleanSetting("Ender Chests", true);
+    private final BooleanSetting barrels = new BooleanSetting("Barrels", true);
+    private final BooleanSetting shulkers = new BooleanSetting("Shulkers", true);
+    private final BooleanSetting spawners = new BooleanSetting("Spawners", true);
     private final BooleanSetting minecarts = new BooleanSetting("Minecarts", true);
-    private final BooleanSetting hoppers = new BooleanSetting("Воронки и печки", false);
+    private final BooleanSetting hoppers = new BooleanSetting("Hoppers And Furnaces", false);
     private final realclient.module.api.setting.impl.MultiBooleanSetting types = new realclient.module.api.setting.impl.MultiBooleanSetting(
             "Что подсвечивать", chests, enderChests, barrels, shulkers, spawners, minecarts, hoppers);
-    private final HueSetting outlineColor = new HueSetting("Общий цвет", 10.0F);
-    private final SliderSetting lineThickness = new SliderSetting("Толщина линии", 0.003, 0.0005, 0.01, 0.0005);
+    private final HueSetting outlineColor = new HueSetting("Main Color", 10.0F);
+    private final SliderSetting lineThickness = new SliderSetting("Line Thickness", 0.003, 0.0005, 0.01, 0.0005);
     private int appliedFilter = -1;
 
     // В 1.21.11 линии (DrawMode.LINES) требуют формат с нормалью и шириной, поэтому контур рисуется тонкими

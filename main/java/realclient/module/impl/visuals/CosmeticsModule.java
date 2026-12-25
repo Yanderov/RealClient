@@ -15,12 +15,12 @@ import realclient.module.api.setting.impl.ButtonSetting;
  * Cosmetics. What to wear is chosen in its own menu (the key below, J by default); the module's switch shows or
  * hides the chosen things.
  */
-@IModule(name = "Cosmetics", description = "Косметика: выбирается в отдельном меню (J)", category = Category.VISUALS, bind = -1)
+@IModule(name = "Cosmetics", description = "Cosmetics: chosen in a separate menu (J)", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class CosmeticsModule extends Module {
     private static final int KEY_J = 74;
 
-    private final ButtonSetting open = new ButtonSetting("Открыть меню", () -> {
+    private final ButtonSetting open = new ButtonSetting("Open Menu", () -> {
         try {
             mc.setScreen(new CosmeticsScreen());
         } catch (Throwable ignored) {

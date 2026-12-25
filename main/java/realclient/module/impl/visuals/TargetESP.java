@@ -54,74 +54,74 @@ import realclient.utils.render.ColorUtil;
 import realclient.utils.render.math.animation.anim.util.Animation2;
 import realclient.utils.render.math.animation.anim.util.Easings;
 
-@IModule(name = "TargetESP", description = "Подсвечивает текущую цель", category = Category.VISUALS, bind = -1)
+@IModule(name = "TargetESP", description = "Highlights the current target", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class TargetESP extends Module {
     public static ModeSetting typeTargetEsp = new ModeSetting(
-            "Эффект", "Picture",
-            "Picture", "Циркуль", "Череп",
-            "Призраки", "Призраки 2", "Призрачные орбиты", "Райдер",
-            "Ring", "Кольцо 2", "Torus",
-            "Cubes", "Crystals", "Цепи", "Pentagram",
-            "Молнии", "Молнии 2", "Волны", "Сферическая сфера")
+            "Effect", "Picture",
+            "Picture", "Compass", "Skull",
+            "Ghosts", "Ghosts 2", "Ghost Orbits", "Rider",
+            "Ring", "Ring 2", "Torus",
+            "Cubes", "Crystals", "Chains", "Pentagram",
+            "Lightning", "Lightning 2", "Waves", "Spherical Sphere")
             .columns(2);
     public static ModeSetting colorMode = new ModeSetting(
             "Color Mode", "Theme", "Theme", "Custom");
     public static HueSetting customColor = (HueSetting) new HueSetting(
-            "Свой цвет", 40.0F)
+            "Custom Color", 40.0F)
             .hidden(() -> !colorMode.is("Custom"));
-    public static BooleanSetting throughWalls = new BooleanSetting("Сквозь стены", false);
-    public static BooleanSetting torusDepth = new BooleanSetting("Глубина торуса", false)
+    public static BooleanSetting throughWalls = new BooleanSetting("Through Walls", false);
+    public static BooleanSetting torusDepth = new BooleanSetting("Torus Depth", false)
             .hidden(() -> !isVisual("Torus"));
-    public static SliderSetting torusSize = new SliderSetting("Радиус торуса", 1.3, 0.5, 3.0, 0.05)
+    public static SliderSetting torusSize = new SliderSetting("Torus Radius", 1.3, 0.5, 3.0, 0.05)
             .hidden(() -> !isVisual("Torus"));
-    public static SliderSetting torusWidth = new SliderSetting("Толщина торуса", 0.3, 0.05, 0.7, 0.01)
+    public static SliderSetting torusWidth = new SliderSetting("Torus Thickness", 0.3, 0.05, 0.7, 0.01)
             .hidden(() -> !isVisual("Torus"));
-    public static BooleanSetting hurtColor = new BooleanSetting("Реакция на удар", true);
-    public static SliderSetting rotateSpeed = new SliderSetting("Скорость метки", 1.2, 0.2, 4.0, 0.05)
+    public static BooleanSetting hurtColor = new BooleanSetting("Hit Reaction", true);
+    public static SliderSetting rotateSpeed = new SliderSetting("Mark Speed", 1.2, 0.2, 4.0, 0.05)
             .hidden(() -> !isVisual("Picture"));
-    public static SliderSetting bmwGhostCount = new SliderSetting("Количество духов", 3.0, 2.0, 5.0, 1.0)
-            .hidden(() -> !isVisual("Райдер"));
-    public static SliderSetting bmwGhostLife = new SliderSetting("Длительность духов", 350.0, 150.0, 500.0, 25.0)
-            .hidden(() -> !isVisual("Райдер"));
-    public static SliderSetting bmwStrengthXZ = new SliderSetting("Размах духов XZ", 2000.0, 1000.0, 5000.0, 100.0)
-            .hidden(() -> !isVisual("Райдер"));
-    public static SliderSetting bmwStrengthY = new SliderSetting("Размах духов Y", 1700.0, 1000.0, 5000.0, 100.0)
-            .hidden(() -> !isVisual("Райдер"));
-    public static SliderSetting pentagramSpeed = new SliderSetting("Скорость символа", 1.0, 0.1, 5.0, 0.1)
+    public static SliderSetting bmwGhostCount = new SliderSetting("Ghost Count", 3.0, 2.0, 5.0, 1.0)
+            .hidden(() -> !isVisual("Rider"));
+    public static SliderSetting bmwGhostLife = new SliderSetting("Ghost Duration", 350.0, 150.0, 500.0, 25.0)
+            .hidden(() -> !isVisual("Rider"));
+    public static SliderSetting bmwStrengthXZ = new SliderSetting("Ghost Spread XZ", 2000.0, 1000.0, 5000.0, 100.0)
+            .hidden(() -> !isVisual("Rider"));
+    public static SliderSetting bmwStrengthY = new SliderSetting("Ghost Spread Y", 1700.0, 1000.0, 5000.0, 100.0)
+            .hidden(() -> !isVisual("Rider"));
+    public static SliderSetting pentagramSpeed = new SliderSetting("Symbol Speed", 1.0, 0.1, 5.0, 0.1)
             .hidden(() -> !isVisual("Pentagram"));
-    public static SliderSetting ringRadius = new SliderSetting("Радиус кольца", 0.5, 0.3, 1.5, 0.05)
+    public static SliderSetting ringRadius = new SliderSetting("Ring Radius", 0.5, 0.3, 1.5, 0.05)
             .hidden(() -> !isVisual("Ring"));
-    public static SliderSetting ringSpeed = new SliderSetting("Скорость кольца", 1.0, 0.3, 3.0, 0.1)
+    public static SliderSetting ringSpeed = new SliderSetting("Ring Speed", 1.0, 0.3, 3.0, 0.1)
             .hidden(() -> !isVisual("Ring"));
     public static SliderSetting ringOutlineWidth = new SliderSetting("Outline Thickness", 4.0, 1.0, 5.0, 0.5)
             .hidden(() -> !isVisual("Ring"));
-    public static SliderSetting ringOutlineOpacity = new SliderSetting("Прозрачность обводки", 10.0, 0.0, 10.0, 0.5)
+    public static SliderSetting ringOutlineOpacity = new SliderSetting("Outline Opacity", 10.0, 0.0, 10.0, 0.5)
             .hidden(() -> !isVisual("Ring"));
-    public static SliderSetting ringRaggedness = new SliderSetting("Рваность следа", 0.55, 0.0, 1.0, 0.05)
+    public static SliderSetting ringRaggedness = new SliderSetting("Trail Raggedness", 0.55, 0.0, 1.0, 0.05)
             .hidden(() -> !isVisual("Ring"));
     public static ModeSetting waveStyle = new ModeSetting(
-            "Вид волн", "Рассечение", "Рассечение", "База")
-            .hidden(() -> !isVisual("Волны"));
-    public static SliderSetting waveSpeed = new SliderSetting("Скорость волн", 1.0, 0.35, 2.5, 0.05)
-            .hidden(() -> !isVisual("Волны"));
-    public static SliderSetting waveRadius = new SliderSetting("Радиус волн", 1.0, 0.65, 1.7, 0.05)
-            .hidden(() -> !isVisual("Волны"));
-    public static BooleanSetting hitBubbleEffect = new BooleanSetting("Раскол метки", false)
+            "Вид волн", "Split", "Split", "База")
+            .hidden(() -> !isVisual("Waves"));
+    public static SliderSetting waveSpeed = new SliderSetting("Wave Speed", 1.0, 0.35, 2.5, 0.05)
+            .hidden(() -> !isVisual("Waves"));
+    public static SliderSetting waveRadius = new SliderSetting("Wave Radius", 1.0, 0.65, 1.7, 0.05)
+            .hidden(() -> !isVisual("Waves"));
+    public static BooleanSetting hitBubbleEffect = new BooleanSetting("Mark Split", false)
             .hidden(() -> !isVisual("Picture"));
-    public static ModeSetting hitBubbleColor = new ModeSetting("Цвет осколков", "Клиент", "Rainbow", "Клиент")
+    public static ModeSetting hitBubbleColor = new ModeSetting("Shard Color", "Client", "Rainbow", "Client")
             .hidden(() -> !(isVisual("Picture") && hitBubbleEffect.get()));
-    public static BooleanSetting hitBubbleVoronoi = new BooleanSetting("Осколки", true)
+    public static BooleanSetting hitBubbleVoronoi = new BooleanSetting("Shards", true)
             .hidden(() -> !(isVisual("Picture") && hitBubbleEffect.get()));
-    public static ModeSetting hitBubbleVoronoiPriority = new ModeSetting("Детализация осколков", "Balanced",
-            "Производительность", "Balanced", "Множество", "Ультра")
+    public static ModeSetting hitBubbleVoronoiPriority = new ModeSetting("Shard Detail", "Balanced",
+            "Performance", "Balanced", "Many", "Ultra")
             .hidden(() -> !(isVisual("Picture") && hitBubbleEffect.get() && hitBubbleVoronoi.get()));
    public static ModeSetting typeImage = new ModeSetting(
-           "Узор метки", "Дуги", "Corners", "Glow", "Дуги", "Square")
+           "Mark Pattern", "Arcs", "Corners", "Glow", "Arcs", "Square")
            .hidden(() -> !isVisual("Picture"));
-   public static SliderSetting imageSize = new SliderSetting("Размер метки", 1.15, 0.6, 2.5, 0.05)
+   public static SliderSetting imageSize = new SliderSetting("Mark Size", 1.15, 0.6, 2.5, 0.05)
            .hidden(() -> !isVisual("Picture"));
-   public static ModeSetting typeCube = new ModeSetting("Вид кубиков", "Объёмные", "Объёмные", "Рассыпанные")
+   public static ModeSetting typeCube = new ModeSetting("Cube View", "Volumetric", "Volumetric", "Scattered")
            .hidden(() -> !isVisual("Cubes"));
    private static final Identifier GLOW_TEXTURE = Identifier.of("realclient", "textures/world/glow.png");
    private static final Identifier GLOW_TEXTURE_C = Identifier.of("realclient", "textures/world/dashbloom.png");
@@ -665,34 +665,34 @@ public class TargetESP extends Module {
       if (settings != null) {
          migrateVisualSelection(settings);
 
-         copyLegacySetting(settings, "Глубина", "Глубина торуса");
-         copyLegacySetting(settings, "Size", "Радиус торуса");
-         copyLegacySetting(settings, "Ширина", "Толщина торуса");
-         copyLegacySetting(settings, "Окрашивание при ударе", "Реакция на удар");
-         copyLegacySetting(settings, "Скорость вращения", "Скорость метки");
-         copyLegacySetting(settings, "Кол-во призраков", "Количество духов");
-         copyLegacySetting(settings, "Время жизни (мс)", "Длительность духов");
-         copyLegacySetting(settings, "Цикл XZ", "Размах духов XZ");
-         copyLegacySetting(settings, "Цикл Y", "Размах духов Y");
-         copyLegacySetting(settings, "Скорость пентограмы", "Скорость символа");
-         copyLegacySetting(settings, "Раскол таргета", "Раскол метки");
-         copyLegacySetting(settings, "Цвет пузыря", "Цвет осколков");
-         copyLegacySetting(settings, "Режим осколков", "Детализация осколков");
-         copyLegacySetting(settings, "Размер картинки", "Размер метки");
+         copyLegacySetting(settings, "Depth", "Torus Depth");
+         copyLegacySetting(settings, "Size", "Torus Radius");
+         copyLegacySetting(settings, "Width", "Torus Thickness");
+         copyLegacySetting(settings, "Hit Tint", "Hit Reaction");
+         copyLegacySetting(settings, "Rotation Speed", "Mark Speed");
+         copyLegacySetting(settings, "Ghost Count", "Ghost Count");
+         copyLegacySetting(settings, "Lifetime (ms)", "Ghost Duration");
+         copyLegacySetting(settings, "XZ Cycle", "Ghost Spread XZ");
+         copyLegacySetting(settings, "Y Cycle", "Ghost Spread Y");
+         copyLegacySetting(settings, "Pentagram Speed", "Symbol Speed");
+         copyLegacySetting(settings, "Target Split", "Mark Split");
+         copyLegacySetting(settings, "Bubble Color", "Shard Color");
+         copyLegacySetting(settings, "Shard Mode", "Shard Detail");
+         copyLegacySetting(settings, "Picture Size", "Mark Size");
 
-         if (settings.has("Режим картинки") && !settings.has("Узор метки")) {
-            String image = settings.get("Режим картинки").getAsString();
-            settings.addProperty("Узор метки", switch (image) {
+         if (settings.has("Picture Mode") && !settings.has("Mark Pattern")) {
+            String image = settings.get("Picture Mode").getAsString();
+            settings.addProperty("Mark Pattern", switch (image) {
                case "Картинка 1" -> "Corners";
                case "Картинка 2" -> "Glow";
                case "Картинка 4" -> "Square";
-               default -> "Дуги";
+               default -> "Arcs";
             });
          }
-         if (settings.has("Режим кубиков") && !settings.has("Вид кубиков")) {
-            settings.addProperty("Вид кубиков",
+         if (settings.has("Режим кубиков") && !settings.has("Cube View")) {
+            settings.addProperty("Cube View",
                   "Старый".equalsIgnoreCase(settings.get("Режим кубиков").getAsString())
-                        ? "Рассыпанные" : "Объёмные");
+                        ? "Scattered" : "Volumetric");
          }
       }
 
@@ -700,35 +700,35 @@ public class TargetESP extends Module {
    }
 
    private static void migrateVisualSelection(JsonObject settings) {
-      String selected = settings.has("Эффект")
-            ? settings.get("Эффект").getAsString()
+      String selected = settings.has("Effect")
+            ? settings.get("Effect").getAsString()
             : settings.has("Mode") ? settings.get("Mode").getAsString() : "Picture";
 
       String visual = switch (selected) {
          case "Метка" -> switch (settingValue(settings, "Стиль метки", "Sphere")) {
-            case "Циркуль" -> "Циркуль";
-            case "Череп" -> "Череп";
+            case "Compass" -> "Compass";
+            case "Skull" -> "Skull";
             default -> "Picture";
          };
          case "Духи" -> switch (settingValue(settings, "Стиль духов", "Spiral")) {
-            case "Ореол" -> "Призраки 2";
-            case "Орбиты" -> "Призрачные орбиты";
-            case "Райдер" -> "Райдер";
-            default -> "Призраки";
+            case "Ореол" -> "Ghosts 2";
+            case "Орбиты" -> "Ghost Orbits";
+            case "Rider" -> "Rider";
+            default -> "Ghosts";
          };
-         case "Кольца" -> switch (settingValue(settings, "Стиль колец", "Энергия")) {
-            case "Искры" -> "Кольцо 2";
+         case "Кольца" -> switch (settingValue(settings, "Стиль колец", "Energy")) {
+            case "Sparks" -> "Ring 2";
             case "Torus" -> "Torus";
             default -> "Ring";
          };
-         case "Частицы" -> "Crystals".equalsIgnoreCase(settingValue(settings, "Стиль частиц", "Cubes"))
+         case "Particles" -> "Crystals".equalsIgnoreCase(settingValue(settings, "Стиль частиц", "Cubes"))
                ? "Crystals" : "Cubes";
-         case "Символы" -> "Пентаграмма".equalsIgnoreCase(settingValue(settings, "Стиль символов", "Цепи"))
-               ? "Pentagram" : "Цепи";
+         case "Символы" -> "Пентаграмма".equalsIgnoreCase(settingValue(settings, "Стиль символов", "Chains"))
+               ? "Pentagram" : "Chains";
          case "Пентограма 1", "Пентаграмма" -> "Pentagram";
          default -> selected;
       };
-      settings.addProperty("Эффект", typeTargetEsp.modes.contains(visual) ? visual : "Picture");
+      settings.addProperty("Effect", typeTargetEsp.modes.contains(visual) ? visual : "Picture");
    }
 
    private static String settingValue(JsonObject settings, String name, String fallback) {
@@ -804,11 +804,11 @@ public class TargetESP extends Module {
                          this.renderMarker3D(e, immediate, this.lastTarget, hasTargetNow);
                       }
 
-                      if (isVisual("Призраки")) {
+                      if (isVisual("Ghosts")) {
                           this.renderSpirits(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                      if (isVisual("Призраки 2")) {
+                      if (isVisual("Ghosts 2")) {
                           this.renderSpiritsRing(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
@@ -816,11 +816,11 @@ public class TargetESP extends Module {
                          this.renderRing(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                      if (isVisual("Cubes") && typeCube.is("Объёмные")) {
+                      if (isVisual("Cubes") && typeCube.is("Volumetric")) {
                          this.renderCubes(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                      if (isVisual("Cubes") && typeCube.is("Рассыпанные")) {
+                      if (isVisual("Cubes") && typeCube.is("Scattered")) {
                          this.renderCubesOld(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
@@ -828,18 +828,18 @@ public class TargetESP extends Module {
                           this.renderCrystals(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                        }
 
-                       if (isVisual("Кольцо 2")) {
+                       if (isVisual("Ring 2")) {
                          this.renderRing2(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
                       LivingEntity portTarget = hasTargetNow ? target : this.lastTarget;
-                      if (isVisual("Цепи")) {
+                      if (isVisual("Chains")) {
                          this.drawChainsV2(e, immediate, portTarget);
                       }
-                      if (isVisual("Призрачные орбиты")) {
+                      if (isVisual("Ghost Orbits")) {
                          this.drawGhostOrbits3D(e, immediate, portTarget);
                       }
-                      if (isVisual("Райдер")) {
+                      if (isVisual("Rider")) {
                          if (hasTargetNow && target != null) {
                             this.addBMWGhosts(target,
                                   Math.max(1, Math.round((float) (double) bmwGhostCount.get())),
@@ -849,10 +849,10 @@ public class TargetESP extends Module {
                          this.bmwPoints.removeIf(GlowPoint::shouldRemove);
                          this.drawBMW3D(e, immediate);
                       }
-                      if (isVisual("Циркуль")) {
+                      if (isVisual("Compass")) {
                          this.drawCompass3D(e, immediate, portTarget);
                       }
-                      if (isVisual("Череп")) {
+                      if (isVisual("Skull")) {
                          this.drawSkull3D(e, immediate, portTarget);
                       }
                       if (isVisual("Pentagram")) {
@@ -861,27 +861,27 @@ public class TargetESP extends Module {
                        if (isVisual("Torus")) {
                           this.renderTorusRing(e, this.lastTarget);
                        }
-                       if (isVisual("Молнии")) {
+                       if (isVisual("Lightning")) {
                           int lightningColor = blendWithHurt(this.getESPColor(),
                                 ColorUtil.getColor(255, 20, 20, 255), this.getHurtPC(this.lastTarget));
                           this.lightningRenderer.render(e.getMatrixStack(), immediate, this.lastTarget,
                                 e.getTickDelta(), this.appearValue, lightningColor,
                                 this.shouldRenderAboveChams(this.lastTarget));
                        }
-                       if (isVisual("Молнии 2")) {
+                       if (isVisual("Lightning 2")) {
                           int lightningColor = blendWithHurt(this.getESPColor(),
                                 ColorUtil.getColor(255, 20, 20, 255), this.getHurtPC(this.lastTarget));
                           this.branchingLightningRenderer.render(e.getMatrixStack(), immediate, this.lastTarget,
                                 e.getTickDelta(), this.appearValue, lightningColor,
                                 this.shouldRenderAboveChams(this.lastTarget));
                        }
-                       if (isVisual("Волны")) {
+                       if (isVisual("Waves")) {
                           this.waterSlashWaveRenderer.render(e.getMatrixStack(), immediate, this.lastTarget,
                                 e.getTickDelta(), this.appearValue, waveSpeed.get().floatValue(),
-                                waveRadius.get().floatValue(), waveStyle.is("Рассечение"),
+                                waveRadius.get().floatValue(), waveStyle.is("Split"),
                                 this.shouldRenderAboveChams(this.lastTarget));
                        }
-                       if (isVisual("Сферическая сфера")) {
+                       if (isVisual("Spherical Sphere")) {
                           int plasmaColor = blendWithHurt(this.getESPColor(),
                                 ColorUtil.getColor(255, 20, 20, 255), this.getHurtPC(this.lastTarget));
                           this.sphericalPlasmaRenderer.render(e.getMatrixStack(), this.lastTarget,
@@ -2107,10 +2107,10 @@ public class TargetESP extends Module {
    }
 
    private int hitBubbleVoronoiPoints() {
-      if (hitBubbleVoronoiPriority.is("Производительность")) return 4;
+      if (hitBubbleVoronoiPriority.is("Performance")) return 4;
       if (hitBubbleVoronoiPriority.is("Balanced")) return 16;
-      if (hitBubbleVoronoiPriority.is("Множество")) return 45;
-      if (hitBubbleVoronoiPriority.is("Ультра")) return 170;
+      if (hitBubbleVoronoiPriority.is("Many")) return 45;
+      if (hitBubbleVoronoiPriority.is("Ultra")) return 170;
       return 16;
    }
 

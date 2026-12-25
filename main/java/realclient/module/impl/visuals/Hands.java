@@ -24,7 +24,7 @@ import realclient.renderengine.postfx.RelevantHandFireRenderer;
 import realclient.renderengine.postfx.ShaderHandsOverlayRenderer;
 import realclient.renderengine.render.Renderer2D;
 
-@IModule(name = "Hands", description = "Визуальные эффекты рук от первого лица", category = Category.VISUALS, bind = -1)
+@IModule(name = "Hands", description = "First-person hand visual effects", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class Hands extends Module {
     public static Hands INSTANCE;
@@ -73,27 +73,27 @@ public class Hands extends Module {
     public final HueSetting colorObvodki = hueSetting("Outline Color", -1, () -> !obvodka.get() || autoColorPod.get() || autoColorPodOption.get());
     public final SliderSetting thicknessObvodki = (SliderSetting) new SliderSetting("Outline Thickness", 1.0, 0.5, 2.0, 0.5).hidden(() -> !obvodka.get());
     public final BooleanSetting shleif = (BooleanSetting) new BooleanSetting("Trail", true).hidden(() -> !glov.get());
-    public final ModeSetting modeTrail = (ModeSetting) new ModeSetting("Trail Mode", "Normal", "Normal", "Энергия", "Ленты").hidden(() -> !accepts());
+    public final ModeSetting modeTrail = (ModeSetting) new ModeSetting("Trail Mode", "Normal", "Normal", "Energy", "Ribbons").hidden(() -> !accepts());
     public final SliderSetting lengthEnergii = (SliderSetting) new SliderSetting("Energy Length", 1.0, 0.4, 2.0, 0.05).hidden(() -> !isEmpty());
     public final SliderSetting brightnessEnergii = (SliderSetting) new SliderSetting("Energy Brightness", 1.35, 0.5, 2.5, 0.05).hidden(() -> !isEmpty());
     public final SliderSetting dvizhenieEnergii = (SliderSetting) new SliderSetting("Energy Motion", 1.3, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
     public final SliderSetting pulseEnergii = (SliderSetting) new SliderSetting("Energy Pulse", 1.0, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
-    public final SliderSetting shleifZaKameroi = (SliderSetting) new SliderSetting("Шлейф за камерой", 0.05, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
-    public final SliderSetting lengthLent = (SliderSetting) new SliderSetting("Длина лент", 0.3, 0.15, 3.0, 0.05).hidden(() -> !supports());
-    public final SliderSetting widthLent = (SliderSetting) new SliderSetting("Ширина лент", 0.55, 0.25, 1.5, 0.05).hidden(() -> !supports());
-    public final SliderSetting brightnessLent = (SliderSetting) new SliderSetting("Яркость лент", 1.0, 0.0, 2.5, 0.05).hidden(() -> !supports());
-    public final SliderSetting strengthLentZa = (SliderSetting) new SliderSetting("Сила лент за камерой", 0.1, 0.0, 2.0, 0.05).hidden(() -> !supports());
-    public final SliderSetting podemLent = (SliderSetting) new SliderSetting("Подъём лент", 0.32, 0.0, 1.0, 0.01).hidden(() -> !supports());
-    public final SliderSetting izgibLent = (SliderSetting) new SliderSetting("Изгиб лент", 2.0, 0.0, 2.0, 0.05).hidden(() -> !supports());
-    public final SliderSetting speedVoln = (SliderSetting) new SliderSetting("Скорость волн", 1.5, 0.0, 3.0, 0.05).hidden(() -> !supports());
-    public final BooleanSetting shleifPriUdare = (BooleanSetting) new BooleanSetting("Шлейф при ударе", true).hidden(() -> !accepts());
-    public final BooleanSetting shleifPriEde = (BooleanSetting) new BooleanSetting("Шлейф при еде", true).hidden(() -> !accepts());
-    public final SliderSetting speedZatuhaniya = (SliderSetting) new SliderSetting("Скорость затухания", 0.04, 0.002, 0.2, 0.002).hidden(() -> !isFinished());
-    public final SliderSetting podem = (SliderSetting) new SliderSetting("Подъём", 0.2, 0.0, 1.5, 0.05).hidden(() -> !isFinished());
-    public final SliderSetting kachanie = (SliderSetting) new SliderSetting("Качание", 0.0, 0.0, 0.2, 0.005).hidden(() -> !isFinished());
-    public final SliderSetting shleifOtKamery = (SliderSetting) new SliderSetting("Шлейф от камеры", 0.0, 0.0, 2.0, 0.05).hidden(() -> !isFinished());
-    public final SliderSetting turbulentnost = (SliderSetting) new SliderSetting("Турбулентность", 0.02, 0.0, 0.6, 0.01).hidden(() -> !isFinished());
-    public final SliderSetting mertsanie = (SliderSetting) new SliderSetting("Мерцание", 0.0, 0.0, 0.2, 0.01).hidden(() -> !isFinished());
+    public final SliderSetting shleifZaKameroi = (SliderSetting) new SliderSetting("Camera Trail", 0.05, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
+    public final SliderSetting lengthLent = (SliderSetting) new SliderSetting("Ribbon Length", 0.3, 0.15, 3.0, 0.05).hidden(() -> !supports());
+    public final SliderSetting widthLent = (SliderSetting) new SliderSetting("Ribbon Width", 0.55, 0.25, 1.5, 0.05).hidden(() -> !supports());
+    public final SliderSetting brightnessLent = (SliderSetting) new SliderSetting("Ribbon Brightness", 1.0, 0.0, 2.5, 0.05).hidden(() -> !supports());
+    public final SliderSetting strengthLentZa = (SliderSetting) new SliderSetting("Camera Ribbon Strength", 0.1, 0.0, 2.0, 0.05).hidden(() -> !supports());
+    public final SliderSetting podemLent = (SliderSetting) new SliderSetting("Ribbon Lift", 0.32, 0.0, 1.0, 0.01).hidden(() -> !supports());
+    public final SliderSetting izgibLent = (SliderSetting) new SliderSetting("Ribbon Bend", 2.0, 0.0, 2.0, 0.05).hidden(() -> !supports());
+    public final SliderSetting speedVoln = (SliderSetting) new SliderSetting("Wave Speed", 1.5, 0.0, 3.0, 0.05).hidden(() -> !supports());
+    public final BooleanSetting shleifPriUdare = (BooleanSetting) new BooleanSetting("Hit Trail", true).hidden(() -> !accepts());
+    public final BooleanSetting shleifPriEde = (BooleanSetting) new BooleanSetting("Eat Trail", true).hidden(() -> !accepts());
+    public final SliderSetting speedZatuhaniya = (SliderSetting) new SliderSetting("Fade Speed", 0.04, 0.002, 0.2, 0.002).hidden(() -> !isFinished());
+    public final SliderSetting podem = (SliderSetting) new SliderSetting("Lift", 0.2, 0.0, 1.5, 0.05).hidden(() -> !isFinished());
+    public final SliderSetting kachanie = (SliderSetting) new SliderSetting("Sway", 0.0, 0.0, 0.2, 0.005).hidden(() -> !isFinished());
+    public final SliderSetting shleifOtKamery = (SliderSetting) new SliderSetting("Camera Trail Effect", 0.0, 0.0, 2.0, 0.05).hidden(() -> !isFinished());
+    public final SliderSetting turbulentnost = (SliderSetting) new SliderSetting("Turbulence", 0.02, 0.0, 0.6, 0.01).hidden(() -> !isFinished());
+    public final SliderSetting mertsanie = (SliderSetting) new SliderSetting("Flicker", 0.0, 0.0, 0.2, 0.01).hidden(() -> !isFinished());
 
     private static final org.joml.Vector4f[] smoothedVecs = new org.joml.Vector4f[4];
     private static final long[] smoothedTimes = new long[4];
@@ -235,8 +235,8 @@ public class Hands extends Module {
     public boolean matches() { return mode.is("Nothing"); }
     public boolean isEligible() { return enable && (!matches() || glov.get() || obvodka.get()); }
     public boolean accepts() { return glov.get() && shleif.get(); }
-    public boolean isEmpty() { return accepts() && modeTrail.is("Энергия"); }
-    public boolean supports() { return accepts() && modeTrail.is("Ленты"); }
+    public boolean isEmpty() { return accepts() && modeTrail.is("Energy"); }
+    public boolean supports() { return accepts() && modeTrail.is("Ribbons"); }
     public boolean isFinished() { return accepts() && modeTrail.is("Normal"); }
     public boolean isBlocked() { return autoColorPodOption.get(); }
     public boolean isRunning() { return shouldApply() || isBlocked(); }

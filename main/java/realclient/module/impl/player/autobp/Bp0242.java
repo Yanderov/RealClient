@@ -315,7 +315,7 @@ public class Bp0242 {
                             this.d();
                             this.b();
                             int var2 = this.D();
-                            Bp0345.c("§7Пшеница §f" + Bp0470.A(Items.WHEAT) + "§7/§f3§7 — докуем §f" + var2);
+                            Bp0345.c("§7Wheat §f" + Bp0470.A(Items.WHEAT) + "§7/§f3§7 — buying more §f" + var2);
                             Bp0345.C("/market search Пшеница");
                             this.f_cQCEsjJzKE = Bp0242.Kw_goto.CLICK_WHEAT;
                             this.f_wdJulaGyNO = 1;
@@ -327,8 +327,8 @@ public class Bp0242 {
                             }
 
                             if (!Bp0470.b()) {
-                                Bp0345.c("§cНет места в инвентаре для покупки");
-                                this.c("Инвентарь полон");
+                                Bp0345.c("§cNo inventory space for purchase");
+                                this.c("Inventory full");
                                 return;
                             }
 
@@ -586,7 +586,7 @@ public class Bp0242 {
     }
 
     public void a(Bp0242.Kw_goto kw_goto) {
-        Bp0345.c("§7Лот купили раньше — ищем заново");
+        Bp0345.c("§7Lot bought first — searching again");
         this.f_O1c2adFgT4 = false;
         this.d();
         this.j();
@@ -761,7 +761,7 @@ public class Bp0242 {
         this.f_O1c2adFgT4 = false;
         this.f_nGE59Bb7Gx = kw_goto;
         Bp0470.a();
-        Bp0345.c("§7Инв полный — освобождаем слот");
+        Bp0345.c("§7Inventory full — freeing slot");
         this.f_cQCEsjJzKE = Bp0242.Kw_goto.ENSURE_BUY_SPACE;
         this.f_wdJulaGyNO = 2;
     }
@@ -817,7 +817,7 @@ public class Bp0242 {
         }
 
         long var10 = Bp0163.A();
-        Bp0345.c("§7Баланс §f" + var10 + "§7 < §f" + (var8 > 0L ? var8 : "?") + "§7 — продаём лишнее");
+        Bp0345.c("§7Balance §f" + var10 + "§7 < §f" + (var8 > 0L ? var8 : "?") + "§7 — selling surplus");
         this.a(Math.max(var6, Math.max(this.f_ysz85nvZeR, 1L)), kw_goto);
         return true;
     }
@@ -843,10 +843,10 @@ public class Bp0242 {
     public boolean i() {
         this.f_U9plr85zdJ--;
         if (this.f_U9plr85zdJ > 0) {
-            Bp0345.c("§aКвест выполнен §7— Хлеб §8(ещё %d, продолжаем крафт)".formatted(this.f_U9plr85zdJ));
+            Bp0345.c("§aQuest done §7— Bread §8(%d more, continuing craft)".formatted(this.f_U9plr85zdJ));
             return false;
         } else {
-            Bp0345.c("§aКвест выполнен §7— Хлеб");
+            Bp0345.c("§aQuest done §7— Bread");
             return true;
         }
     }
@@ -1013,7 +1013,7 @@ public class Bp0242 {
                 this.c("Stuck — re-enable");
                 return true;
             } else {
-                Bp0345.c("§7Завис на шаге §f" + this.f_cQCEsjJzKE.name() + "§7 — закрываем меню и повторяем");
+                Bp0345.c("§7Stuck at step §f" + this.f_cQCEsjJzKE.name() + "§7 — closing menu and retrying");
                 this.f_O1c2adFgT4 = false;
                 this.d();
                 this.l();

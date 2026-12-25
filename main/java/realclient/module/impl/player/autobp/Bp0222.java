@@ -115,10 +115,10 @@ public class Bp0222 {
     public boolean c() {
         this.f_XLwhHNONxZ--;
         if (this.f_XLwhHNONxZ > 0) {
-            Bp0345.c("§aКвест выполнен §7— Щиты §8(ещё %d, продолжаем крафт)".formatted(this.f_XLwhHNONxZ));
+            Bp0345.c("§aQuest done §7— Shields §8(%d more, continuing craft)".formatted(this.f_XLwhHNONxZ));
             return false;
         } else {
-            Bp0345.c("§aКвест выполнен §7— Щиты");
+            Bp0345.c("§aQuest done §7— Shields");
             return true;
         }
     }
@@ -453,7 +453,7 @@ public class Bp0222 {
                 this.A("Stuck — re-enable");
                 return true;
             } else {
-                Bp0345.c("§7Завис на шаге §f" + this.f_Z7umFsEc70.name() + "§7 — закрываем меню и повторяем");
+                Bp0345.c("§7Stuck at step §f" + this.f_Z7umFsEc70.name() + "§7 — closing menu and retrying");
                 this.e();
                 this.f_Z7umFsEc70 = Bp0222.Kw_goto.valueOf(var1);
                 this.f_d11MBWdVCE = this.f_Z7umFsEc70;

@@ -48,7 +48,7 @@ import realclient.utils.swap.InventoryUtils;
  * sorting moves matching stacks into their slots via a temp hotbar slot, paced by the
  * delay setting. Templates are edited in the panel screen and persisted as JSON.
  */
-@IModule(name = "InventorySort", description = "Сортирует инвентарь по выбранному шаблону", category = Category.MISC, bind = -1)
+@IModule(name = "InventorySort", description = "Sorts inventory by the selected template", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class InventorySort extends Module {
 
@@ -67,9 +67,9 @@ public final class InventorySort extends Module {
     public static final int COUNT_DATA = 37;
     public static final int COUNT_REF = 36;
     public static final int COUNT_CACHE = 40;
-    public static final String TEXT = "Шар";
-    public static final String TEXT_VALUE = "Тыква";
-    public static final String TEXT_STATE = "Голова Джека";
+    public static final String TEXT = "Orb";
+    public static final String TEXT_VALUE = "Pumpkin";
+    public static final String TEXT_STATE = "Jack Head";
     public static final String TEXT_DATA = "Healing";
     public static final String TEXT_REF = "Speed";
     public static final String TEXT_CACHE = "Fire Resistance";
@@ -79,10 +79,10 @@ public final class InventorySort extends Module {
     private static final int[] SORT_ORDER = getSortOrder();
 
     private final SliderSetting delay = new SliderSetting("Delay", 50.0, 0.0, 250.0, 10.0);
-    private final ButtonSetting openPanel = new ButtonSetting("Открыть панель", () -> {
+    private final ButtonSetting openPanel = new ButtonSetting("Open Panel", () -> {
         if (mc.player != null) mc.setScreen(new InventorySortScreen(this));
     });
-    private final ButtonSetting sortNow = new ButtonSetting("Сортировать сейчас", this::startSort);
+    private final ButtonSetting sortNow = new ButtonSetting("Sort Now", this::startSort);
 
     private final SortEntry[] entries = new SortEntry[SLOT_COUNT];
     private boolean sorting;
@@ -157,18 +157,18 @@ public final class InventorySort extends Module {
 
     public static List<SortEntry> defaultPreset() {
         List<SortEntry> list = new ArrayList<>();
-        add(list, "Тыква", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.PUMPKIN);
-        add(list, "Шар", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.BALL);
-        add(list, "Хорус", null, new ItemStack(Items.CHORUS_FRUIT), SortCategory.NORMAL);
+        add(list, "Pumpkin", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.PUMPKIN);
+        add(list, "Orb", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.BALL);
+        add(list, "Chorus Fruit", null, new ItemStack(Items.CHORUS_FRUIT), SortCategory.NORMAL);
         add(list, "Healing", null, createSplashPotion(net.minecraft.potion.Potions.STRENGTH), SortCategory.POTION);
         add(list, "Speed", null, createSplashPotion(net.minecraft.potion.Potions.SWIFTNESS), SortCategory.POTION);
         add(list, "Fire Resistance", null, createSplashPotion(net.minecraft.potion.Potions.FIRE_RESISTANCE), SortCategory.POTION);
         add(list, "Enchanted Apple", null, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), SortCategory.NORMAL);
         add(list, "Golden Apple", null, new ItemStack(Items.GOLDEN_APPLE), SortCategory.NORMAL);
-        add(list, "Обсидиан", null, new ItemStack(Items.OBSIDIAN), SortCategory.NORMAL);
-        add(list, "Кристалл Края", null, new ItemStack(Items.END_CRYSTAL), SortCategory.NORMAL);
-        add(list, "Эндер-жемчуг", null, new ItemStack(Items.ENDER_PEARL), SortCategory.NORMAL);
-        add(list, "Фейерверк", null, new ItemStack(Items.FIREWORK_ROCKET), SortCategory.NORMAL);
+        add(list, "Obsidian", null, new ItemStack(Items.OBSIDIAN), SortCategory.NORMAL);
+        add(list, "End Crystal", null, new ItemStack(Items.END_CRYSTAL), SortCategory.NORMAL);
+        add(list, "Ender Pearl", null, new ItemStack(Items.ENDER_PEARL), SortCategory.NORMAL);
+        add(list, "Firework", null, new ItemStack(Items.FIREWORK_ROCKET), SortCategory.NORMAL);
         add(list, "Totem", null, new ItemStack(Items.TOTEM_OF_UNDYING), SortCategory.NORMAL);
         add(list, "Shield", null, new ItemStack(Items.SHIELD), SortCategory.NORMAL);
         add(list, "Elytra", null, new ItemStack(Items.ELYTRA), SortCategory.NORMAL);
@@ -176,10 +176,10 @@ public final class InventorySort extends Module {
         add(list, "Chestplate", null, new ItemStack(Items.NETHERITE_CHESTPLATE), SortCategory.NORMAL);
         add(list, "Leggings", null, new ItemStack(Items.NETHERITE_LEGGINGS), SortCategory.NORMAL);
         add(list, "Boots", null, new ItemStack(Items.NETHERITE_BOOTS), SortCategory.NORMAL);
-        add(list, "Меч", null, new ItemStack(Items.NETHERITE_SWORD), SortCategory.NORMAL);
-        add(list, "Кирка", null, new ItemStack(Items.NETHERITE_PICKAXE), SortCategory.NORMAL);
-        add(list, "Топор", null, new ItemStack(Items.NETHERITE_AXE), SortCategory.NORMAL);
-        add(list, "Лопата", null, new ItemStack(Items.NETHERITE_SHOVEL), SortCategory.NORMAL);
+        add(list, "Sword", null, new ItemStack(Items.NETHERITE_SWORD), SortCategory.NORMAL);
+        add(list, "Pickaxe", null, new ItemStack(Items.NETHERITE_PICKAXE), SortCategory.NORMAL);
+        add(list, "Axe", null, new ItemStack(Items.NETHERITE_AXE), SortCategory.NORMAL);
+        add(list, "Shovel", null, new ItemStack(Items.NETHERITE_SHOVEL), SortCategory.NORMAL);
         return list;
     }
 
@@ -239,8 +239,8 @@ public final class InventorySort extends Module {
 
     private String displayName(SortCategory kind, String name, ItemStack stack) {
         return switch (kind) {
-            case BALL -> "Шар";
-            case PUMPKIN -> "Тыква";
+            case BALL -> "Orb";
+            case PUMPKIN -> "Pumpkin";
             case POTION -> {
                 String type = getPotionType(stack);
                 yield type != null ? type : name;

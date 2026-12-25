@@ -30,13 +30,13 @@ import realclient.utils.notifications.Notifications;
 /**
  * Dimasik RedBallExploit port (renamed to AntiTotem): after an enemy pops a totem,
  * swaps the "Шар крови" head into the offhand; waits for the server cooldown message,
- * then notifies "Шар крови перезарядился". Optional wait-for-swap-confirmation mode.
+ * then notifies "Blood Orb recharged". Optional wait-for-swap-confirmation mode.
  */
-@IModule(name = "AntiTotem", description = "Шар крови после тотема с перезарядкой и возвратом предмета", category = Category.COMBAT, bind = -1)
+@IModule(name = "AntiTotem", description = "Blood Orb after totem with recharge and item return", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public final class AntiTotem extends Module {
     private static final Pattern SHAR_SKROVI_S = Pattern.compile("шар\\s+крови\\s*»\\s*перезарядка\\s+(\\d+)\\s*сек", 66);
-    private final BooleanSetting zhdatPodtverzhdenieSvapa = new BooleanSetting("Ждать подтверждение свапа", false);
+    private final BooleanSetting zhdatPodtverzhdenieSvapa = new BooleanSetting("Wait For Swap Confirmation", false);
     private UUID uuid;
     private UUID currentUuid;
     private UUID lastUuid;
@@ -214,7 +214,7 @@ public final class AntiTotem extends Module {
     @Override
     public void onEnable() {
         if (!this.select()) {
-            this.dispatch("В инвентаре нет головы «Шар крови»");
+            this.dispatch("No Blood Orb head in inventory");
             this.enable = false;
             return;
         }
@@ -226,7 +226,7 @@ public final class AntiTotem extends Module {
 
     private void sendUuid(UUID otherUuid, Object otherObj) {
         if (!this.select()) {
-            this.dispatch("Шар крови закончился");
+            this.dispatch("Blood Orb used up");
             this.setState(false);
         } else {
             this.lastUuid = otherUuid;
@@ -318,7 +318,7 @@ public final class AntiTotem extends Module {
         }
         if (this.enabled && time >= this.timestamp && mc.player != null) {
             this.enabled = false;
-            this.dispatch("Шар крови перезарядился");
+            this.dispatch("Blood Orb recharged");
         }
     }
 }

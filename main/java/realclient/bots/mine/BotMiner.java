@@ -58,8 +58,8 @@ public final class BotMiner {
 
     private static final MinecraftClient mc = MinecraftClient.getInstance();
     private static final List<BotMineArea> MINES = List.of(
-            BotMineArea.of("Обычная шахта", "warp mine", -154, 61, -188, -174, 52, -168),
-            BotMineArea.of("Эндер шахта", "warp mine2", -147, 62, -141, -127, 51, -161));
+            BotMineArea.of("Normal Mine", "warp mine", -154, 61, -188, -174, 52, -168),
+            BotMineArea.of("Ender Mine", "warp mine2", -147, 62, -141, -127, 51, -161));
     private static final Set<Item> TRASH = Set.of(Items.GOLD_NUGGET, Items.NETHERRACK, Items.SMOOTH_STONE,
             Items.NETHER_BRICKS, Items.NETHER_BRICK);
     private static final Pattern DRILL = Pattern.compile("бур\\s+(iii|ii|i|\\d)\\b");
@@ -159,20 +159,20 @@ public final class BotMiner {
     private void start(ClientPlayerEntity player) {
         int pickaxe = bestPickaxe(player);
         if (pickaxe == -1) {
-            finish("Нет кирки в инвентаре");
+            finish("No pickaxe in inventory");
             return;
         }
         int drill = drillLevel(player.getInventory().getStack(pickaxe));
-        say("Кирка: " + switch (drill) {
-            case 0 -> "без бура";
-            case 1 -> "Бур I (3x1)";
-            default -> "Бур " + "I".repeat(Math.min(drill, 3)) + " (3x3)";
+        say("Pickaxe: " + switch (drill) {
+            case 0 -> "no drill";
+            case 1 -> "Drill I (3x1)";
+            default -> "Drill " + "I".repeat(Math.min(drill, 3)) + " (3x3)";
         });
         this.retries = 0;
         this.warps = 0;
         this.anarchy = findAnarchy(Bots.firstAnarchy() - 1, false);
         if (this.anarchy == -1) {
-            finish("Все анархии из диапазона в списке пропуска");
+            finish("All anarchies in range are skipped");
             return;
         }
         this.mine = 0;
@@ -185,9 +185,9 @@ public final class BotMiner {
         this.worldBefore = null;
         this.rejoin.start(this.anarchy);
         if (!this.rejoin.active()) {
-            retry("не удалось начать .rct " + this.anarchy);
+            retry("failed to start .rct " + this.anarchy);
         } else {
-            say("Захожу на анархию " + this.anarchy);
+            say("Joining anarchy " + this.anarchy);
             setPhase(Phase.WAIT_WORLD);
         }
     }
@@ -207,7 +207,7 @@ public final class BotMiner {
             this.mine = 0;
             setPhase(Phase.WARP);
         } else if (elapsed(25000L)) {
-            retry("не дождался входа на анархию " + this.anarchy);
+            retry("did not join anarchy " + this.anarchy);
         }
     }
 
@@ -234,7 +234,7 @@ public final class BotMiner {
             if (area().distance(player.getEntityPos()) < 96.0) {
                 startMining();
             } else if (++this.warps >= 3) {
-                retry("/" + area().command() + " не сработал на анархии " + this.anarchy);
+                retry("/" + area().command() + " did not work on anarchy " + this.anarchy);
             } else {
                 setPhase(Phase.WARP);
             }
@@ -271,9 +271,9 @@ public final class BotMiner {
         if (this.unloaded) {
             walkTo(player, area.entry(), null);
         } else if (this.blocksLeft == 0) {
-            nextMine(player, area, "раскопана");
+            nextMine(player, area, "dug out");
         } else if (!selectPickaxe(player)) {
-            finish("Кирка закончилась");
+            finish("Pickaxe finished");
         } else if (!dropTrash(player)) {
             if (this.step == null) pickCorner(player, area);
             switch (this.step) {
@@ -301,7 +301,7 @@ public final class BotMiner {
     private void nextAnarchy() {
         this.anarchy = findAnarchy(this.anarchy, Bots.loopAnarchies());
         if (this.anarchy == -1) {
-            finish("Все анархии пройдены");
+            finish("All anarchies done");
             return;
         }
         this.retries = 0;
@@ -349,7 +349,7 @@ public final class BotMiner {
         this.rowDirection = west ? 1 : -1;
         this.step = Step.GO_START;
         clearPath();
-        say(area.name() + ": иду в угол " + this.rowX + " " + this.rowZ);
+        say(area.name() + ": going to corner " + this.rowX + " " + this.rowZ);
     }
 
     private void goStart(ClientPlayerEntity player, BotMineArea area) {
@@ -379,7 +379,7 @@ public final class BotMiner {
         BlockPos below = at.down();
         boolean bottom = at.getY() <= this.descendTo || !area.contains(below) || !breakable(below) && !passable(below);
         if (bottom) {
-            if (at.getY() >= this.descendFrom && !this.fromCorner) nextMine(player, area, "пройдена до дна");
+            if (at.getY() >= this.descendFrom && !this.fromCorner) nextMine(player, area, "done to bottom");
             else beginTunnel(at);
         } else if (centerOn(player, at)) {
             if (!breakable(below)) {
@@ -444,7 +444,7 @@ public final class BotMiner {
         stopBreaking();
         idle(player);
         this.rowDirection = -this.rowDirection;
-        if (at.getY() <= area.min().getY()) nextMine(player, area, "пройдена до дна");
+        if (at.getY() <= area.min().getY()) nextMine(player, area, "done to bottom");
         else beginDescend(at, false);
     }
 

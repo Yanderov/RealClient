@@ -51,7 +51,7 @@ public class RwJoiner extends Module {
     public volatile boolean f_lFy6gIXYrl;
     public int f_qQsKDC8XyM;
     public ModeSetting f_YZxkfEcEur = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld", "Spooky Duel");
-    public SliderSetting f_pfiXUkcpK3 = new SliderSetting("Гриферский мир", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.g());
+    public SliderSetting f_pfiXUkcpK3 = new SliderSetting("Grief World", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.g());
     public float f_NwGwSzVkmu;
     public boolean f_fwFdVFMfJK;
     public static Pattern f_gaPIRKD1ox = Pattern.compile("(?iu)гриф[\\s#№\\-]*(\\d+)");

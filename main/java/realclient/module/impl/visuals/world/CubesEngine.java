@@ -118,13 +118,13 @@ public final class CubesEngine {
       "customworld_cubes_line", RenderSetup.builder(LINE_PIPELINE).expectedBufferSize(4096).translucent().build()
    );
 
-   public final ModeSetting animation = new ModeSetting("Анимация кубов", "Разлет", "Разлет", "Падение");
-   public final ModeSetting shape = new ModeSetting("Форма кубов", "Кубы", "Кубы", "Треугольники");
-   public final SliderSetting count = new SliderSetting("Количество кубов", 30.0, 5.0, 100.0, 1.0, false);
-   public final SliderSetting size = new SliderSetting("Размер кубов", 1.0, 0.1, 3.0, 0.1, false);
-   public final SliderSetting speed = new SliderSetting("Скорость кубов", 1.0, 0.1, 5.0, 0.1, false);
+   public final ModeSetting animation = new ModeSetting("Cube Animation", "Spread", "Spread", "Fall");
+   public final ModeSetting shape = new ModeSetting("Cube Shape", "Cubes", "Cubes", "Triangles");
+   public final SliderSetting count = new SliderSetting("Cube Count", 30.0, 5.0, 100.0, 1.0, false);
+   public final SliderSetting size = new SliderSetting("Cube Size", 1.0, 0.1, 3.0, 0.1, false);
+   public final SliderSetting speed = new SliderSetting("Cube Speed", 1.0, 0.1, 5.0, 0.1, false);
 
-   public final SliderSetting renderDistance = new SliderSetting("Дальность кубов", 12.0, 4.0, 24.0, 1.0, false);
+   public final SliderSetting renderDistance = new SliderSetting("Cube Range", 12.0, 4.0, 24.0, 1.0, false);
 
    private final List<CubeParticle> cubes = new ArrayList<>();
    private final List<CubeParticle> visibleCubes = new ArrayList<>();
@@ -254,7 +254,7 @@ public final class CubesEngine {
       float spd = PARTICLE_SPEED * this.speed.get().floatValue() * steps;
       float damping = (float) Math.pow(0.995, steps);
       float maxR = this.renderDistance.get().floatValue();
-      boolean falling = this.animation.is("Падение");
+      boolean falling = this.animation.is("Fall");
       double maxRSq = maxR * maxR * 6.25;
 
       for (int i = this.cubes.size() - 1; i >= 0; i--) {
@@ -372,8 +372,8 @@ public final class CubesEngine {
 
       this.drawGlowBatch(ms, camera, cam, s, glow, immediate);
 
-      boolean isCubes = this.shape.is("Кубы");
-      boolean isTriangles = this.shape.is("Треугольники");
+      boolean isCubes = this.shape.is("Cubes");
+      boolean isTriangles = this.shape.is("Triangles");
 
       if (isCubes) {
          this.drawCubeFacesBatch(ms, cam, s, immediate);
@@ -671,7 +671,7 @@ public final class CubesEngine {
 
    private CubeParticle spawnCube(Vec3d anchor) {
       float r = this.renderDistance.get().floatValue();
-      boolean falling = this.animation.is("Падение");
+      boolean falling = this.animation.is("Fall");
       int life = falling ? 260 + this.random.nextInt(220) : 420 + this.random.nextInt(420);
 
       double x = anchor.x + (this.random.nextDouble() * 2 - 1) * r;

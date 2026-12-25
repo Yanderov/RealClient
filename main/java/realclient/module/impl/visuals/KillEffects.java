@@ -60,7 +60,7 @@ import realclient.renderengine.render.Renderer2D;
  * HitEffectEntry.evaluate(4096) -> squaredDistanceTo <= 4096; Disconnect -> очистка на смене мира;
  * ColorUtil.sample/resolve -> локальные sampleColor/withAlpha.
  */
-@IModule(name = "KillEffects", description = "Эффекты при убийстве и тотеме", category = Category.VISUALS, bind = -1)
+@IModule(name = "KillEffects", description = "Kill And Totem Effects", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class KillEffects extends Module {
     private static final Identifier BURST_SHADER = Identifier.of("realclient", "core/kill_burst");
@@ -91,8 +91,8 @@ public class KillEffects extends Module {
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .build());
 
-    private final ModeSetting mode = new ModeSetting("Mode", "Зеркальный Раскол",
-            "Зеркальный Раскол", "Глитч-Распад", "Небесное Копьё", "Сверхновая Звезда");
+    private final ModeSetting mode = new ModeSetting("Mode", "Mirror Shatter",
+            "Mirror Shatter", "Glitch Decay", "Heavenly Spear", "Supernova Star");
     private final BooleanSetting bezMobov = new BooleanSetting("No Mobs", false);
     private final BooleanSetting effectTotema = new BooleanSetting("Totem Effect", true);
     private final BooleanSetting autoColorPod = new BooleanSetting("Auto Theme Color", true);
@@ -275,10 +275,10 @@ public class KillEffects extends Module {
             matrix.rotateY(bounds.yaw()).scale(bounds.scale());
             float fade = Math.min(1.0F, (1.0F - progress) * 2.5F);
             switch (bounds.style()) {
-                case "Зеркальный Раскол" -> interpolateVertices(builder, bounds, progress, fade);
-                case "Глитч-Распад" -> processVerticesGlitch(builder, bounds, progress, fade);
-                case "Небесное Копьё" -> applySpear(builder, bounds, progress, fade);
-                case "Сверхновая Звезда" -> handleSupernova(builder, bounds, progress, fade);
+                case "Mirror Shatter" -> interpolateVertices(builder, bounds, progress, fade);
+                case "Glitch Decay" -> processVerticesGlitch(builder, bounds, progress, fade);
+                case "Heavenly Spear" -> applySpear(builder, bounds, progress, fade);
+                case "Supernova Star" -> handleSupernova(builder, bounds, progress, fade);
                 default -> {
                 }
             }
@@ -362,7 +362,7 @@ public class KillEffects extends Module {
         float dy = (float) (bounds.base().y - cameraPos.y);
         float dz = (float) (bounds.base().z - cameraPos.z);
         switch (bounds.style()) {
-            case "Зеркальный Раскол" -> {
+            case "Mirror Shatter" -> {
                 if (progress >= 0.22F) return;
                 float grow = smoothRange(0.0F, 0.17F, progress);
                 float fade = (1.0F - smoothRange(0.17F, 0.22F, progress)) * 0.92F;
@@ -372,7 +372,7 @@ public class KillEffects extends Module {
                 matrix.set(pose).translate(dx + jx, dy, dz + jz);
                 drawMesh(bounds, matrix, withAlpha(sampleColor(bounds.tint(), -1, 0.35F + grow * 0.55F), fade));
             }
-            case "Сверхновая Звезда" -> {
+            case "Supernova Star" -> {
                 if (progress >= 0.23F) return;
                 float grow = smoothRange(0.0F, 0.14F, progress);
                 float fade = (1.0F - smoothRange(0.08F, 0.23F, progress)) * 0.92F;
@@ -380,7 +380,7 @@ public class KillEffects extends Module {
                 matrix.set(pose).translate(dx, dy, dz);
                 drawMesh(bounds, matrix, withAlpha(sampleColor(bounds.tint(), -1, 0.35F + grow * 0.65F), fade));
             }
-            case "Глитч-Распад" -> {
+            case "Glitch Decay" -> {
                 if (progress >= 0.38F) return;
                 float weight = smoothRange(0.0F, 0.28F, progress);
                 float fade = 1.0F - smoothRange(0.18F, 0.38F, progress);
@@ -399,7 +399,7 @@ public class KillEffects extends Module {
                 bounds.mesh().render(builder, matrix, withAlpha(sampleColor(bounds.tint(), -1, 0.45F + weight * 0.45F), fade * 0.78F));
                 drawBuilder(builder, bounds.mesh().texture(), "killModel", MODEL_PIPELINE);
             }
-            case "Небесное Копьё" -> {
+            case "Heavenly Spear" -> {
                 if (progress >= 0.25F) return;
                 float fade = (1.0F - smoothRange(0.14F, 0.25F, progress)) * 0.9F;
                 if (fade <= 0.01F) return;

@@ -78,7 +78,7 @@ import realclient.zenith.ZWorldRender;
  * rotation gating preserved. Entry/State helpers are nested copies of
  * AnchorAuraEntry / AnchorAuraState.
  */
-@IModule(name = "AnchorAura", description = "Взрывает якорь возрождения рядом с целью", category = Category.COMBAT, bind = -1)
+@IModule(name = "AnchorAura", description = "Explodes respawn anchor near target", category = Category.COMBAT, bind = -1)
 @Environment(EnvType.CLIENT)
 public class AnchorAura extends Module {
     private static final int COUNT = (255 << 24) | (255 << 16) | (130 << 8) | 30;
@@ -88,15 +88,15 @@ public class AnchorAura extends Module {
     private static final Random RANDOM = new Random();
 
     private final SliderSetting radiusTargets = new SliderSetting("Target Radius", 6.0, 3.0, 12.0, 0.5);
-    private final SliderSetting rangePostanovki = new SliderSetting("Дальность постановки", 4.5, 3.0, 6.0, 0.1);
-    private final SliderSetting minDamageTargets = new SliderSetting("Мин. урон цели", 6.0, 1.0, 20.0, 0.5);
+    private final SliderSetting rangePostanovki = new SliderSetting("Place Range", 4.5, 3.0, 6.0, 0.1);
+    private final SliderSetting minDamageTargets = new SliderSetting("Min Target Damage", 6.0, 1.0, 20.0, 0.5);
     private final SliderSetting maxDamageSelf = new SliderSetting("Max Self Damage", 8.0, 0.0, 20.0, 0.5);
-    private final SliderSetting delayFaz = new SliderSetting("Задержка фаз", 50.0, 0.0, 300.0, 10.0);
-    private final SliderSetting predictTiki = new SliderSetting("Предикт (тики)", 3.0, 0.0, 8.0, 1.0);
-    private final BooleanSetting cherezWalls = new BooleanSetting("Через стены", true);
+    private final SliderSetting delayFaz = new SliderSetting("Phase Delay", 50.0, 0.0, 300.0, 10.0);
+    private final SliderSetting predictTiki = new SliderSetting("Predict (ticks)", 3.0, 0.0, 8.0, 1.0);
+    private final BooleanSetting cherezWalls = new BooleanSetting("Through Walls", true);
     private final BooleanSetting antiSuitsid = new BooleanSetting("Anti-Suicide", true);
-    private final BooleanSetting legitnyyKlik = new BooleanSetting("Легитный клик", false);
-    private final BooleanSetting render = new BooleanSetting("Рендер", true);
+    private final BooleanSetting legitnyyKlik = new BooleanSetting("Legit Click", false);
+    private final BooleanSetting render = new BooleanSetting("Render", true);
     private final BooleanSetting logi = new BooleanSetting("Logs", false);
 
     private final Map<BlockPos, Integer> map = new HashMap<>();
@@ -142,14 +142,14 @@ public class AnchorAura extends Module {
     @Override
     public void onEnable() {
         super.onEnable();
-        this.clearText("модуль включён");
+        this.clearText("module enabled");
         this.level = mc.world;
         this.currentPlayer = mc.player;
     }
 
     @Override
     public void onDisable() {
-        this.clearText("модуль выключен");
+        this.clearText("module disabled");
         super.onDisable();
     }
 
@@ -158,8 +158,8 @@ public class AnchorAura extends Module {
         if (this.level != mc.world || this.currentPlayer != mc.player
                 || mc.player != null && mc.player.age < this.interval) {
             String otherText = this.level != mc.world
-                    ? "сменился мир"
-                    : (this.currentPlayer != mc.player ? "сменился объект игрока" : "tickCount откатился (" + this.interval + " → " + (mc.player == null ? -1 : mc.player.age) + ")");
+                    ? "world changed"
+                    : (this.currentPlayer != mc.player ? "player object changed" : "tickCount rolled back (" + this.interval + " → " + (mc.player == null ? -1 : mc.player.age) + ")");
             this.clearText(otherText);
             this.level = mc.world;
             this.currentPlayer = mc.player;
@@ -176,7 +176,7 @@ public class AnchorAura extends Module {
                 this.prepare();
             }
         } else {
-            this.renderText("нет игрока/мира или игрок мёртв");
+            this.renderText("no player/world or player is dead");
         }
     }
 
@@ -246,7 +246,7 @@ public class AnchorAura extends Module {
 
     private void clear() {
         if (mc.world.getRegistryKey() == World.NETHER) {
-            this.processText("в Незере якоря не взрываются");
+            this.processText("anchors do not explode in the Nether");
             this.flush();
         } else {
             int index = mc.player.age;
@@ -254,7 +254,7 @@ public class AnchorAura extends Module {
             if (this.anchorAuraEntry.isCountValid(index, size)) {
                 List<PlayerEntity> playerList = this.calculateItems();
                 if (playerList.isEmpty()) {
-                    this.processText("нет подходящей цели в радиусе");
+                    this.processText("no suitable target in range");
                     this.flush();
                 } else {
                     Vec3d otherVec = mc.player.getEyePos();
@@ -321,7 +321,7 @@ public class AnchorAura extends Module {
                                                 + fmt(curPos)
                                                 + " glow_total="
                                                 + this.elapsed
-                                                + " запасных="
+                                                + "spare="
                                                 + this.queue.size()
                                 );
                                 this.apply();
@@ -329,10 +329,10 @@ public class AnchorAura extends Module {
                             }
                         }
 
-                        this.processText("нет доступной позиции с допустимым уроном");
+                        this.processText("no available position with acceptable damage");
                         this.flush();
                     } else {
-                        this.processText("не хватает предметов — hotbar: " + this.selectText());
+                        this.processText("not enough items — hotbar:" + this.selectText());
                         this.flush();
                     }
                 }
@@ -408,7 +408,7 @@ public class AnchorAura extends Module {
                 && !this.aimbotHolding()) {
             if (this.stage != AnchorAura.Stage.IDLE
                     && this.anchorAuraEntry.isValid(mc.player.age, PendingPredictionHandler.interpolate() + 20 + (int) Math.ceil(this.estimate() / 50.0F) * 4)) {
-                this.handleText("нет прогресса: phase=" + this.stage + " pending=" + this.limit + ", освобождаем слот и повторяем поиск");
+                this.handleText("no progress: phase=" + this.stage + " pending=" + this.limit + ", freeing slot and searching again");
                 this.refresh();
             } else {
                 CrystalAura crystalAuraModule = RealClient.get.manager.get(CrystalAura.class);
@@ -417,7 +417,7 @@ public class AnchorAura extends Module {
                     PlayerEntity otherPlayer = playerList.isEmpty() ? null : playerList.get(0);
                     if (this.stage != AnchorAura.Stage.IDLE && this.player != null) {
                         if (otherPlayer == null || !this.player.getUuid().equals(otherPlayer.getUuid())) {
-                            this.clearText("общая цель изменилась", false);
+                            this.clearText("shared target changed", false);
                             this.slotSync.update(this);
                             this.enabled = false;
                             return;
@@ -431,13 +431,13 @@ public class AnchorAura extends Module {
                         // active CrystalAura rotation target always wins the arbitration
                         // (source compared DPS/ETA of both TimingEntrys via AnchorAuraState).
                         this.slotSync.isValid(this, crystalAuraModule);
-                        this.processText("уступаем CrystalAura: её действие выгоднее");
-                        this.clearText("CrystalAura выгоднее по DPS", false);
+                        this.processText("yielding to CrystalAura: its action is better");
+                        this.clearText("CrystalAura is better by DPS", false);
                         this.slotSync.update(this);
                         this.enabled = false;
                         return;
                     } else if (this.stage == AnchorAura.Stage.IDLE) {
-                        this.processText("нет общей цели с CrystalAura");
+                        this.processText("no shared target with CrystalAura");
                         this.flush();
                         return;
                     }
@@ -445,19 +445,19 @@ public class AnchorAura extends Module {
 
                 if (this.blockTarget != null) {
                     if (mc.player.age - this.blockTarget.startTick() > 15) {
-                        this.syncText("таймаут prepared [" + this.blockTarget.kind() + "]");
+                        this.syncText("prepared timeout [" + this.blockTarget.kind() + "]");
                     } else {
                         this.tick();
                     }
                 } else {
                     if (this.stage != AnchorAura.Stage.IDLE) {
                         if (!this.shouldApply()) {
-                            this.handleText("цель умерла или вышла из радиуса");
+                            this.handleText("target died or left range");
                             return;
                         }
 
                         if (!this.isValid()) {
-                            this.handleText("расчётный урон по цели упал ниже минимума");
+                            this.handleText("estimated target damage fell below minimum");
                             return;
                         }
                     }
@@ -473,8 +473,8 @@ public class AnchorAura extends Module {
         } else {
             this.processText(
                     mc.player.isUsingItem()
-                            ? "использование предмета"
-                            : (mc.currentScreen instanceof HandledScreen ? "открыт контейнер" : "Aimbot отпускает лук")
+                            ? "item use"
+                            : (mc.currentScreen instanceof HandledScreen ? "container open" : "Aimbot releasing bow")
             );
             this.advance();
         }
@@ -726,21 +726,21 @@ public class AnchorAura extends Module {
     private void format() {
         BlockState state = mc.world.getBlockState(this.blockPos);
         if (!state.isOf(Blocks.RESPAWN_ANCHOR)) {
-            this.dispatchText("DETONATE: якорь @ " + fmt(this.blockPos) + " исчез — сброс");
-            this.renderText("якорь исчез перед подрывом");
+            this.dispatchText("DETONATE: anchor @" + fmt(this.blockPos) + " gone — reset");
+            this.renderText("anchor gone before detonation");
         } else {
             int index = state.get(RespawnAnchorBlock.CHARGES);
             if (index < 1) {
-                this.handleText("DETONATE: якорь не заряжен (charge=" + index + ")");
+                this.handleText("DETONATE: anchor not charged (charge=" + index + ")");
             } else if (!this.hasPending(this.blockPos)) {
                 if (index < 4 && mc.player.getOffHandStack().isOf(Items.GLOWSTONE)) {
-                    this.updateText("DETONATE: убери светокамень из оффхенда (charge=" + index + ")");
+                    this.updateText("DETONATE: remove glowstone from offhand (charge=" + index + ")");
                     this.flush();
                 } else {
                     int size = this.select();
                     if (size < 0) {
                         if (this.logi.get()) {
-                            this.dispatchText("DETONATE: нет слота без светокамня — hotbar: " + this.selectText());
+                            this.dispatchText("DETONATE: no slot without glowstone — hotbar:" + this.selectText());
                         }
 
                         this.flush();
@@ -753,22 +753,22 @@ public class AnchorAura extends Module {
 
                             float value = this.calculatePos(this.blockPos, box);
                             float delta = this.calculate();
-                            this.updateText(String.format("DETONATE анти-суицид: урон=%.1f лимит=%.1f", value, delta));
+                            this.updateText(String.format("DETONATE anti-suicide: damage=%.1f limit=%.1f", value, delta));
                             if (value > delta) {
-                                this.dispatchText(String.format("DETONATE заблокирован анти-суицидом (%.1f > %.1f)", value, delta));
+                                this.dispatchText(String.format("DETONATE blocked by anti-suicide (%.1f > %.1f)", value, delta));
                                 if (this.currentBlockPos != null && this.countCurrent >= 0 && this.isPosValid(this.currentBlockPos, mc.player.getEyePos())) {
                                     this.stage = AnchorAura.Stage.PLACE_GLOW;
                                     this.stopWatch.reset();
-                                    this.dispatchText("DETONATE небезопасно → PLACE_GLOW @ " + fmt(this.currentBlockPos));
+                                    this.dispatchText("DETONATE unsafe → PLACE_GLOW @" + fmt(this.currentBlockPos));
                                     return;
                                 }
 
-                                this.handleText("анти-суицид: нет безопасного варианта");
+                                this.handleText("anti-suicide: no safe option");
                                 return;
                             }
                         }
 
-                        this.updateText("DETONATE готов: anchor=" + fmt(this.blockPos) + " charge=" + index + " слот=" + size);
+                        this.updateText("DETONATE ready: anchor=" + fmt(this.blockPos) + " charge=" + index + " слот=" + size);
                         this.applyPlaceAnchorMode(AnchorAura.PlaceAnchorMode.DETONATE, this.blockPos);
                     }
                 }
@@ -877,19 +877,19 @@ public class AnchorAura extends Module {
     private void scan() {
         if (this.limit < 0) {
             if (!mc.world.getBlockState(this.blockPos).isOf(Blocks.RESPAWN_ANCHOR)) {
-                this.handleText("CHARGE_ANCHOR: якорь пропал @ " + fmt(this.blockPos));
+                this.handleText("CHARGE_ANCHOR: anchor gone @" + fmt(this.blockPos));
             } else if (!this.hasPending(this.blockPos)) {
                 if (this.countCurrent < 0) {
-                    this.handleText("CHARGE_ANCHOR: светокамень не в хотбаре (total=" + this.elapsed + ")");
+                    this.handleText("CHARGE_ANCHOR: glowstone not in hotbar (total=" + this.elapsed + ")");
                 } else {
-                    this.updateText("CHARGE_ANCHOR попытка @ " + fmt(this.blockPos) + " | glow=" + this.elapsed);
+                    this.updateText("CHARGE_ANCHOR attempt @" + fmt(this.blockPos) + " | glow=" + this.elapsed);
                     this.applyPlaceAnchorMode(AnchorAura.PlaceAnchorMode.CHARGE_ANCHOR, this.blockPos);
                 }
             }
         } else {
             switch (this.scanPos(this.blockPos, state -> state.isOf(Blocks.RESPAWN_ANCHOR) && state.get(RespawnAnchorBlock.CHARGES) > 0)) {
                 case 0:
-                    this.handleText("CHARGE_ANCHOR: сервер не подтвердил зарядку @ " + fmt(this.blockPos));
+                    this.handleText("CHARGE_ANCHOR: server did not confirm charge @" + fmt(this.blockPos));
                     break;
                 case 1:
                     this.limit = -1;
@@ -905,7 +905,7 @@ public class AnchorAura extends Module {
                     this.stage = placeGlowEntry != null && placeGlowEntry.placeGlow()
                             ? AnchorAura.Stage.PLACE_GLOW
                             : AnchorAura.Stage.DETONATE;
-                    this.dispatchText("CHARGE_ANCHOR подтверждено → " + this.stage + this.formatText(placeGlowEntry));
+                    this.dispatchText("CHARGE_ANCHOR confirmed →" + this.stage + this.formatText(placeGlowEntry));
                     this.apply();
             }
         }
@@ -960,34 +960,34 @@ public class AnchorAura extends Module {
         if (this.limit >= 0) {
             switch (this.scanPos(this.currentBlockPos, state -> state.isOf(Blocks.GLOWSTONE))) {
                 case 0:
-                    this.handleText("PLACE_GLOW: сервер не подтвердил блок @ " + fmt(this.currentBlockPos));
+                    this.handleText("PLACE_GLOW: server did not confirm block @" + fmt(this.currentBlockPos));
                     break;
                 case 1:
                     this.limit = -1;
                     this.stage = AnchorAura.Stage.DETONATE;
                     this.stopWatch.reset();
-                    this.dispatchText("PLACE_GLOW подтверждено → DETONATE @ " + fmt(this.currentBlockPos));
+                    this.dispatchText("PLACE_GLOW confirmed → DETONATE @" + fmt(this.currentBlockPos));
                     this.apply();
             }
         } else if (!mc.world.getBlockState(this.blockPos).isOf(Blocks.RESPAWN_ANCHOR)) {
-            this.handleText("PLACE_GLOW: якорь пропал перед установкой светокамня");
+            this.handleText("PLACE_GLOW: anchor gone before installing glowstone");
         } else {
             Vec3d otherVec = mc.player.getEyePos();
             BlockPos pos = mc.player.getBlockPos();
             this.currentBlockPos = this.calculate(this.blockPos, pos, otherVec);
             AnchorAura.PlaceGlowEntry placeGlowEntry = this.computePlaceGlowEntry(this.blockPos, this.currentBlockPos);
             if (placeGlowEntry == null || !placeGlowEntry.placeGlow()) {
-                this.dispatchText("PLACE_GLOW: щит не нужен или небезопасен → DETONATE" + this.formatText(placeGlowEntry));
+                this.dispatchText("PLACE_GLOW: shield not needed or unsafe → DETONATE" + this.formatText(placeGlowEntry));
                 this.stage = AnchorAura.Stage.DETONATE;
                 this.stopWatch.reset();
                 this.apply();
             } else if (!this.isPosValid(this.currentBlockPos, otherVec)) {
-                this.dispatchText("PLACE_GLOW: нет валидной glow-позиции → DETONATE без щита");
+                this.dispatchText("PLACE_GLOW: no valid glow position → DETONATE without shield");
                 this.stage = AnchorAura.Stage.DETONATE;
                 this.stopWatch.reset();
                 this.apply();
             } else {
-                this.updateText("PLACE_GLOW попытка @ " + fmt(this.currentBlockPos) + " (slot " + this.countCurrent + ")");
+                this.updateText("PLACE_GLOW attempt @" + fmt(this.currentBlockPos) + " (slot " + this.countCurrent + ")");
                 this.applyPlaceAnchorMode(AnchorAura.PlaceAnchorMode.PLACE_GLOW, this.currentBlockPos);
             }
         }
@@ -1020,13 +1020,13 @@ public class AnchorAura extends Module {
             if (!active) {
                 NeighborEntry nextNeighborEntry = this.computeNeighborEntry(otherBlockTarget.kind(), otherBlockTarget.pos(), otherVec);
                 if (nextNeighborEntry == null) {
-                    this.syncText("грань пропала для " + otherBlockTarget.kind());
+                    this.syncText("face gone for" + otherBlockTarget.kind());
                     return;
                 }
 
                 neighborEntry = nextNeighborEntry;
                 nextVec = this.findVec(nextNeighborEntry);
-                this.updateText("пересчёт грани для " + otherBlockTarget.kind() + " → " + nextNeighborEntry.side());
+                this.updateText("recalculating face for" + otherBlockTarget.kind() + " → " + nextNeighborEntry.side());
             }
 
             this.blockTarget = new AnchorAura.BlockTarget(otherBlockTarget.kind(), otherBlockTarget.pos(), neighborEntry, nextVec, otherBlockTarget.startTick());
@@ -1154,7 +1154,7 @@ public class AnchorAura extends Module {
             switch (this.scanPos(this.blockPos, state -> state.isOf(Blocks.RESPAWN_ANCHOR))) {
                 case 0:
                     this.map.put(this.blockPos.toImmutable(), mc.player.age);
-                    String otherText = "PLACE_ANCHOR: сервер не подтвердил блок @ " + fmt(this.blockPos);
+                    String otherText = "PLACE_ANCHOR: server did not confirm block @" + fmt(this.blockPos);
                     if (!this.isTextValid(otherText)) {
                         this.handleText(otherText);
                     }
@@ -1163,18 +1163,18 @@ public class AnchorAura extends Module {
                     this.limit = -1;
                     this.stage = AnchorAura.Stage.CHARGE_ANCHOR;
                     this.stopWatch.reset();
-                    this.dispatchText("PLACE_ANCHOR подтверждено → CHARGE_ANCHOR @ " + fmt(this.blockPos));
+                    this.dispatchText("PLACE_ANCHOR confirmed → CHARGE_ANCHOR @" + fmt(this.blockPos));
                     this.apply();
             }
         } else if (this.capacity < 0) {
-            this.handleText("PLACE_ANCHOR: якорь пропал из хотбара");
+            this.handleText("PLACE_ANCHOR: anchor gone from hotbar");
         } else if (!this.isPosValid(this.blockPos)) {
-            String nextText = "PLACE_ANCHOR: позиция " + fmt(this.blockPos) + " заблокирована";
+            String nextText = "PLACE_ANCHOR: position" + fmt(this.blockPos) + " blocked";
             if (!this.isTextValid(nextText)) {
                 this.handleText(nextText);
             }
         } else {
-            this.updateText("PLACE_ANCHOR попытка @ " + fmt(this.blockPos));
+            this.updateText("PLACE_ANCHOR attempt @" + fmt(this.blockPos));
             this.applyPlaceAnchorMode(AnchorAura.PlaceAnchorMode.PLACE_ANCHOR, this.blockPos);
         }
     }
@@ -1189,7 +1189,7 @@ public class AnchorAura extends Module {
         this.running = value >= this.minDamageTargets.get().floatValue() * 0.6F;
         this.countLast = index;
         if (!this.running) {
-            this.updateText(String.format("урон по цели с лучами=%.1f", value));
+            this.updateText(String.format("target damage with rays=%.1f", value));
         }
 
         return this.running;
@@ -1226,7 +1226,7 @@ public class AnchorAura extends Module {
             BlockPos otherPos;
             while ((otherPos = this.queue.pollFirst()) != null) {
                 if (this.isPosValid(otherPos) && this.computeNeighborEntry(AnchorAura.PlaceAnchorMode.PLACE_ANCHOR, otherPos, otherVec) != null) {
-                    this.dispatchText("запасной якорь @ " + fmt(otherPos) + " (reason: " + otherText + ")");
+                    this.dispatchText("spare anchor @" + fmt(otherPos) + " (reason: " + otherText + ")");
                     this.blockPos = otherPos;
                     this.currentBlockPos = this.calculate(otherPos, pos, otherVec);
                     this.blockTarget = null;
@@ -1259,14 +1259,14 @@ public class AnchorAura extends Module {
         Vec3d otherVec = mc.player.getEyePos();
         NeighborEntry neighborEntry = this.computeNeighborEntry(placeAnchorMode, pos, otherVec);
         if (neighborEntry == null) {
-            String otherText = "нет доступной грани для " + placeAnchorMode + " @ " + fmt(pos);
+            String otherText = "no available face for" + placeAnchorMode + " @ " + fmt(pos);
             if (placeAnchorMode != AnchorAura.PlaceAnchorMode.PLACE_ANCHOR || !this.isTextValid(otherText)) {
                 this.handleText(otherText);
             }
         } else {
             int index = this.calculatePlaceAnchorMode(placeAnchorMode);
             if (index < 0) {
-                this.handleText("нет предмета для " + placeAnchorMode);
+                this.handleText("no item for" + placeAnchorMode);
             } else {
                 Vec3d nextVec = this.findVec(neighborEntry);
                 this.updateText(
@@ -1277,7 +1277,7 @@ public class AnchorAura extends Module {
                 this.vec3 = nextVec;
                 this.count = mc.player.age;
                 if (!this.isVecValid(nextVec) && !this.rotationHandler.isValid(this)) {
-                    this.processText("ожидание ротации: другой модуль держит приоритет");
+                    this.processText("waiting for rotation: another module holds priority");
                     this.sync();
                 }
             }
@@ -1334,15 +1334,15 @@ public class AnchorAura extends Module {
 
     private String formatText(AnchorAura.PlaceGlowEntry placeGlowEntry) {
         return placeGlowEntry == null
-                ? " (небезопасно, анти-суицид подождёт)"
-                : String.format(" (self damage %.1f, shield: %s)", placeGlowEntry.selfDamage(), placeGlowEntry.placeGlow() ? "свой светокамень" : "уже стоит или не нужен");
+                ? " (unsafe, anti-suicide will wait)"
+                : String.format(" (self damage %.1f, shield: %s)", placeGlowEntry.selfDamage(), placeGlowEntry.placeGlow() ? "own glowstone" : "already placed or not needed");
     }
 
     @EventInit(-90)
     public void onMotion(EventMotion motionEvent) {
         if (this.blockTarget != null && !this.isVisible()) {
             if (!this.rotationHandler.isValid(this)) {
-                this.updateText("ротация не наша");
+                this.updateText("rotation is not ours");
             } else {
                 AnchorAura.BlockTarget otherBlockTarget = this.blockTarget;
                 AnchorAura.PlaceAnchorMode placeAnchorMode = otherBlockTarget.kind();
@@ -1358,7 +1358,7 @@ public class AnchorAura extends Module {
                     float delta = measure(floats[0], motionYaw);
                     float alpha = Math.abs(floats[1] - motionPitch);
                     if (delta > 12.0F || alpha > 12.0F) {
-                        this.updateText(String.format("legit: ждём ротации yawΔ=%.1f pitchΔ=%.1f", delta, alpha));
+                        this.updateText(String.format("legit: waiting for rotation yawΔ=%.1f pitchΔ=%.1f", delta, alpha));
                         return;
                     }
                 }
@@ -1371,7 +1371,7 @@ public class AnchorAura extends Module {
                     }
 
                     if (neighborEntry == null) {
-                        this.updateText("грань недоступна, ждём пересчёта");
+                        this.updateText("face unavailable, waiting for recalculation");
                         return;
                     }
 
@@ -1382,7 +1382,7 @@ public class AnchorAura extends Module {
                                 || !otherHit.getBlockPos().equals(neighborEntry.neighbor())
                                 || otherHit.getSide() != neighborEntry.side()
                                 || !otherHit.getBlockPos().offset(otherHit.getSide()).equals(otherBlockTarget.pos())) {
-                            this.updateText(String.format("legit: луч не на грани %s (yaw=%.1f pitch=%.1f)", neighborEntry.side(), motionYaw, motionPitch));
+                            this.updateText(String.format("legit: ray not on face %s (yaw=%.1f pitch=%.1f)", neighborEntry.side(), motionYaw, motionPitch));
                             return;
                         }
 
@@ -1390,31 +1390,31 @@ public class AnchorAura extends Module {
                     } else {
                         hit = PendingPredictionHandler.computeHit(neighborEntry, value, motionYaw, motionPitch, otherVec, this::hasPending);
                         if (hit == null) {
-                            this.updateText(String.format("луч не попал в грань %s (yaw=%.1f pitch=%.1f)", neighborEntry.side(), motionYaw, motionPitch));
+                            this.updateText(String.format("ray missed face %s (yaw=%.1f pitch=%.1f)", neighborEntry.side(), motionYaw, motionPitch));
                             return;
                         }
                     }
                 } else {
                     if (mc.player.isSneaking()) {
-                        this.updateText("ждём: отпусти шифт для " + placeAnchorMode);
+                        this.updateText("waiting: release shift for" + placeAnchorMode);
                         return;
                     }
 
                     hit = this.computeHit(otherBlockTarget.pos(), otherVec, motionYaw, motionPitch, flag || !this.cherezWalls.get());
                     if (hit == null) {
-                        this.updateText(String.format("луч не попал в якорь (yaw=%.1f pitch=%.1f)", motionYaw, motionPitch));
+                        this.updateText(String.format("ray missed anchor (yaw=%.1f pitch=%.1f)", motionYaw, motionPitch));
                         return;
                     }
                 }
 
                 int index = this.calculatePlaceAnchorMode(placeAnchorMode);
                 if (index < 0) {
-                    this.handleText("предмет исчез перед отправкой для " + placeAnchorMode);
+                    this.handleText("item gone before sending for" + placeAnchorMode);
                 } else {
                     this.enabled = false;
                     if (!this.slotSync.isValid(this, index, false)) {
                         this.enabled = true;
-                        this.updateText("слот ещё не переключён");
+                        this.updateText("slot not switched yet");
                     } else {
                         this.blockTarget = null;
                         boolean valid = false;
@@ -1444,11 +1444,11 @@ public class AnchorAura extends Module {
                                     this.clearText(null, true);
                                 }
                             } else {
-                                this.dispatchText(placeAnchorMode + " отклонён клиентом @ " + fmt(otherBlockTarget.pos()) + " (result=" + interactionResult + ")");
+                                this.dispatchText(placeAnchorMode + "rejected by client @" + fmt(otherBlockTarget.pos()) + " (result=" + interactionResult + ")");
                             }
                         } finally {
                             if (!valid) {
-                                String otherText = "клиент отклонил: " + placeAnchorMode;
+                                String otherText = "client rejected:" + placeAnchorMode;
                                 if (placeAnchorMode != AnchorAura.PlaceAnchorMode.PLACE_ANCHOR || !this.isTextValid(otherText)) {
                                     this.handleText(otherText);
                                 }
@@ -1476,7 +1476,7 @@ public class AnchorAura extends Module {
 
     private String selectText() {
         if (mc.player == null) {
-            return "(нет игрока)";
+            return "(no player)";
         }
 
         StringBuilder sb = new StringBuilder(128);

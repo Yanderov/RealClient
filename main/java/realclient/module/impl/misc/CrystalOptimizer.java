@@ -33,11 +33,11 @@ import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ModeSetting;
 
 /** CrystalOptimizer ported from Zenith: crystals die on the client the moment they are hit / hit on right click. */
-@IModule(name = "CrystalOptimizer", description = "Мгновенно убирает кристалл у вас после удара", category = Category.MISC, bind = -1)
+@IModule(name = "CrystalOptimizer", description = "Instantly removes your crystal after a hit", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class CrystalOptimizer extends Module {
     private static final String NORMAL = "Normal";
-    private static final String FOR_CA = "Для CrystalAura";
+    private static final String FOR_CA = "For CrystalAura";
 
     private static final Set<Item> VALUABLE = Set.of(
             Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS,
@@ -51,7 +51,7 @@ public class CrystalOptimizer extends Module {
     public static BooleanSupplier crystalAuraActive = () -> false;
     private static CrystalOptimizer instance;
 
-    private final BooleanSetting protectValuableDrops = new BooleanSetting("Защита ценных дропов", true);
+    private final BooleanSetting protectValuableDrops = new BooleanSetting("Protect Valuable Drops", true);
     private final ModeSetting mode = new ModeSetting("Mode", NORMAL, NORMAL, FOR_CA);
 
     public CrystalOptimizer() {

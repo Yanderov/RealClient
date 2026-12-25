@@ -41,7 +41,7 @@ import realclient.utils.other.Mathf;
 import java.util.ArrayList;
 import java.util.List;
 
-@IModule(name = "Shader ESP", description = "Подсветка сущностей шейдером", category = Category.VISUALS, bind = -1)
+@IModule(name = "Shader ESP", description = "Shader entity highlighting", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ShaderESP extends Module {
 
@@ -54,35 +54,35 @@ public class ShaderESP extends Module {
     public static ShaderESP INSTANCE;
     private static boolean renderingShaderPass;
 
-    private final MultiBooleanSetting selectEntities = new MultiBooleanSetting("Применять на",
+    private final MultiBooleanSetting selectEntities = new MultiBooleanSetting("Apply To",
             new BooleanSetting("Players", true),
-            new BooleanSetting("Мобов", true),
+            new BooleanSetting("Mobs", true),
             new BooleanSetting("Items", true),
-            new BooleanSetting("Себя и друзей", true));
+            new BooleanSetting("Self And Friends", true));
 
-    private final MultiBooleanSetting effects = new MultiBooleanSetting("Эффекты",
+    private final MultiBooleanSetting effects = new MultiBooleanSetting("Effects",
             new BooleanSetting("Outline", true),
             new BooleanSetting("Glow", true),
-            new BooleanSetting("Заполнять модель", true),
-            new BooleanSetting("Анимация", true));
+            new BooleanSetting("Fill Model", true),
+            new BooleanSetting("Animation", true));
 
     private final ModeSetting colorMode = new ModeSetting("Color Mode", "Theme", "Theme", "Rainbow", "Custom");
-    private final HueSetting color = (HueSetting) new HueSetting("Цвет шейдера", 0.0F)
+    private final HueSetting color = (HueSetting) new HueSetting("Shader Color", 0.0F)
             .hidden(() -> !colorMode.is("Custom"));
-    private final SliderSetting animationSpeed = (SliderSetting) new SliderSetting("Скорость анимации", 0.5, 0.3, 1.5, 0.1)
-            .hidden(() -> !effects.get("Анимация"));
+    private final SliderSetting animationSpeed = (SliderSetting) new SliderSetting("Animation Speed", 0.5, 0.3, 1.5, 0.1)
+            .hidden(() -> !effects.get("Animation"));
     private final SliderSetting outlineWidth = (SliderSetting) new SliderSetting("Outline Thickness", 2.0, 1.0, 5.0, 0.5)
             .hidden(() -> !effects.get("Outline"));
-    private final SliderSetting glow = (SliderSetting) new SliderSetting("Сила свечения", 6.0, 3.0, 10.0, 1.0)
+    private final SliderSetting glow = (SliderSetting) new SliderSetting("Glow Strength", 6.0, 3.0, 10.0, 1.0)
             .hidden(() -> !effects.get("Glow"));
 
-    private final MultiBooleanSetting donorTargets = new MultiBooleanSetting("Цели Chams",
+    private final MultiBooleanSetting donorTargets = new MultiBooleanSetting("Chams Targets",
             new BooleanSetting("Players", true),
-            new BooleanSetting("Враждебные", true),
-            new BooleanSetting("Пассивные", false),
+            new BooleanSetting("Hostile", true),
+            new BooleanSetting("Passive", false),
             new BooleanSetting("Crystals", true),
             new BooleanSetting("Items", false));
-    private final MultiBooleanSetting chamsEffects = new MultiBooleanSetting("Эффекты Chams",
+    private final MultiBooleanSetting chamsEffects = new MultiBooleanSetting("Chams Effects",
             new BooleanSetting("Shader Fill", true),
             new BooleanSetting("Solid", false),
             new BooleanSetting("Glass", false),
@@ -111,9 +111,9 @@ public class ShaderESP extends Module {
             .hidden(() -> !chamsEffects.get("Glass"));
     private final BooleanSetting chamsMirror = new BooleanSetting("Mirror", true)
             .hidden(() -> !chamsEffects.get("Glass"));
-    private final BooleanSetting donorFill = (BooleanSetting) new BooleanSetting("Эффект shine", false).hidden(() -> true);
-    private final BooleanSetting proximityFade = new BooleanSetting("Исчезновение вблизи", false);
-    private final SliderSetting proximityFadeDistance = (SliderSetting) new SliderSetting("Дистанция исчезновения", 3.0, 0.5, 3.0, 0.1)
+    private final BooleanSetting donorFill = (BooleanSetting) new BooleanSetting("Shine Effect", false).hidden(() -> true);
+    private final BooleanSetting proximityFade = new BooleanSetting("Fade Nearby", false);
+    private final SliderSetting proximityFadeDistance = (SliderSetting) new SliderSetting("Fade Distance", 3.0, 0.5, 3.0, 0.1)
             .hidden(() -> !proximityFade.get());
 
     private double animationOffset;
@@ -255,7 +255,7 @@ public class ShaderESP extends Module {
 
     private void configureCaptureManagers(boolean active) {
         boolean players = selectEntities.get("Players");
-        boolean selfAndFriends = selectEntities.get("Себя и друзей");
+        boolean selfAndFriends = selectEntities.get("Self And Friends");
         boolean donorPlayers = isChamsActive() && donorTargets.get("Players");
         boolean captureFriends = active && (players || selfAndFriends);
         boolean captureProximityPlayers = active && proximityFade.get() && players;
@@ -311,12 +311,12 @@ public class ShaderESP extends Module {
         final double cameraY = cameraPos.y;
         final double cameraZ = cameraPos.z;
         final boolean selectPlayers = selectEntities.get("Players");
-        final boolean selectMobs = selectEntities.get("Мобов");
+        final boolean selectMobs = selectEntities.get("Mobs");
         final boolean selectItems = selectEntities.get("Items");
-        final boolean selectSelfAndFriends = selectEntities.get("Себя и друзей");
+        final boolean selectSelfAndFriends = selectEntities.get("Self And Friends");
         final boolean selectDonorPlayers = donorTargets.get("Players");
-        final boolean selectDonorHostile = donorTargets.get("Враждебные");
-        final boolean selectDonorPassive = donorTargets.get("Пассивные");
+        final boolean selectDonorHostile = donorTargets.get("Hostile");
+        final boolean selectDonorPassive = donorTargets.get("Passive");
         final boolean selectDonorCrystals = donorTargets.get("Crystals");
         final boolean selectDonorItems = donorTargets.get("Items");
         final boolean chamsEnabled = isChamsActive();
@@ -571,9 +571,9 @@ public class ShaderESP extends Module {
         }
         compositeConfiguredColor = resolveConfiguredColor();
         compositeGlow = effects.get("Glow");
-        compositeFill = effects.get("Заполнять модель");
+        compositeFill = effects.get("Fill Model");
         compositeOutline = effects.get("Outline");
-        compositeAnimate = effects.get("Анимация");
+        compositeAnimate = effects.get("Animation");
         compositeGlowIterations = Math.max(1, Math.min(3, Math.round(glow.get().floatValue() / 2.0f)));
         compositeOutlineWidth = outlineWidth.get().floatValue();
         compositeTime = compositeAnimate ? (float) animationTime : 0.0F;
@@ -907,7 +907,7 @@ public class ShaderESP extends Module {
     }
 
     private boolean isAnyEffectEnabled() {
-        return effects.get("Outline") || effects.get("Glow") || effects.get("Заполнять модель") || isChamsActive();
+        return effects.get("Outline") || effects.get("Glow") || effects.get("Fill Model") || isChamsActive();
     }
 
     private boolean isChamsActive() {
@@ -922,7 +922,7 @@ public class ShaderESP extends Module {
 
     private void updateAnimation() {
         long now = System.nanoTime();
-        if (effects.get("Анимация")) {
+        if (effects.get("Animation")) {
             if (lastAnimationNanos != 0L) {
                 double delta = Math.max(0.0, Math.min(0.1,
                         (now - lastAnimationNanos) / 1_000_000_000.0));
