@@ -114,7 +114,6 @@ public final class TargetInfoElement extends HudElement {
         renderer.pushAlpha(alpha);
         renderer.pushScale(cardScale, centerX, centerY);
         drawSimpleBackground(renderer, backgroundEffect, x, y, WIDTH, HEIGHT, 15f, true, alpha, 10f, 65f, 2f, 35f);
-        if (backgroundEffect.is("Blur")) renderer.blur(x, y, WIDTH, HEIGHT, 10, 15, alpha);
         renderer.hudShadow(x, y, WIDTH, HEIGHT, 15, 9, 0, ColorUtil.multDark(ColorUtil.theme((int) (85 * alpha)), 0.15f));
         renderer.rect(x, y, WIDTH, HEIGHT, 15, ColorUtil.multDark(ColorUtil.theme((int) (135 * alpha)), 0.15f));
 
