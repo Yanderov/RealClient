@@ -28,6 +28,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import realclient.module.impl.combat.aura.AngleConnection;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.RaycastContext;
@@ -353,9 +354,28 @@ public class CrystalAura extends Module {
     }
 
     private void trigger() {
+        // Source trigger(): while we own the rotation, wait (max 14 ticks) for the
+        // server rotation to converge on the aim (hypot(yawΔ,pitchΔ) < 4.5) and
+        // validate the aim ray against the target box; only then reconcile.
+        // The port had collapsed this to an unconditional reconcile.
         if (mc.player != null && RotationController.getINSTANCE().isValid(this)) {
-            this.ticks++;
-            this.reconcile();
+            float serverYaw = AngleConnection.INSTANCE.getRotation().getYaw();
+            float serverPitch = AngleConnection.INSTANCE.getRotation().getPitch();
+            float delta = MathHelper.wrapDegrees(serverYaw - mc.player.getYaw());
+            float alpha = serverPitch - mc.player.getPitch();
+            if (!(Math.hypot(delta, alpha) < 4.5) && this.ticks < 14) {
+                this.ticks++;
+                Vec3d eye = mc.player.getEyePos();
+                Vec3d look = Vec3d.fromPolar(serverPitch, serverYaw);
+                Vec3d point = eye.add(look.multiply(4.0));
+                Box box = new Box(point.x - 0.25, point.y - 0.25, point.z - 0.25,
+                        point.x + 0.25, point.y + 0.25, point.z + 0.25);
+                if (!this.isValidVec(point, box, 1.0F)) {
+                    this.reconcile();
+                }
+            } else {
+                this.reconcile();
+            }
         } else {
             this.reconcile();
         }
