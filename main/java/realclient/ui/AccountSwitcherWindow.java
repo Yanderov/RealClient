@@ -95,6 +95,7 @@ public class AccountSwitcherWindow {
     private final Animation2 hoverAnim = new Animation2();
     private final ScrollUtil scroll = new ScrollUtil();
     private String statusText = "";
+    private final realclient.module.impl.misc.MicrosoftLoginState microsoftLogin = new realclient.module.impl.misc.MicrosoftLoginState();
     private long statusUntil = 0L;
     private boolean statusError = false;
 
@@ -549,6 +550,62 @@ public class AccountSwitcherWindow {
         selectedAccount = selected == null ? -1 : entries.indexOf(selected);
     }
 
+    private void startMicrosoftLogin() {
+        if (microsoftLogin.readEnabled()) {
+            microsoftLogin.update();
+            setStatus(t("Вход через Microsoft отменён", "Microsoft login cancelled"), true);
+            return;
+        }
+        setStatus(t("Открываю microsoft.com/link ...", "Opening microsoft.com/link ..."), false);
+        microsoftLogin.handleConsumer(
+            session -> {
+                try {
+                    String nick = session.getUsername();
+                    AccountEntry existing = null;
+                    for (AccountEntry e : entries) if (e.nick.equalsIgnoreCase(nick) && !e.removing) { existing = e; break; }
+                    if (existing == null) {
+                        existing = new AccountEntry(nick, java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")), false, true);
+                        existing.alphaAnim.set(0.0);
+                        existing.alphaAnim.run(1.0, 0.3, Easings.CUBIC_OUT);
+                        entries.add(existing);
+                    } else {
+                        existing.licensed = true;
+                    }
+                    selectedAccount = entries.indexOf(existing);
+                    ((MinecraftClientAccessor) MinecraftClient.getInstance()).setSession(session);
+                    saveAccounts();
+                    setStatus(t("Вошли как ", "Logged in as ") + nick, false);
+                    if (MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
+                        MinecraftClient.getInstance().disconnectWithProgressScreen(true);
+                    }
+                } catch (Throwable ignored) {
+                }
+            },
+            err -> {
+                String msg = switch (err == null ? "" : err) {
+                    case "cancel" -> t("Вход через Microsoft отменён", "Microsoft login cancelled");
+                    case "nogame" -> t("Нет лицензии Minecraft", "No Minecraft license");
+                    case "noxbox" -> t("У этого Microsoft нет Xbox", "This Microsoft account has no Xbox");
+                    case "child" -> t("Детский аккаунт Microsoft", "Child Microsoft account");
+                    default -> t("Не удалось войти через Microsoft", "Failed to login via Microsoft");
+                };
+                setStatus(msg, true);
+            },
+            (code, url) -> {
+                try {
+                    MinecraftClient.getInstance().keyboard.setClipboard(code);
+                } catch (Throwable ignored) {
+                }
+                setStatus(code + "  ·  microsoft.com/link", false);
+                try {
+                    java.net.URI uri = java.net.URI.create(url);
+                    net.minecraft.util.Util.getOperatingSystem().open(uri);
+                } catch (Throwable ignored) {
+                }
+            }
+        );
+    }
+
     private void applySession(boolean playSound) {
         String nick = getSelectedAccount();
         if (nick == null) return;
@@ -674,7 +731,7 @@ public class AccountSwitcherWindow {
             generateNick(); return true;
         }
         if (dx >= msX && dx <= msX + msW && dy >= msY && dy <= msY + FIELD_H) {
-            setStatus(t("Вход по Microsoft — через ник (офлайн)", "Microsoft login — offline nick for now"), false);
+            startMicrosoftLogin();
             return true;
         }
         if (dx >= contX && dx <= contX + contW && dy >= contY && dy <= contY + contH) {

@@ -1,61 +1,63 @@
 #version 330
+#define DIMASIK_DEPTH_TO_CLIP(value) ((value) * 2.0 - 1.0)
 
+struct HeatVolume { vec4 MinPower; vec4 MaxUnused; };
+layout(std140) uniform SurfaceEffect {
+    mat4 InvViewProj;
+    vec4 TimeCountStrengthSpeed;
+    vec4 Screen;
+    HeatVolume Volumes[24];
+};
 uniform sampler2D SceneSampler;
 uniform sampler2D DepthSampler;
-
-layout(std140) uniform SurfaceEffect {
-    mat4 u_InvViewProj;
-    vec4 u_Params;
-    vec4 u_Resolution;
-    vec4 u_Boxes[48];
-};
-
 in vec2 TexCoord;
-
 out vec4 fragColor;
 
-vec3 reconstruct(vec2 uv) {
-    float depth = texture(DepthSampler, uv).r;
-    vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-    vec4 world = u_InvViewProj * clip;
-    return world.xyz / max(world.w, 1e-5);
-}
-
-float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+vec3 positionAt(vec2 uv, float depth) {
+    vec4 p = InvViewProj * vec4(uv * 2.0 - 1.0, DIMASIK_DEPTH_TO_CLIP(depth), 1.0);
+    return p.xyz / p.w;
 }
 
 void main() {
-    vec3 world = reconstruct(TexCoord);
-    vec2 offset = vec2(0.0);
-    float time = u_Params.x;
-    float strength = u_Params.z;
-    float speed = u_Params.w;
-    int count = int(u_Params.y + 0.5);
-
+    vec4 scene = texture(SceneSampler, TexCoord);
+    float depth = texture(DepthSampler, TexCoord).r;
+    // A finite point also defines the camera ray when looking at the sky (far depth is zero).
+    vec3 farPoint = positionAt(TexCoord, max(depth, 0.0001));
+    vec3 ray = normalize(farPoint);
+    float sceneDistance = depth > 0.0 ? length(farPoint) : 10000.0;
+    vec3 safeRay = mix(vec3(0.000001), ray, greaterThan(abs(ray), vec3(0.000001)));
+    vec3 invRay = 1.0 / safeRay;
+    vec2 displacement = vec2(0.0);
+    float firstHeat = 10000.0;
+    float time = TimeCountStrengthSpeed.x * TimeCountStrengthSpeed.w;
     for (int i = 0; i < 24; i++) {
-        if (i >= count) break;
-        vec4 mn = u_Boxes[i * 2];
-        vec4 mx = u_Boxes[i * 2 + 1];
-        if (all(lessThanEqual(mn.xyz, world)) && all(lessThanEqual(world, mx.xyz))) {
-            vec2 local = world.xz * 2.5 + vec2(0.0, -time * speed * 1.7);
-            float h01 = clamp((world.y - mn.y) / max(mx.y - mn.y, 0.01), 0.0, 1.0);
-            float fade = smoothstep(0.0, 0.25, h01) * (1.0 - smoothstep(0.6, 1.0, h01));
-            float n1 = noise(local * 3.0 + time * speed);
-            float n2 = noise(local * 7.0 - time * speed * 1.3);
-            float amp = strength * 0.0035 * mn.w * fade;
-            offset += vec2(n1 - 0.5, n2 - 0.5) * amp * 2.0;
-        }
+        if (i >= int(TimeCountStrengthSpeed.y)) break;
+        vec3 lo = Volumes[i].MinPower.xyz, hi = Volumes[i].MaxUnused.xyz;
+        vec3 a = lo * invRay, b = hi * invRay;
+        vec3 nearAxis = min(a, b), farAxis = max(a, b);
+        float entry = max(0.0, max(nearAxis.x, max(nearAxis.y, nearAxis.z)));
+        float end = min(sceneDistance - 0.025, min(farAxis.x, min(farAxis.y, farAxis.z)));
+        if (end <= entry) continue;
+        vec3 p = ray * mix(entry, end, 0.5);
+        vec3 local = (p - lo) / max(hi - lo, vec3(0.01));
+        float side = smoothstep(0.0, 0.16, local.x) * smoothstep(0.0, 0.16, 1.0 - local.x)
+                   * smoothstep(0.0, 0.16, local.z) * smoothstep(0.0, 0.16, 1.0 - local.z);
+        float rise = smoothstep(0.0, 0.10, local.y) * (1.0 - smoothstep(0.3, 1.0, local.y));
+        float weight = side * rise * min(end - entry, 1.5) * Volumes[i].MinPower.w;
+        if (weight < 0.001) continue;
+        // Coordinates are relative to the source, so the turbulence stays attached while the camera moves.
+        vec3 q = p - lo;
+        vec2 turbulence = vec2(sin(q.y * 10.0 - time * 3.1 + sin(q.z * 7.0 + time)),
+                               cos(q.x * 9.0 + q.y * 6.0 - time * 2.4));
+        displacement += turbulence * weight;
+        firstHeat = min(firstHeat, entry);
     }
-
-    vec2 uv = clamp(TexCoord + offset, vec2(0.001), vec2(0.999));
-    fragColor = vec4(texture(SceneSampler, uv).rgb, 1.0);
+    if (firstHeat >= 9999.0) { fragColor = scene; return; }
+    vec2 offset = displacement / max(1.0, length(displacement)) * TimeCountStrengthSpeed.z / Screen.xy;
+    vec2 shifted = clamp(TexCoord + offset, 0.5 / Screen.xy, 1.0 - 0.5 / Screen.xy);
+    float shiftedDepth = texture(DepthSampler, shifted).r;
+    // Never pull a foreground silhouette into a heat volume behind it.
+    float shiftedDistance = shiftedDepth > 0.0 ? length(positionAt(shifted, shiftedDepth)) : 10000.0;
+    if (shiftedDistance < firstHeat + 0.03) { fragColor = scene; return; }
+    fragColor = vec4(texture(SceneSampler, shifted).rgb, scene.a);
 }
