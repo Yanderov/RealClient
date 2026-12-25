@@ -61,7 +61,8 @@ public class Criticals extends Module {
 
    // Dimasik CriticalsModule settings (verbatim): MultiSelectSetting -> ListSetting,
    // hidden-when-disabled BooleanSetting kept visible only when its condition selects.
-   public final ListSetting rabotatEsli = new ListSetting("Work If", "In Cobweb", "With Slow Falling");
+   public final ListSetting rabotatEsli = new ListSetting("Work If",
+      "In Cobweb", "With Slow Falling", "With Levitation", "With Jump Boost", "In Water");
    public final BooleanSetting uskorenieUdarov = new BooleanSetting("Hit Acceleration", false)
       .hidden(() -> !this.rabotatEsli.isSelected("With Slow Falling"));
    /** Compat shims for pre-port callers (mode/boost names retained). */
@@ -71,7 +72,8 @@ public class Criticals extends Module {
    private final MovementPacketBatch<Packet<?>> packetState = new MovementPacketBatch<>();
 
    public Criticals() {
-      this.rabotatEsli.selected = new java.util.ArrayList<>(java.util.List.of("In Cobweb", "With Slow Falling"));
+      this.rabotatEsli.selected = new java.util.ArrayList<>(java.util.List.of(
+         "In Cobweb", "With Slow Falling", "With Levitation", "With Jump Boost", "In Water"));
       this.mode.hidden(() -> true);
       this.addSettings(new Setting[]{this.rabotatEsli, this.uskorenieUdarov, this.mode});
    }
@@ -173,18 +175,45 @@ public class Criticals extends Module {
    }
 
    public void onAttackPre(Entity entity) {
-      if (this.enable && entity instanceof LivingEntity) {
-         ClientPlayerEntity player = mc.player;
-         if (player != null && mc.world != null && player.networkHandler != null
-            && player.networkHandler.getConnection().isOpen()
-            && !player.isGliding() && !player.isTouchingWater()) {
-            if (this.rabotatEsli.isSelected("In Cobweb") && isInsideCobweb(player)) {
-               this.sendSyntheticMovement(new PlayerMoveC2SPacket.PositionAndOnGround(
-                  player.getX(), player.getY() - POSITION_OFFSET, player.getZ(), false, player.horizontalCollision));
-               ensureCriticalFallDistance(player);
-            }
+      if (!this.enable || !(entity instanceof LivingEntity)) {
+         return;
+      }
+      ClientPlayerEntity player = mc.player;
+      if (player == null || mc.world == null || player.networkHandler == null
+         || !player.networkHandler.getConnection().isOpen() || player.isGliding()) {
+         return;
+      }
+      // Packet crit: a synthetic tiny downward step makes the server register a
+      // fall (fallDistance > 0, airborne) right before the attack packet, which
+      // is exactly what vanilla requires for a critical hit. Works in cobweb,
+      // under levitation and with jump boost (rising states with no fall).
+      boolean fakeFall = (this.rabotatEsli.isSelected("In Cobweb") && isInsideCobweb(player))
+         || (this.rabotatEsli.isSelected("With Levitation") && player.hasStatusEffect(StatusEffects.LEVITATION))
+         || (this.rabotatEsli.isSelected("With Jump Boost") && player.hasStatusEffect(StatusEffects.JUMP_BOOST));
+      if (fakeFall) {
+         this.sendSyntheticMovement(new PlayerMoveC2SPacket.PositionAndOnGround(
+            player.getX(), player.getY() - POSITION_OFFSET, player.getZ(), false, player.horizontalCollision));
+         ensureCriticalFallDistance(player);
+      } else if (this.rabotatEsli.isSelected("In Water") && player.isTouchingWater()) {
+         // In water the server also requires !touchingWater: step the server-side
+         // position just above the surface for the attack packet.
+         this.sendSyntheticMovement(new PlayerMoveC2SPacket.PositionAndOnGround(
+            player.getX(), this.waterExitY(player), player.getZ(), false, player.horizontalCollision));
+         ensureCriticalFallDistance(player);
+      }
+   }
+
+   /** First Y above the player (within 1.5 blocks) whose feet are out of water, else +0.5. */
+   private double waterExitY(ClientPlayerEntity player) {
+      double y = player.getY();
+      for (double dy = 0.1; dy <= 1.5; dy += 0.1) {
+         double ty = y + dy;
+         BlockPos feet = BlockPos.ofFloored(player.getX(), ty + 0.1, player.getZ());
+         if (!mc.world.getFluidState(feet).isIn(FluidTags.WATER)) {
+            return ty;
          }
       }
+      return y + 0.5;
    }
 
    public boolean usesSlowFallingMode(PlayerEntity player) {
@@ -309,6 +338,17 @@ public class Criticals extends Module {
       if (this.rabotatEsli.isSelected("In Cobweb") && isInsideCobweb(player)) {
          return true;
       }
+      if (this.rabotatEsli.isSelected("With Levitation") && player.hasStatusEffect(StatusEffects.LEVITATION)
+         && !player.isOnGround()) {
+         return true;
+      }
+      if (this.rabotatEsli.isSelected("With Jump Boost") && player.hasStatusEffect(StatusEffects.JUMP_BOOST)
+         && !player.isOnGround()) {
+         return true;
+      }
+      if (this.rabotatEsli.isSelected("In Water") && player.isTouchingWater()) {
+         return true;
+      }
       if (!this.rabotatEsli.isSelected("With Slow Falling")) {
          return false;
       }
@@ -399,6 +439,11 @@ public class Criticals extends Module {
          return false;
       }
       if (isJumpBlockedByCeiling(player) || isInWeb(player)) {
+         return true;
+      }
+      if ((enabled.rabotatEsli.isSelected("With Levitation") && player.hasStatusEffect(StatusEffects.LEVITATION))
+         || (enabled.rabotatEsli.isSelected("With Jump Boost") && player.hasStatusEffect(StatusEffects.JUMP_BOOST))
+         || (enabled.rabotatEsli.isSelected("In Water") && player.isTouchingWater())) {
          return true;
       }
       boolean environment = validAttackEnvironment(player);

@@ -14,13 +14,21 @@ import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Vec3d;
+import realclient.access.IPlayerInteractEntityC2SPacketAccess;
+import realclient.event.impl.EventPacket;
 import realclient.event.EventInit;
 import realclient.event.impl.EventUpdate;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
+import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.SliderSetting;
 
 /**
  * Порт FakePlayer из Dimasik: спавнит фейковых игроков-клонов вокруг локального игрока
@@ -40,10 +48,19 @@ public final class FakePlayer extends Module {
     private boolean enabled;
     private int count = 1;
     private static int total = -1;
+    private final java.util.Map<String, Long> pendingRespawns = new LinkedHashMap<>();
+
+    public final SliderSetting fakeCount = new SliderSetting("Fake Count", 1.0, 1.0, 5.0, 1.0);
+    public final SliderSetting offsetX = new SliderSetting("Offset X", 0.0, -3.0, 3.0, 0.5);
+    public final SliderSetting offsetZ = new SliderSetting("Offset Z", 0.0, -3.0, 3.0, 0.5);
+    public final BooleanSetting copyEquipment = new BooleanSetting("Copy Equipment", true);
+    public final BooleanSetting syncEquipment = new BooleanSetting("Sync Equipment", false);
+    public final BooleanSetting takeDamage = new BooleanSetting("Take Damage", true);
+    public final BooleanSetting autoRespawn = new BooleanSetting("Auto Respawn", true);
 
     public FakePlayer() {
         INSTANCE = this;
-        addSettings(new Setting[0]);
+        addSettings(fakeCount, offsetX, offsetZ, copyEquipment, syncEquipment, takeDamage, autoRespawn);
     }
 
     public static FakePlayer getInstance() {
@@ -96,7 +113,9 @@ public final class FakePlayer extends Module {
         remotePlayer.setBodyYaw(mc.player.getBodyYaw());
         remotePlayer.setHealth(mc.player.getHealth());
         remotePlayer.setAbsorptionAmount(mc.player.getAbsorptionAmount());
-        applyRemotePlayer(remotePlayer);
+        if (INSTANCE == null || INSTANCE.copyEquipment.get()) {
+            applyRemotePlayer(remotePlayer);
+        }
         mc.world.addEntity(remotePlayer);
         return remotePlayer;
     }
@@ -169,10 +188,105 @@ public final class FakePlayer extends Module {
     @EventInit
     public void onUpdate(EventUpdate event) {
         this.onPlayerTick();
-        if (!this.enabled && this.map.isEmpty() && mc.player != null && mc.world != null) {
-            this.findRemotePlayer(this.resolveText());
+        if (mc.player != null && mc.world != null) {
+            if (!this.pendingRespawns.isEmpty()) {
+                long now = System.currentTimeMillis();
+                var due = this.pendingRespawns.entrySet().stream()
+                        .filter(e -> e.getValue() <= now).map(java.util.Map.Entry::getKey).toList();
+                for (String name : due) {
+                    this.pendingRespawns.remove(name);
+                    if (this.computeRemotePlayer(name) == null) {
+                        this.findRemotePlayer(name);
+                    }
+                }
+            }
+            if (!this.enabled) {
+                int wanted = Math.max(1, this.fakeCount.get().intValue());
+                while (this.map.size() < wanted) {
+                    this.findRemotePlayer(this.resolveText());
+                }
+                while (this.map.size() > wanted) {
+                    String last = null;
+                    for (String key : this.map.keySet()) {
+                        last = key;
+                    }
+                    if (last == null) {
+                        break;
+                    }
+                    OtherClientPlayerEntity extra = this.map.remove(last);
+                    if (extra != null) {
+                        removeFromWorld(extra);
+                    }
+                }
+            }
+            if (this.syncEquipment.get()) {
+                for (OtherClientPlayerEntity fake : this.map.values()) {
+                    if (fake != null && !fake.isRemoved()) {
+                        applyRemotePlayer(fake);
+                    }
+                }
+            }
         }
         this.enabled = false;
+    }
+
+    /** Client-side damage for fakes: attack packets against them apply locally. */
+    @EventInit
+    public void onPacket(EventPacket event) {
+        if (!this.enable || !this.takeDamage.get() || event.isReceive() || event.isCancelled()) {
+            return;
+        }
+        if (!(event.getPacket() instanceof PlayerInteractEntityC2SPacket packet) || mc.player == null) {
+            return;
+        }
+        final boolean[] attack = {false};
+        packet.handle(new PlayerInteractEntityC2SPacket.Handler() {
+            @Override
+            public void interact(Hand hand) {
+            }
+
+            @Override
+            public void interactAt(Hand hand, Vec3d pos) {
+            }
+
+            @Override
+            public void attack() {
+                attack[0] = true;
+            }
+        });
+        if (!attack[0]) {
+            return;
+        }
+        int entityId = ((IPlayerInteractEntityC2SPacketAccess) (Object) packet).realclient$getEntityId();
+        OtherClientPlayerEntity fake = null;
+        for (OtherClientPlayerEntity candidate : this.map.values()) {
+            if (candidate != null && candidate.getId() == entityId) {
+                fake = candidate;
+                break;
+            }
+        }
+        if (fake == null || fake.isRemoved()) {
+            return;
+        }
+        float cooldown = mc.player.getAttackCooldownProgress(0.5F);
+        double base = mc.player.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE) == null
+                ? 1.0 : mc.player.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE).getValue();
+        float damage = Math.max(0.5F, (float) (base * (0.2F + 0.8F * cooldown)));
+        float remaining = fake.getHealth() - damage;
+        fake.hurtTime = 10;
+        Vec3d look = mc.player.getRotationVec(1.0F);
+        fake.setVelocity(fake.getVelocity().add(look.x * 0.4, 0.0, look.z * 0.4));
+        fake.velocityDirty = true;
+        if (remaining <= 0.0F) {
+            String key = this.findText(fake.getGameProfile().name());
+            this.map.remove(key);
+            removeFromWorld(fake);
+            if (this.autoRespawn.get() && key != null) {
+                this.pendingRespawns.put(fake.getGameProfile().name(), System.currentTimeMillis() + 1000L);
+            }
+        } else {
+            fake.setHealth(remaining);
+        }
     }
 
     private String findText(String text) {
@@ -182,6 +296,10 @@ public final class FakePlayer extends Module {
 
     private OtherClientPlayerEntity findRemotePlayer(String text) {
         OtherClientPlayerEntity remotePlayer = createRemotePlayer(text, UUID.nameUUIDFromBytes(("dimasik-fake:" + text).getBytes(StandardCharsets.UTF_8)));
+        if (mc.player != null && (this.offsetX.get() != 0.0 || this.offsetZ.get() != 0.0)) {
+            remotePlayer.setPosition(mc.player.getX() + this.offsetX.get(), mc.player.getY(),
+                    mc.player.getZ() + this.offsetZ.get());
+        }
         this.map.put(this.findText(text), remotePlayer);
         this.level = mc.world;
         return remotePlayer;

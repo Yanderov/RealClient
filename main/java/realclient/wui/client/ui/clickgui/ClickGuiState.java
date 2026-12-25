@@ -76,9 +76,7 @@ public class ClickGuiState {
 
     public void refreshModules() {
         allModules.clear();
-        allModules.addAll(ModuleClass.INSTANCE.getObject().stream()
-                .filter(module -> !"AutoBuy".equals(module.getName()) && !"AutoForest".equals(module.getName()))
-                .toList());
+        allModules.addAll(ModuleClass.INSTANCE.getObject());
         for (Module.ModuleCategory category : Module.ModuleCategory.values()) {
             modulesByCategory.put(category, allModules.stream()
                     .filter(module -> module.getCategory() == category)

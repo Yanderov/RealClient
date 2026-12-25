@@ -78,9 +78,11 @@ public class AttackAura extends AuraModule {
             "Settings", "Pre-hit checks.",
             new String[]{"Only Crits", "Only With Jump", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"},
             "Only Crits", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"));
+    public final BooleanSetting smartCrit = register(new BooleanSetting(
+            "Smart Crit", "Smart ground hits while waiting for a crit (jump intent).", false));
     public final ModeSetting correction = register(new ModeSetting(
-            "Correction", "Movement correction.", "Focus",
-            "Focus", "Full", "Free"));
+            "Correction", "Movement correction (Nursultan).", "Lite",
+            "Lite", "Strong", "Target Follow"));
     public final ModeSetting typeSortirovki = register(new ModeSetting(
             "Sort Type", "Target selection order.", "Distance",
             "Distance", "Health", "Armor"));
@@ -140,6 +142,7 @@ public class AttackAura extends AuraModule {
         neiroStyle.visibleWhen(() -> mode.is("Neuro"));
         neiroRandomUdara.visibleWhen(() -> mode.is("Neuro"));
         tikiSnapov.visibleWhen(() -> mode.is("Snap"));
+        smartCrit.visibleWhen(() -> settings.isSelected("Only Crits"));
         rotationOtKlienta.visibleWhen(() -> FabricLoader.getInstance().isDevelopmentEnvironment());
         instance = this;
     }
@@ -206,7 +209,7 @@ public class AttackAura extends AuraModule {
         critEngine.disable();
         critPathWasActive = false;
         NeuroAngle.resetState();
-        MovementFixState.reset();
+        NursultanCorrection.reset();
         AngleConnection.INSTANCE.startReturning();
         super.onDisable();
     }
@@ -242,7 +245,7 @@ public class AttackAura extends AuraModule {
             ready = false;
             ticks = 0;
             limit = 0;
-            MovementFixState.reset();
+            NursultanCorrection.reset();
         }
         boolean critPath = isCritPath();
         if (critPath && !critPathWasActive) {
@@ -330,15 +333,16 @@ public class AttackAura extends AuraModule {
             return;
         }
         String fix = correction.getValue();
-        if ("Focus".equals(fix)) {
-            float viewYaw = AngleConnection.INSTANCE.getRotation().getYaw();
-            float targetYaw = MovementFixState.calculateLiving(target, viewYaw);
-            int targetId = target.getId();
-            MovementFixState.apply(event, client.player.getYaw(), targetYaw, targetId);
-        } else if ("Full".equals(fix)) {
-            MovementFixState.applyFull(event, target);
+        if ("Lite".equals(fix)) {
+            if (!client.player.isGliding()) {
+                float serverYaw = AngleConnection.INSTANCE.getRotation().getYaw();
+                NursultanCorrection.applyLite(event, client.player.getYaw(), serverYaw);
+            }
+        } else if ("Target Follow".equals(fix)) {
+            float targetYaw = NursultanCorrection.yawToTarget(target);
+            NursultanCorrection.applyTargetFollow(event, client.player.getYaw(), targetYaw);
         }
-        // Free: input axes untouched.
+        // Strong: input keys untouched (AngleConnection velocity fix applies it, as in Nursultan).
     }
 
     @SubscribeEvent
@@ -512,13 +516,10 @@ public class AttackAura extends AuraModule {
     }
 
     public AngleConfig getRotationConfig() {
-        boolean moveCorrection = !"Free".equals(correction.getValue());
-        boolean freeCorrection = "Free".equals(correction.getValue());
-        if ("Full".equals(correction.getValue())) {
-            moveCorrection = true;
-            freeCorrection = false;
-        }
-        return new AngleConfig(getSmoothMode(), moveCorrection, freeCorrection);
+        // Nursultan corrections all run under the rotation manager's velocity fix;
+        // Lite additionally remaps input keys, Strong leaves keys untouched,
+        // Target Follow forces movement toward the target (onInput).
+        return new AngleConfig(getSmoothMode(), true, false);
     }
 
     public RotateConstructor getSmoothMode() {
@@ -765,178 +766,81 @@ public class AttackAura extends AuraModule {
         controller.rotateTo(rotation, target, 1, getRotationConfig(), TaskPriority.HIGH_IMPORTANCE_1, this);
     }
 
-    static final class MovementFixState {
-        private static final float[] FLOATS = {1.0F, 1.0F, 0.0F, -1.0F, -1.0F, -1.0F, 0.0F, 1.0F};
-        private static final float[] FLOATS_VALUE = {0.0F, -1.0F, -1.0F, -1.0F, 0.0F, 1.0F, 1.0F, 1.0F};
-        private static Object obj;
-        private static int count = Integer.MIN_VALUE;
-        private static int total = Integer.MIN_VALUE;
-        private static float value;
-        private static float progress;
-        private static int limit = -1;
-        private static int ticks;
-        private static int delay;
-
+    /**
+     * Nursultan move-corrections (class11902/class11122 port):
+     * Lite remaps WASD to the combo whose direction under the server yaw best
+     * matches the intended direction under the client yaw; Strong leaves keys
+     * untouched (rotation manager skips the remap, velocity fix applies);
+     * Target Follow clears keys, forces forward and picks the combo whose
+     * direction best matches the yaw to the target eye point.
+     */
+    static final class NursultanCorrection {
         static void reset() {
-            obj = null;
-            count = Integer.MIN_VALUE;
-            total = Integer.MIN_VALUE;
-            value = 0.0F;
-            progress = 0.0F;
-            limit = -1;
-            ticks = 0;
-            delay = 0;
         }
 
-        static float calculateLiving(LivingEntity entity, float delta) {
-            MinecraftClient client = MinecraftClient.getInstance();
-            var player = client.player;
-            if (player != null && entity != null && !player.isGliding()) {
-                Vec3d center = entity.getBoundingBox().getCenter();
-                double dx = center.x - player.getX();
-                double dz = center.z - player.getZ();
-                return dx * dx + dz * dz < 0.04000000000000001 ? Float.NaN
-                        : (float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-            }
-            return delta;
+        private static float axis(boolean positive, boolean negative) {
+            return (positive ? 1.0F : 0.0F) - (negative ? 1.0F : 0.0F);
         }
 
-        static void apply(InputEvent event, float viewYaw, float targetYaw, int targetId) {
-            MinecraftClient client = MinecraftClient.getInstance();
-            var player = client.player;
-            if (player == null) {
-                reset();
-                return;
+        /** class11902.N(yaw, forward, strafe): yaw + degrees(atan2(-strafe, forward)). */
+        private static float yawWith(float yaw, float forward, float strafe) {
+            if (forward == 0.0F && strafe == 0.0F) {
+                return yaw;
             }
+            return yaw + (float) Math.toDegrees(Math.atan2(-(double) strafe, (double) forward));
+        }
+
+        /** class11902.N(input, desiredYaw): choose the WASD combo closest to desiredYaw from baseYaw. */
+        private static void remap(InputEvent event, float baseYaw, float desiredYaw) {
+            float bestF = 1.0F;
+            float bestS = 0.0F;
+            double bestDist = Double.MAX_VALUE;
+            for (int f = -1; f <= 1; f++) {
+                for (int s = -1; s <= 1; s++) {
+                    if (f == 0 && s == 0) {
+                        continue;
+                    }
+                    double dist = Math.abs(MathHelper.wrapDegrees(desiredYaw - yawWith(baseYaw, f, s)));
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestF = f;
+                        bestS = s;
+                    }
+                }
+            }
+            event.setDirectionalLow(bestF > 0.0F, bestF < 0.0F, bestS > 0.0F, bestS < 0.0F);
+        }
+
+        static void applyLite(InputEvent event, float clientYaw, float serverYaw) {
             PlayerInput input = event.getInput();
-            float scale = input.forward() ? 1.0F : input.backward() ? -1.0F : 0.0F;
-            float offset = input.left() ? 1.0F : input.right() ? -1.0F : 0.0F;
-            if (scale == 0.0F && offset == 0.0F) {
-                reset();
+            float fwd = axis(input.forward(), input.backward());
+            float str = axis(input.left(), input.right());
+            if (fwd == 0.0F && str == 0.0F) {
                 return;
             }
-            int playerTick = player.age;
-            boolean same = obj == player && count == targetId && playerTick == total + 1 && limit >= 0;
-            if (!same) {
-                delay = 0;
-            } else if (delay > 0) {
-                delay--;
-            }
-            boolean nanTarget = Float.isNaN(targetYaw);
-            boolean changed = !same || scale != value || offset != progress;
-            int width;
-            if (!changed && nanTarget) {
-                width = limit;
-                ticks++;
-            } else {
-                float factor = !player.isGliding() && !nanTarget ? targetYaw : viewYaw;
-                double ratio = MathHelper.wrapDegrees(Math.toDegrees(calculate(factor, scale, offset)));
-                int best = 0;
-                double bestDist = Double.MAX_VALUE;
-                for (int i = 0; i < 8; i++) {
-                    double d = measure(ratio, viewYaw, i);
-                    if (d < bestDist) {
-                        bestDist = d;
-                        best = i;
-                    }
-                }
-                if (changed) {
-                    width = same ? resolve(limit, best, value, progress, scale, offset) : best;
-                    ticks = 0;
-                } else {
-                    double cur = measure(ratio, viewYaw, limit);
-                    int need = evaluate(limit, best) <= 1 ? 1 : 0;
-                    if (!(cur - bestDist < 8.0) && ticks >= need) {
-                        int slot = estimate(limit, best, 2);
-                        if (isCountValid(limit, slot)) {
-                            slot = estimate(limit, best, 1);
-                        }
-                        if (scale > 0.0F && FLOATS[limit] <= 0.0F && FLOATS[slot] > 0.0F && delay > 0) {
-                            slot = limit;
-                        }
-                        width = slot;
-                        ticks = width == limit ? ticks + 1 : 0;
-                    } else {
-                        width = limit;
-                        ticks++;
-                    }
-                }
-            }
-            if (same && scale > 0.0F && FLOATS[limit] > 0.0F && FLOATS[width] <= 0.0F) {
-                delay = 3;
-            }
-            obj = player;
-            count = targetId;
-            total = playerTick;
-            value = scale;
-            progress = offset;
-            limit = width;
-            float w = FLOATS[width];
-            float x = FLOATS_VALUE[width];
-            event.setDirectionalLow(w > 0.0F, w < 0.0F, x > 0.0F, x < 0.0F);
+            float desired = yawWith(clientYaw, fwd, str);
+            remap(event, serverYaw, desired);
         }
 
-        static void applyFull(InputEvent event, LivingEntity target) {
+        static void applyTargetFollow(InputEvent event, float clientYaw, float targetYaw) {
+            event.setDirectionalLow(true, false, false, false);
+            remap(event, clientYaw, targetYaw);
+        }
+
+        /** class11505.N(delta).y(): yaw toward the target center (atan2(dz, dx) - 90). */
+        static float yawToTarget(LivingEntity entity) {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || target == null) return;
-            Vec3d eye = client.player.getEyePos();
-            Vec3d center = target.getEntityPos().add(0.0, target.getHeight() / 2.0, 0.0);
-            Vec3d dir = center.subtract(eye);
-            double len = dir.length();
-            if (len < 1.0E-6) return;
-            dir = dir.multiply(1.0 / len);
-            float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
-            // Полная: AngleConnection move-correction handles axes; keep physical keys.
-        }
-
-        private static double measure(double delta, float alpha, int index) {
-            double scale = MathHelper.wrapDegrees(Math.toDegrees(calculate(alpha, FLOATS[index], FLOATS_VALUE[index])));
-            return Math.abs(MathHelper.wrapDegrees(delta - scale));
-        }
-
-        private static int estimate(int index, int size, int width) {
-            if (index == size) return size;
-            int height = size - index + 8 & 7;
-            int color = index - size + 8 & 7;
-            int slot = Math.min(width, Math.min(height, color));
-            return height <= color ? index + slot & 7 : index + 8 - slot & 7;
-        }
-
-        private static boolean isCountValid(int index, int size) {
-            return FLOATS[index] * FLOATS[size] < 0.0F || FLOATS_VALUE[index] * FLOATS_VALUE[size] < 0.0F;
-        }
-
-        private static int evaluate(int index, int size) {
-            int width = Math.abs(size - index);
-            return Math.min(width, 8 - width);
-        }
-
-        private static int resolve(int index, int size, float delta, float alpha, float scale, float offset) {
-            boolean flag = delta * scale < 0.0F;
-            boolean active = alpha * offset < 0.0F;
-            boolean enabled = FLOATS[index] * FLOATS[size] < 0.0F;
-            boolean valid = FLOATS_VALUE[index] * FLOATS_VALUE[size] < 0.0F;
-            return (!enabled || flag) && (!valid || active) ? size : estimate(index, size, 1);
-        }
-
-        private static double calculate(float delta, float forward, float sideways) {
-            if (forward < 0.0F) {
-                delta += 180.0F;
+            var player = client.player;
+            if (player == null || entity == null) {
+                return 0.0F;
             }
-            float offset = 1.0F;
-            if (forward < 0.0F) {
-                offset = -0.5F;
+            Vec3d center = entity.getBoundingBox().getCenter();
+            double dx = center.x - player.getX();
+            double dz = center.z - player.getZ();
+            if (dx * dx + dz * dz < 0.04000000000000001) {
+                return player.getYaw();
             }
-            if (forward > 0.0F) {
-                offset = 0.5F;
-            }
-            if (sideways > 0.0F) {
-                delta -= 90.0F * offset;
-            }
-            if (sideways < 0.0F) {
-                delta += 90.0F * offset;
-            }
-            return Math.toRadians(delta);
+            return (float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
         }
     }
 
@@ -998,7 +902,7 @@ public class AttackAura extends AuraModule {
     }
 
     public BooleanSetting getSmartCriticals() {
-        return new BooleanSetting("Smart Crits", "compat", false);
+        return smartCrit;
     }
 
     public BooleanSetting getSmartCrits() {

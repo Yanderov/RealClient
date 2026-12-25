@@ -88,22 +88,27 @@ public class ShaderESP extends Module {
             new BooleanSetting("Glass", false),
             new BooleanSetting("Outline", false),
             new BooleanSetting("Glow", true));
-    private final ModeSetting chamsMode = (ModeSetting) new ModeSetting("Mode", "External", "External", "Internal", "Both");
-    private final BooleanSetting originalTexture = new BooleanSetting("Original Texture", false);
-    private final ModeSetting chamsShader = new ModeSetting("Shader", "Plasma", "Plasma", "Nebula", "Hologram", "Magma")
+    private final ModeSetting chamsMode = (ModeSetting) new ModeSetting("Chams Mode", "External", "External", "Internal", "Both")
+            .hidden(() -> !hasAnyChamsEffect());
+    private final BooleanSetting originalTexture = new BooleanSetting("Original Texture", false)
+            .hidden(() -> !hasAnyChamsEffect());
+    private final ModeSetting chamsShader = new ModeSetting("Chams Shader", "Plasma", "Plasma", "Nebula", "Hologram", "Magma")
             .hidden(() -> !chamsEffects.get("Shader Fill"));
-    private final SliderSetting chamsShaderSpeed = (SliderSetting) new SliderSetting("Shader Speed", 4.0, 0.1, 8.0, 0.1)
+    private final SliderSetting chamsShaderSpeed = (SliderSetting) new SliderSetting("Chams Shader Speed", 4.0, 0.1, 8.0, 0.1)
             .hidden(() -> !chamsEffects.get("Shader Fill"));
-    private final ModeSetting chamsColorMode = new ModeSetting("Chams Color Mode", "Theme", "Theme", "Rainbow", "Custom");
+    private final ModeSetting chamsColorMode = new ModeSetting("Chams Color Mode", "Theme", "Theme", "Rainbow", "Custom")
+            .hidden(() -> !hasAnyChamsEffect());
     private final HueSetting chamsColor = (HueSetting) new HueSetting("Visible Color", 0.0F)
             .hidden(() -> !chamsColorMode.is("Custom"));
-    private final SliderSetting chamsOpacity = (SliderSetting) new SliderSetting("Opacity", 1.0, 0.0, 1.0, 0.01);
-    private final SliderSetting chamsDistance = (SliderSetting) new SliderSetting("Distance", 96.0, 8.0, 192.0, 1.0);
-    private final SliderSetting chamsOutlineThickness = (SliderSetting) new SliderSetting("Outline Thickness", 1.5, 0.5, 5.0, 0.1)
+    private final SliderSetting chamsOpacity = (SliderSetting) new SliderSetting("Chams Opacity", 1.0, 0.0, 1.0, 0.01)
+            .hidden(() -> !hasAnyChamsEffect());
+    private final SliderSetting chamsDistance = (SliderSetting) new SliderSetting("Chams Distance", 96.0, 8.0, 192.0, 1.0)
+            .hidden(() -> !hasAnyChamsEffect());
+    private final SliderSetting chamsOutlineThickness = (SliderSetting) new SliderSetting("Chams Outline Thickness", 1.5, 0.5, 5.0, 0.1)
             .hidden(() -> !chamsEffects.get("Outline"));
     private final SliderSetting chamsGlowRadius = (SliderSetting) new SliderSetting("Glow Radius", 1.3, 0.5, 8.0, 0.1)
             .hidden(() -> !hasChamsGlow());
-    private final SliderSetting chamsGlowStrength = (SliderSetting) new SliderSetting("Glow Strength", 0.33, 0.0, 3.0, 0.01)
+    private final SliderSetting chamsGlowStrength = (SliderSetting) new SliderSetting("Chams Glow Strength", 0.33, 0.0, 3.0, 0.01)
             .hidden(() -> !hasChamsGlow());
     private final BooleanSetting chamsAdditiveGlow = new BooleanSetting("Additive Glow", true)
             .hidden(() -> !hasChamsGlow());
@@ -111,7 +116,6 @@ public class ShaderESP extends Module {
             .hidden(() -> !chamsEffects.get("Glass"));
     private final BooleanSetting chamsMirror = new BooleanSetting("Mirror", true)
             .hidden(() -> !chamsEffects.get("Glass"));
-    private final BooleanSetting donorFill = (BooleanSetting) new BooleanSetting("Shine Effect", false).hidden(() -> true);
     private final BooleanSetting proximityFade = new BooleanSetting("Fade Nearby", false);
     private final SliderSetting proximityFadeDistance = (SliderSetting) new SliderSetting("Fade Distance", 3.0, 0.5, 3.0, 0.1)
             .hidden(() -> !proximityFade.get());
@@ -179,7 +183,7 @@ public class ShaderESP extends Module {
                 donorTargets, chamsEffects, chamsMode, originalTexture, chamsShader, chamsShaderSpeed,
                 chamsColorMode, chamsColor, chamsOpacity, chamsDistance, chamsOutlineThickness,
                 chamsGlowRadius, chamsGlowStrength, chamsAdditiveGlow, chamsGlassBlur, chamsMirror,
-                donorFill, proximityFade, proximityFadeDistance);
+                proximityFade, proximityFadeDistance);
     }
 
     @Override
@@ -696,7 +700,7 @@ public class ShaderESP extends Module {
     }
 
     private void renderSilentChamsComposite(GlState.Snapshot snapshot, int entityTexture, int colorOverride) {
-        boolean fill = chamsEffects.get("Shader Fill") || donorFill.get();
+        boolean fill = chamsEffects.get("Shader Fill");
         boolean internal = chamsMode.is("Internal") || chamsMode.is("Both");
         boolean glow = chamsEffects.get("Glow") && !chamsMode.is("Internal");
         int baseColor = colorOverride != 0 ? colorOverride : resolveChamsColor();
@@ -912,12 +916,17 @@ public class ShaderESP extends Module {
 
     private boolean isChamsActive() {
         return chamsOpacity.get().floatValue() > 0.001F
-                && (donorFill.get() || chamsEffects.get("Shader Fill") || chamsEffects.get("Solid")
+                && (chamsEffects.get("Shader Fill") || chamsEffects.get("Solid")
                 || chamsEffects.get("Glass") || chamsEffects.get("Outline") || chamsEffects.get("Glow"));
     }
 
     private boolean hasChamsGlow() {
         return chamsEffects.get("Glow") && !chamsMode.is("Internal");
+    }
+
+    private boolean hasAnyChamsEffect() {
+        return chamsEffects.get("Shader Fill") || chamsEffects.get("Solid") || chamsEffects.get("Glass")
+                || chamsEffects.get("Outline") || chamsEffects.get("Glow");
     }
 
     private void updateAnimation() {
