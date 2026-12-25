@@ -14,7 +14,7 @@ import realclient.module.api.setting.impl.SliderSetting;
 @IModule(name = "FastBreak", description = "Ускоряет ломание блоков", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class FastBreak extends Module {
-    private final SliderSetting speed = new SliderSetting("Скорость", 0.8, 0.1, 1.0, 0.1);
+    private final SliderSetting speed = new SliderSetting("Speed", 0.8, 0.1, 1.0, 0.1);
 
     public FastBreak() {
         this.addSettings(speed);

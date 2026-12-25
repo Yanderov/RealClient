@@ -28,9 +28,9 @@ import realclient.utils.render.text.ColorFormat;
 public class AutoSwap extends Module {
     private static final String MOVEMENT_OWNER = "AutoSwap";
 
-    public final ModeSetting firstItem  = new ModeSetting("Первый предмет",  "Тотем", "Тотем", "Золотое яблоко", "Щит", "Голова игрока");
-    public final ModeSetting secondItem = new ModeSetting("Второй предмет",  "Голова игрока", "Тотем", "Золотое яблоко", "Щит", "Голова игрока");
-    public final ModeSetting mode = new ModeSetting("Режим", "Легитный", "Обычный", "Легитный");
+    public final ModeSetting firstItem  = new ModeSetting("Первый предмет",  "Totem", "Totem", "Golden Apple", "Shield", "Голова игрока");
+    public final ModeSetting secondItem = new ModeSetting("Второй предмет",  "Голова игрока", "Totem", "Golden Apple", "Shield", "Голова игрока");
+    public final ModeSetting mode = new ModeSetting("Mode", "Legit", "Normal", "Legit");
     public final BindSettings swapBind  = new BindSettings("Кнопка", GLFW.GLFW_KEY_UNKNOWN);
     public final BooleanSetting notify  = new BooleanSetting("Уведомление", true);
     public final BooleanSetting onlyEnchanted = new BooleanSetting("Только зачарованные тотемы", false);
@@ -131,7 +131,7 @@ public class AutoSwap extends Module {
 
             int targetSlot = resolveTargetSlot();
             if (targetSlot >= 0) {
-                if (mode.is("Легитный")) {
+                if (mode.is("Legit")) {
                     if (!lockHeld) {
                         if (!this.acquireOrRefreshAction(5)) return;
                         MoveComponent.acquireStop(MOVEMENT_OWNER);
@@ -204,9 +204,9 @@ public class AutoSwap extends Module {
 
     private Item resolveItem(String name) {
         return switch (name) {
-            case "Тотем"           -> Items.TOTEM_OF_UNDYING;
-            case "Щит"             -> Items.SHIELD;
-            case "Золотое яблоко"  -> Items.GOLDEN_APPLE;
+            case "Totem"           -> Items.TOTEM_OF_UNDYING;
+            case "Shield"             -> Items.SHIELD;
+            case "Golden Apple"  -> Items.GOLDEN_APPLE;
             case "Голова игрока"   -> Items.PLAYER_HEAD;
             default                -> Items.AIR;
         };

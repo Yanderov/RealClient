@@ -142,7 +142,7 @@ public class Bp0194 {
             } else if (Bp0022.a(string)) {
                 this.C();
             } else {
-                if (string.contains("купили") && string.contains("предмет")) {
+                if (string.contains("bought") && string.contains("item")) {
                     this.a();
                     this.f_8jWbH6UJRP = Bp0194.Kw_goto.IDLE;
                     Bp0345.c("§aКуплено: §f" + this.f_IdL4oXZ8an);

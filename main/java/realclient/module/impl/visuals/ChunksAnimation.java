@@ -19,7 +19,7 @@ public class ChunksAnimation extends Module {
 
     public static ChunksAnimation INSTANCE;
 
-    public final ModeSetting direction = new ModeSetting("Направление", "Снизу", "Снизу", "Сверху", "Сжатие");
+    public final ModeSetting direction = new ModeSetting("Направление", "Снизу", "Снизу", "Сверху", "Compression");
     public final SliderSetting amplitude = new SliderSetting("Амплитуда", 64.0, 8.0, 200.0, 1.0);
     public final SliderSetting duration = new SliderSetting("Длительность (мс)", 700.0, 200.0, 2500.0, 50.0);
     public final ModeSetting easing = new ModeSetting("Сглаживание", "OutCubic", "Linear", "OutCubic", "OutQuint", "OutBack");
@@ -67,7 +67,7 @@ public class ChunksAnimation extends Module {
         if (this.direction.is("Сверху")) {
             return -amp * remaining;
         }
-        if (this.direction.is("Сжатие")) {
+        if (this.direction.is("Compression")) {
             return amp * remaining * (float) Math.cos(t * Math.PI * 2.0);
         }
 

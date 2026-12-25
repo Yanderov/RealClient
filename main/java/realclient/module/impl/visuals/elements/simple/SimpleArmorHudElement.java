@@ -22,8 +22,8 @@ public final class SimpleArmorHudElement extends HudElement {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
     private static final String[] SLOT_NAMES = {
-            "Шлем", "Нагрудник",
-            "Поножи", "Ботинки"
+            "Helmet", "Chestplate",
+            "Leggings", "Boots"
     };
 
     private static final float HEADER_W = 135;
@@ -33,8 +33,8 @@ public final class SimpleArmorHudElement extends HudElement {
     private static final float ROW_TOP = 54f;
     private static final float TEXT_SIZE = 33.5f;
 
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Размытие",
-            "Размытие", "Жидкое стекло");
+    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+            "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
     private float boundsW = HEADER_W;
     private float boundsH = ROW_TOP + ROW_H + ROW_STEP * 3f;
@@ -48,7 +48,7 @@ public final class SimpleArmorHudElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D renderer, FontObject font, int screenWidth, int screenHeight, DrawContext context) {

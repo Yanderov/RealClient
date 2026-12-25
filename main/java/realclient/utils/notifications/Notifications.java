@@ -47,7 +47,7 @@ public class Notifications {
     private static final float ICON_SIZE = 26.5f;
     private static final float ICON_GAP = 3;
 
-    public static final BooleanSetting blurSetting = new BooleanSetting("Размытие", true);
+    public static final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
 
     public static final BooleanSetting mentionAlert = new BooleanSetting("Упоминание в чате", true);
     public static final BooleanSetting potionAlert = new BooleanSetting("Окончание зелий", true);
@@ -607,9 +607,9 @@ public class Notifications {
             float iconCenterX = rowX + iconW * 0.5f;
             int accent = ColorUtil.replAlpha(notificationAccent(n), (int) (255f * alpha));
             boolean on = n.isToggle && n.toggleState
-                    || n.text.contains(" активирован") || n.text.endsWith(" enabled");
+                    || n.text.contains(" enabled") || n.text.endsWith(" enabled");
             boolean off = n.isToggle && !n.toggleState
-                    || n.text.contains(" деактивирован") || n.text.endsWith(" disabled");
+                    || n.text.contains(" disabled") || n.text.endsWith(" disabled");
             if (hasItemIcon(n)) {
                 drawModernItemIcon(ctx, n.stack, iconCenterX, centerY, 24f * scale, scale, alpha);
             } else if (hasTextIcon(n)) {

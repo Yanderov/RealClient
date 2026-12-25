@@ -115,7 +115,7 @@ public final class AutoBotFarmMassState {
         int reward = 0;
         for (List<String> slotLines : cacheEntry.lines()) {
             String joined = String.join(" ", slotLines).toLowerCase(Locale.ROOT);
-            if (joined.contains("скрафтить") || joined.contains("сломать") || joined.contains("добыть") || joined.contains("убить")) {
+            if (joined.contains("craft") || joined.contains("сломать") || joined.contains("добыть") || joined.contains("убить")) {
                 quests.add(slotLines.isEmpty() ? "" : slotLines.get(0));
                 Matcher m = PATTERN.matcher(joined);
                 if (m.find()) {
@@ -135,7 +135,7 @@ public final class AutoBotFarmMassState {
     public SuitableEntry computeSuitableEntry(ScreenHandler handler, int index) {
         CacheEntry cacheEntry = this.computeCacheEntry(handler);
         QuestsEntry questsEntry = this.computeQuestsEntry(cacheEntry, index);
-        boolean incomplete = cacheEntry.lines().stream().anyMatch(l -> String.join(" ", l).toLowerCase(Locale.ROOT).contains("не выполнено"));
+        boolean incomplete = cacheEntry.lines().stream().anyMatch(l -> String.join(" ", l).toLowerCase(Locale.ROOT).contains("not completed"));
         return new SuitableEntry(questsEntry.quests().size() == 2, incomplete, questsEntry.reward(), cacheEntry.depth());
     }
 
@@ -156,14 +156,14 @@ public final class AutoBotFarmMassState {
         }
         String nextText = otherText.getString().replaceAll("§.", "").replace('\u00a0', ' ').toLowerCase(Locale.ROOT);
         boolean flag = nextText.contains("сломать 200 предметов выполнено")
-            || nextText.contains("сломать 200") && nextText.contains("предмет") && nextText.contains("выполнено") && !nextText.contains("не выполнено");
+            || nextText.contains("сломать 200") && nextText.contains("item") && nextText.contains("completed") && !nextText.contains("not completed");
         if (flag) {
             this.completedBreak = true;
         } else {
-            boolean active = !nextText.contains("не выполнено")
-                && nextText.contains("выполнено")
+            boolean active = !nextText.contains("not completed")
+                && nextText.contains("completed")
                 && (nextText.contains("скрафтить 30000")
-                    || nextText.contains("скрафтить") && nextText.contains("30000") && nextText.contains("что угодно")
+                    || nextText.contains("craft") && nextText.contains("30000") && nextText.contains("что угодно")
                     || nextText.contains("квест выполнен")
                     || nextText.contains("квест выпалнен"));
             if (active) {

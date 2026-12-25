@@ -211,9 +211,9 @@ public final class Config implements ConfigUpdater {
       JsonObject module = modules.getAsJsonObject("AutoTotem");
       if (!module.has("Settings") || !module.get("Settings").isJsonObject()) return;
       JsonObject settings = module.getAsJsonObject("Settings");
-      if (settings.has("Здоровье") && settings.get("Здоровье").isJsonPrimitive()
-              && settings.get("Здоровье").getAsDouble() == 4.0) {
-         settings.addProperty("Здоровье", 16.0);
+      if (settings.has("Health") && settings.get("Health").isJsonPrimitive()
+              && settings.get("Health").getAsDouble() == 4.0) {
+         settings.addProperty("Health", 16.0);
       }
       if (settings.has("Здоровье на элитре") && settings.get("Здоровье на элитре").isJsonPrimitive()
               && settings.get("Здоровье на элитре").getAsDouble() == 4.0) {
@@ -268,8 +268,8 @@ public final class Config implements ConfigUpdater {
       JsonObject savedElements = null;
       if (modulesObject.has("Interface") && modulesObject.get("Interface").isJsonObject()) {
          JsonObject settings = modulesObject.getAsJsonObject("Interface").getAsJsonObject("Settings");
-         if (settings != null && settings.has("Элементы") && settings.get("Элементы").isJsonObject()) {
-            savedElements = settings.getAsJsonObject("Элементы");
+         if (settings != null && settings.has("Elements") && settings.get("Elements").isJsonObject()) {
+            savedElements = settings.getAsJsonObject("Elements");
          }
       }
 

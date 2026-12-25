@@ -44,8 +44,8 @@ public final class FoletSword extends Module {
 
     private enum WeaponType {
         SWORD("Меч"),
-        TRIDENT("Трезубец"),
-        MACE("Булава"),
+        TRIDENT("Trident"),
+        MACE("Mace"),
         AXE("Топор"),
         SCYTHE("Коса"),
         SPEAR("Копьё"),

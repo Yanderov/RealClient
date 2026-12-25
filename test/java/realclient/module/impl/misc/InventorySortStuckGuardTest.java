@@ -19,16 +19,16 @@ class InventorySortStuckGuardTest {
     @Test
     void defaultPotionEntriesUseCanonicalEffectNames() throws Exception {
         String source = source();
-        assertTrue(source.contains("\"Силка\", null"), "Strength preset entry must store the canonical name");
-        assertTrue(source.contains("\"Скорка\", null"), "Speed preset entry must store the canonical name");
-        assertTrue(source.contains("\"Огнестойка\", null"), "Fire resistance preset entry must store the canonical name");
+        assertTrue(source.contains("\"Healing\", null"), "Strength preset entry must store the canonical name");
+        assertTrue(source.contains("\"Speed\", null"), "Speed preset entry must store the canonical name");
+        assertTrue(source.contains("\"Fire Resistance\", null"), "Fire resistance preset entry must store the canonical name");
     }
 
     @Test
     void legacyPotionNamesAreNormalizedOnLoad() throws Exception {
         String source = source();
         assertTrue(source.contains("normalizePotionName(name, kind)"), "Loaded potion entries must be normalized");
-        assertTrue(source.contains("case \"Зелье силы\" -> \"Силка\""), "Legacy strength name must map to the canonical name");
+        assertTrue(source.contains("case \"Зелье силы\" -> \"Healing\""), "Legacy strength name must map to the canonical name");
     }
 
     @Test

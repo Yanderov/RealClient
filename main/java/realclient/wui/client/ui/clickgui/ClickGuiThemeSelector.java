@@ -84,7 +84,7 @@ public class ClickGuiThemeSelector {
             float boxY = startY;
             if (HoveringUtils.isHovered(mouseX, mouseY, boxX, boxY, ClickGuiLayout.THEME_BOX_SIZE, ClickGuiLayout.THEME_BOX_SIZE)) {
                 Wonderful.INSTANCE.themeStorage.setThemes(themes.get(i));
-                // Picking a GUI theme means "Тема" mode: the selected theme drives
+                // Picking a GUI theme means "Theme" mode: the selected theme drives
                 // every color consumer until the user explicitly picks a custom color.
                 realclient.module.impl.misc.ClickGui.useThemeColors();
                 return true;

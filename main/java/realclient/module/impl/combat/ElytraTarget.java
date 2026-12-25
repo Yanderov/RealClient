@@ -29,7 +29,7 @@ import realclient.module.impl.combat.aura.AttackAura;
 /**
  * Dimasik ElytraTarget port: перегон (overtake prediction) of the aura target while
  * both players glide. Modes: Обычный (aim-point along view vector scaled by
- * "Значение перегона") and Умный (tick simulation with collision). Compat API kept
+ * "Overtake Value") and Умный (tick simulation with collision). Compat API kept
  * for AttackAura/StrikeManager: predict/predictDonor/attackRange/getInstance.
  */
 @IModule(name = "ElytraTarget", description = "Наведение и перегон цели на элитрах", category = Category.COMBAT, bind = -1)
@@ -38,16 +38,16 @@ public class ElytraTarget extends Module {
     private static ElytraTarget instance;
 
     private final ModeSetting rotation = new ModeSetting("Ротация", "Быстрая", "Быстрая", "Текущая");
-    private final ListSetting settings = new ListSetting("Настройки",
-            "Перегон", "Проверять наводку перегона", "Бить после перегона", "Отображать хитбокс");
-    private final ModeSetting modPeregona = new ModeSetting("Мод перегона", "Обычный", "Обычный", "Умный")
-            .hidden(() -> !settings.isSelected("Перегон"));
-    private final SliderSetting distance = new SliderSetting("Дистанция", 3.0, 1.0, 5.0, 0.1);
-    private final SliderSetting distancePeredAttakoi = new SliderSetting("Дистанция перед аттакой", 30.0, 1.0, 60.0, 1.0);
-    private final SliderSetting tikiPredikta = new SliderSetting("Тики предикта", 3.0, 1.0, 20.0, 1.0)
-            .hidden(() -> !(settings.isSelected("Перегон") && modPeregona.is("Умный")));
-    private final SliderSetting znacheniePeregona = new SliderSetting("Значение перегона", 3.7, 1.0, 6.0, 0.1)
-            .hidden(() -> !(settings.isSelected("Перегон") && modPeregona.is("Обычный")));
+    private final ListSetting settings = new ListSetting("Settings",
+            "Overtake", "Check Overtake Aim", "Hit After Overtake", "Show Hitbox");
+    private final ModeSetting modPeregona = new ModeSetting("Overtake Mode", "Normal", "Normal", "Smart")
+            .hidden(() -> !settings.isSelected("Overtake"));
+    private final SliderSetting distance = new SliderSetting("Distance", 3.0, 1.0, 5.0, 0.1);
+    private final SliderSetting distancePeredAttakoi = new SliderSetting("Pre-attack Distance", 30.0, 1.0, 60.0, 1.0);
+    private final SliderSetting tikiPredikta = new SliderSetting("Predict Ticks", 3.0, 1.0, 20.0, 1.0)
+            .hidden(() -> !(settings.isSelected("Overtake") && modPeregona.is("Smart")));
+    private final SliderSetting znacheniePeregona = new SliderSetting("Overtake Value", 3.7, 1.0, 6.0, 0.1)
+            .hidden(() -> !(settings.isSelected("Overtake") && modPeregona.is("Normal")));
 
     /** Compat: attack distance slider used by AttackAura.attackDistance(). */
     public final SliderSetting attackRange = distance;
@@ -73,7 +73,7 @@ public class ElytraTarget extends Module {
 
     public ElytraTarget() {
         instance = this;
-        settings.selected = new ArrayList<>(List.of("Перегон", "Проверять наводку перегона"));
+        settings.selected = new ArrayList<>(List.of("Overtake", "Check Overtake Aim"));
         this.addSettings(rotation, settings, modPeregona, distance, distancePeredAttakoi, tikiPredikta);
     }
 
@@ -118,28 +118,28 @@ public class ElytraTarget extends Module {
             otherVec.y + otherEntity.getHeight(),
             otherVec.z + otherEntity.getWidth() / 2.0F
         );
-        boolean flag = !this.settings.isSelected("Перегон")
-            || !this.settings.isSelected("Проверять наводку перегона")
+        boolean flag = !this.settings.isSelected("Overtake")
+            || !this.settings.isSelected("Check Overtake Aim")
             || isBoxValid(otherBox, this.distance.get().floatValue() * 2.0F);
-        boolean active = !this.settings.isSelected("Перегон")
-            || !this.settings.isSelected("Бить после перегона")
+        boolean active = !this.settings.isSelected("Overtake")
+            || !this.settings.isSelected("Hit After Overtake")
             || mc.player.squaredDistanceTo(otherVec) <= this.distance.get() * this.distance.get();
         return flag && active;
     }
 
     private Vec3d buildVec(LivingEntity otherEntity) {
         Vec3d smart = null;
-        if (modPeregona.is("Умный")) {
+        if (modPeregona.is("Smart")) {
             smart = smartPredict(otherEntity, tikiPredikta.get().intValue());
         }
-        if (modPeregona.is("Обычный")) {
+        if (modPeregona.is("Normal")) {
             Vec3d otherVec = buildVecSimple(otherEntity, znacheniePeregona.get().floatValue());
-            if (this.settings.isSelected("Отображать хитбокс")) {
+            if (this.settings.isSelected("Show Hitbox")) {
                 this.box = this.resolveBounds(otherEntity, otherVec);
             }
             return otherVec;
         } else if (smart != null) {
-            if (this.settings.isSelected("Отображать хитбокс")) {
+            if (this.settings.isSelected("Show Hitbox")) {
                 this.box = this.resolveBounds(otherEntity, smart);
             }
             return smart;
@@ -340,7 +340,7 @@ public class ElytraTarget extends Module {
         return this.enable
             && mc.player != null
             && otherEntity != null
-            && this.settings.isSelected("Перегон")
+            && this.settings.isSelected("Overtake")
             && mc.player.isGliding()
             && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA)
             && otherEntity.isGliding()
@@ -406,7 +406,7 @@ public class ElytraTarget extends Module {
     @EventInit
     public void onRender3DEvent(WorldRenderEvent event) {
         // Source draws with XrayRenderPipeline lines (white); Yarn route through ZWorldRender.
-        if (this.box != null && this.settings.isSelected("Отображать хитбокс")) {
+        if (this.box != null && this.settings.isSelected("Show Hitbox")) {
             realclient.zenith.ZWorldRender.queue(this.box, 0xFFFFFFFF);
         }
     }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import realclient.module.impl.visuals.CustomModels;
 
-/** Whatever is worn on the head (helmets, skulls, pumpkins, custom items) is hidden on the custom model when "Шлем" is chosen. */
+/** Whatever is worn on the head (helmets, skulls, pumpkins, custom items) is hidden on the custom model when "Helmet" is chosen. */
 @Mixin(HeadFeatureRenderer.class)
 public class CustomModelHeadFeatureMixin {
     @Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;ILnet/minecraft/client/render/entity/state/LivingEntityRenderState;FF)V",

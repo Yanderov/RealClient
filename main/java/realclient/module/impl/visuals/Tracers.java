@@ -37,9 +37,9 @@ public class Tracers extends Module {
     private final SliderSetting thickness = new SliderSetting("Толщина линий", 1.0, 0.3, 5.0, 0.1, false);
     private final BooleanSetting ignoreNaked = new BooleanSetting("Игнорировать голых", false);
 
-    private final ModeSetting colorMode = new ModeSetting("Цвет", "Тема", "Тема", "Свой");
+    private final ModeSetting colorMode = new ModeSetting("Color", "Theme", "Theme", "Custom");
     private final HueSetting customColor = (HueSetting) new HueSetting("Свой цвет", 40.0F)
-            .hidden(() -> !colorMode.is("Свой"));
+            .hidden(() -> !colorMode.is("Custom"));
 
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
@@ -97,7 +97,7 @@ public class Tracers extends Module {
         float lineWidth = Math.max(0.3F, thickness.get().floatValue());
         float half = lineWidth * 0.5F;
         int defaultColor = resolveColor() | 0xFF000000;
-        int[] themePalette = colorMode.is("Свой")
+        int[] themePalette = colorMode.is("Custom")
                 ? new int[] { defaultColor }
                 : Renderer2D.ColorUtil.getClientPalette(255);
 
@@ -199,7 +199,7 @@ public class Tracers extends Module {
     }
 
     private int resolveColor() {
-        if (colorMode.is("Свой")) {
+        if (colorMode.is("Custom")) {
             return customColor.getRGB();
         }
         return Renderer2D.ColorUtil.getClientColor();

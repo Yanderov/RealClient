@@ -60,15 +60,15 @@ public class AutoBuy extends Module {
     private final List<SlotEntry> currentSlotEntrys = new ArrayList<>();
     private final List<SlotEntry> lastSlotEntrys = new ArrayList<>();
     private final List<SlotEntry> nextSlotEntrys = new ArrayList<>();
-    private final ModeSetting server = new ModeSetting("Сервер", "FunTime", "FunTime", "ReallyWorld");
-    private final BooleanSetting rwTsenaZa = new BooleanSetting("RW: цена за весь лот", false);
-    private final BooleanSetting rwEdinyyThreshold = new BooleanSetting("RW: единый порог", false);
-    private final StringSetting rwDeshevleMonet = new StringSetting("RW: дешевле, монет", "10");
+    private final ModeSetting server = new ModeSetting("Server", "FunTime", "FunTime", "ReallyWorld");
+    private final BooleanSetting rwTsenaZa = new BooleanSetting("RW: Whole Lot Price", false);
+    private final BooleanSetting rwEdinyyThreshold = new BooleanSetting("RW: Single Threshold", false);
+    private final StringSetting rwDeshevleMonet = new StringSetting("RW: Cheaper By Coins", "10");
     private final AutoBuyEntry autoBuyEntry = new AutoBuyEntry();
     private final BooleanSetting rwAutoSell = new BooleanSetting("RW: Auto Sell", false);
-    private final BooleanSetting rwAvtopiar = new BooleanSetting("RW: Автопиар", false);
+    private final BooleanSetting rwAvtopiar = new BooleanSetting("RW: Auto Advertise", false);
     private final BooleanSetting rwAutoRenew = new BooleanSetting("RW: Auto Renew", false);
-    private final SliderSetting rwSkidkaParsera = new SliderSetting("RW: скидка парсера", 10.0, 0.0, 99.0, 1.0);
+    private final SliderSetting rwSkidkaParsera = new SliderSetting("RW: Parser Discount", 10.0, 0.0, 99.0, 1.0);
     private final Map<SlotEntry, Long> map = new HashMap<>();
     private ClientWorld level;
     private long timestamp;
@@ -79,7 +79,7 @@ public class AutoBuy extends Module {
     private int limit;
     private int ticks;
     private int delay;
-    private final StringSetting rwTeamAuktsiona = new StringSetting("RW: команда аукциона", "ah");
+    private final StringSetting rwTeamAuktsiona = new StringSetting("RW: Auction Command", "ah");
     private boolean running;
     private SlotEntry slotEntry;
     private ItemStack stack = ItemStack.EMPTY;
@@ -91,7 +91,7 @@ public class AutoBuy extends Module {
     private volatile long cooldownUntil;
     private int duration = -1;
     private final Map<String, Long> longByKey = new HashMap<>();
-    private final BooleanSetting autoBay = new BooleanSetting("Авто-бай", false);
+    private final BooleanSetting autoBay = new BooleanSetting("Auto-Buy", false);
     private boolean dirty;
     private long intervalMs;
     private long durationMs;
@@ -668,7 +668,7 @@ public class AutoBuy extends Module {
 
     private boolean isContainerScreenValid(HandledScreen<?> containerScreen) {
         String otherText = this.findText(containerScreen.getTitle().getString());
-        return otherText.contains("подтверждение покупки") || otherText.contains("подозрительная цена");
+        return otherText.contains("purchase confirmation") || otherText.contains("suspicious price");
     }
 
     private void handleContainerMenu(ScreenHandler containerMenu, int index) {
@@ -722,7 +722,7 @@ public class AutoBuy extends Module {
                     if (this.ticks == chestMenu.syncId && this.delay == chestMenu.getRevision()) {
                         String otherText = AutoBuySortirovkaState.selectAbstractContainerMenu(chestMenu);
                         if (otherText != null && !otherText.equals(this.text)) {
-                            if (otherText.equals("сначала дорогие")) {
+                            if (otherText.equals("expensive first")) {
                                 boolean flag = AutoBuySortirovkaState.matchesAbstractContainerMenu(chestMenu);
                                 if (flag == this.total > 0) {
                                     boolean active = AutoBuySortirovkaState.isValidAbstractContainerMenu(chestMenu);
@@ -969,20 +969,20 @@ public class AutoBuy extends Module {
                 }
                 String curText = this.title;
                 if (curText != null && this.dirty && time - this.expiresAt <= 4000L) {
-                    if (nextText.contains("недостаточно") || nextText.contains("не хватает")) {
+                    if (nextText.contains("not enough") || nextText.contains("not enough")) {
                         this.title = null;
                         this.handleText("Недостаточно средств · " + curText);
-                    } else if (nextText.contains("уже купили")
-                        || nextText.contains("уже куплен")
-                        || nextText.contains("куплен другим")
+                    } else if (nextText.contains("already bought")
+                        || nextText.contains("already bought")
+                        || nextText.contains("bought by another")
                         || "Аукцион » Этот предмет уже был продан".equals(otherText.strip())) {
                         this.title = null;
-                    } else if (nextText.contains("вы купили") || nextText.contains("вы успешно купили") || nextText.contains("вы приобрели")) {
+                    } else if (nextText.contains("you bought") || nextText.contains("you successfully bought") || nextText.contains("you purchased")) {
                         this.title = null;
                         this.handleText("Покупка · " + curText);
                     }
                 }
-                if (this.label != null && (nextText.contains("недостаточно") || nextText.contains("не хватает"))) {
+                if (this.label != null && (nextText.contains("not enough") || nextText.contains("not enough"))) {
                     this.longTable.put(this.label, time + 30000L);
                     this.label = null;
                 }
@@ -1192,7 +1192,7 @@ public class AutoBuy extends Module {
     private void handleText(String otherText, int index, long time, long otherTime) {
         if (this.autoBuyChatIdState.isValid() || this.autoBuyChatIdStateValue.isValid()) {
             this.expiresAt = otherTime;
-            this.title = this.loadText() + " · " + otherText + " × " + index + " · " + formatText(time) + " монет";
+            this.title = this.loadText() + " · " + otherText + " × " + index + " · " + formatText(time) + " coins";
         }
     }
 
@@ -1313,7 +1313,7 @@ public class AutoBuy extends Module {
                 if (itemLore != null) {
                     for (Text otherText : itemLore.lines()) {
                         String nextText = stripColors(otherText.getString()).trim();
-                        if (nextText.toLowerCase(Locale.ROOT).startsWith("продавец:")) {
+                        if (nextText.toLowerCase(Locale.ROOT).startsWith("Seller:")) {
                             break;
                         }
                         if (!nextText.isBlank()) {

@@ -21,7 +21,7 @@ import realclient.module.api.setting.impl.BooleanSetting;
 public class NoPush extends Module {
 
    public final MultiBooleanSetting modes = new MultiBooleanSetting("Игнорировать",
-      new BooleanSetting("Игроков", true),
+      new BooleanSetting("Players", true),
       new BooleanSetting("Воду", false),
       new BooleanSetting("Блоки", true),
       new BooleanSetting("Удочку", true)
@@ -58,7 +58,7 @@ public class NoPush extends Module {
    }
 
    public boolean shouldIgnorePlayers() {
-      return modes.get("Игроков");
+      return modes.get("Players");
    }
 
    public boolean shouldIgnoreWater() {

@@ -88,8 +88,8 @@ public final class GhostHit extends Module {
 
     private final SliderSetting timeLife = new SliderSetting("Время жизни", 1450.0, 300.0, 4000.0, 10.0);
     private final SliderSetting riseHeight = new SliderSetting("Высота подъёма", 1.85, 0.0, 5.0, 0.05);
-    private final SliderSetting opacity = new SliderSetting("Прозрачность", 0.55, 0.05, 1.0, 0.01);
-    private final SliderSetting glow = new SliderSetting("Свечение", 1.0, 0.0, 2.0, 0.05);
+    private final SliderSetting opacity = new SliderSetting("Opacity", 0.55, 0.05, 1.0, 0.01);
+    private final SliderSetting glow = new SliderSetting("Glow", 1.0, 0.0, 2.0, 0.05);
     private final SliderSetting glowSize = (SliderSetting) new SliderSetting("Размер свечения", 1.15, 0.4, 2.5, 0.05)
             .hidden(() -> glow.get().floatValue() <= 0.0F);
     private final BooleanSetting glowEdges = new BooleanSetting("Свечение по краям", true);
@@ -99,11 +99,11 @@ public final class GhostHit extends Module {
     private final SliderSetting sparkCount = (SliderSetting) new SliderSetting("Кол-во искр", 14.0, 2.0, 40.0, 1.0)
             .hidden(() -> !sparks.get());
     private final SliderSetting maxGhosts = new SliderSetting("Макс. призраков", 7.0, 1.0, 20.0, 1.0);
-    private final BooleanSetting totem = new BooleanSetting("Тотем", true);
+    private final BooleanSetting totem = new BooleanSetting("Totem", true);
     private final BooleanSetting rainbowGlow = new BooleanSetting("Радужное свечение", false);
     private final BooleanSetting themeColor = (BooleanSetting) new BooleanSetting("Цвет темы", true)
             .hidden(() -> rainbowGlow.get());
-    private final ModeSetting colorPreset = (ModeSetting) new ModeSetting("Цвет", "Theme",
+    private final ModeSetting colorPreset = (ModeSetting) new ModeSetting("Color", "Theme",
             "Theme", "Purple", "Red", "Green", "Blue", "Gold", "Cyan")
             .hidden(() -> rainbowGlow.get() || themeColor.get());
 

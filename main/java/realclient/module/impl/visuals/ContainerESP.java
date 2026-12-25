@@ -45,12 +45,12 @@ public class ContainerESP extends Module {
 
     private static final int SCAN_RADIUS = 8;
 
-    private final BooleanSetting chests = new BooleanSetting("Сундуки", true);
+    private final BooleanSetting chests = new BooleanSetting("Chests", true);
     private final BooleanSetting enderChests = new BooleanSetting("Эндер-сундуки", true);
     private final BooleanSetting barrels = new BooleanSetting("Бочки", true);
     private final BooleanSetting shulkers = new BooleanSetting("Шалкеры", true);
     private final BooleanSetting spawners = new BooleanSetting("Спавнеры", true);
-    private final BooleanSetting minecarts = new BooleanSetting("Вагонетки", true);
+    private final BooleanSetting minecarts = new BooleanSetting("Minecarts", true);
     private final BooleanSetting hoppers = new BooleanSetting("Воронки и печки", false);
     private final realclient.module.api.setting.impl.MultiBooleanSetting types = new realclient.module.api.setting.impl.MultiBooleanSetting(
             "Что подсвечивать", chests, enderChests, barrels, shulkers, spawners, minecarts, hoppers);

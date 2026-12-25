@@ -31,7 +31,7 @@ public final class AutoArmor extends Module {
 
     public static AutoArmor INSTANCE;
 
-    private final SliderSetting delay = new SliderSetting("Задержка", 25.0, 1.0, 1000.0, 1.0);
+    private final SliderSetting delay = new SliderSetting("Delay", 25.0, 1.0, 1000.0, 1.0);
     private long lastEquipTime = 0L;
 
     public AutoArmor() {

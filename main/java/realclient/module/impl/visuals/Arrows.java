@@ -40,23 +40,23 @@ public class Arrows extends Module {
 
    private final MultiBooleanSetting rendering = new MultiBooleanSetting(
          "Отображать",
-         new BooleanSetting("Игроков", true),
-         new BooleanSetting("Друзей", true),
+         new BooleanSetting("Players", true),
+         new BooleanSetting("Friends", true),
          new BooleanSetting("Голых", false),
-         new BooleanSetting("Предметы", false));
-   /** "Свой": the colour pickers below; "Тема": the client colour for every arrow (follows the GUI theme). */
+         new BooleanSetting("Items", false));
+   /** "Custom": the colour pickers below; "Theme": the client colour for every arrow (follows the GUI theme). */
    private final realclient.module.api.setting.impl.ModeSetting colorMode =
-         new realclient.module.api.setting.impl.ModeSetting("Режим цвета", "Свой", "Свой", "Тема");
+         new realclient.module.api.setting.impl.ModeSetting("Color Mode", "Custom", "Custom", "Theme");
    private final HueSetting playerColor = new HueSetting("Цвет игроков", 0.0F, 0.0F, 1.0F)
-         .hidden(() -> colorMode.is("Тема") || !(rendering.get("Игроков") || rendering.get("Голых")));
+         .hidden(() -> colorMode.is("Theme") || !(rendering.get("Players") || rendering.get("Голых")));
    private final HueSetting friendColor = new HueSetting("Цвет друзей", 35.333F, 1.0F, 1.0F)
-         .hidden(() -> colorMode.is("Тема") || !rendering.get("Друзей"));
+         .hidden(() -> colorMode.is("Theme") || !rendering.get("Friends"));
    private final HueSetting itemColor = new HueSetting("Цвет предметов", 0.0F, 1.0F, 1.0F)
-         .hidden(() -> colorMode.is("Тема") || !rendering.get("Предметы"));
+         .hidden(() -> colorMode.is("Theme") || !rendering.get("Items"));
    private final BooleanSetting onlyIfNotVisible = new BooleanSetting("Показывать только если не видишь", false).description("Не будет показывать стрелку, если в зоне камеры есть игрок");
    private final SliderSetting radius = new SliderSetting("Радиус", 40.0, 30.0, 80.0, 5.0);
-   private final SliderSetting size = new SliderSetting("Размер", 16.0, 8.0, 34.0, 1.0);
-   private final BooleanSetting glow = new BooleanSetting("Свечение", true);
+   private final SliderSetting size = new SliderSetting("Size", 16.0, 8.0, 34.0, 1.0);
+   private final BooleanSetting glow = new BooleanSetting("Glow", true);
    private final BooleanSetting distanceFade = new BooleanSetting("Прозрачность по дистанции", true);
    private final BooleanSetting showDistance = new BooleanSetting("Показывать дистанцию", false);
 
@@ -115,7 +115,7 @@ public class Arrows extends Module {
          float y = centerY + ringRadius * (float) Math.sin(angleRadians);
 
          HueSetting colorSetting = determineEntityColor(entity);
-         int baseColor = colorMode.is("Тема")
+         int baseColor = colorMode.is("Theme")
                ? realclient.renderengine.render.Renderer2D.ColorUtil.getClientColor() : colorSetting.getRGB();
          float distance = mc.player.distanceTo(entity);
          int alpha = applySelectedAlpha(computeAlpha(distance), colorSetting);
@@ -180,16 +180,16 @@ public class Arrows extends Module {
       boolean isFriend = FriendStorage.isFriend(player.getNameForScoreboard());
       boolean isNaked = player.getArmor() == 0;
       if (isFriend) {
-         return rendering.get("Друзей");
+         return rendering.get("Friends");
       }
       if (isNaked) {
          return rendering.get("Голых");
       }
-      return rendering.get("Игроков");
+      return rendering.get("Players");
    }
 
    private boolean isItemTarget(Entity entity) {
-      return entity instanceof ItemEntity && rendering.get("Предметы");
+      return entity instanceof ItemEntity && rendering.get("Items");
    }
 
    private boolean isEntityVisible(Entity entity) {

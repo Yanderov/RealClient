@@ -17,7 +17,7 @@ import realclient.module.api.setting.impl.MultiBooleanSetting;
 @Environment(EnvType.CLIENT)
 public class NoRender extends Module {
 
-   public static final MultiBooleanSetting elements = new MultiBooleanSetting("Элементы",
+   public static final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
            new BooleanSetting("Огонь на экране", true),
            new BooleanSetting("Лава на экране", false),
            new BooleanSetting("Вода на экране", false),
@@ -37,7 +37,7 @@ public class NoRender extends Module {
            new BooleanSetting("Сердца визера", false),
            new BooleanSetting("Плохие сердца", false),
            new BooleanSetting("Дождь", true),
-           new BooleanSetting("Облака", false),
+           new BooleanSetting("Clouds", false),
            new BooleanSetting("Блок-сущности", false),
            new BooleanSetting("Тени", false),
            new BooleanSetting("Частицы", false),

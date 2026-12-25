@@ -38,7 +38,7 @@ public class AutoDuel extends Module {
     public Set f_dMsiJs7e20;
     public BooleanSetting f_nmjG8IcM3I;
     public Bp0455 f_I5OfP0XcdL;
-    public ModeSetting f_eDLP3y4bLF = new ModeSetting("Режим", "Шары", "Шары", "Щит", "Шипы", "Незеритка", "Тотемы", "Лук", "Классик", "Читерский рай", "Нодебафф");
+    public ModeSetting f_eDLP3y4bLF = new ModeSetting("Mode", "Шары", "Шары", "Shield", "Шипы", "Незеритка", "Тотемы", "Лук", "Классик", "Читерский рай", "Нодебафф");
     public String f_p6w7rwyGbC;
     public int f_HxdeU2Wnb1;
     public Bp0455 f_zQYn5R8dCp;
@@ -315,7 +315,7 @@ public class AutoDuel extends Module {
     }
 
     public int D() {
-        if (this.f_eDLP3y4bLF.is("Щит")) {
+        if (this.f_eDLP3y4bLF.is("Shield")) {
             return 0;
         } else if (this.f_eDLP3y4bLF.is("Шипы") || this.f_eDLP3y4bLF.is("Шипы 3")) {
             return 1;

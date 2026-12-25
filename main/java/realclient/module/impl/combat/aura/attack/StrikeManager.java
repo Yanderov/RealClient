@@ -143,7 +143,7 @@ public class StrikeManager implements IMinecraft {
         boolean effectiveSprint = sprint && !wallSprintBypass && resetSprintForAttack;
         boolean canAttackNow = canAttack(config, 0);
         AttackAura resetOwner = AttackAura.getInstance();
-        if (raytrace && canAttackNow && effectiveSprint && resetOwner != null && !resetOwner.sprintReset.is("Легитный")) {
+        if (raytrace && canAttackNow && effectiveSprint && resetOwner != null && !resetOwner.sprintReset.is("Legit")) {
             if (resetOwner.sprintReset.is("Пакетный") && mc.getNetworkHandler() != null) {
                 // dimasik: drop sprint with a packet right before the hit, the client re-sprints by itself next tick
                 mc.player.setSprinting(false);

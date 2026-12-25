@@ -61,7 +61,7 @@ public final class UseTracker extends Module {
 
     private final MultiBooleanSetting tracked = new MultiBooleanSetting("Отслеживать использования",
             new BooleanSetting("Тотема", true),
-            new BooleanSetting("Зелья", true),
+            new BooleanSetting("Potions", true),
             new BooleanSetting("Предмета", true));
     private final BooleanSetting otslezhivatSnesennyeTotemy = new BooleanSetting("Отслеживать снесенные тотемы", true);
     private final List<TrackedEffectBatch> predictedEffects = new ArrayList<>();
@@ -78,7 +78,7 @@ public final class UseTracker extends Module {
 
     public static void onPotionParticles(int color, BlockPos position) {
         UseTracker module = instance;
-        if (module != null && module.enable && module.tracked.get("Зелья")) {
+        if (module != null && module.enable && module.tracked.get("Potions")) {
             module.handlePotionParticles(color, position);
         }
     }
@@ -86,7 +86,7 @@ public final class UseTracker extends Module {
     /** Snapshot consumed by NameTag; rendering deliberately stays inside that module. */
     public static List<TrackedPotionEffect> getTrackedPotionEffects(int entityId) {
         UseTracker module = instance;
-        if (module == null || !module.enable || !module.tracked.get("Зелья")) return List.of();
+        if (module == null || !module.enable || !module.tracked.get("Potions")) return List.of();
 
         List<StatusEffectInstance> effects = module.remainingEffectsFor(entityId);
         if (effects.isEmpty()) return List.of();
@@ -454,14 +454,14 @@ public final class UseTracker extends Module {
         CustomModelDataComponent data = stack.get(DataComponentTypes.CUSTOM_MODEL_DATA);
         int id = data == null || data.floats().isEmpty() ? 0 : data.floats().getFirst().intValue();
         return switch (id) {
-            case 1 -> "Талисман Мрака";
+            case 1 -> "Gloom Talisman";
             case 2 -> "Талисман Вихря";
-            case 3 -> "Талисман Демона";
-            case 4 -> "Талисман Раздора";
-            case 5 -> "Талисман Ярости";
-            case 6 -> "Талисман Крушителя";
-            case 7 -> "Талисман Карателя";
-            case 8 -> "Талисман Тирана";
+            case 3 -> "Demon Talisman";
+            case 4 -> "Discord Talisman";
+            case 5 -> "Fury Talisman";
+            case 6 -> "Crusher Talisman";
+            case 7 -> "Punisher Talisman";
+            case 8 -> "Tyrant Talisman";
             default -> "Тотем бессмертия";
         };
     }

@@ -50,7 +50,7 @@ import realclient.module.impl.combat.ElytraTarget;
 
 /**
  * Dimasik AttackAura ported to RealClient (Yarn). Only three rotation modes are kept:
- * "Плавная", "Снапы", "Нейро" (source names). All other source modes
+ * "Smooth", "Snap", "Neuro" (source names). All other source modes
  * (Фантайм, AresMine, SpookyTime, Fov, FuntimeNew, Shard) are dropped.
  */
 public class AttackAura extends AuraModule {
@@ -59,72 +59,72 @@ public class AttackAura extends AuraModule {
 
     // ---- Dimasik settings (mapped 1:1 to RealClient aura wrappers) ----
     public final ModeSetting mode = register(new ModeSetting(
-            "Режим", "Режим ротации ауры.", "Matrix",
-            "Matrix", "Matrix", "ReallyWorld", "Neuro", "RW Neuro", "Smooth", "Плавная", "Снапы", "Нейро"));
+            "Mode", "Режим ротации ауры.", "Matrix",
+            "Matrix", "Matrix", "ReallyWorld", "Neuro", "RW Neuro", "Smooth", "Smooth", "Snap", "Neuro"));
     public final ModeSetting neiroStyle = register(new ModeSetting(
-            "Нейро: стиль", "Стиль нейро-ротации.", "Баланс",
-            "Легит", "Баланс", "Жёсткий"));
+            "Neuro: Style", "Стиль нейро-ротации.", "Balanced",
+            "Legit", "Balanced", "Hard"));
     public final BooleanSetting neiroRandomUdara = register(new BooleanSetting(
-            "Нейро: рандом удара", "Случайная задержка удара в нейро-режиме.", true));
+            "Neuro: Hit Random", "Случайная задержка удара в нейро-режиме.", true));
     public final BooleanSetting cherezWallsBeypes = register(new BooleanSetting(
-            "Через стены бэйпэс", "Бить сквозь стены: дистанция 5 внутри блоков.", false));
+            "Wall Bypass", "Бить сквозь стены: дистанция 5 внутри блоков.", false));
     public final NumberSetting distance = register(new NumberSetting(
-            "Дистанция", "Максимальная дистанция удара.", 3.0, 1.0, 5.0, 0.1));
+            "Distance", "Максимальная дистанция удара.", 3.0, 1.0, 5.0, 0.1));
     public final NumberSetting distancePeredAttakoi = register(new NumberSetting(
-            "Дистанция перед аттакой", "Дополнительная дистанция поиска цели перед ударом.", 1.5, 0.0, 5.0, 0.1));
+            "Pre-attack Distance", "Дополнительная дистанция поиска цели перед ударом.", 1.5, 0.0, 5.0, 0.1));
     public final NumberSetting tikiSnapov = register(new NumberSetting(
-            "Тики снапов", "Сколько тиков держать снап-ротацию.", 1.0, 1.0, 20.0, 1.0));
+            "Snap Ticks", "Сколько тиков держать снап-ротацию.", 1.0, 1.0, 20.0, 1.0));
     public final BooleanSetting rasshirennyeCrits = register(new BooleanSetting(
-            "Расширенные криты", "Расширенные криты при усталости копания.", true));
+            "Extended Crits", "Расширенные криты при усталости копания.", true));
     // Jar (NEWAttackAura) Snap/Legit/AimAssist settings, verbatim defaults.
     public final NumberSetting timeOnTick = register(new NumberSetting(
-            "Удержание Snap", "Время удержания цели после удара.", 50.0, 1.0, 300.0, 1.0));
+            "Snap Hold", "Время удержания цели после удара.", 50.0, 1.0, 300.0, 1.0));
     public final NumberSetting speedValue = register(new NumberSetting(
-            "Скорость Snap", "Скорость входа и возврата Snap.", 50.0, 15.0, 180.0, 1.0));
+            "Snap Speed", "Скорость входа и возврата Snap.", 50.0, 15.0, 180.0, 1.0));
     public final NumberSetting legitSpeed = register(new NumberSetting(
-            "Скорость Legit", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
+            "Legit Speed", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
     public final NumberSetting aimAssistSpeed = register(new NumberSetting(
-            "Скорость AimAssist", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
+            "AimAssist Speed", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
     public final NumberSetting aimAssistSmoothness = register(new NumberSetting(
-            "Плавность AimAssist", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
+            "AimAssist Smoothness", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
 
     private final MultiModeSetting settings = register(new MultiModeSetting(
-            "Настройки", "Проверки перед ударом.",
-            new String[]{"Только криты", "Только с пробелом", "Проверка на наводку", "Не бить через стены", "Не бить когда ешь", "Отжимать щит", "Синхронизация с тпс"},
-            "Только криты", "Проверка на наводку", "Не бить через стены", "Не бить когда ешь", "Отжимать щит", "Синхронизация с тпс"));
+            "Settings", "Проверки перед ударом.",
+            new String[]{"Only Crits", "Only With Jump", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"},
+            "Only Crits", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"));
     public final ModeSetting correction = register(new ModeSetting(
-            "Коррекция", "Коррекция движения.", "Фокус",
+            "Correction", "Коррекция движения.", "Фокус",
             "Фокус", "Полная", "Сфокусированная", "Свободная"));
     public final ModeSetting typeSortirovki = register(new ModeSetting(
-            "Тип сортировки", "Порядок выбора цели.", "Дистанция",
-            "Дистанция", "Здоровье", "Броня"));
+            "Sort Type", "Порядок выбора цели.", "Distance",
+            "Distance", "Health", "Armor"));
     public final MultiModeSetting targety = register(new MultiModeSetting(
-            "Таргеты", "Типы целей.",
-            new String[]{"Игроки", "Голые", "Друзья", "Мобы"},
-            "Игроки", "Голые", "Мобы"));
+            "Targets", "Типы целей.",
+            new String[]{"Players", "Naked", "Friends", "Mobs"},
+            "Players", "Naked", "Mobs"));
     public final BooleanSetting rotationOtKlienta = register(new BooleanSetting(
-            "Ротация от клиента", "Серверная ротация только в dev-окружении.", false));
+            "Client Rotation", "Серверная ротация только в dev-окружении.", false));
 
     // ---- compat fields referenced by StrikeManager/CritEngine/AutoMaceController ----
-    @Deprecated public final BooleanSetting noHitInGuis = new BooleanSetting("Не бить в гуишках", "Пропущено.", false);
-    @Deprecated public final BooleanSetting onlyWeapon = new BooleanSetting("Только с оружием", "Пропущено.", false);
-    @Deprecated public final ModeSetting sprintReset = new ModeSetting("Сброс спринта", "Пропущено.", "Легитный", "Легитный", "Пакетный", "Нет");
-    @Deprecated public final BooleanSetting autoMace = new BooleanSetting("AutoMace", "Пропущено.", false);
-    @Deprecated public final NumberSetting autoMaceHeight = new NumberSetting("Высота AutoMace", "Пропущено.", 1.0, 0.5, 6.0, 0.1);
-    @Deprecated public final BooleanSetting critBlockBehindWalls = new BooleanSetting("Не бить за стеной", "Пропущено.", true);
-    @Deprecated public final BooleanSetting critBlockUsingItem = new BooleanSetting("Не бить при использовании предмета", "Пропущено.", true);
-    @Deprecated public final BooleanSetting critBlockContainers = new BooleanSetting("Не бить в контейнерах", "Пропущено.", true);
-    @Deprecated public final BooleanSetting critBreakShield = new BooleanSetting("Пробитие щита", "Пропущено.", true);
-    @Deprecated public final BooleanSetting critMaceHelper = new BooleanSetting("Mace Helper", "Пропущено.", false);
-    @Deprecated public final BooleanSetting critAutoMace = new BooleanSetting("AutoMace", "Пропущено.", false);
-    @Deprecated public final BooleanSetting critMaceDamageBoost = new BooleanSetting("Усиление булавы", "Пропущено.", true);
-    @Deprecated public final BooleanSetting critAdaptiveHits = new BooleanSetting("Адаптивные удары", "Пропущено.", true);
-    @Deprecated public final BooleanSetting critSmartSprint = new BooleanSetting("Умный спринт", "Пропущено.", false);
-    @Deprecated public final BooleanSetting critOnlyCriticals = new BooleanSetting("Только критические удары", "Пропущено.", true);
-    @Deprecated public final NumberSetting critAttackRange = new NumberSetting("Дистанция атаки", "Пропущено.", 3.0, 0.1, 6.0, 0.1);
-    @Deprecated public final NumberSetting critExtraRange = new NumberSetting("Дополнительная дистанция", "Пропущено.", 0.5, 0.1, 3.0, 0.1);
-    @Deprecated public final ModeSetting critTargetPriority = new ModeSetting("Приоритет", "Пропущено.", "Aim", "Aim", "Distance", "Health");
-    @Deprecated public final MultiModeSetting critTargetType = new MultiModeSetting("Цели", "Пропущено.", new String[]{"Players", "Friends", "Mobs", "Animals", "Naked Players"}, "Players", "Naked Players");
+    @Deprecated public final BooleanSetting noHitInGuis = new BooleanSetting("No Hit In GUIs", "Skipped.", false);
+    @Deprecated public final BooleanSetting onlyWeapon = new BooleanSetting("Only With Weapon", "Skipped.", false);
+    @Deprecated public final ModeSetting sprintReset = new ModeSetting("Sprint Reset", "Skipped.", "Legit", "Legit", "Пакетный", "None");
+    @Deprecated public final BooleanSetting autoMace = new BooleanSetting("AutoMace", "Skipped.", false);
+    @Deprecated public final NumberSetting autoMaceHeight = new NumberSetting("AutoMace Height", "Skipped.", 1.0, 0.5, 6.0, 0.1);
+    @Deprecated public final BooleanSetting critBlockBehindWalls = new BooleanSetting("No Hit Behind Wall", "Skipped.", true);
+    @Deprecated public final BooleanSetting critBlockUsingItem = new BooleanSetting("No Hit While Using Item", "Skipped.", true);
+    @Deprecated public final BooleanSetting critBlockContainers = new BooleanSetting("No Hit In Containers", "Skipped.", true);
+    @Deprecated public final BooleanSetting critBreakShield = new BooleanSetting("Shield Break", "Skipped.", true);
+    @Deprecated public final BooleanSetting critMaceHelper = new BooleanSetting("Mace Helper", "Skipped.", false);
+    @Deprecated public final BooleanSetting critAutoMace = new BooleanSetting("AutoMace", "Skipped.", false);
+    @Deprecated public final BooleanSetting critMaceDamageBoost = new BooleanSetting("Mace Damage Boost", "Skipped.", true);
+    @Deprecated public final BooleanSetting critAdaptiveHits = new BooleanSetting("Adaptive Hits", "Skipped.", true);
+    @Deprecated public final BooleanSetting critSmartSprint = new BooleanSetting("Smart Sprint", "Skipped.", false);
+    @Deprecated public final BooleanSetting critOnlyCriticals = new BooleanSetting("Only Criticals", "Skipped.", true);
+    @Deprecated public final NumberSetting critAttackRange = new NumberSetting("Attack Distance", "Skipped.", 3.0, 0.1, 6.0, 0.1);
+    @Deprecated public final NumberSetting critExtraRange = new NumberSetting("Extra Distance", "Skipped.", 0.5, 0.1, 3.0, 0.1);
+    @Deprecated public final ModeSetting critTargetPriority = new ModeSetting("Priority", "Skipped.", "Aim", "Aim", "Distance", "Health");
+    @Deprecated public final MultiModeSetting critTargetType = new MultiModeSetting("Targets", "Skipped.", new String[]{"Players", "Friends", "Mobs", "Animals", "Naked Players"}, "Players", "Naked Players");
 
     private final StrikerConstructor attackPerpetrator = new StrikerConstructor();
     private final MultiPoint pointFinder = new MultiPoint();
@@ -153,9 +153,9 @@ public class AttackAura extends AuraModule {
     public AttackAura() {
         super("Aura", "Автоматически атакует ближайшие цели.", Category.COMBAT);
         this.displayName = "Aura";
-        neiroStyle.visibleWhen(() -> mode.is("Нейро"));
-        neiroRandomUdara.visibleWhen(() -> mode.is("Нейро"));
-        tikiSnapov.visibleWhen(() -> mode.is("Снапы"));
+        neiroStyle.visibleWhen(() -> mode.is("Neuro"));
+        neiroRandomUdara.visibleWhen(() -> mode.is("Neuro"));
+        tikiSnapov.visibleWhen(() -> mode.is("Snap"));
         rotationOtKlienta.visibleWhen(() -> FabricLoader.getInstance().isDevelopmentEnvironment());
         instance = this;
     }
@@ -173,10 +173,10 @@ public class AttackAura extends AuraModule {
         super.load(object);
         String cur = mode.getValue();
         if (cur != null && ("Matrix".equals(cur) || "RW Neuro".equals(cur) || "Smooth".equals(cur)
-                || "Легит".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
+                || "Legit".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
                 || "SpookyTime".equals(cur) || "SPAngle".equals(cur) || "RW bypass".equals(cur)
                 || "Фантайм".equals(cur) || "AresMine".equals(cur) || "Fov".equals(cur))) {
-            setMode(mode, "Плавная");
+            setMode(mode, "Smooth");
         }
     }
 
@@ -289,7 +289,7 @@ public class AttackAura extends AuraModule {
     private void readExtendedCrits(MinecraftClient client) {
         if (target == null || client.player == null || client.world == null) return;
         if (!isEntityValidForAttack(target)) return;
-        if (settings.isSelected("Отжимать щит")
+        if (settings.isSelected("Unpress Shield")
                 && client.player.getOffHandStack().isOf(Items.SHIELD)
                 && client.player.getActiveHand() == Hand.OFF_HAND) {
             client.options.useKey.setPressed(false);
@@ -308,7 +308,7 @@ public class AttackAura extends AuraModule {
         if (!isCritPath()) {
             attackPerpetrator.onPacket(event);
         }
-        if (!settings.isSelected("Синхронизация с тпс") || !event.isReceive()
+        if (!settings.isSelected("TPS Sync") || !event.isReceive()
                 || !(event.getPacket() instanceof WorldTimeUpdateS2CPacket)) {
             return;
         }
@@ -392,7 +392,7 @@ public class AttackAura extends AuraModule {
                 }
                 return;
             }
-            if (mode.is("Нейро")) {
+            if (mode.is("Neuro")) {
                 NeuroAngle.tickModel();
             }
             LivingEntity previous = target;
@@ -402,7 +402,7 @@ public class AttackAura extends AuraModule {
                 ticks = 0;
             }
             boolean snapActive = false;
-            if (mode.is("Снапы")) {
+            if (mode.is("Snap")) {
                 if (target != null && isEntityValidForAttack(target)) {
                     limit = tikiSnapov.getInt();
                 }
@@ -412,7 +412,7 @@ public class AttackAura extends AuraModule {
                 }
             }
             if (target != null) {
-                if (!mode.is("Снапы") || snapActive) {
+                if (!mode.is("Snap") || snapActive) {
                     rotateToTarget(getConfig());
                 }
                 lastTarget = target;
@@ -487,7 +487,7 @@ public class AttackAura extends AuraModule {
         if (cherezWallsBeypes.getValue()) {
             return true;
         }
-        return !settings.isSelected("Не бить через стены");
+        return !settings.isSelected("No Hit Through Walls");
     }
 
     public StrikerConstructor.NEWAttackPerpetratorConfigurable getConfig() {
@@ -496,7 +496,7 @@ public class AttackAura extends AuraModule {
             Box fallbackBox = client.player != null ? client.player.getBoundingBox() : new Box(0, 0, 0, 0, 0, 0);
             return new StrikerConstructor.NEWAttackPerpetratorConfigurable(
                     client.player, MathAngle.cameraAngle(), attackDistance(), attackOptions(), mode, fallbackBox,
-                    settings.isSelected("Только криты"), settings.isSelected("Синхронизация с тпс"), false, false);
+                    settings.isSelected("Only Crits"), settings.isSelected("TPS Sync"), false, false);
         }
         float aimDistance = attackDistance();
         var point = pointFinder.computeVector(target, aimDistance, AngleConnection.INSTANCE.getRotation(),
@@ -525,7 +525,7 @@ public class AttackAura extends AuraModule {
         Angle angle = MathAngle.fromVec3d(computedPoint.subtract(client.player.getEyePos()));
         return new StrikerConstructor.NEWAttackPerpetratorConfigurable(
                 target, angle, aimDistance, attackOptions(), mode, box,
-                settings.isSelected("Только криты"), settings.isSelected("Синхронизация с тпс"), false, false);
+                settings.isSelected("Only Crits"), settings.isSelected("TPS Sync"), false, false);
     }
 
     public AngleConfig getRotationConfig() {
@@ -543,7 +543,7 @@ public class AttackAura extends AuraModule {
         ElytraTarget elytraTarget = ElytraTarget.getInstance();
         if (client.player != null && client.player.isGliding()
                 && elytraTarget != null && elytraTarget.enable
-                && !mode.is("Нейро") && !mode.is("Снапы")) {
+                && !mode.is("Neuro") && !mode.is("Snap")) {
             return new realclient.module.impl.combat.aura.impl.LinearConstructor();
         }
         if (mode.is("Matrix")) {
@@ -552,16 +552,16 @@ public class AttackAura extends AuraModule {
         if (mode.is("ReallyWorld")) {
             return reallyWorldAngle;
         }
-        if (mode.is("Neuro") || mode.is("Нейро")) {
+        if (mode.is("Neuro") || mode.is("Neuro")) {
             return neuroAngle;
         }
         if (mode.is("RW Neuro")) {
             return rwNeuroAngle;
         }
-        if (mode.is("Снапы")) {
+        if (mode.is("Snap")) {
             return snapAngle;
         }
-        // "Smooth" / "Плавная"
+        // "Smooth" / "Smooth"
         return smoothAngle;
     }
 
@@ -570,10 +570,10 @@ public class AttackAura extends AuraModule {
     }
 
     private NeuroAngle.Post.ColorSpec resolveColorSpec() {
-        if (neiroStyle.is("Легит")) {
+        if (neiroStyle.is("Legit")) {
             return NeuroAngle.Post.COLOR_SPEC;
         }
-        return neiroStyle.is("Жёсткий")
+        return neiroStyle.is("Hard")
                 ? NeuroAngle.Post.COLOR_SPEC_STATE
                 : NeuroAngle.Post.COLOR_SPEC_VALUE;
     }
@@ -620,16 +620,16 @@ public class AttackAura extends AuraModule {
     private boolean isTypeAllowed(LivingEntity entity) {
         if (entity instanceof PlayerEntity player) {
             if (FriendUtils.isFriend(player)) {
-                return targety.isSelected("Друзья");
+                return targety.isSelected("Friends");
             }
             boolean naked = player.getArmor() == 0;
             if (naked) {
-                return targety.isSelected("Голые");
+                return targety.isSelected("Naked");
             }
-            return targety.isSelected("Игроки");
+            return targety.isSelected("Players");
         }
         if (entity instanceof MobEntity) {
-            return targety.isSelected("Мобы");
+            return targety.isSelected("Mobs");
         }
         return false;
     }
@@ -638,10 +638,10 @@ public class AttackAura extends AuraModule {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return 0.0;
         String sort = typeSortirovki.getValue();
-        if ("Здоровье".equals(sort)) {
+        if ("Health".equals(sort)) {
             return entity.getHealth() + entity.getAbsorptionAmount();
         }
-        if ("Броня".equals(sort)) {
+        if ("Armor".equals(sort)) {
             try {
                 return entity.getArmor();
             } catch (Throwable ignored) {
@@ -658,19 +658,19 @@ public class AttackAura extends AuraModule {
         boolean rangeOk = client.player.distanceTo(entity) <= createValue();
         boolean cooldownOk = client.player.getAttackCooldownProgress(0.0F) > 0.92F;
         boolean rayOk = true;
-        if (settings.isSelected("Проверка на наводку")) {
+        if (settings.isSelected("Aim Check")) {
             rayOk = RaycastAngle.rayTrace(createValue(), entity.getBoundingBox());
         }
         boolean wallOk = true;
-        if (settings.isSelected("Не бить через стены") && !cherezWallsBeypes.getValue()) {
+        if (settings.isSelected("No Hit Through Walls") && !cherezWallsBeypes.getValue()) {
             wallOk = hasLineOfSight(client, entity);
         }
-        boolean eatOk = !settings.isSelected("Не бить когда ешь") || !client.player.isUsingItem()
-                || (settings.isSelected("Отжимать щит") && client.player.getActiveHand() == Hand.OFF_HAND
+        boolean eatOk = !settings.isSelected("No Hit While Eating") || !client.player.isUsingItem()
+                || (settings.isSelected("Unpress Shield") && client.player.getActiveHand() == Hand.OFF_HAND
                 && client.player.getOffHandStack().isOf(Items.SHIELD));
         boolean critOk = couldCrit(client, entity);
         int jumpDelay = 0;
-        if (settings.isSelected("Только криты") && rasshirennyeCrits.getValue()) {
+        if (settings.isSelected("Only Crits") && rasshirennyeCrits.getValue()) {
             double frac = Math.abs((int) client.player.getY() - client.player.getY());
             if (frac == 0.43152384527073195) {
                 jumpDelay = 2;
@@ -683,13 +683,13 @@ public class AttackAura extends AuraModule {
     }
 
     private boolean couldCrit(MinecraftClient client, LivingEntity entity) {
-        if (!settings.isSelected("Только криты")) {
+        if (!settings.isSelected("Only Crits")) {
             return true;
         }
         var player = client.player;
         boolean falling = !player.isOnGround() && player.fallDistance > 0.0;
         boolean spaceCrit = false;
-        if (settings.isSelected("Только с пробелом")) {
+        if (settings.isSelected("Only With Jump")) {
             spaceCrit = player.isOnGround() && !client.options.jumpKey.isPressed();
         }
         boolean waterOrClimbOrFly = player.isTouchingWater() || player.isSwimming()
@@ -724,7 +724,7 @@ public class AttackAura extends AuraModule {
         if (!isEntityValidForAttack(target)) {
             return;
         }
-        if (settings.isSelected("Отжимать щит")
+        if (settings.isSelected("Unpress Shield")
                 && client.player.getOffHandStack().isOf(Items.SHIELD)
                 && client.player.getActiveHand() == Hand.OFF_HAND) {
             if (client.player.getAttackCooldownProgress(0.0F) > 0.92F) {
@@ -735,14 +735,14 @@ public class AttackAura extends AuraModule {
         if (timing.jumpDelay() > 0) {
             count = timing.jumpDelay();
         }
-        if (mode.is("Нейро") && neiroRandomUdara.getValue()) {
+        if (mode.is("Neuro") && neiroRandomUdara.getValue()) {
             if (timing.ready()) {
                 if (!ready) {
                     double v = ThreadLocalRandom.current().nextDouble();
                     ticks = v < 0.35 ? 0 : (v < 0.78 ? 1 : (v < 0.95 ? 2 : 3));
                     ready = true;
                 }
-                boolean critHard = settings.isSelected("Только криты")
+                boolean critHard = settings.isSelected("Only Crits")
                         && !client.player.isOnGround()
                         && client.player.fallDistance > 0.0
                         && client.player.getVelocity().y < -0.3;
@@ -776,8 +776,8 @@ public class AttackAura extends AuraModule {
 
     private Set<String> attackOptions() {
         Set<String> selected = new LinkedHashSet<>();
-        if (settings.isSelected("Отжимать щит")) selected.add("Release Shield");
-        if (settings.isSelected("Не бить когда ешь")) selected.add("Pause While Using");
+        if (settings.isSelected("Unpress Shield")) selected.add("Release Shield");
+        if (settings.isSelected("No Hit While Eating")) selected.add("Pause While Using");
         if (wallsIgnored()) selected.add("Ignore Walls");
         return selected;
     }
@@ -1013,7 +1013,7 @@ public class AttackAura extends AuraModule {
     }
 
     public BooleanSetting getOnlyCrits() {
-        return new BooleanSetting("Только криты", "compat", settings.isSelected("Только криты"));
+        return new BooleanSetting("Only Crits", "compat", settings.isSelected("Only Crits"));
     }
 
     public BooleanSetting getOnlyCriticals() {
@@ -1021,7 +1021,7 @@ public class AttackAura extends AuraModule {
     }
 
     public BooleanSetting getSmartCriticals() {
-        return new BooleanSetting("Умные криты", "compat", false);
+        return new BooleanSetting("Smart Crits", "compat", false);
     }
 
     public BooleanSetting getSmartCrits() {
@@ -1123,7 +1123,7 @@ public class AttackAura extends AuraModule {
     }
 
     public boolean isSyncWithTpsEnabled() {
-        return settings.isSelected("Синхронизация с тпс");
+        return settings.isSelected("TPS Sync");
     }
 
     public boolean isAutoMaceActionPending() {

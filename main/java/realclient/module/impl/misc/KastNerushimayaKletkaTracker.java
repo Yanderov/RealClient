@@ -311,9 +311,9 @@ public final class KastNerushimayaKletkaTracker {
         resolveSlotEntry("[★] Отмычка к Сферам", Items.TRIPWIRE_HOOK, resolveDescriptionEntry("С Сферами")),
         resolveSlotEntry("[★] Божье касание", Items.GOLDEN_PICKAXE, resolveDescriptionEntry("Может добыть спавнер")),
         resolveSlotEntry("[★] Мощный удар", Items.GOLDEN_PICKAXE, resolveDescriptionEntry("Может разрушить бедрок")),
-        resolveSlotEntry("Обычный мист", Items.CAMPFIRE, resolveDescriptionEntry("Уровень лута: Обычный")),
-        resolveSlotEntry("Богатый мист", Items.CAMPFIRE, resolveDescriptionEntry("Уровень лута: Богатый")),
-        resolveSlotEntry("Легендарный мист", Items.SOUL_CAMPFIRE, resolveDescriptionEntry("Уровень лута: Легендарный")),
+        resolveSlotEntry("Common Mist", Items.CAMPFIRE, resolveDescriptionEntry("Уровень лута: Обычный")),
+        resolveSlotEntry("Rich Mist", Items.CAMPFIRE, resolveDescriptionEntry("Уровень лута: Богатый")),
+        resolveSlotEntry("Legendary Mist", Items.SOUL_CAMPFIRE, resolveDescriptionEntry("Уровень лута: Легендарный")),
         resolveSlotEntry("[★] Неизбежный скин", Items.PAPER, resolveDescriptionEntry("получаете Неизбежный скин")),
         resolveSlotEntry("[★] Драконий скин", Items.PAPER, resolveDescriptionEntry("получаете Драконий скин")),
         resolveSlotEntry("[★] Прогрузчик чанков [1x1]", Items.STRUCTURE_BLOCK, resolveDescriptionEntry("прогружаемой области (1x1)")),
@@ -329,32 +329,32 @@ public final class KastNerushimayaKletkaTracker {
         resolveSlotEntry("[★] Вайт", Items.TNT, resolveDescriptionEntry("в 10 раз сильнее обычного"), computeDescriptionEntry("способен взорвать обсидиан")),
         resolveSlotEntry("[★] Блэк", Items.TNT, resolveDescriptionEntry("способен взорвать обсидиан")),
         findSlotEntry(
-            "Кровавая стрела",
+            "Bloody Arrow",
             Items.TIPPED_ARROW,
             computeTimingEntry(StatusEffects.WEAKNESS, 3, 60),
             computeTimingEntry(StatusEffects.BLINDNESS, 1, 40),
             computeTimingEntry(StatusEffects.MINING_FATIGUE, 1, 40),
             computeTimingEntry(StatusEffects.NAUSEA, 1, 100)
         ),
-        findSlotEntry("Стрела обледенения", Items.TIPPED_ARROW, computeTimingEntry(StatusEffects.SLOWNESS, 10, 100), computeTimingEntry(StatusEffects.MINING_FATIGUE, 3, 40)),
+        findSlotEntry("Frost Arrow", Items.TIPPED_ARROW, computeTimingEntry(StatusEffects.SLOWNESS, 10, 100), computeTimingEntry(StatusEffects.MINING_FATIGUE, 3, 40)),
         findSlotEntry(
-            "Мучительная стрела", Items.TIPPED_ARROW, computeTimingEntry(StatusEffects.SLOWNESS, 3, 100), computeTimingEntry(StatusEffects.WITHER, 3, 100), computeTimingEntry(StatusEffects.POISON, 3, 100)
+            "Torment Arrow", Items.TIPPED_ARROW, computeTimingEntry(StatusEffects.SLOWNESS, 3, 100), computeTimingEntry(StatusEffects.WITHER, 3, 100), computeTimingEntry(StatusEffects.POISON, 3, 100)
         ),
-        parseSlotEntry("Золотое яблоко", Items.GOLDEN_APPLE),
-        parseSlotEntry("Чарка", Items.ENCHANTED_GOLDEN_APPLE),
-        parseSlotEntry("Спавнер", Items.SPAWNER),
-        parseSlotEntry("Изумрудная руда", Items.EMERALD_ORE),
-        parseSlotEntry("Голова дракона", Items.DRAGON_HEAD),
-        parseSlotEntry("Яйцо дракона", Items.DRAGON_EGG),
-        parseSlotEntry("Элитры", Items.ELYTRA),
-        parseSlotEntry("Маяк", Items.BEACON),
-        parseSlotEntry("Яйцо призыва крестьянина", Items.VILLAGER_SPAWN_EGG),
-        parseSlotEntry("Яйцо призыва эндермена", Items.ENDERMAN_SPAWN_EGG),
-        parseSlotEntry("Отделка незеритовая", Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
-        parseSlotEntry("Алмаз", Items.DIAMOND),
-        parseSlotEntry("Звезда Незера", Items.NETHER_STAR),
-        parseSlotEntry("Древние обломки", Items.ANCIENT_DEBRIS),
-        parseSlotEntry("Незеритовый слиток", Items.NETHERITE_INGOT)
+        parseSlotEntry("Golden Apple", Items.GOLDEN_APPLE),
+        parseSlotEntry("Enchanted Apple", Items.ENCHANTED_GOLDEN_APPLE),
+        parseSlotEntry("Spawner", Items.SPAWNER),
+        parseSlotEntry("Emerald Ore", Items.EMERALD_ORE),
+        parseSlotEntry("Dragon Head", Items.DRAGON_HEAD),
+        parseSlotEntry("Dragon Egg", Items.DRAGON_EGG),
+        parseSlotEntry("Elytra", Items.ELYTRA),
+        parseSlotEntry("Beacon", Items.BEACON),
+        parseSlotEntry("Villager Spawn Egg", Items.VILLAGER_SPAWN_EGG),
+        parseSlotEntry("Enderman Spawn Egg", Items.ENDERMAN_SPAWN_EGG),
+        parseSlotEntry("Netherite Upgrade Template", Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+        parseSlotEntry("Diamond", Items.DIAMOND),
+        parseSlotEntry("Nether Star", Items.NETHER_STAR),
+        parseSlotEntry("Ancient Debris", Items.ANCIENT_DEBRIS),
+        parseSlotEntry("Netherite Ingot", Items.NETHERITE_INGOT)
     );
 
 

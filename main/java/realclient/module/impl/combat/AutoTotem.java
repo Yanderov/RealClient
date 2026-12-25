@@ -49,7 +49,7 @@ public final class AutoTotem extends Module {
 
     private static final String SWAP_ID = "AutoTotem";
     private static final String CHECK_ELYTRA = "Здоровье на элитрах";
-    private static final String CHECK_CRYSTAL = "Кристалл";
+    private static final String CHECK_CRYSTAL = "Crystal";
     private static final String CHECK_GOLDEN_HEARTS = "Золотые сердца";
     private static final String CHECK_TNT = "Динамит";
     private static final String CHECK_TNT_MINECART = "Вагонетка с динамитом";
@@ -62,7 +62,7 @@ public final class AutoTotem extends Module {
     private boolean hasReplacedEnchanted;
     private final SliderSetting armorBonusHealth;
     private final ModeSetting mode = new ModeSetting(
-            "Режим", "Быстрый", "Быстрый", "ReallyWorld", "New");
+            "Mode", "Быстрый", "Быстрый", "ReallyWorld", "New");
     private int rememberedItemSlot;
     private long lastSwapTime;
     private Deque<ItemStack> itemHistory;
@@ -92,7 +92,7 @@ public final class AutoTotem extends Module {
         INSTANCE = this;
         this.checks = new MultiBooleanSetting("Чеки",
                 new BooleanSetting("Здоровье на элитрах", true),
-                new BooleanSetting("Кристалл", true),
+                new BooleanSetting("Crystal", true),
                 new BooleanSetting("Золотые сердца", false),
                 new BooleanSetting("Динамит", false),
                 new BooleanSetting("Вагонетка с динамитом", false),
@@ -100,13 +100,13 @@ public final class AutoTotem extends Module {
         this.elytraHealth = new SliderSetting("ХП на элитрах", 10.0F, 1.0F, 20.0F, 0.5F)
                 .hidden(() -> !(this.check("Здоровье на элитрах")));
         this.crystalDistance = new SliderSetting("Дистанция кристалла", 6.0F, 1.0F, 12.0F, 0.5F)
-                .hidden(() -> !(this.check("Кристалл")));
+                .hidden(() -> !(this.check("Crystal")));
         this.noSwapIfBall = new BooleanSetting("Не брать если шар", true)
-                .hidden(() -> !this.check("Кристалл"));
+                .hidden(() -> !this.check("Crystal"));
         this.lowHpOverride = new BooleanSetting("Брать если мало ХП", false);
-        this.lowHpOverride.hidden(() -> !(this.check("Кристалл") && this.noSwapIfBall.get()));
+        this.lowHpOverride.hidden(() -> !(this.check("Crystal") && this.noSwapIfBall.get()));
         this.crystalHealth = new SliderSetting("ХП на кристалл", 4.0F, 1.0F, 20.0F, 0.5F)
-                .hidden(() -> !(this.check("Кристалл") && this.noSwapIfBall.get() && this.lowHpOverride.get()));
+                .hidden(() -> !(this.check("Crystal") && this.noSwapIfBall.get() && this.lowHpOverride.get()));
         this.fallCheck = new BooleanSetting("Падение", true);
         this.fallHeight = new SliderSetting("Высота падения", 15.0F, 3.0F, 50.0F, 1.0F)
                 .hidden(() -> !this.fallCheck.get());
@@ -323,7 +323,7 @@ public final class AutoTotem extends Module {
     }
 
     private boolean hasImmediateThreat() {
-        if (this.check("Кристалл") && this.hasCrystalNearby()) {
+        if (this.check("Crystal") && this.hasCrystalNearby()) {
             return true;
         } else if (this.check("Динамит") && this.hasTntNearby()) {
             return true;
@@ -345,7 +345,7 @@ public final class AutoTotem extends Module {
             return true;
         }
 
-        if (this.check("Кристалл") && this.hasCrystalNearby()) {
+        if (this.check("Crystal") && this.hasCrystalNearby()) {
             boolean var3 = this.hasPlayerHeadInOffhand();
             if (!this.noSwapIfBall.get() || !var3) {
                 return true;

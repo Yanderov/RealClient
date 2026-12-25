@@ -24,7 +24,7 @@ public final class FreeCam extends AuraModule {
     private static final int NEW_FAKE_PLAYER_ENTITY_ID = -81374659;
     private static FreeCam instance;
 
-    private final NumberSetting speedSetting = register(new NumberSetting("Скорость", "Скорость свободной камеры.", 2.0, 0.5, 5.0, 0.1));
+    private final NumberSetting speedSetting = register(new NumberSetting("Speed", "Скорость свободной камеры.", 2.0, 0.5, 5.0, 0.1));
     private final BooleanSetting freezeSetting = register(new BooleanSetting("Заморозить", "Остановить игрока на месте.", false));
 
     public Vec3d pos;

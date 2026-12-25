@@ -22,7 +22,7 @@ final class AutoMaceIntegrationTest {
         // the dimasik settings below are the new contract.
         String source = Files.readString(NEW_AURA);
         for (String setting : new String[]{
-                "Плавная", "Снапы", "Нейро", "Тики снапов"}) {
+                "Smooth", "Snap", "Neuro", "Snap Ticks"}) {
             assertTrue(source.contains(setting), setting);
         }
     }

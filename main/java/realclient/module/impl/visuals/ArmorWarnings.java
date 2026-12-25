@@ -97,11 +97,11 @@ public final class ArmorWarnings {
 
    private static String name(EquipmentSlot slot) {
       return switch (slot) {
-         case HEAD -> Lang.t("Шлем", "Helmet");
-         case CHEST -> Lang.t("Нагрудник", "Chestplate");
-         case LEGS -> Lang.t("Поножи", "Leggings");
-         case FEET -> Lang.t("Ботинки", "Boots");
-         default -> Lang.t("Броня", "Armor");
+         case HEAD -> Lang.t("Helmet", "Helmet");
+         case CHEST -> Lang.t("Chestplate", "Chestplate");
+         case LEGS -> Lang.t("Leggings", "Leggings");
+         case FEET -> Lang.t("Boots", "Boots");
+         default -> Lang.t("Armor", "Armor");
       };
    }
 }

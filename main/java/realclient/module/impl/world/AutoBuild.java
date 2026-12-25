@@ -37,9 +37,9 @@ import realclient.zenith.ZWorldRender;
 @Environment(EnvType.CLIENT)
 public final class AutoBuild extends Module {
     private final ModeSetting rotation = new ModeSetting("Поворот", "0°", "0°", "90°", "180°", "270°");
-    private final ModeSetting otrazhenie = new ModeSetting("Отражение", "Нет", "Нет", "По X", "По Z");
+    private final ModeSetting otrazhenie = new ModeSetting("Отражение", "None", "None", "По X", "По Z");
     private final ModeSetting privyazka = new ModeSetting("Привязка", "Перед игроком", "Перед игроком", "На игроке");
-    private final SliderSetting distance = new SliderSetting("Дистанция", 2.0, 0.0, 24.0, 1.0).hidden(() -> !this.isValid());
+    private final SliderSetting distance = new SliderSetting("Distance", 2.0, 0.0, 24.0, 1.0).hidden(() -> !this.isValid());
     private final SliderSetting offsetX = new SliderSetting("Смещение X", 0.0, -64.0, 64.0, 1.0);
     private final SliderSetting offsetY = new SliderSetting("Смещение Y", 0.0, -32.0, 64.0, 1.0);
     private final SliderSetting offsetZ = new SliderSetting("Смещение Z", 0.0, -64.0, 64.0, 1.0);
@@ -114,7 +114,7 @@ public final class AutoBuild extends Module {
     }
 
     public String findText() {
-        return this.otrazhenie.get() == null ? "Нет" : this.otrazhenie.get();
+        return this.otrazhenie.get() == null ? "None" : this.otrazhenie.get();
     }
 
     public String createText() {

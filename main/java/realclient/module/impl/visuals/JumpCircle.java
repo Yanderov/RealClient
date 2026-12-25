@@ -49,7 +49,7 @@ public class JumpCircle extends Module {
 
    private final ModeSetting type = new ModeSetting("Вид", "Первый", "Первый", "Второй");
    private final SliderSetting radius = new SliderSetting("Радиус", 1.85, 0.5, 4.0, 0.1);
-   private final SliderSetting speed = new SliderSetting("Скорость", 1.2, 1.0, 5.0, 0.1);
+   private final SliderSetting speed = new SliderSetting("Speed", 1.2, 1.0, 5.0, 0.1);
    private final SliderSetting fadeSpeed = new SliderSetting("Скорость исчезновения", 1.5, 1.0, 5.0, 0.5);
 
    private final List<CircleData> circles = new ArrayList<>();

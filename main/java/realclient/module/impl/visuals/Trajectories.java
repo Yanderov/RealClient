@@ -109,13 +109,13 @@ public class Trajectories extends Module {
    }
 
    private final SliderSetting lineWidth = new SliderSetting("Ширина линии", 2.2, 0.5, 5.0, 0.1, false);
-   private final BooleanSetting glow = new BooleanSetting("Свечение", true);
+   private final BooleanSetting glow = new BooleanSetting("Glow", true);
    private final SliderSetting glowSize = new SliderSetting("Размер свечения", 1.0, 0.2, 3.0, 0.1, false)
          .hidden(() -> !glow.get());
    private final SliderSetting impactSize = new SliderSetting("Размер метки", 1.0, 0.3, 3.0, 0.1, false);
    private final BooleanSetting bowToggle = new BooleanSetting("Лук", true);
    private final BooleanSetting crossbowToggle = new BooleanSetting("Арбалет", true);
-   private final BooleanSetting tridentToggle = new BooleanSetting("Трезубец", true);
+   private final BooleanSetting tridentToggle = new BooleanSetting("Trident", true);
    private final BooleanSetting pearlToggle = new BooleanSetting("Перла", true);
 
    private BufferAllocator allocator;

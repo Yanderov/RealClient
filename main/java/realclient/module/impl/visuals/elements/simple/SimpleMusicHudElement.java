@@ -33,11 +33,11 @@ public final class SimpleMusicHudElement extends HudElement {
     private static final float LYRIC_SIZE = 31f;
     private static final float NEXT_SIZE = 27f;
 
-    private final BooleanSetting blurSetting = new BooleanSetting("Размытие", true);
+    private final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
     private final BooleanSetting lyricsSetting = new BooleanSetting("Текст песни", false)
             .description("Две строки текста по времени песни (lrclib.net: отправляются название, исполнитель и длина трека)");
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Размытие",
-            "Размытие", "Жидкое стекло");
+    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+            "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
 
     private String titleText = "";
@@ -63,7 +63,7 @@ public final class SimpleMusicHudElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.is("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.is("Liquid Glass") || isHudGlassShader();}
 
     /** True when the lyrics pill is (or will be) shown; the editor frame and the layout use the same answer. */
     private boolean lyricsPillWanted() {

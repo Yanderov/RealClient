@@ -19,13 +19,13 @@ public final class AuctionLore {
                     var5, 
                     "price", 
                     "cost", 
-                    "цена", 
-                    "стоимость", 
+                    "Price", 
+                    "Price", 
                     "за все", 
                     "за штуку", 
                     "per item", 
                     "each", 
-                    "монет", 
+                    "coins", 
                     "$")) {
                     OptionalLong optionalLong = ServerAmounts.largestAmount(var5);
                     if (!optionalLong.isEmpty()) {
@@ -65,7 +65,7 @@ public final class AuctionLore {
         long var1 = -1L;
         for (String var4 : lines(stack)) {
             String var5 = ServerAmounts.normalize(var4);
-            if (ServerAmounts.containsAny(var5, "price", "cost", "цена", "стоимость", "за все", "за штуку", "монет", "$")) {
+            if (ServerAmounts.containsAny(var5, "price", "cost", "Price", "Price", "за все", "за штуку", "coins", "$")) {
                 OptionalLong optionalLong = ServerAmounts.largestAmount(var5);
                 if (optionalLong.isPresent()) {
                     var1 = Math.max(var1, optionalLong.getAsLong());

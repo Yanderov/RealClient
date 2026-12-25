@@ -14,7 +14,7 @@ public final class ItemScroller extends Module {
 
     public static ItemScroller INSTANCE;
 
-    public final SliderSetting delay = new SliderSetting("Задержка", 50.0, 0.0, 200.0, 1.0);
+    public final SliderSetting delay = new SliderSetting("Delay", 50.0, 0.0, 200.0, 1.0);
 
     private long lastQuickMoveAt;
 

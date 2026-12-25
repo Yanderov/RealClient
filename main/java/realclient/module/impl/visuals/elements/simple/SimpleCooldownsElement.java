@@ -87,7 +87,7 @@ public class SimpleCooldownsElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D r, FontObject font, int screenWidth, int screenHeight, DrawContext ctx) {
@@ -199,7 +199,7 @@ public class SimpleCooldownsElement extends HudElement {
                 : 44f + PANEL_PAD;
 
         drawSimpleBackground(r, backgroundEffect, headerX, y, 137, 44, 15, blurSetting.get(), alpha, 10f, 65f, 2f, 35f);
-        if(backgroundEffect.is("Размытие") && blurSetting.get()) r.blur(headerX, y, 137, 44, 10, 15, alpha);
+        if(backgroundEffect.is("Blur") && blurSetting.get()) r.blur(headerX, y, 137, 44, 10, 15, alpha);
         r.hudShadow(headerX, y, 137, 44f, 15f, 9f, 0f,
                 ColorUtil.multDark(ColorUtil.theme((int) (85f * alpha)), 0.15f));
         r.rect(headerX, y, 137, 44f, 15f,

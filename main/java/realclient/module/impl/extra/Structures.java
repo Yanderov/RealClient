@@ -167,10 +167,10 @@ public final class Structures extends Module {
 
     private enum StructureType {
         DRAGON_TRAPKA("Драконья трапка", new int[][]{{7, 7, 7}, {7, 7, 6}}, true, 30_000L, Items.NETHERITE_SCRAP),
-        TRAPKA("Трапка", new int[][]{{5, 5, 5}, {5, 5, 4}, {5, 6, 5}, {5, 6, 4}}, true, 15_000L, Items.NETHERITE_SCRAP),
+        TRAPKA("Trap", new int[][]{{5, 5, 5}, {5, 5, 4}, {5, 6, 5}, {5, 6, 4}}, true, 15_000L, Items.NETHERITE_SCRAP),
         DRAGON_PLAST("Драконий пласт", new int[][]{{7, 7, 2}, {7, 7, 1}}, true, 20_000L, Items.DRIED_KELP),
-        PLAST("Пласт", new int[][]{{5, 5, 2}, {5, 5, 1}}, true, 20_000L, Items.DRIED_KELP),
-        GARMOSHKA("Пласт", new int[][]{{5, 5, 5}, {5, 6, 5}}, false, 20_000L, Items.DRIED_KELP);
+        PLAST("Slab", new int[][]{{5, 5, 2}, {5, 5, 1}}, true, 20_000L, Items.DRIED_KELP),
+        GARMOSHKA("Slab", new int[][]{{5, 5, 5}, {5, 6, 5}}, false, 20_000L, Items.DRIED_KELP);
 
         private final String displayName;
         private final int[][] dimensions;

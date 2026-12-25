@@ -55,13 +55,13 @@ public class AimBot extends Module {
 
     private final SliderSetting fov = new SliderSetting("FOV", 90.0, 5.0, 180.0, 5.0);
     private final BooleanSetting showFov = new BooleanSetting("Отображать FOV", false);
-    private final SliderSetting range = new SliderSetting("Дистанция", 64.0, 8.0, 128.0, 1.0);
-    private final MultiBooleanSetting targets = new MultiBooleanSetting("Цели",
-            new BooleanSetting("Игроки", true),
-            new BooleanSetting("Друзья", false),
-            new BooleanSetting("Голые", true),
-            new BooleanSetting("Животные", false),
-            new BooleanSetting("Мобы", false));
+    private final SliderSetting range = new SliderSetting("Distance", 64.0, 8.0, 128.0, 1.0);
+    private final MultiBooleanSetting targets = new MultiBooleanSetting("Targets",
+            new BooleanSetting("Players", true),
+            new BooleanSetting("Friends", false),
+            new BooleanSetting("Naked", true),
+            new BooleanSetting("Animals", false),
+            new BooleanSetting("Mobs", false));
     private final BooleanSetting predict = new BooleanSetting("Предикт", true);
     private final ModeSetting predictionMode = (ModeSetting) new ModeSetting("Тип предикта", "Client", "Client", "Custom")
             .hidden(() -> !this.predict.get());
@@ -283,10 +283,10 @@ public class AimBot extends Module {
                 || !entity.isAttackable() || entity.isSpectator() || entity instanceof ArmorStandEntity
                 || entity instanceof CustomPetEntity) return false;
         if (entity instanceof PlayerEntity other) {
-            if (!targets.get("Игроки")) return false;
-            if (!targets.get("Друзья") && FriendStorage.isFriend(other.getGameProfile().name())) return false;
-            if (!targets.get("Голые") && other.getArmor() == 0) return false;
-        } else if (!targets.get(entity instanceof AnimalEntity ? "Животные" : "Мобы")) {
+            if (!targets.get("Players")) return false;
+            if (!targets.get("Friends") && FriendStorage.isFriend(other.getGameProfile().name())) return false;
+            if (!targets.get("Naked") && other.getArmor() == 0) return false;
+        } else if (!targets.get(entity instanceof AnimalEntity ? "Animals" : "Mobs")) {
             return false;
         }
         return player.squaredDistanceTo(entity) <= range.get() * range.get() && player.canSee(entity)

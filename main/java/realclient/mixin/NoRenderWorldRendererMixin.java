@@ -23,7 +23,7 @@ public class NoRenderWorldRendererMixin {
    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
    private void realclient$onRenderClouds(CallbackInfo ci) {
       NoRender nr = RealClient.get.manager.get(NoRender.class);
-      if (nr != null && nr.enable && NoRender.elements.get("Облака")) {
+      if (nr != null && nr.enable && NoRender.elements.get("Clouds")) {
          ci.cancel();
       }
    }

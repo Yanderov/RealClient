@@ -87,17 +87,17 @@ public class AnchorAura extends Module {
     private static final double[] DOUBLES_VALUE = new double[]{0.5, 0.35, 0.65};
     private static final Random RANDOM = new Random();
 
-    private final SliderSetting radiusTargets = new SliderSetting("Радиус цели", 6.0, 3.0, 12.0, 0.5);
+    private final SliderSetting radiusTargets = new SliderSetting("Target Radius", 6.0, 3.0, 12.0, 0.5);
     private final SliderSetting rangePostanovki = new SliderSetting("Дальность постановки", 4.5, 3.0, 6.0, 0.1);
     private final SliderSetting minDamageTargets = new SliderSetting("Мин. урон цели", 6.0, 1.0, 20.0, 0.5);
-    private final SliderSetting maxDamageSelf = new SliderSetting("Макс. урон себе", 8.0, 0.0, 20.0, 0.5);
+    private final SliderSetting maxDamageSelf = new SliderSetting("Max Self Damage", 8.0, 0.0, 20.0, 0.5);
     private final SliderSetting delayFaz = new SliderSetting("Задержка фаз", 50.0, 0.0, 300.0, 10.0);
     private final SliderSetting predictTiki = new SliderSetting("Предикт (тики)", 3.0, 0.0, 8.0, 1.0);
     private final BooleanSetting cherezWalls = new BooleanSetting("Через стены", true);
-    private final BooleanSetting antiSuitsid = new BooleanSetting("Анти-суицид", true);
+    private final BooleanSetting antiSuitsid = new BooleanSetting("Anti-Suicide", true);
     private final BooleanSetting legitnyyKlik = new BooleanSetting("Легитный клик", false);
     private final BooleanSetting render = new BooleanSetting("Рендер", true);
-    private final BooleanSetting logi = new BooleanSetting("Логи", false);
+    private final BooleanSetting logi = new BooleanSetting("Logs", false);
 
     private final Map<BlockPos, Integer> map = new HashMap<>();
     private final Map<BlockPos, Integer> pendingPlaced = new HashMap<>();
@@ -987,7 +987,7 @@ public class AnchorAura extends Module {
                 this.stopWatch.reset();
                 this.apply();
             } else {
-                this.updateText("PLACE_GLOW попытка @ " + fmt(this.currentBlockPos) + " (слот " + this.countCurrent + ")");
+                this.updateText("PLACE_GLOW попытка @ " + fmt(this.currentBlockPos) + " (slot " + this.countCurrent + ")");
                 this.applyPlaceAnchorMode(AnchorAura.PlaceAnchorMode.PLACE_GLOW, this.currentBlockPos);
             }
         }
@@ -1226,7 +1226,7 @@ public class AnchorAura extends Module {
             BlockPos otherPos;
             while ((otherPos = this.queue.pollFirst()) != null) {
                 if (this.isPosValid(otherPos) && this.computeNeighborEntry(AnchorAura.PlaceAnchorMode.PLACE_ANCHOR, otherPos, otherVec) != null) {
-                    this.dispatchText("запасной якорь @ " + fmt(otherPos) + " (причина: " + otherText + ")");
+                    this.dispatchText("запасной якорь @ " + fmt(otherPos) + " (reason: " + otherText + ")");
                     this.blockPos = otherPos;
                     this.currentBlockPos = this.calculate(otherPos, pos, otherVec);
                     this.blockTarget = null;
@@ -1335,7 +1335,7 @@ public class AnchorAura extends Module {
     private String formatText(AnchorAura.PlaceGlowEntry placeGlowEntry) {
         return placeGlowEntry == null
                 ? " (небезопасно, анти-суицид подождёт)"
-                : String.format(" (урон себе %.1f, щит: %s)", placeGlowEntry.selfDamage(), placeGlowEntry.placeGlow() ? "свой светокамень" : "уже стоит или не нужен");
+                : String.format(" (self damage %.1f, shield: %s)", placeGlowEntry.selfDamage(), placeGlowEntry.placeGlow() ? "свой светокамень" : "уже стоит или не нужен");
     }
 
     @EventInit(-90)

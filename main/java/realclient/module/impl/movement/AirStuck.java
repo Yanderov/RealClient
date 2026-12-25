@@ -170,7 +170,7 @@ public class AirStuck extends Module {
 
     private static AirStuck instance;
 
-    private final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный", "ReallyWorld", "RwTest");
+    private final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "ReallyWorld", "RwTest");
     private final BooleanSetting testFood = new BooleanSetting("Тест еда", false)
             .hidden(() -> mode.is("ReallyWorld"));
     private final BooleanSetting air360 = new BooleanSetting("360 AirStuck", false);
@@ -209,8 +209,8 @@ public class AirStuck extends Module {
     public AirStuck() {
         instance = this;
         this.currentBooleanSetting = new BooleanSetting(TEXT, false);
-        this.lastBooleanSetting = new BooleanSetting("Дополнительная дистанция", false);
-        this.currentSliderSetting = new SliderSetting("Дистанция", 6.0, 1.0, 6.0, 0.1)
+        this.lastBooleanSetting = new BooleanSetting("Extra Distance", false);
+        this.currentSliderSetting = new SliderSetting("Distance", 6.0, 1.0, 6.0, 0.1)
                 .hidden(() -> !lastBooleanSetting.get());
         this.vec = Vec3d.ZERO;
         this.total = -1;

@@ -91,15 +91,15 @@ public class KillEffects extends Module {
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .build());
 
-    private final ModeSetting mode = new ModeSetting("Режим", "Зеркальный Раскол",
+    private final ModeSetting mode = new ModeSetting("Mode", "Зеркальный Раскол",
             "Зеркальный Раскол", "Глитч-Распад", "Небесное Копьё", "Сверхновая Звезда");
-    private final BooleanSetting bezMobov = new BooleanSetting("Без мобов", false);
-    private final BooleanSetting effectTotema = new BooleanSetting("Эффект тотема", true);
-    private final BooleanSetting autoColorPod = new BooleanSetting("Авто цвет под тему", true);
-    private final HueSetting color = hueSetting("Цвет", -8585238, () -> !autoColorPod.get());
-    private final SliderSetting sizeOption = new SliderSetting("Размер", 1.0, 0.4, 2.0, 0.05);
-    private final SliderSetting dlitelnost = new SliderSetting("Длительность", 1.8, 0.6, 4.0, 0.1);
-    private final SliderSetting density = new SliderSetting("Плотность", 1.0, 0.4, 2.0, 0.1);
+    private final BooleanSetting bezMobov = new BooleanSetting("No Mobs", false);
+    private final BooleanSetting effectTotema = new BooleanSetting("Totem Effect", true);
+    private final BooleanSetting autoColorPod = new BooleanSetting("Auto Theme Color", true);
+    private final HueSetting color = hueSetting("Color", -8585238, () -> !autoColorPod.get());
+    private final SliderSetting sizeOption = new SliderSetting("Size", 1.0, 0.4, 2.0, 0.05);
+    private final SliderSetting dlitelnost = new SliderSetting("Duration", 1.8, 0.6, 4.0, 0.1);
+    private final SliderSetting density = new SliderSetting("Density", 1.0, 0.4, 2.0, 0.1);
 
     private final List<TrackedState> states = new ArrayList<>();
     private final List<Bounds> boundsItems = new ArrayList<>();

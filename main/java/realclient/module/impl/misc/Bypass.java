@@ -33,15 +33,15 @@ import realclient.utils.notifications.Notifications;
 public final class Bypass extends Module {
     private static final Logger LOGGER = LoggerFactory.getLogger("dimasik-bypass");
     private String text = "";
-    private String label = "Выключен";
+    private String label = "Disabled";
     private String title = "";
-    private String message = "Выключен";
+    private String message = "Disabled";
     private long timestamp;
     private String lastMode;
     private String lastErrorMode;
 
     private final StringSetting ruDesktopId = new StringSetting("RuDesktop ID", "").hidden(this::hasTargetNegated);
-    private final ModeSetting mode = new ModeSetting("Режим", "AnyDesk", "AnyDesk", "RustDesk (RuDesktop)", "Discord");
+    private final ModeSetting mode = new ModeSetting("Mode", "AnyDesk", "AnyDesk", "RustDesk (RuDesktop)", "Discord");
     private final StringSetting sostoyanieRudesktop = new StringSetting("Состояние RuDesktop", "").hidden(this::hasTargetNegated);
     private final SliderSetting kachestvo = new SliderSetting("Качество (%)", 50.0, 1.0, 100.0, 1.0).hidden(() -> !this.isVisible());
     private final ModeSetting identichnost = new ModeSetting("Идентичность", "Ключ оригинала", "Ключ оригинала", "Случайный ключ")
@@ -71,7 +71,7 @@ public final class Bypass extends Module {
         if (this.text.isEmpty()) dispatchText("Дождись регистрации");
         else {
             mc.keyboard.setClipboard(this.text);
-            dispatchText(this.resolveText() + " ID скопирован: " + this.text);
+            dispatchText(this.resolveText() + " ID copied: " + this.text);
         }
     }).hidden(this::isVisible);
 
@@ -128,7 +128,7 @@ public final class Bypass extends Module {
 
     private static String findText(String peerId, String peerIp) {
         return (peerId != null && !peerId.isBlank() && !peerId.equals("0") ? "ID " + peerId : "неизвестного ID")
-            + (peerIp != null && !peerIp.isBlank() ? " (IP из запроса: " + peerIp + ")" : " (IP не передан)");
+            + (peerIp != null && !peerIp.isBlank() ? " (IP from request: " + peerIp + ")" : " (IP not provided)");
     }
 
     private void dispatchText(String message) {
@@ -158,15 +158,15 @@ public final class Bypass extends Module {
 
     private void handleText(String peer) {
         this.label = "Принятие отправлено";
-        dispatchText(this.resolveText() + ": запрос от " + peer + " принят.");
+        dispatchText(this.resolveText() + ": запрос от " + peer + " accepted.");
     }
 
     private void apply() {
         this.timestamp++;
         this.title = "";
-        this.message = "Выключен";
+        this.message = "Disabled";
         this.text = "";
-        this.label = "Выключен";
+        this.label = "Disabled";
     }
 
     private void refresh() {
@@ -197,7 +197,7 @@ public final class Bypass extends Module {
         this.sostoyanieRudesktop.name = "RuDesktop: " + this.message;
         this.id.name = (this.hasTarget() ? "RustDesk ID: " : "ID: ") + (this.text.isEmpty() ? "—" : this.text);
         this.sostoyanie.name = this.isVisible()
-            ? "Discord: " + (this.enable ? "Передача настроек включена" : "Выключен")
+            ? "Discord: " + (this.enable ? "Передача настроек включена" : "Disabled")
             : (this.hasTarget() ? this.resolveText() + ": " : "") + this.label;
     }
 

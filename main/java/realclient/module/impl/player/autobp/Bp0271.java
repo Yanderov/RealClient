@@ -123,7 +123,7 @@ public class Bp0271 {
                 : string.contains("не удалось выставить")
                     || string.contains("нельзя выставить")
                     || string.contains("ошибка при выставлении")
-                    || string.contains("недостаточно") && string.contains("предмет")
+                    || string.contains("not enough") && string.contains("item")
                     || string.contains("пусто в руке");
         }
     }
@@ -299,7 +299,7 @@ public class Bp0271 {
                 if (!Bp0022.b(var7)
                     && (var5.isEmpty() || var8.contains(var5) || var7.getItem() == item)
                     && (
-                        var8.contains("минимальная цена")
+                        var8.contains("minimum price")
                             || var8.contains("количество предметов на маркете")
                             || Bp0022.A(var7)
                             || var8.contains("товар по")
@@ -359,8 +359,8 @@ public class Bp0271 {
 
     public static void d(String string) {
         if (string != null) {
-            if (!string.contains("вы получили") || !string.contains("маркет") && !string.contains("монет")) {
-                if (string.contains("на сумму") && !string.contains("выстав") && !string.contains("маркет")) {
+            if (!string.contains("вы получили") || !string.contains("market") && !string.contains("coins")) {
+                if (string.contains("на сумму") && !string.contains("выстав") && !string.contains("market")) {
                     long var3 = E(string);
                     if (var3 > 0L) {
                         Bp0163.a(var3);
@@ -388,10 +388,10 @@ public class Bp0271 {
                 String var5 = c(var4.getString()).toLowerCase().trim();
                 if (!var5.isEmpty()) {
                     boolean var6 = var5.contains("итого")
-                        || var5.contains("стоимость")
-                        || var5.contains("цена")
+                        || var5.contains("Price")
+                        || var5.contains("Price")
                         || var5.contains("товар по")
-                        || var5.contains("монет");
+                        || var5.contains("coins");
                     if (var6) {
                         Matcher var7 = f_hz4Ib5PAxK.matcher(var5);
                         if (var7.find()) {
@@ -436,11 +436,11 @@ public class Bp0271 {
 
         for (Text var4 : (Iterable<Text>)(Object)(Bp0345.a(itemStack))) {
             String var5 = c(var4.getString()).toLowerCase();
-            boolean var6 = var5.contains("минимальная цена")
+            boolean var6 = var5.contains("minimum price")
                 || var5.contains("мин. цена")
                 || var5.contains("мин цена")
                 || var5.contains("цена от")
-                || var5.contains("цена") && var5.contains("минимал");
+                || var5.contains("Price") && var5.contains("минимал");
             if (var6) {
                 Matcher var7 = f_hz4Ib5PAxK.matcher(var5);
                 if (var7.find()) {
@@ -771,7 +771,7 @@ public class Bp0271 {
         HashSet var1 = new HashSet();
         Bp0271.Kw_goto[] var2 = new Bp0271.Kw_goto[]{
             new Bp0271.Kw_goto(Items.COBWEB, "паутина", "паутин", "паутина"),
-            new Bp0271.Kw_goto(Items.GLASS, "стекло", "стекло", "стекло"),
+            new Bp0271.Kw_goto(Items.GLASS, "glass", "glass", "glass"),
             new Bp0271.Kw_goto(Items.EGG, "яйцо", "яйц", "яйцо"),
             new Bp0271.Kw_goto(Items.CRAFTING_TABLE, "верстак", "верстак", "верстак"),
             new Bp0271.Kw_goto(Items.FURNACE, "печь", "печь", "печь"),
@@ -839,7 +839,7 @@ public class Bp0271 {
         return string != null
             && (
                 string.contains("недостаточно средств")
-                    || string.contains("не хватает") && string.contains("монет")
+                    || string.contains("not enough") && string.contains("coins")
                     || string.contains("мало денег")
                     || string.contains("недостаточно монет")
             );
@@ -853,7 +853,7 @@ public class Bp0271 {
             || this.f_a5GAjenear == Bp0271.Kw_case.WAIT
             || this.f_a5GAjenear == Bp0271.Kw_case.BALANCE_SYNC;
         if (var2) {
-            if (!string.contains("вы получили") || !string.contains("маркет") && !string.contains("монет")) {
+            if (!string.contains("вы получили") || !string.contains("market") && !string.contains("coins")) {
                 long var6 = C(string);
                 if (var6 > 0L) {
                     this.f_vcSrIQIEvA = true;

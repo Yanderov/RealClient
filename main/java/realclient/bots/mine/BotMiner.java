@@ -293,7 +293,7 @@ public final class BotMiner {
             this.warps = 0;
             setPhase(Phase.WARP);
         } else {
-            say(area.name() + " " + reason + " — следующая анархия");
+            say(area.name() + " " + reason + " — next anarchy");
             nextAnarchy();
         }
     }
@@ -325,10 +325,10 @@ public final class BotMiner {
 
     private void retry(String reason) {
         if (++this.retries > 2) {
-            say(reason + " — пропускаю");
+            say(reason + " — skipping");
             nextAnarchy();
         } else {
-            say(reason + " — повтор");
+            say(reason + " — retry");
             setPhase(Phase.RECONNECT);
         }
     }

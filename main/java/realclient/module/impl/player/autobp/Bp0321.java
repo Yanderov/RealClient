@@ -84,7 +84,7 @@ public class Bp0321 {
     }
 
     public static boolean a(String string) {
-        return string.contains("скрафтить") && string.contains("золот") && string.contains("яблок");
+        return string.contains("craft") && string.contains("gold") && string.contains("яблок");
     }
 
     public void A() {
@@ -123,7 +123,7 @@ public class Bp0321 {
     }
 
     public void c() {
-        this.b("Нужен kit start или баланс");
+        this.b("Need kit start or balance");
     }
 
     public int a(Item item, String string) {
@@ -239,7 +239,7 @@ public class Bp0321 {
     public int A(ItemStack itemStack) {
         for (Text var3 : (Iterable<Text>)(Object)(Bp0345.a(itemStack))) {
             String var4 = this.c(var3.getString()).toLowerCase();
-            if (var4.contains("минимальная цена")) {
+            if (var4.contains("minimum price")) {
                 Matcher var5 = f_fEuejSFxcY.matcher(var4);
                 if (var5.find()) {
                     try {
@@ -389,12 +389,12 @@ public class Bp0321 {
     }
 
     public boolean A(String string) {
-        if (string.contains("не выполнено")) {
+        if (string.contains("not completed")) {
             return false;
         } else {
-            return !string.contains("выполнено")
+            return !string.contains("completed")
                 ? false
-                : string.contains("золот") && string.contains("яблок") || string.contains("скрафтить") && string.contains("яблок");
+                : string.contains("gold") && string.contains("яблок") || string.contains("craft") && string.contains("яблок");
         }
     }
 
@@ -507,11 +507,11 @@ public class Bp0321 {
         this.f_tLKt0E2Ygj = kw_goto;
         this.f_WwfRfYKSLE = Math.max(this.f_WwfRfYKSLE, l);
         if (!Bp0271.D()) {
-            this.b("Нужен kit start или баланс");
+            this.b("Need kit start or balance");
         } else {
             boolean var4 = this.f_V86XoYaqqa.a(l, this::h, this::c);
             if (!var4) {
-                this.b("Нужен kit start или баланс");
+                this.b("Need kit start or balance");
             }
         }
     }
@@ -524,14 +524,14 @@ public class Bp0321 {
                     this.B();
                 }
             } else {
-                if (string.contains("скрафтить")
-                    && string.contains("золот")
+                if (string.contains("craft")
+                    && string.contains("gold")
                     && string.contains("яблок")
-                    && !string.contains("не выполнено")
-                    && !string.contains("выполнено")) {
+                    && !string.contains("not completed")
+                    && !string.contains("completed")) {
                     this.f_8n2xbz3atq = true;
                 } else {
-                    if (this.f_8n2xbz3atq && string.contains("выполнено") && !string.contains("не выполнено")) {
+                    if (this.f_8n2xbz3atq && string.contains("completed") && !string.contains("not completed")) {
                         this.f_8n2xbz3atq = false;
                         if (!this.G()) {
                             return;
@@ -542,7 +542,7 @@ public class Bp0321 {
                         return;
                     }
 
-                    if (!string.contains("выполнено") && (!string.contains("скрафтить") || !string.contains("яблок"))) {
+                    if (!string.contains("completed") && (!string.contains("craft") || !string.contains("яблок"))) {
                         this.f_8n2xbz3atq = false;
                     }
                 }
@@ -564,7 +564,7 @@ public class Bp0321 {
                         } else if (Bp0022.a(string)) {
                             this.A(Bp0321.Kw_goto.SEARCH_APPLE);
                         } else {
-                            if (string.contains("купили") && string.contains("предмет")) {
+                            if (string.contains("bought") && string.contains("item")) {
                                 this.f_VPv60HyF2S = false;
                                 this.b();
                                 this.i();
@@ -585,7 +585,7 @@ public class Bp0321 {
                             }
                         }
 
-                        if (string.contains("общая стоимость") || string.contains("вы получили") && string.contains("маркет")) {
+                        if (string.contains("общая стоимость") || string.contains("вы получили") && string.contains("market")) {
                             this.f_VPv60HyF2S = false;
                             this.f_0lyOQ60JAV = this.a() ? Bp0321.Kw_goto.SPAWN : Bp0321.Kw_goto.SEARCH_GOLD;
                             this.f_7BmbFGtL25 = 2;
@@ -602,7 +602,7 @@ public class Bp0321 {
                                 return;
                             }
 
-                            if (string.contains("купили") && string.contains("предмет")) {
+                            if (string.contains("bought") && string.contains("item")) {
                                 this.f_VPv60HyF2S = false;
                                 this.b();
                                 this.i();
@@ -671,7 +671,7 @@ public class Bp0321 {
             if (var1 == null) {
                 return false;
             } else if (++this.f_Ri4vauovUv > 5) {
-                this.b("Завис — включите заново");
+                this.b("Stuck — re-enable");
                 return true;
             } else {
                 Bp0345.c("§7Завис на шаге §f" + this.f_0lyOQ60JAV.name() + "§7 — закрываем меню и повторяем");
@@ -776,7 +776,7 @@ public class Bp0321 {
             ItemStack var7 = var3.getSlot(var6).getStack();
             if (!var7.isEmpty() && (item == null || var7.getItem() == item) && (item != Items.APPLE || var7.getItem() != Items.GOLDEN_APPLE)) {
                 String var8 = this.b(var7).toLowerCase();
-                if (!Bp0022.A(var7) && !var8.contains("минимальная цена")) {
+                if (!Bp0022.A(var7) && !var8.contains("minimum price")) {
                     if (!var5.isEmpty() && var8.contains(var5)) {
                         return var6;
                     }
@@ -1025,7 +1025,7 @@ public class Bp0321 {
                                 return;
                             }
 
-                            int var4 = this.a(Items.GLASS, "стекло", false);
+                            int var4 = this.a(Items.GLASS, "glass", false);
                             if (var4 == -1) {
                                 if (!this.F()) {
                                     this.L();
@@ -1132,7 +1132,7 @@ public class Bp0321 {
                                 return;
                             }
 
-                            int var7 = this.B(Items.GOLD_INGOT, "золот");
+                            int var7 = this.B(Items.GOLD_INGOT, "gold");
                             if (var7 == -1) {
                                 if (!this.F()) {
                                     this.L();
@@ -1189,11 +1189,11 @@ public class Bp0321 {
                             }
 
                             this.f_vskzTDEJdd++;
-                            if (this.a(Items.GOLD_INGOT, "золот", Bp0321.Kw_goto.SEARCH_GOLD)) {
+                            if (this.a(Items.GOLD_INGOT, "gold", Bp0321.Kw_goto.SEARCH_GOLD)) {
                                 return;
                             }
 
-                            if (!this.A(Items.GOLD_INGOT, "золот")) {
+                            if (!this.A(Items.GOLD_INGOT, "gold")) {
                                 if (this.f_vskzTDEJdd >= 80) {
                                     this.g();
                                     this.i();
@@ -1214,7 +1214,7 @@ public class Bp0321 {
                             this.f_7BmbFGtL25 = 2;
                             break;
                         case WAIT_BUY_GOLD:
-                            this.a(Items.GOLD_INGOT, "золот", Bp0321.Kw_goto.SEARCH_GOLD, Bp0321.Kw_goto.CONFIRM_GOLD);
+                            this.a(Items.GOLD_INGOT, "gold", Bp0321.Kw_goto.SEARCH_GOLD, Bp0321.Kw_goto.CONFIRM_GOLD);
                             break;
                         case SPAWN:
                             if (Bp0345.a(15.0F, Blocks.CRAFTING_TABLE) != null) {
@@ -1393,9 +1393,9 @@ public class Bp0321 {
                 String var9 = this.b(var8).toLowerCase();
                 if (!Bp0022.b(var8)
                     && (var9.contains(var6) || item != null && var8.getItem() == item)
-                    && (!bl || var9.contains("купить") || var9.contains("товар") || Bp0022.A(var8))
+                    && (!bl || var9.contains("buy") || var9.contains("товар") || Bp0022.A(var8))
                     && (
-                        var9.contains("минимальная цена")
+                        var9.contains("minimum price")
                             || var9.contains("количество предметов на маркете")
                             || Bp0022.A(var8)
                             || var9.contains("товар по")

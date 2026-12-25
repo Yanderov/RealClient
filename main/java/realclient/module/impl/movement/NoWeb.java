@@ -42,7 +42,7 @@ public final class NoWeb extends Module {
     private static final long LOCK_TIMEOUT_MS = 1500L;
 
     private final ModeSetting mode = new ModeSetting("Мод", "ReallyWorld", "ReallyWorld", "Custom");
-    private final SliderSetting speed = (SliderSetting) new SliderSetting("Скорость", 0.21, 0.1, 1.0, 0.01)
+    private final SliderSetting speed = (SliderSetting) new SliderSetting("Speed", 0.21, 0.1, 1.0, 0.01)
             .hidden(() -> !mode.is("Custom"));
     private final SliderSetting speedY = (SliderSetting) new SliderSetting("Скорость по Y", 0.9, 0.1, 2.0, 0.01)
             .hidden(() -> !mode.is("Custom"));

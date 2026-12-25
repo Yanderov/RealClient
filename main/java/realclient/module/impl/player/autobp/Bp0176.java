@@ -90,11 +90,11 @@ public class Bp0176 {
         this.f_HhLwrdnXKp = kw_goto;
         this.f_Epm81iEmKq = Math.max(this.f_Epm81iEmKq, l);
         if (!Bp0271.D()) {
-            this.B("Нужен kit start или баланс");
+            this.B("Need kit start or balance");
         } else {
             boolean var4 = this.f_8XibFTUARU.a(l, this::b, this::j);
             if (!var4) {
-                this.B("Нужен kit start или баланс");
+                this.B("Need kit start or balance");
             }
         }
     }
@@ -117,13 +117,13 @@ public class Bp0176 {
                     this.m();
                 }
             } else {
-                if (string.contains("скрафтить")
+                if (string.contains("craft")
                     && (string.contains("зельевар") || string.contains("зельеварок"))
-                    && !string.contains("не выполнено")
-                    && !string.contains("выполнено")) {
+                    && !string.contains("not completed")
+                    && !string.contains("completed")) {
                     this.f_qbXLCrhV83 = true;
                 } else {
-                    if (this.f_qbXLCrhV83 && string.contains("выполнено") && !string.contains("не выполнено")) {
+                    if (this.f_qbXLCrhV83 && string.contains("completed") && !string.contains("not completed")) {
                         this.f_qbXLCrhV83 = false;
                         if (!this.E()) {
                             return;
@@ -134,7 +134,7 @@ public class Bp0176 {
                         return;
                     }
 
-                    if (!string.contains("выполнено") && (!string.contains("скрафтить") || !string.contains("зельевар"))) {
+                    if (!string.contains("completed") && (!string.contains("craft") || !string.contains("зельевар"))) {
                         this.f_qbXLCrhV83 = false;
                     }
                 }
@@ -149,7 +149,7 @@ public class Bp0176 {
                             } else if (Bp0022.a(string)) {
                                 this.A(Bp0176.Kw_goto.SEARCH_BLAZE);
                             } else {
-                                if (string.contains("купили") && string.contains("предмет")) {
+                                if (string.contains("bought") && string.contains("item")) {
                                     this.f_z4ty0xKypt = false;
                                     this.c();
                                     this.L();
@@ -174,7 +174,7 @@ public class Bp0176 {
                                     return;
                                 }
 
-                                if (string.contains("купили") && string.contains("предмет")) {
+                                if (string.contains("bought") && string.contains("item")) {
                                     this.f_z4ty0xKypt = false;
                                     this.c();
                                     this.L();
@@ -278,7 +278,7 @@ public class Bp0176 {
     }
 
     public boolean A(String string) {
-        return !string.contains("не выполнено") && string.contains("выполнено") ? string.contains("зельевар") : false;
+        return !string.contains("not completed") && string.contains("completed") ? string.contains("зельевар") : false;
     }
 
     public Bp0176.Kw_goto e() {
@@ -319,7 +319,7 @@ public class Bp0176 {
     }
 
     public static boolean b(String string) {
-        return string.contains("скрафтить") && (string.contains("зельевар") || string.contains("зельеварок"));
+        return string.contains("craft") && (string.contains("зельевар") || string.contains("зельеварок"));
     }
 
     public int a(Item item) {
@@ -467,7 +467,7 @@ public class Bp0176 {
             if (var1 == null) {
                 return false;
             } else if (++this.f_B8LtLnWy23 > 5) {
-                this.B("Завис — включите заново");
+                this.B("Stuck — re-enable");
                 return true;
             } else {
                 Bp0345.c("§7Завис на шаге §f" + this.f_ifs0eldhtD.name() + "§7 — закрываем меню и повторяем");
@@ -1020,7 +1020,7 @@ public class Bp0176 {
             ItemStack var7 = var3.getSlot(var6).getStack();
             if (!var7.isEmpty() && (item == null || var7.getItem() == item)) {
                 String var8 = Bp0022.B(var7).toLowerCase();
-                if (!Bp0022.A(var7) && !var8.contains("минимальная цена")) {
+                if (!Bp0022.A(var7) && !var8.contains("minimum price")) {
                     if (!var5.isEmpty() && var8.contains(var5)) {
                         return var6;
                     }
@@ -1048,7 +1048,7 @@ public class Bp0176 {
     }
 
     public void j() {
-        this.B("Нужен kit start или баланс");
+        this.B("Need kit start or balance");
     }
 
     public void A(BlockPos blockPos) {

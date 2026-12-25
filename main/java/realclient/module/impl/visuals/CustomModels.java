@@ -22,10 +22,10 @@ public final class CustomModels extends Module {
     public static final BooleanSetting hideArmor = new BooleanSetting("Спрятать броню", false)
             .description("Не показывать броню на кастомной модели (Boykisser).");
     public static final MultiBooleanSetting hiddenArmor = new MultiBooleanSetting("Что прятать",
-            new BooleanSetting("Шлем", true),
-            new BooleanSetting("Нагрудник", true),
-            new BooleanSetting("Поножи", true),
-            new BooleanSetting("Ботинки", true))
+            new BooleanSetting("Helmet", true),
+            new BooleanSetting("Chestplate", true),
+            new BooleanSetting("Leggings", true),
+            new BooleanSetting("Boots", true))
             .hidden(() -> !hideArmor.get());
 
     public CustomModels() {
@@ -39,10 +39,10 @@ public final class CustomModels extends Module {
     public static boolean hidesArmor(EquipmentSlot slot) {
         if (!hideArmor.get()) return false;
         return switch (slot) {
-            case HEAD -> hiddenArmor.get("Шлем");
-            case CHEST -> hiddenArmor.get("Нагрудник");
-            case LEGS -> hiddenArmor.get("Поножи");
-            case FEET -> hiddenArmor.get("Ботинки");
+            case HEAD -> hiddenArmor.get("Helmet");
+            case CHEST -> hiddenArmor.get("Chestplate");
+            case LEGS -> hiddenArmor.get("Leggings");
+            case FEET -> hiddenArmor.get("Boots");
             default -> false;
         };
     }

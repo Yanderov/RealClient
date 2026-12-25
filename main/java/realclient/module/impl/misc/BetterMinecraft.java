@@ -710,8 +710,8 @@ public class BetterMinecraft {
             float xpBarW = 182f * scale;
 
             if (renderValues) {
-               drawProgressBar(renderer, armorBarAnim, armorBarX, armorBarY, armorBarW, armorBarH, armorPct, ColorUtil.getColor(125, 180, 255, 145), "Броня", String.valueOf(player.getArmor()), barFont, textColor);
-               drawProgressBar(renderer, hpBarAnim, hpBarX, hpBarY, hpBarW, barH, hpPct, ColorUtil.getColor(255, 110, 125, 155), "Здоровье", Math.round(hp) + " из " + Math.round(maxHp), barFont, textColor);
+               drawProgressBar(renderer, armorBarAnim, armorBarX, armorBarY, armorBarW, armorBarH, armorPct, ColorUtil.getColor(125, 180, 255, 145), "Armor", String.valueOf(player.getArmor()), barFont, textColor);
+               drawProgressBar(renderer, hpBarAnim, hpBarX, hpBarY, hpBarW, barH, hpPct, ColorUtil.getColor(255, 110, 125, 155), "Health", Math.round(hp) + " из " + Math.round(maxHp), barFont, textColor);
                drawProgressBar(renderer, saturationBarAnim, foodBarX, armorBarY, foodBarW, armorBarH, saturationPct,
                        ColorUtil.getColor(255, 220, 125, 145), "Сытость",
                        String.format(java.util.Locale.US, "%.1f", saturationLevel), barFont, textColor);

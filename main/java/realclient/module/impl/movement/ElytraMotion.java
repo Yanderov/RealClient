@@ -28,7 +28,7 @@ import realclient.module.impl.combat.aura.AttackAura;
 public class ElytraMotion extends Module {
     private static ElytraMotion instance;
 
-    private final SliderSetting distance = new SliderSetting("Дистанция", 3.0, 1.0, 5.0, 0.1);
+    private final SliderSetting distance = new SliderSetting("Distance", 3.0, 1.0, 5.0, 0.1);
     private final BooleanSetting vozvraschatSpeed = new BooleanSetting("Возвращать скорость", true);
     private Vec3d vec;
 

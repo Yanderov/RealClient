@@ -37,9 +37,9 @@ public final class EventHelper extends Module {
    private static final Pattern BRACKET_COORDINATES = Pattern.compile("\\[\\s*(-?\\d+)\\s*[;,]\\s*(-?\\d+)(?:\\s*[;,]\\s*(-?\\d+))?\\s*\\]");
 
    static {
-      EVENT_NAMES.put("аирдроп", "Аирдроп");
-      EVENT_NAMES.put("аир дроп", "Аирдроп");
-      EVENT_NAMES.put("airdrop", "Аирдроп");
+      EVENT_NAMES.put("аирдроп", "Airdrop");
+      EVENT_NAMES.put("аир дроп", "Airdrop");
+      EVENT_NAMES.put("airdrop", "Airdrop");
       EVENT_NAMES.put("тёмная башня", "Тёмная башня");
       EVENT_NAMES.put("темная башня", "Тёмная башня");
       EVENT_NAMES.put("таинственная бочка", "Таинственная бочка");
@@ -49,7 +49,7 @@ public final class EventHelper extends Module {
       EVENT_NAMES.put("битва с боссом", "Битва с боссом");
       EVENT_NAMES.put("защита особняка", "Защита особняка");
       EVENT_NAMES.put("метеорит", "Метеорит");
-      EVENT_NAMES.put("маяк", "Маяк");
+      EVENT_NAMES.put("маяк", "Beacon");
       EVENT_NAMES.put("вулкан", "Вулкан");
       EVENT_NAMES.put("гейзер", "Гейзер");
       EVENT_NAMES.put("алтарь", "Алтарь нежити");

@@ -138,7 +138,7 @@ public final class MarketPrices {
                     String text = line.getString();
                     String normalized = normalizeName(text);
                     Kind kind = null;
-                    if (normalized.contains("минимальная цена") || normalized.contains("минимальная стоимость")
+                    if (normalized.contains("minimum price") || normalized.contains("минимальная цена") || normalized.contains("минимальная стоимость")
                             || normalized.contains("min price")) {
                         kind = Kind.MIN;
                     } else if (normalized.contains("средняя цена") || normalized.contains("средняя стоимость")
@@ -165,7 +165,7 @@ public final class MarketPrices {
         private boolean hasStatsLore(ItemStack stack) {
             for (net.minecraft.text.Text line : loreLines(stack)) {
                 String normalized = normalizeName(line.getString());
-                if (normalized.contains("минимальная цена") || normalized.contains("средняя цена")
+                if (normalized.contains("minimum price") || normalized.contains("средняя цена")
                         || normalized.contains("предметов на маркете")) {
                     return true;
                 }
@@ -178,7 +178,7 @@ public final class MarketPrices {
                 String normalized = normalizeName(line.getString()).replace(",", "");
                 if (normalized.contains("нажмите чтобы перейти к покупке")
                         || normalized.contains("предметов на маркете")
-                        || normalized.contains("минимальная цена")
+                        || normalized.contains("minimum price")
                         || normalized.contains("нажмите чтобы купить")
                         || normalized.contains("купить сейчас")) {
                     return true;
@@ -205,7 +205,7 @@ public final class MarketPrices {
         // tag them by kind so the Average strategy does not average min+avg together.
         String lowered = clean.toLowerCase(Locale.ROOT);
         Kind statsKind = null;
-        if (lowered.contains("минимальная цена") || lowered.contains("минимальная стоимость")) {
+        if (lowered.contains("minimum price") || lowered.contains("минимальная цена") || lowered.contains("минимальная стоимость")) {
             statsKind = Kind.MIN;
         } else if (lowered.contains("средняя цена") || lowered.contains("средняя стоимость")) {
             statsKind = Kind.AVG;

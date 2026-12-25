@@ -154,16 +154,16 @@ public final class ItemFillPipeline {
     }
 
     public static RenderLayer getLayer(String shaderMode, String blendMode, Identifier texture) {
-        boolean lightning = "Свечение".equalsIgnoreCase(blendMode)
+        boolean lightning = "Glow".equalsIgnoreCase(blendMode)
                 || "Lightning".equalsIgnoreCase(blendMode);
-        String normalizedMode = shaderMode == null ? "Туманность" : shaderMode;
+        String normalizedMode = shaderMode == null ? "Nebula" : shaderMode;
         RenderPipeline pipeline;
         String layerName;
 
         if ("Стекло".equalsIgnoreCase(normalizedMode) || "Glass".equalsIgnoreCase(normalizedMode)) {
             pipeline = lightning ? GLASS_LIGHTNING : GLASS_TRANSLUCENT;
             layerName = "glass";
-        } else if ("Плазма".equalsIgnoreCase(normalizedMode) || "Plasma".equalsIgnoreCase(normalizedMode)) {
+        } else if ("Plasma".equalsIgnoreCase(normalizedMode) || "Plasma".equalsIgnoreCase(normalizedMode)) {
             pipeline = lightning ? PLASMA_LIGHTNING : PLASMA_TRANSLUCENT;
             layerName = "plasma";
         } else if ("Цветение".equalsIgnoreCase(normalizedMode) || "Bloom".equalsIgnoreCase(normalizedMode)) {
@@ -172,7 +172,7 @@ public final class ItemFillPipeline {
         } else if ("Caustic".equalsIgnoreCase(normalizedMode)) {
             pipeline = lightning ? CAUSTIC_LIGHTNING : CAUSTIC_TRANSLUCENT;
             layerName = "caustic";
-        } else if ("Туманность".equalsIgnoreCase(normalizedMode) || "Nebula".equalsIgnoreCase(normalizedMode)) {
+        } else if ("Nebula".equalsIgnoreCase(normalizedMode) || "Nebula".equalsIgnoreCase(normalizedMode)) {
             pipeline = lightning ? NEBULA_LIGHTNING : NEBULA_TRANSLUCENT;
             layerName = "nebula";
         } else if ("Glass".equalsIgnoreCase(normalizedMode)) {

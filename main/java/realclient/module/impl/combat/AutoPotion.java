@@ -33,7 +33,7 @@ import realclient.module.api.setting.impl.ListSetting;
 /**
  * Dimasik AutoPotion port: throws splash potions under itself when they are missing
  * (speed/strength/fire resistance/healing), only during PvP bossbar time if enabled.
- * Legit path (source default when GuiMove swap mode is "Легитный"): staged equip,
+ * Legit path (source default when GuiMove swap mode is "Legit"): staged equip,
  * pitch-down rotation with GCD-clamped steps, throw, restore. Otherwise the immediate
  * path. Compatible with AutoThrow via {@link #isBusy()}.
  */
@@ -44,7 +44,7 @@ public final class AutoPotion extends Module {
 
     private final BooleanSetting onlyPriPvp = new BooleanSetting("Только при пвп", true);
     private final ListSetting chtoKidat = new ListSetting("Что кидать?",
-            "Силка", "Скорка", "Огнестойка", "Исцеление");
+            "Healing", "Speed", "Fire Resistance", "Исцеление");
     private int count = 20;
     private boolean enabled;
     private boolean running;
@@ -54,7 +54,7 @@ public final class AutoPotion extends Module {
 
     public AutoPotion() {
         instance = this;
-        chtoKidat.selected = new ArrayList<>(List.of("Силка", "Скорка", "Огнестойка", "Исцеление"));
+        chtoKidat.selected = new ArrayList<>(List.of("Healing", "Speed", "Fire Resistance", "Исцеление"));
         this.addSettings(onlyPriPvp, chtoKidat);
     }
 
@@ -311,7 +311,7 @@ public final class AutoPotion extends Module {
         }
     }
 
-    /** Our GuiMove has no swap-mode setting; the source default ("Легитный") is used. */
+    /** Our GuiMove has no swap-mode setting; the source default ("Legit") is used. */
     private boolean guiMoveLegitMode() {
         return true;
     }
@@ -329,9 +329,9 @@ public final class AutoPotion extends Module {
 
     private List<Integer> resolveItems() {
         ArrayList<Integer> countList = new ArrayList<>();
-        this.handleList(countList, this.chtoKidat.isSelected("Скорка"), StatusEffects.SPEED);
-        this.handleList(countList, this.chtoKidat.isSelected("Силка"), StatusEffects.STRENGTH);
-        this.handleList(countList, this.chtoKidat.isSelected("Огнестойка"), StatusEffects.FIRE_RESISTANCE);
+        this.handleList(countList, this.chtoKidat.isSelected("Speed"), StatusEffects.SPEED);
+        this.handleList(countList, this.chtoKidat.isSelected("Healing"), StatusEffects.STRENGTH);
+        this.handleList(countList, this.chtoKidat.isSelected("Fire Resistance"), StatusEffects.FIRE_RESISTANCE);
         this.handleList(countList, this.chtoKidat.isSelected("Исцеление"));
         return countList;
     }

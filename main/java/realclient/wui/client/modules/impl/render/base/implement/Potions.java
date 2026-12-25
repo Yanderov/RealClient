@@ -114,7 +114,7 @@ public class Potions extends InterfaceProcessing {
 
     @Override
     public void onRender(EventRender.Default eventRender) {
-        if (ModuleClass.interfaceModule.style.is("Обычный")) {
+        if (ModuleClass.interfaceModule.style.is("Normal")) {
             DefaultStyle(eventRender);
         } else if (ModuleClass.interfaceModule.style.is("Night")) {
             NightStyle(eventRender);

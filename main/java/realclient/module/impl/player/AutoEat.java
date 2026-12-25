@@ -41,7 +41,7 @@ public final class AutoEat extends Module {
    private static AutoEat instance;
    private static volatile boolean eatingNow;
 
-   private final SliderSetting healthThreshold = new SliderSetting("Здоровье", 12.0, 1.0, 20.0, 1.0, false);
+   private final SliderSetting healthThreshold = new SliderSetting("Health", 12.0, 1.0, 20.0, 1.0, false);
    /** Kept from the previous AutoEat: eat whenever the hunger bar drops to this level. */
    public static final SliderSetting hungerLevel = new SliderSetting("Уровень голода", 14.0, 1.0, 20.0, 1.0, false);
 

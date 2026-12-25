@@ -75,7 +75,7 @@ public final class SimpleTargetHudElement extends HudElement {
             "\u0427\u0430\u0441\u0442\u0438\u0446\u044b \u0437\u0430 \u0433\u043e\u043b\u043e\u0432\u043e\u0439", TargetHudHitParticles.HALO,
             TargetHudHitParticles.OFF, TargetHudHitParticles.HALO, TargetHudHitParticles.SHARDS);
     /** HUD style: the client's own card or the Silent-style compact card. */
-    private final ModeSetting style = new ModeSetting("Стиль", "RealClient", "RealClient", "Silent", "Quick 1", "Nursultan", "Compact", "Pills", "Minimal");
+    private final ModeSetting style = new ModeSetting("Style", "RealClient", "RealClient", "Silent", "Quick 1", "Nursultan", "Compact", "Pills", "Minimal");
     private final Animation2 visibility = new Animation2();
     private final Animation2 health = new Animation2();
     private final Animation2 absorption = new Animation2();
@@ -107,7 +107,7 @@ public final class SimpleTargetHudElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D renderer, FontObject font, int screenWidth, int screenHeight, DrawContext context) {
@@ -156,7 +156,7 @@ public final class SimpleTargetHudElement extends HudElement {
             return;
         }
         drawSimpleBackground(renderer, backgroundEffect, x, cardY, WIDTH, CARD_H, 15f, blurSetting.get(), alpha, 10f, 65f, 2f, 35f);
-        if(backgroundEffect.is("Размытие") && blurSetting.get()) renderer.blur(x, cardY, WIDTH, CARD_H, 10, 15, alpha);
+        if(backgroundEffect.is("Blur") && blurSetting.get()) renderer.blur(x, cardY, WIDTH, CARD_H, 10, 15, alpha);
         renderer.hudShadow(x, cardY, WIDTH, CARD_H, 15, 9, 0, ColorUtil.multDark(ColorUtil.theme((int) (85 * alpha)), 0.15f));
         renderer.rect(x, cardY, WIDTH, CARD_H, 15, ColorUtil.multDark(ColorUtil.theme((int) (135 * alpha)), 0.15f));
         renderer.rect(x, cardY, CARD_H, CARD_H, 15,0,0,15, ColorUtil.multDark(ColorUtil.theme((int) (35 * alpha)), 0.15f));
@@ -450,7 +450,7 @@ public final class SimpleTargetHudElement extends HudElement {
 
     private void hudPanel(Renderer2D renderer, float px, float py, float w, float h, float radius, float alpha) {
         drawSimpleBackground(renderer, backgroundEffect, px, py, w, h, radius, blurSetting.get(), alpha, 10f, 65f, 2f, 35f);
-        if (backgroundEffect.is("Размытие") && blurSetting.get()) renderer.blur(px, py, w, h, 10f, radius, alpha);
+        if (backgroundEffect.is("Blur") && blurSetting.get()) renderer.blur(px, py, w, h, 10f, radius, alpha);
         renderer.rect(px, py, w, h, radius, ColorUtil.multDark(ColorUtil.theme((int) (135 * alpha)), 0.15f));
     }
 
@@ -599,7 +599,7 @@ public final class SimpleTargetHudElement extends HudElement {
         if (usesLiquidGlass()) {
             renderer.glass(px, py, width, height, 15f, ColorUtil.glassTint(), alpha,
                     65f, 2f, 1f, blurSetting.get() ? 0.2f : 0f, blurSetting.get() ? 35f : 0f, true);
-        } else if (backgroundEffect.is("Размытие") && blurSetting.get()) {
+        } else if (backgroundEffect.is("Blur") && blurSetting.get()) {
             renderer.blurSquircle(px, py, width, height, ClickGui.blurStrengthHud.get().floatValue(),
                     5f, BorderRadius.all(35f), alpha);
         }

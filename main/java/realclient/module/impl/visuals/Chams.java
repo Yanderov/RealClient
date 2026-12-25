@@ -103,29 +103,29 @@ public final class Chams extends Module {
     // Настройки — verbatim из Dimasik ChamsModule (имена/дефолты/шаги). ColorSetting -> HueSetting,
     // MultiSelect -> MultiBooleanSetting; видимость — оригинал computeSliderSetting(pred) прятал при pred=true,
     // наш hidden(pred) делает то же, поэтому предикаты инвертированы относительно оригинала.
-    private final MultiBooleanSetting targets = new MultiBooleanSetting("Цели",
-            new BooleanSetting("Игроков", true),
-            new BooleanSetting("Друзей", true),
+    private final MultiBooleanSetting targets = new MultiBooleanSetting("Targets",
+            new BooleanSetting("Players", true),
+            new BooleanSetting("Friends", true),
             new BooleanSetting("Мобов", true),
             new BooleanSetting("Себя", false),
             new BooleanSetting("Невидимых", true));
-    private final ModeSetting mode = new ModeSetting("Режим", "Свечение", "Свечение", "Войд", "Обводка");
+    private final ModeSetting mode = new ModeSetting("Mode", "Glow", "Glow", "Войд", "Outline");
     private final ModeSetting depth = new ModeSetting("Глубина", "Гибрид", "Гибрид", "По сцене", "Сквозь стены");
     private final BooleanSetting hideArmorAndItems = (BooleanSetting) new BooleanSetting("Скрывать броню и предметы", true)
-            .hidden(() -> !mode.is("Свечение"));
+            .hidden(() -> !mode.is("Glow"));
     private final BooleanSetting hideVanillaShadow = new BooleanSetting("Скрывать ванильную тень", true);
-    private final SliderSetting distance = new SliderSetting("Дистанция", 96.0, 8.0, 256.0, 1.0);
-    private final BooleanSetting autoColorUnder = new BooleanSetting("Авто цвет под тему", true);
+    private final SliderSetting distance = new SliderSetting("Distance", 96.0, 8.0, 256.0, 1.0);
+    private final BooleanSetting autoColorUnder = new BooleanSetting("Auto Theme Color", true);
     private final HueSetting topAccent = (HueSetting) new HueSetting("Верхний акцент", hueOf(-14757377), saturationOf(-14757377), brightnessOf(-14757377))
             .hidden(() -> autoColorUnder.get());
     private final HueSetting bottomAccent = (HueSetting) new HueSetting("Нижний акцент", hueOf(-3068161), saturationOf(-3068161), brightnessOf(-3068161))
-            .hidden(() -> autoColorUnder.get() || mode.is("Свечение"));
-    private final SliderSetting glow = (SliderSetting) new SliderSetting("Свечение", 1.2, 0.0, 3.0, 0.05)
-            .hidden(() -> !mode.is("Свечение"));
+            .hidden(() -> autoColorUnder.get() || mode.is("Glow"));
+    private final SliderSetting glow = (SliderSetting) new SliderSetting("Glow", 1.2, 0.0, 3.0, 0.05)
+            .hidden(() -> !mode.is("Glow"));
     private final SliderSetting glowRadius = (SliderSetting) new SliderSetting("Радиус свечения", 1.4, 0.5, 4.0, 0.1)
-            .hidden(() -> !mode.is("Свечение"));
+            .hidden(() -> !mode.is("Glow"));
     private final SliderSetting intensity = new SliderSetting("Интенсивность", 1.35, 0.35, 3.0, 0.05);
-    private final SliderSetting opacity = new SliderSetting("Прозрачность", 1.0, 0.25, 1.0, 0.01);
+    private final SliderSetting opacity = new SliderSetting("Opacity", 1.0, 0.25, 1.0, 0.01);
     private final SliderSetting refraction = (SliderSetting) new SliderSetting("Преломление", 0.72, 0.35, 1.15, 0.01)
             .hidden(() -> !mode.is("Войд"));
 
@@ -507,10 +507,10 @@ public final class Chams extends Module {
         // Миграция старых режимов оригинала (refresh() в Dimasik): Void -> Войд, Crystal/Кристалл -> Свечение.
         if ("Void".equals(mode.get())) {
             mode.set("Войд");
-        } else if ("Crystal".equals(mode.get()) || "Кристалл".equals(mode.get())) {
-            mode.set("Свечение");
+        } else if ("Crystal".equals(mode.get()) || "Crystal".equals(mode.get())) {
+            mode.set("Glow");
         }
-        frameMode = mode.is("Войд") ? 1 : mode.is("Обводка") ? 2 : 0;
+        frameMode = mode.is("Войд") ? 1 : mode.is("Outline") ? 2 : 0;
         frameDepthPass = depth.is("По сцене") ? 0.0F : depth.is("Сквозь стены") ? 1.0F : 2.0F;
         frameIntensity = intensity.get().floatValue();
         frameOpacity = opacity.get().floatValue();
@@ -557,7 +557,7 @@ public final class Chams extends Module {
         if (entity instanceof PlayerEntity player) {
             if (AntiBot.isBotEntity(player)) return false;
             return FriendStorage.isFriend(player.getName().getString())
-                    ? targets.get("Друзей") : targets.get("Игроков");
+                    ? targets.get("Friends") : targets.get("Players");
         }
         return targets.get("Мобов");
     }

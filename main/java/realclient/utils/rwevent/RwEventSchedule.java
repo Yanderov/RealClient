@@ -30,7 +30,7 @@ public final class RwEventSchedule {
    }
 
    private static final List<Event> EVENTS = List.of(
-         new Event("Аирдроп", null, every(9, 0, 2, 9)),
+         new Event("Airdrop", null, every(9, 0, 2, 9)),
          new Event("Состязание", null, every(7, 45, 3, 7)),
          new Event("Тёмная башня", null, times("15:30", "20:30")),
          new Event("Таинственная бочка", null, times("12:00", "16:00", "21:30", "00:00")),

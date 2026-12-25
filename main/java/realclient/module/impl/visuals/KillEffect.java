@@ -71,10 +71,10 @@ public class KillEffect extends Module {
 
     // Particles are the only effect (Matrix/Default/Lightning modes were removed).
     public final MultiBooleanSetting effectTargets = new MultiBooleanSetting("Цели эффекта",
-            new BooleanSetting("Игроки", true),
-            new BooleanSetting("Друзья", true),
-            new BooleanSetting("Мобы", true),
-            new BooleanSetting("Животные", true));
+            new BooleanSetting("Players", true),
+            new BooleanSetting("Friends", true),
+            new BooleanSetting("Mobs", true),
+            new BooleanSetting("Animals", true));
     public final BooleanSetting gravity = new BooleanSetting("Гравитация", true);
     public final HueSetting particleColor = new HueSetting("Цвет частиц", 66.0F, 0.85F, 1.0F);
     public final SliderSetting particleCount = new SliderSetting("Количество частиц", 194.0, 24.0, 400.0, 2.0);
@@ -261,15 +261,15 @@ public class KillEffect extends Module {
         if (entity == null || entity == mc.player) return false;
         if (entity instanceof PlayerEntity player) {
             if (FriendStorage.isFriend(player.getName().getString())) {
-                return this.effectTargets.get("Друзья");
+                return this.effectTargets.get("Friends");
             }
-            return this.effectTargets.get("Игроки");
+            return this.effectTargets.get("Players");
         }
         if (entity instanceof AnimalEntity) {
-            return this.effectTargets.get("Животные");
+            return this.effectTargets.get("Animals");
         }
         if (entity instanceof MobEntity) {
-            return this.effectTargets.get("Мобы");
+            return this.effectTargets.get("Mobs");
         }
         return false;
     }

@@ -92,13 +92,13 @@ public class AutoBp extends Module {
     public boolean f_TvrDQ8nMbr;
     public boolean f_DKNJFuKyWU;
     public long f_ShoamX4Dnz;
-    public ModeSetting f_Dtzd7G7eQB = new ModeSetting("Режим", "Выполнить квесты", "Проверить награды", "Выполнить квесты");
+    public ModeSetting f_Dtzd7G7eQB = new ModeSetting("Mode", "Выполнить квесты", "Check Rewards", "Выполнить квесты");
     public boolean f_d33JyvZMZg;
     public static int f_8YctamR2nm;
     public static String f_WmScbESRl4 = "Выполнить квесты";
     public boolean f_FT2NrvjY4a;
     public boolean f_p9ElR835HZ;
-    public static String f_oqg3y7HCBv = "Проверить награды";
+    public static String f_oqg3y7HCBv = "Check Rewards";
     public boolean f_hrSHYwuWA5;
     public int f_yyWh3B86IS;
     public int f_QhPaUuuvPa;
@@ -117,11 +117,11 @@ public class AutoBp extends Module {
     public SliderSetting f_griefTo;
     public static String f_GUKGRXFu71 = "что угодно";
     public int f_VKGT0qpPRb;
-    public static String f_v379oaxIzy = "предмет";
+    public static String f_v379oaxIzy = "item";
     public String f_Ecb1E3LP9E;
     public Bp0450 f_ck76aL2aK2;
     public static String f_iVWSYQgB7B = "30000";
-    public static String f_XTUUiKUKhS = "скрафтить";
+    public static String f_XTUUiKUKhS = "craft";
     public static int f_rXLmAOZkKs;
     public int f_ewHl62fdOX;
     public int f_yaMnJQADW8;
@@ -194,11 +194,11 @@ public class AutoBp extends Module {
     public int f_0yQaMsL4fO;
     public int f_EzVByzPI9m;
     public static int f_yCOf4CAvSl;
-    public static String f_bWQWtyXP9j = "выполнено";
+    public static String f_bWQWtyXP9j = "completed";
     public static int f_i5GpDHQWG1;
-    public BooleanSetting f_khMrBQJaQ3 = new BooleanSetting("Скипать полные грифы", true).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
+    public BooleanSetting f_khMrBQJaQ3 = new BooleanSetting("Скипать полные грифы", true).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
     public static int f_BSDUxleMsk;
-    public BooleanSetting f_0CecHcKdfe = new BooleanSetting("Остановить когда найдёт шар", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
+    public BooleanSetting f_0CecHcKdfe = new BooleanSetting("Остановить когда найдёт шар", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
     public static int f_uzQH8uh1Q4;
     public int f_gv7KDlhnFH;
     public int f_2ikVNiSQxh;
@@ -461,7 +461,7 @@ public class AutoBp extends Module {
 
             this.f_YVpxygMpLh = 0;
             if (++this.f_rglDKxFmZw > 5) {
-                Bp0345.b("Завис — включите заново");
+                Bp0345.b("Stuck — re-enable");
                 this.setState(false);
                 return true;
             }
@@ -486,21 +486,21 @@ public class AutoBp extends Module {
 
     public boolean b(List list) {
         String var2 = this.A(list);
-        if (var2.contains("не выполнено")) {
+        if (var2.contains("not completed")) {
             return false;
         }
 
-        if (var2.contains("статус") && var2.contains("выполнено")) {
+        if (var2.contains("статус") && var2.contains("completed")) {
             return true;
         }
 
         for (Text var4 : (Iterable<Text>)(Object)(list)) {
             String var5 = (this.A(var4.getString()).toLowerCase().trim());
-            if (var5.contains("не выполнено")) {
+            if (var5.contains("not completed")) {
                 return false;
             }
 
-            if (var5.equals("выполнено") || var5.contains("статус: выполнено")) {
+            if (var5.equals("completed") || var5.contains("статус: выполнено")) {
                 return true;
             }
         }
@@ -615,13 +615,13 @@ public class AutoBp extends Module {
         this.a(
             "Кристаллы энда",
             this::kw_final,
-            new AutoBp.Kw_case(Items.GLASS, "стекло", "стекло", AutoBp::n),
+            new AutoBp.Kw_case(Items.GLASS, "glass", "glass", AutoBp::n),
             new AutoBp.Kw_case(
                 Items.ENDER_EYE,
-                "эндер",
+                "ender",
                 "око эндера",
                 AutoBp::w,
-                new AutoBp.Kw_case(Items.ENDER_PEARL, "эндер", "жемчуг эндера", AutoBp::g),
+                new AutoBp.Kw_case(Items.ENDER_PEARL, "ender", "жемчуг эндера", AutoBp::g),
                 new AutoBp.Kw_case(
                     Items.BLAZE_POWDER,
                     "огненный порошок",
@@ -981,7 +981,7 @@ public class AutoBp extends Module {
 
     public boolean C(List list) {
         String var2 = this.A(list);
-        return var2.contains("сломать") && var2.contains("200") && var2.contains("предмет");
+        return var2.contains("сломать") && var2.contains("200") && var2.contains("item");
     }
 
     public boolean d(List list) {
@@ -1821,7 +1821,7 @@ public class AutoBp extends Module {
     }
 
     public boolean e(List list) {
-        return this.a(list, "скрафтить");
+        return this.a(list, "craft");
     }
 
     public AutoBp.Kw_goto b(ScreenHandler screenHandler) {
@@ -1981,9 +1981,9 @@ public class AutoBp extends Module {
     }
 
     public AutoBp() {
-        this.f_CCV9nz7Y8L = new BooleanSetting("Рандомный гриф", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
-        this.f_griefFrom = new SliderSetting("Гриф с", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
-        this.f_griefTo = new SliderSetting("Гриф по", 88.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Проверить награды"));
+        this.f_CCV9nz7Y8L = new BooleanSetting("Рандомный гриф", false).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+        this.f_griefFrom = new SliderSetting("Гриф с", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
+        this.f_griefTo = new SliderSetting("Гриф по", 88.0, 1.0, 88.0, 1.0).hidden(() -> !this.f_Dtzd7G7eQB.is("Check Rewards"));
         this.f_lwpCjCHGNv = new Bp0145();
         this.f_LaamoPNndA = new BooleanSetting("Уведомление на компьютер", false);
         this.f_Ng00qK1Jr6 = new ArrayDeque();
@@ -2078,7 +2078,7 @@ public class AutoBp extends Module {
             this.f_ddPkuXt9bR.a(string);
             this.f_TanhK74CxB.b(string);
             boolean var2 = string.contains("сломать 200 предметов выполнено")
-                || string.contains("сломать 200") && string.contains("предмет") && string.contains("выполнено") && !string.contains("не выполнено");
+                || string.contains("сломать 200") && string.contains("item") && string.contains("completed") && !string.contains("not completed");
             if (var2 && this.T()) {
                 Bp0345.b("Квест «Сломать 200» выполнен");
                 this.o();
@@ -2087,11 +2087,11 @@ public class AutoBp extends Module {
             } else if (this.T() && a(string)) {
                 this.R();
             } else {
-                boolean var3 = !string.contains("не выполнено")
-                    && string.contains("выполнено")
+                boolean var3 = !string.contains("not completed")
+                    && string.contains("completed")
                     && (
                         string.contains("скрафтить 30000")
-                            || string.contains("скрафтить") && string.contains("30000") && string.contains("что угодно")
+                            || string.contains("craft") && string.contains("30000") && string.contains("что угодно")
                             || string.contains("квест выполнен")
                             || string.contains("квест выпалнен")
                     );
@@ -2307,7 +2307,7 @@ public class AutoBp extends Module {
 
     public void kw_public() {
         this.f_DKNJFuKyWU = false;
-        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_KKcNCbPUHx)), "Золотые яблоки");
+        this.a(this.a((ToIntFunction<AutoBp.Kw_goto>)(kw_goto -> kw_goto.f_KKcNCbPUHx)), "Golden Apples");
         this.kw_interface();
         this.f_VkzxqGXGGT = true;
         this.y();
@@ -2456,7 +2456,7 @@ public class AutoBp extends Module {
     }
 
     public void c(String string) {
-        Bp0345.b("Нужен kit start или баланс");
+        Bp0345.b("Need kit start or balance");
     }
 
     public void a(String string, Runnable runnable, AutoBp.Kw_case... kw_cases) {
@@ -2892,7 +2892,7 @@ public class AutoBp extends Module {
                 MinecraftClient.getInstance().player.closeHandledScreen();
             }
 
-            if (this.f_Dtzd7G7eQB.is("Проверить награды")) {
+            if (this.f_Dtzd7G7eQB.is("Check Rewards")) {
                 this.f_lwpCjCHGNv.a(this.f_khMrBQJaQ3.get(), this.f_0CecHcKdfe.get(), this.f_CCV9nz7Y8L.get(),
                         (int) this.f_griefFrom.get().doubleValue(), (int) this.f_griefTo.get().doubleValue(), this::L);
             } else {
@@ -2904,7 +2904,7 @@ public class AutoBp extends Module {
 
     public boolean F(List list) {
         String var2 = this.A(list);
-        return var2.contains("скрафтить") && var2.contains("30000") && var2.contains("что угодно");
+        return var2.contains("craft") && var2.contains("30000") && var2.contains("что угодно");
     }
 
     private static final class Kw_case {

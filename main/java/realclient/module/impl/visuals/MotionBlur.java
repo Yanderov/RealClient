@@ -83,7 +83,7 @@ public class MotionBlur extends Module {
     private Object lastPerspective;
 
     public MotionBlur() {
-        smoothness = new SliderSetting("Плавность", SMOOTHNESS_DEFAULT, 0.0, 1.0, 0.01);
+        smoothness = new SliderSetting("Smoothness", SMOOTHNESS_DEFAULT, 0.0, 1.0, 0.01);
         addSettings(new Setting[]{smoothness});
     }
 

@@ -31,7 +31,7 @@ public class AntiBot extends AuraModule {
     @SuppressWarnings("unused")
     private final realclient.module.impl.combat.aura.setting.ModeSetting mode = register(
             new realclient.module.impl.combat.aura.setting.ModeSetting(
-                    "Режим", "Режим фильтрации ботов.", "ReallyWorld", "ReallyWorld"));
+                    "Mode", "Режим фильтрации ботов.", "ReallyWorld", "ReallyWorld"));
 
     public AntiBot() {
         super("AntiBot", "Фильтрует поддельные серверные сущности.", Category.COMBAT);

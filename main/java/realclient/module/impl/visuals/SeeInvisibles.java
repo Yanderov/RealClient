@@ -12,7 +12,7 @@ import realclient.module.api.setting.impl.SliderSetting;
 @Environment(EnvType.CLIENT)
 public class SeeInvisibles extends Module {
 
-    public static SliderSetting alpha = new SliderSetting("Прозрачность", 100.0, 0.0, 255.0, 1.0);
+    public static SliderSetting alpha = new SliderSetting("Opacity", 100.0, 0.0, 255.0, 1.0);
 
     public SeeInvisibles() {
         this.addSettings(new Setting[]{alpha});

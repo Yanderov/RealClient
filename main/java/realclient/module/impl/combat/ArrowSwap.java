@@ -29,7 +29,7 @@ import realclient.utils.chat.ClientChat;
 @Environment(EnvType.CLIENT)
 public class ArrowSwap extends Module {
    private final BindSettings swapKey = new BindSettings("Клавиша свапа", -1);
-   private final ModeSetting mode = new ModeSetting("Режим", "Рейджовый", "Рейджовый", "Легитный");
+   private final ModeSetting mode = new ModeSetting("Mode", "Рейджовый", "Рейджовый", "Legit");
    private boolean wasDown;
    private ItemStack pending = ItemStack.EMPTY;
 
@@ -61,7 +61,7 @@ public class ArrowSwap extends Module {
 
       // legit mode: do the swap a tick later with the inventory screen closed and no sprint
       if (!pending.isEmpty() && mc.currentScreen == null) {
-         if (mode.is("Легитный") && mc.player.isSprinting()) {
+         if (mode.is("Legit") && mc.player.isSprinting()) {
             mc.player.setSprinting(false);
             return;
          }
@@ -95,7 +95,7 @@ public class ArrowSwap extends Module {
 
    void choose(ItemStack type) {
       if (type == null || type.isEmpty()) return;
-      if (mode.is("Легитный")) {
+      if (mode.is("Legit")) {
          pending = type;
       } else {
          performSwap(type);

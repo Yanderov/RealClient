@@ -71,22 +71,22 @@ import realclient.utils.notifications.Notifications;
 @IModule(name = "KeyFinder", description = "Автоматически ищет ключ-карты на ReallyWorld", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
 public class KeyFinder extends Module {
-    private final SliderSetting radiusPoiska = new SliderSetting("Радиус поиска", 64.0, 4.0, 64.0, 1.0);
-    private final BooleanSetting poiskSundukov = new BooleanSetting("Поиск сундуков", true);
-    private final BooleanSetting poiskVagonetok = new BooleanSetting("Поиск вагонеток", true);
-    private final BooleanSetting onlyRyadomS = new BooleanSetting("Только рядом с спавнером", true);
-    private final ListSetting chtoBreakZa = new ListSetting("Что ломать за собой", "Сундуки", "Вагонетки");
-    private final ListSetting chtoLutat = new ListSetting("Что лутать",
-        "Зачарованные яблоки", "Золотые яблоки", "Ключ Карты", "Зачар книги");
+    private final SliderSetting radiusPoiska = new SliderSetting("Search Radius", 64.0, 4.0, 64.0, 1.0);
+    private final BooleanSetting poiskSundukov = new BooleanSetting("Chest Search", true);
+    private final BooleanSetting poiskVagonetok = new BooleanSetting("Minecart Search", true);
+    private final BooleanSetting onlyRyadomS = new BooleanSetting("Only Near Spawner", true);
+    private final ListSetting chtoBreakZa = new ListSetting("Break Behind", "Chests", "Minecarts");
+    private final ListSetting chtoLutat = new ListSetting("Loot",
+        "Enchanted Apples", "Golden Apples", "Key Card", "Enchanted Books");
     private final BooleanSetting ec = new BooleanSetting("/ec", false);
-    private final BooleanSetting vykidyvatMusor = new BooleanSetting("Выкидывать мусор", true);
-    private final SliderSetting delayVzyatiya = new SliderSetting("Задержка взятия", 120.0, 0.0, 1000.0, 10.0);
-    private final SliderSetting delayOtkrytiya = new SliderSetting("Задержка открытия", 600.0, 0.0, 3000.0, 50.0);
-    private final SliderSetting radiusHodba = new SliderSetting("Радиус ходьба", 256.0, 16.0, 256.0, 1.0);
+    private final BooleanSetting vykidyvatMusor = new BooleanSetting("Drop Junk", true);
+    private final SliderSetting delayVzyatiya = new SliderSetting("Pickup Delay", 120.0, 0.0, 1000.0, 10.0);
+    private final SliderSetting delayOtkrytiya = new SliderSetting("Open Delay", 600.0, 0.0, 3000.0, 50.0);
+    private final SliderSetting radiusHodba = new SliderSetting("Walk Radius", 256.0, 16.0, 256.0, 1.0);
     private final BooleanSetting teleport = new BooleanSetting("Teleport", false);
-    private final BooleanSetting statusVChate = new BooleanSetting("Статус в чате", false);
-    private final BooleanSetting autoHeal = new BooleanSetting("Авто /heal", false);
-    private final SliderSetting kogdaHealFood = new SliderSetting("Когда /heal(еда)", 7.0, 0.0, 20.0, 1.0)
+    private final BooleanSetting statusVChate = new BooleanSetting("Chat Status", false);
+    private final BooleanSetting autoHeal = new BooleanSetting("Auto /heal", false);
+    private final SliderSetting kogdaHealFood = new SliderSetting("Heal At Food", 7.0, 0.0, 20.0, 1.0)
         .hidden(() -> !this.autoHeal.get());
     private SearchMode searchMode = SearchMode.SEARCH;
     private BlockPos pos;
@@ -158,7 +158,7 @@ public class KeyFinder extends Module {
     );
 
     public KeyFinder() {
-        this.chtoLutat.selected.addAll(List.of("Зачарованные яблоки", "Золотые яблоки", "Ключ Карты", "Зачар книги"));
+        this.chtoLutat.selected.addAll(List.of("Enchanted Apples", "Golden Apples", "Key Card", "Enchanted Books"));
         this.addSettings(radiusPoiska, poiskSundukov, poiskVagonetok, onlyRyadomS, chtoBreakZa, chtoLutat,
             ec, vykidyvatMusor, delayVzyatiya, delayOtkrytiya, radiusHodba, teleport, statusVChate, autoHeal, kogdaHealFood);
     }
@@ -358,14 +358,14 @@ public class KeyFinder extends Module {
     }
 
     private void invoke() {
-        if (this.pos != null && this.chtoBreakZa.isSelected("Сундуки")) {
+        if (this.pos != null && this.chtoBreakZa.isSelected("Chests")) {
             this.blockPos = this.pos;
             this.rebuild();
             this.interval = mc.player.getInventory().getSelectedSlot();
             this.currentStopWatch.reset();
             this.handleText("breaking chest");
             this.searchMode = SearchMode.BREAK;
-        } else if (this.minecartChest != null && this.chtoBreakZa.isSelected("Вагонетки")) {
+        } else if (this.minecartChest != null && this.chtoBreakZa.isSelected("Minecarts")) {
             this.currentStopWatch.reset();
             this.timestamp = System.currentTimeMillis() + 6000L;
             this.handleText("breaking chest minecart");
@@ -1135,10 +1135,10 @@ public class KeyFinder extends Module {
     }
 
     private boolean isStackValid(ItemStack stack) {
-        return this.chtoLutat.isSelected("Ключ Карты") && this.isValidItemStack(stack)
-            || this.chtoLutat.isSelected("Зачарованные яблоки") && stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)
-            || this.chtoLutat.isSelected("Золотые яблоки") && stack.isOf(Items.GOLDEN_APPLE)
-            || this.chtoLutat.isSelected("Зачар книги") && stack.isOf(Items.ENCHANTED_BOOK);
+        return this.chtoLutat.isSelected("Key Card") && this.isValidItemStack(stack)
+            || this.chtoLutat.isSelected("Enchanted Apples") && stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)
+            || this.chtoLutat.isSelected("Golden Apples") && stack.isOf(Items.GOLDEN_APPLE)
+            || this.chtoLutat.isSelected("Enchanted Books") && stack.isOf(Items.ENCHANTED_BOOK);
     }
 
     private void send() {

@@ -18,9 +18,9 @@ public class SimpleNotificationsElement extends HudElement {
     private static final float FALLBACK_WIDTH = 230f;
     private static final float FALLBACK_HEIGHT = 42f;
 
-    private final BooleanSetting blurSetting = new BooleanSetting("Размытие", true);
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Размытие",
-            "Размытие", "Жидкое стекло");
+    private final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
+    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+            "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
 
     private float boundsW = FALLBACK_WIDTH;
@@ -38,7 +38,7 @@ public class SimpleNotificationsElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.is("Жидкое стекло") || isHudGlassShader();
+        return backgroundEffect.is("Liquid Glass") || isHudGlassShader();
     }
 
     @Override

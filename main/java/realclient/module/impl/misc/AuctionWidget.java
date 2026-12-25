@@ -57,9 +57,9 @@ public final class AuctionWidget {
         }
         String otherText = text.replace('\u00a0', ' ').toLowerCase(Locale.ROOT).trim();
         long time = 1L;
-        if (otherText.contains("млн") || otherText.endsWith("m") || otherText.endsWith("м")) {
+        if (otherText.contains("m") || otherText.endsWith("m") || otherText.endsWith("м")) {
             time = 1000000L;
-        } else if (otherText.contains("тыс") || otherText.endsWith("k") || otherText.endsWith("к")) {
+        } else if (otherText.contains("k") || otherText.endsWith("k") || otherText.endsWith("к")) {
             time = 1000L;
         }
         String nextText = otherText.replaceAll("[^0-9]", "");
@@ -351,87 +351,87 @@ public final class AuctionWidget {
 
     static {
         MAP.put(
-            "Сфера Хаоса",
+            "Chaos Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDI3ODY0MTkwMCwKICAicHJvZmlsZUlkIiA6ICIxNzRjZmRiNGEzY2I0M2I1YmZjZGU0MjRjM2JiMmM2ZSIsCiAgInByb2ZpbGVOYW1lIiA6ICJtYXJhZWwxOCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9lN2E3YWU3Y2RjZjYxNmU4YjdhNDIyMWE2MjFiMjQzNTc1M2M2MGVkNmEyNThlYTA2MGRhZTMwMDJmZmU5ZTI4IiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0="
         );
         MAP.put(
-            "Сфера Титана",
+            "Titan Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDM1NDQ1NTE5MiwKICAicHJvZmlsZUlkIiA6ICJkOTcwYzEzZTM4YWI0NzlhOTY1OGM1ZDQ1MjZkMTM0YiIsCiAgInByb2ZpbGVOYW1lIiA6ICJDcmltcHlMYWNlODUxMjciLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODFlOTY5ODQ1OGI3ODQxYzk2YWU0ZjI0ZWM4NGFlMDE3MjQxMDA2NDFjNTY0ZTJhN2IxODVmNDA2ZThlZDIzIiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0="
         );
         MAP.put(
-            "Сфера Ареса",
+            "Ares Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDM0Mzc3NDI1NSwKICAicHJvZmlsZUlkIiA6ICJhZWNkODIxZTQyYzE0ZDJlOThmNTA1OTg1MWI5OWMzNyIsCiAgInByb2ZpbGVOYW1lIiA6ICJqdXNhbXUiLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzE2YWRjNmJhZmNiNTdmZDcwN2RlZTdkZDZhNzM2ZmUxMjY3MTFkNTNhMWZkNmNlNzg5ZGE0MWIzYmUxM2YyYSIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"
         );
         MAP.put(
-            "Сфера Бестии",
+            "Beast Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDM0MzgzNDkzMCwKICAicHJvZmlsZUlkIiA6ICI1MzUzNWIxN2M0ZDY0NWQ0YWUwY2U2ZjM4Zjk0NTFjYSIsCiAgInByb2ZpbGVOYW1lIiA6ICJVYml2aXMiLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTQxMWFjMTczODFiOWZjZTliYWIzYzcyYWZkYjdmMTk4NTcwZGFmNDczMmJkODExZDMxYzIyN2Q4MGZhMzliMSIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"
         );
         MAP.put(
-            "Сфера Гидры",
+            "Hydra Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDI3ODUzMjE4MywKICAicHJvZmlsZUlkIiA6ICI1OGZmZWI5NTMxNGQ0ODcwYTQwYjVjYjQyZDRlYTU5OCIsCiAgInByb2ZpbGVOYW1lIiA6ICJTa2luREJuZXQiLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2UzYzExOGQ2OTZkOTEwZTU0ZGUwMmNhNGQ4MDc1NDNmOWIxOGMwMDhjOTgzOGQyZmY2OTM3NzYyMmZiMWQzMiIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"
         );
         MAP.put(
-            "Сфера Икара",
+            "Icarus Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDI3ODU4MjQ5MSwKICAicHJvZmlsZUlkIiA6ICJhZWNkODIxZTQyYzE0ZDJlOThmNTA1OTg1MWI5OWMzNyIsCiAgInByb2ZpbGVOYW1lIiA6ICJSb2RyaVgyMDc1IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2M2ODAzZTZkNTY2N2EyZDYxMDYyOGJjM2IzMmY4NjNjZGE0OTVjNDY1NjE2ZGU2NTVjYjMyOTkzM2I2MWFmNzciLAogICAgICAibWV0YWRhdGEiIDogewogICAgICAgICJtb2RlbCIgOiAic2xpbSIKICAgICAgfQogICAgfQogIH0KfQ=="
         );
         MAP.put(
-            "Сфера Эрида",
+            "Eris Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDM0Mzg2MTE4NywKICAicHJvZmlsZUlkIiA6ICJlZGUyYzdhMGFjNjM0MTNiYjA5ZDNmMGJlZTllYzhlYyIsCiAgInByb2ZpbGVOYW1lIiA6ICJ0aGVEZXZKYWRlIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzZlNGUyZjEwNDdmM2VjNmU5ZTQ1OTE4NDczOWUzM2I3YzFmYzYzYWQ4MjAyYmRhYjlmMDI0NTA4YWRkMjNlNWIiLAogICAgICAibWV0YWRhdGEiIDogewogICAgICAgICJtb2RlbCIgOiAic2xpbSIKICAgICAgfQogICAgfQogIH0KfQ=="
         );
         MAP.put(
-            "Сфера Сатира",
+            "Satyr Sphere",
             "ewogICJ0aW1lc3RhbXAiIDogMTc1MDI3ODYwODUyOCwKICAicHJvZmlsZUlkIiA6ICJkMTQ4NjFiM2UwZmM0Njk5OTFlMTcyNTllMzdiZjZhZCIsCiAgInByb2ZpbGVOYW1lIiA6ICJyYXhpdG9jbCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS83NzFhOWE0OThiNGZhNWVjNDkzNjJmOWJjODhlZGE0ZjUyYjA0ZGU0OWQ3NWFhM2NhMzMyYTFmZWExYWEwZTU3IiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0="
         );
-        MAP_STATE.put("Дезориентация", Items.ENDER_EYE);
+        MAP_STATE.put("Disorientation", Items.ENDER_EYE);
         MAP_STATE.put("Явная Пыль", Items.SUGAR);
         MAP_STATE.put("Божья Аура", Items.PHANTOM_MEMBRANE);
-        MAP_STATE.put("Трапка", Items.NETHERITE_SCRAP);
-        MAP_STATE.put("Пласт", Items.DRIED_KELP);
+        MAP_STATE.put("Trap", Items.NETHERITE_SCRAP);
+        MAP_STATE.put("Slab", Items.DRIED_KELP);
         MAP_STATE.put("Снежок Заморозка", Items.SNOWBALL);
-        MAP_STATE.put("Снотворное", Items.SPLASH_POTION);
+        MAP_STATE.put("Sleeping Potion", Items.SPLASH_POTION);
         MAP_STATE.put("Святая Вода", Items.SPLASH_POTION);
-        MAP_STATE.put("Хлопушка", Items.SPLASH_POTION);
-        MAP_STATE.put("Зелье Ассасина", Items.SPLASH_POTION);
-        MAP_STATE.put("Зелье Гнева", Items.SPLASH_POTION);
-        MAP_STATE.put("Зелье Палладина", Items.SPLASH_POTION);
-        MAP_STATE.put("Зелье Радиации", Items.SPLASH_POTION);
-        MAP_STATE.put("Талисман Демона", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Карателя", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Крушителя", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Мрака", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Раздора", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Сара", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Сары", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Тирана", Items.TOTEM_OF_UNDYING);
-        MAP_STATE.put("Талисман Ярости", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Cracker", Items.SPLASH_POTION);
+        MAP_STATE.put("Assassin Potion", Items.SPLASH_POTION);
+        MAP_STATE.put("Wrath Potion", Items.SPLASH_POTION);
+        MAP_STATE.put("Paladin Potion", Items.SPLASH_POTION);
+        MAP_STATE.put("Radiation Potion", Items.SPLASH_POTION);
+        MAP_STATE.put("Demon Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Punisher Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Crusher Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Gloom Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Discord Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Sara Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Sara Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Tyrant Talisman", Items.TOTEM_OF_UNDYING);
+        MAP_STATE.put("Fury Talisman", Items.TOTEM_OF_UNDYING);
         MAP_STATE.put("Божье Касание", Items.GOLDEN_PICKAXE);
-        MAP_STATE.put("Блок дамагер", Items.JIGSAW);
-        MAP_STATE.put("Мега Бульдозер", Items.NETHERITE_PICKAXE);
-        MAP_STATE.put("Огненный Смерч", Items.FIRE_CHARGE);
-        MAP_STATE.put("Проклятая Душа", Items.SOUL_LANTERN);
+        MAP_STATE.put("Damage Block", Items.JIGSAW);
+        MAP_STATE.put("Mega Bulldozer", Items.NETHERITE_PICKAXE);
+        MAP_STATE.put("Fire Tornado", Items.FIRE_CHARGE);
+        MAP_STATE.put("Cursed Soul", Items.SOUL_LANTERN);
         MAP_STATE.put("Отмычка к Сферам", Items.TRIPWIRE_HOOK);
-        MAP_STATE.put("Нерушимые Элитры", Items.ELYTRA);
-        MAP_STATE.put("Маяк", Items.BEACON);
-        MAP_STATE.put("Серебро", Items.IRON_NUGGET);
-        MAP_STATE.put("Драконий Скин", Items.PAPER);
-        MAP_STATE.put("Шлем Крушителя", Items.NETHERITE_HELMET);
-        MAP_STATE.put("Нагрудник Крушителя", Items.NETHERITE_CHESTPLATE);
-        MAP_STATE.put("Поножи Крушителя", Items.NETHERITE_LEGGINGS);
-        MAP_STATE.put("Ботинки Крушителя", Items.NETHERITE_BOOTS);
-        MAP_STATE.put("Меч Крушителя", Items.NETHERITE_SWORD);
-        MAP_STATE.put("Кирка Крушителя", Items.NETHERITE_PICKAXE);
-        MAP_STATE.put("Булава Крушителя", Items.MACE);
-        MAP_STATE.put("Трезубец Крушителя", Items.TRIDENT);
-        MAP_STATE.put("Лук Крушителя", Items.BOW);
-        MAP_STATE.put("Арбалет Крушителя", Items.CROSSBOW);
-        MAP_STATE.put("Удочка Крушителя", Items.FISHING_ROD);
-        MAP_STATE.put("Элитры Крушителя", Items.ELYTRA);
-        MAP_STATE.put("Опыт 15", Items.EXPERIENCE_BOTTLE);
-        MAP_STATE.put("Опыт 30", Items.EXPERIENCE_BOTTLE);
-        MAP_STATE.put("Опыт 45", Items.EXPERIENCE_BOTTLE);
-        MAP_STATE.put("Опыт 50", Items.EXPERIENCE_BOTTLE);
+        MAP_STATE.put("Unbreakable Elytra", Items.ELYTRA);
+        MAP_STATE.put("Beacon", Items.BEACON);
+        MAP_STATE.put("Silver", Items.IRON_NUGGET);
+        MAP_STATE.put("Dragon Skin", Items.PAPER);
+        MAP_STATE.put("Crusher Helmet", Items.NETHERITE_HELMET);
+        MAP_STATE.put("Crusher Chestplate", Items.NETHERITE_CHESTPLATE);
+        MAP_STATE.put("Crusher Leggings", Items.NETHERITE_LEGGINGS);
+        MAP_STATE.put("Crusher Boots", Items.NETHERITE_BOOTS);
+        MAP_STATE.put("Crusher Sword", Items.NETHERITE_SWORD);
+        MAP_STATE.put("Crusher Pickaxe", Items.NETHERITE_PICKAXE);
+        MAP_STATE.put("Crusher Mace", Items.MACE);
+        MAP_STATE.put("Crusher Trident", Items.TRIDENT);
+        MAP_STATE.put("Crusher Bow", Items.BOW);
+        MAP_STATE.put("Crusher Crossbow", Items.CROSSBOW);
+        MAP_STATE.put("Crusher Rod", Items.FISHING_ROD);
+        MAP_STATE.put("Crusher Elytra", Items.ELYTRA);
+        MAP_STATE.put("Experience 15", Items.EXPERIENCE_BOTTLE);
+        MAP_STATE.put("Experience 30", Items.EXPERIENCE_BOTTLE);
+        MAP_STATE.put("Experience 45", Items.EXPERIENCE_BOTTLE);
+        MAP_STATE.put("Experience 50", Items.EXPERIENCE_BOTTLE);
         updateText(
-            "Шлем Крушителя",
+            "Crusher Helmet",
             Items.NETHERITE_HELMET,
             enchantKey("u_n_b_r_e_a_k_i_n_g"),
             5,
@@ -451,7 +451,7 @@ public final class AuctionWidget {
             5
         );
         updateText(
-            "Нагрудник Крушителя",
+            "Crusher Chestplate",
             Items.NETHERITE_CHESTPLATE,
             enchantKey("b_l_a_s_t__p_r_o_t_e_c_t_i_o_n"),
             5,
@@ -467,7 +467,7 @@ public final class AuctionWidget {
             5
         );
         updateText(
-            "Поножи Крушителя",
+            "Crusher Leggings",
             Items.NETHERITE_LEGGINGS,
             enchantKey("b_l_a_s_t__p_r_o_t_e_c_t_i_o_n"),
             5,
@@ -483,7 +483,7 @@ public final class AuctionWidget {
             5
         );
         updateText(
-            "Ботинки Крушителя",
+            "Crusher Boots",
             Items.NETHERITE_BOOTS,
             enchantKey("m_e_n_d_i_n_g"),
             1,
@@ -505,7 +505,7 @@ public final class AuctionWidget {
             5
         );
         updateText(
-            "Меч Крушителя",
+            "Crusher Sword",
             Items.NETHERITE_SWORD,
             enchantKey("u_n_b_r_e_a_k_i_n_g"),
             5,
@@ -525,7 +525,7 @@ public final class AuctionWidget {
             5
         );
         updateText(
-            "Кирка Крушителя",
+            "Crusher Pickaxe",
             Items.NETHERITE_PICKAXE,
             enchantKey("u_n_b_r_e_a_k_i_n_g"),
             5,
@@ -537,7 +537,7 @@ public final class AuctionWidget {
             5
         );
         updateText(
-            "Булава Крушителя",
+            "Crusher Mace",
             Items.MACE,
             enchantKey("s_h_a_r_p_n_e_s_s"),
             7,
@@ -561,7 +561,7 @@ public final class AuctionWidget {
             1
         );
         updateText(
-            "Трезубец Крушителя",
+            "Crusher Trident",
             Items.TRIDENT,
             enchantKey("u_n_b_r_e_a_k_i_n_g"),
             5,
@@ -579,7 +579,7 @@ public final class AuctionWidget {
             3
         );
         updateText(
-            "Арбалет Крушителя",
+            "Crusher Crossbow",
             Items.CROSSBOW,
             enchantKey("q_u_i_c_k__c_h_a_r_g_e"),
             3,
@@ -592,11 +592,11 @@ public final class AuctionWidget {
             enchantKey("m_u_l_t_i_s_h_o_t"),
             1
         );
-        processText("Лук Крушителя", Items.BOW);
-        processText("Элитры Крушителя", Items.ELYTRA);
-        processText("Удочка Крушителя", Items.FISHING_ROD);
+        processText("Crusher Bow", Items.BOW);
+        processText("Crusher Elytra", Items.ELYTRA);
+        processText("Crusher Rod", Items.FISHING_ROD);
         handleText(
-            "Сфера Хаоса",
+            "Chaos Sphere",
             Items.PLAYER_HEAD,
             EntityAttributes.ATTACK_DAMAGE,
             2.5,
@@ -611,13 +611,13 @@ public final class AuctionWidget {
             EntityAttributes.GRAVITY,
             0.09
         );
-        handleText("Сфера Титана", Items.PLAYER_HEAD, EntityAttributes.ARMOR, 2.5, EntityAttributes.ARMOR_TOUGHNESS, 2.5, EntityAttributes.MOVEMENT_SPEED, -0.15);
-        handleText("Сфера Ареса", Items.PLAYER_HEAD, EntityAttributes.ATTACK_DAMAGE, 6.0, EntityAttributes.ARMOR, -2.0, EntityAttributes.MAX_HEALTH, -2.0);
+        handleText("Titan Sphere", Items.PLAYER_HEAD, EntityAttributes.ARMOR, 2.5, EntityAttributes.ARMOR_TOUGHNESS, 2.5, EntityAttributes.MOVEMENT_SPEED, -0.15);
+        handleText("Ares Sphere", Items.PLAYER_HEAD, EntityAttributes.ATTACK_DAMAGE, 6.0, EntityAttributes.ARMOR, -2.0, EntityAttributes.MAX_HEALTH, -2.0);
         handleText(
-            "Сфера Бестии", Items.PLAYER_HEAD, EntityAttributes.ARMOR, 1.0, EntityAttributes.MAX_HEALTH, 4.0, EntityAttributes.MOVEMENT_SPEED, 0.1, EntityAttributes.ATTACK_SPEED, 0.1
+            "Beast Sphere", Items.PLAYER_HEAD, EntityAttributes.ARMOR, 1.0, EntityAttributes.MAX_HEALTH, 4.0, EntityAttributes.MOVEMENT_SPEED, 0.1, EntityAttributes.ATTACK_SPEED, 0.1
         );
         handleText(
-            "Сфера Гидры",
+            "Hydra Sphere",
             Items.PLAYER_HEAD,
             EntityAttributes.ARMOR,
             2.0,
@@ -628,16 +628,16 @@ public final class AuctionWidget {
             EntityAttributes.OXYGEN_BONUS,
             0.5
         );
-        handleText("Сфера Икара", Items.PLAYER_HEAD, EntityAttributes.ATTACK_DAMAGE, 2.0, EntityAttributes.MAX_HEALTH, 2.0);
-        handleText("Сфера Эрида", Items.PLAYER_HEAD, EntityAttributes.LUCK, 1.0, EntityAttributes.MAX_HEALTH, 2.0, EntityAttributes.BLOCK_INTERACTION_RANGE, 1.0);
-        handleText("Сфера Сатира", Items.PLAYER_HEAD, EntityAttributes.ATTACK_DAMAGE, 2.0, EntityAttributes.JUMP_STRENGTH, -0.1, EntityAttributes.ATTACK_SPEED, 0.15);
-        handleText("Талисман Демона", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 2.5, EntityAttributes.ATTACK_SPEED, 0.1);
-        handleText("Талисман Карателя", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 7.0, EntityAttributes.MAX_HEALTH, -4.0, EntityAttributes.MOVEMENT_SPEED, 0.1);
-        handleText("Талисман Мрака", Items.TOTEM_OF_UNDYING, EntityAttributes.ARMOR, 1.5, EntityAttributes.MAX_HEALTH, 1.5);
-        handleText("Талисман Ярости", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 5.0, EntityAttributes.MAX_HEALTH, -4.0);
-        handleText("Талисман Тирана", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 2.0, EntityAttributes.ARMOR, 2.0, EntityAttributes.MAX_HEALTH, -4.0);
+        handleText("Icarus Sphere", Items.PLAYER_HEAD, EntityAttributes.ATTACK_DAMAGE, 2.0, EntityAttributes.MAX_HEALTH, 2.0);
+        handleText("Eris Sphere", Items.PLAYER_HEAD, EntityAttributes.LUCK, 1.0, EntityAttributes.MAX_HEALTH, 2.0, EntityAttributes.BLOCK_INTERACTION_RANGE, 1.0);
+        handleText("Satyr Sphere", Items.PLAYER_HEAD, EntityAttributes.ATTACK_DAMAGE, 2.0, EntityAttributes.JUMP_STRENGTH, -0.1, EntityAttributes.ATTACK_SPEED, 0.15);
+        handleText("Demon Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 2.5, EntityAttributes.ATTACK_SPEED, 0.1);
+        handleText("Punisher Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 7.0, EntityAttributes.MAX_HEALTH, -4.0, EntityAttributes.MOVEMENT_SPEED, 0.1);
+        handleText("Gloom Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.ARMOR, 1.5, EntityAttributes.MAX_HEALTH, 1.5);
+        handleText("Fury Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 5.0, EntityAttributes.MAX_HEALTH, -4.0);
+        handleText("Tyrant Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.ATTACK_DAMAGE, 2.0, EntityAttributes.ARMOR, 2.0, EntityAttributes.MAX_HEALTH, -4.0);
         handleText(
-            "Талисман Крушителя",
+            "Crusher Talisman",
             Items.TOTEM_OF_UNDYING,
             EntityAttributes.MAX_HEALTH,
             4.0,
@@ -649,7 +649,7 @@ public final class AuctionWidget {
             2.0
         );
         handleText(
-            "Талисман Раздора",
+            "Discord Talisman",
             Items.TOTEM_OF_UNDYING,
             EntityAttributes.ATTACK_DAMAGE,
             4.0,
@@ -662,8 +662,8 @@ public final class AuctionWidget {
             EntityAttributes.ARMOR,
             -3.0
         );
-        handleText("Талисман Сара", Items.TOTEM_OF_UNDYING, EntityAttributes.MAX_HEALTH, 2.0);
-        handleText("Талисман Сары", Items.TOTEM_OF_UNDYING, EntityAttributes.MAX_HEALTH, 2.0);
+        handleText("Sara Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.MAX_HEALTH, 2.0);
+        handleText("Sara Talisman", Items.TOTEM_OF_UNDYING, EntityAttributes.MAX_HEALTH, 2.0);
     }
 
 

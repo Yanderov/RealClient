@@ -55,8 +55,8 @@ public abstract class PillListElement extends HudElement {
         }
     }
 
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Размытие",
-            "Размытие", "Жидкое стекло");
+    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+            "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
     private final Map<String, RowState> states = new LinkedHashMap<>();
     private final Animation2 visibilityAnim = new Animation2();
@@ -86,7 +86,7 @@ public abstract class PillListElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D r, FontObject font, int screenWidth, int screenHeight, DrawContext ctx) {
@@ -147,7 +147,7 @@ public abstract class PillListElement extends HudElement {
 
         // header pill (same as Keybinds)
         drawSimpleBackground(r, backgroundEffect, headerX, y, headerW, 44, 15, blur, alpha, 10f, 65f, 2f, 35f);
-        if (backgroundEffect.is("Размытие") && blur) r.blur(headerX, y, headerW, 44, 10, 15, alpha);
+        if (backgroundEffect.is("Blur") && blur) r.blur(headerX, y, headerW, 44, 10, 15, alpha);
         r.hudShadow(headerX, y, headerW, 44, 15, 9, 0, ColorUtil.multDark(ColorUtil.theme((int) (85 * alpha)), 0.15f));
         r.rect(headerX, y, headerW, 44, 15, ColorUtil.multDark(ColorUtil.theme((int) (135 * alpha)), 0.15f));
         r.text(FontRegistry.MON, headerX + 11, y + 32, 33, headerIcon(), ColorUtil.theme((int) (255 * alpha)), -0.1f);

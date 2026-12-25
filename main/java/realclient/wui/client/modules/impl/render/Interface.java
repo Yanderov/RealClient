@@ -65,13 +65,13 @@ public class Interface extends Module {
     private final AnimationUtils hudRectTypeSwitchAnimation = new AnimationUtils(1f, 7.0f, Easings.CUBIC_OUT);
     private static final String HUD_HINT_TEXT = "RMB on element to open settings";
 
-    public ModeSetting style = new ModeSetting("Стиль", "Wave", "Wave", "Night");
+    public ModeSetting style = new ModeSetting("Style", "Wave", "Wave", "Night");
 
-    private final ListSetting hudModules = new ListSetting("Элементы",
+    private final ListSetting hudModules = new ListSetting("Elements",
             new BooleanSetting("Ватермарка", true),
             new BooleanSetting("Аррай лист", true),
             new BooleanSetting("Горячие клавиши", true),
-            new BooleanSetting("Зелья", true),
+            new BooleanSetting("Potions", true),
             new BooleanSetting("Таргет худ", true),
             new BooleanSetting("Уведомления", true),
             new BooleanSetting("Стафф", true),
@@ -123,7 +123,7 @@ public class Interface extends Module {
     }
 
     public boolean isNightPotions() {
-        return isNightStyle() && hudModules.is("Зелья");
+        return isNightStyle() && hudModules.is("Potions");
     }
 
     private int fadeColorSafe(int color, float progress, int minAlpha) {
@@ -397,7 +397,7 @@ public class Interface extends Module {
             float activeX = MathHelper.lerp(typeSwitchProgress, normalX, unusualX);
             RenderUtils.drawGradientRect(matrices, activeX, buttonY, buttonW, buttonH, 1.5f, activeLeftColor, activeRightColor, true);
             String normalText = "Клиентский";
-            String unusualText = "Здоровье";
+            String unusualText = "Health";
             float normalTextX = normalX + (buttonW - issue(12).getWidth(normalText)) * 0.5f;
             float unusualTextX = unusualX + (buttonW - issue(12).getWidth(unusualText)) * 0.55f;
             int normalTextAlpha = MathHelper.clamp((int) (textAlpha * (0.65f + 0.35f * (1.0f - typeSwitchProgress))), 0, 255);
@@ -427,7 +427,7 @@ public class Interface extends Module {
         RenderUtils.drawRoundedRect(matrices, unusualX, rectButtonY, buttonW, buttonH, 1.5f, inactiveColor);
         float rectActiveX = MathHelper.lerp(rectSwitchProgress, normalX, unusualX);
         RenderUtils.drawGradientRect(matrices, rectActiveX, rectButtonY, buttonW, buttonH, 1.5f, activeLeftColor, activeRightColor, true);
-        String normalRectText = "Обычный";
+        String normalRectText = "Normal";
         String unusualRectText = "Необычный";
         float normalRectTextX = normalX + (buttonW - issue(12).getWidth(normalRectText)) * 0.5f;
         float unusualRectTextX = unusualX + (buttonW - issue(12).getWidth(unusualRectText)) * 0.5f;
@@ -515,7 +515,7 @@ public class Interface extends Module {
         boolean showWaterMark = hudModules.is("Ватермарка");
         boolean showArrayList = hudModules.is("Аррай лист");
         boolean showKeyBinds = hudModules.is("Горячие клавиши");
-        boolean showPotions = hudModules.is("Зелья");
+        boolean showPotions = hudModules.is("Potions");
         boolean showKeyStrokes = hudModules.is("КейСтроки");
         boolean showInformation = hudModules.is("Информация");
         boolean showStaff = hudModules.is("Стафф");

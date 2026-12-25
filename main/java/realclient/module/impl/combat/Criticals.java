@@ -61,17 +61,17 @@ public class Criticals extends Module {
 
    // Dimasik CriticalsModule settings (verbatim): MultiSelectSetting -> ListSetting,
    // hidden-when-disabled BooleanSetting kept visible only when its condition selects.
-   public final ListSetting rabotatEsli = new ListSetting("Работать если", "В паутине", "С плавным падением");
-   public final BooleanSetting uskorenieUdarov = new BooleanSetting("Ускорение ударов", false)
-      .hidden(() -> !this.rabotatEsli.isSelected("С плавным падением"));
+   public final ListSetting rabotatEsli = new ListSetting("Work If", "In Cobweb", "With Slow Falling");
+   public final BooleanSetting uskorenieUdarov = new BooleanSetting("Hit Acceleration", false)
+      .hidden(() -> !this.rabotatEsli.isSelected("With Slow Falling"));
    /** Compat shims for pre-port callers (mode/boost names retained). */
-   public final ModeSetting mode = new ModeSetting("Режим", "ReallyWorld", "ReallyWorld");
+   public final ModeSetting mode = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld");
    private final BooleanSetting boost = this.uskorenieUdarov;
 
    private final MovementPacketBatch<Packet<?>> packetState = new MovementPacketBatch<>();
 
    public Criticals() {
-      this.rabotatEsli.selected = new java.util.ArrayList<>(java.util.List.of("В паутине", "С плавным падением"));
+      this.rabotatEsli.selected = new java.util.ArrayList<>(java.util.List.of("In Cobweb", "With Slow Falling"));
       this.mode.hidden(() -> true);
       this.addSettings(new Setting[]{this.rabotatEsli, this.uskorenieUdarov, this.mode});
    }
@@ -111,7 +111,7 @@ public class Criticals extends Module {
          && !mc.player.isTouchingWater()
          && !mc.player.isInLava()
          && this.uskorenieUdarov.get()
-         && this.rabotatEsli.isSelected("С плавным падением")
+         && this.rabotatEsli.isSelected("With Slow Falling")
          && this.usesSlowFallingMode(mc.player)
          && mc.player.hasStatusEffect(StatusEffects.SLOW_FALLING)
          && !mc.player.isOnGround()) {
@@ -178,7 +178,7 @@ public class Criticals extends Module {
          if (player != null && mc.world != null && player.networkHandler != null
             && player.networkHandler.getConnection().isOpen()
             && !player.isGliding() && !player.isTouchingWater()) {
-            if (this.rabotatEsli.isSelected("В паутине") && isInsideCobweb(player)) {
+            if (this.rabotatEsli.isSelected("In Cobweb") && isInsideCobweb(player)) {
                this.sendSyntheticMovement(new PlayerMoveC2SPacket.PositionAndOnGround(
                   player.getX(), player.getY() - POSITION_OFFSET, player.getZ(), false, player.horizontalCollision));
                ensureCriticalFallDistance(player);
@@ -306,10 +306,10 @@ public class Criticals extends Module {
       if (!this.enable || player == null) {
          return false;
       }
-      if (this.rabotatEsli.isSelected("В паутине") && isInsideCobweb(player)) {
+      if (this.rabotatEsli.isSelected("In Cobweb") && isInsideCobweb(player)) {
          return true;
       }
-      if (!this.rabotatEsli.isSelected("С плавным падением")) {
+      if (!this.rabotatEsli.isSelected("With Slow Falling")) {
          return false;
       }
       return this.usesSlowFallingMode(player)

@@ -72,7 +72,7 @@ public final class AutoBotFarm extends Module {
     }
 
     public enum Stage {
-        OFF("Выключен"), NEXT("Следующий бот"), CONNECT("Вход"), JOIN("Выбор грифа"),
+        OFF("Disabled"), NEXT("Следующий бот"), CONNECT("Вход"), JOIN("Выбор грифа"),
         PROBE("Проверка заданий"), KIT("Кит старт"), QUESTS("Задания БП"), SHOP("Покупка награды"),
         PURCHASE("Подтверждение покупки"), TPA("Телепортация"), APPROACH("Передача награды"),
         DROP("Передача награды"), CONFIRM("Подтверждение передачи"), DONE("Завершено");
@@ -169,7 +169,7 @@ public final class AutoBotFarm extends Module {
         if (cleaned.contains("заблокированы") || cleaned.contains("подозрительная активность")) time = Math.max(time, 300000L);
         else if (cleaned.contains("капч")) time = Math.max(time, 30000L);
         this.elapsedMs = Math.max(this.elapsedMs, System.currentTimeMillis() + time);
-        dispatchChat("Новые подключения приостановлены на " + time / 1000L + " сек. Причина: "
+        dispatchChat("Новые подключения приостановлены на " + time / 1000L + " sec. Reason: "
             + (reason != null && !reason.isBlank() ? reason : "соединение закрыто без причины"));
     }
 

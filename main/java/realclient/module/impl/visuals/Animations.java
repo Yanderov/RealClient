@@ -25,7 +25,7 @@ public class Animations extends Module {
             new BooleanSetting("Изменение перспективы", true)
     );
 
-    public static SliderSetting speed = new SliderSetting("Скорость", 12.0, 4.0, 24.0, 1.0, false);
+    public static SliderSetting speed = new SliderSetting("Speed", 12.0, 4.0, 24.0, 1.0, false);
 
     private static final Easing FIXED_EASE = Easings.CUBIC_OUT;
 

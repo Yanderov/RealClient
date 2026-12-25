@@ -26,7 +26,7 @@ import realclient.module.api.setting.impl.ModeSetting;
 public class AutoTool extends Module {
     private static AutoTool instance;
 
-    private final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный", "Скрытый");
+    private final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "Скрытый");
     private int savedSlot = -1;
     private int appliedSlot = -1;
     private Object owner;

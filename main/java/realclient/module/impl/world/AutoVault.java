@@ -40,8 +40,8 @@ public final class AutoVault extends Module {
     private final BooleanSetting filterPoPredmetu = new BooleanSetting("Фильтр по предмету", true);
     private final ListSetting multiSelectSetting = new ListSetting(
             "Нужные предметы",
-            "Трезубец",
-            "Булава",
+            "Trident",
+            "Mace",
             "Тяжёлое ядро",
             "Зачарованная книга"
         ).hidden(() -> !this.filterPoPredmetu.get());
@@ -120,9 +120,9 @@ public final class AutoVault extends Module {
     }
 
     private boolean isValidItemStack(ItemStack stack) {
-        if (this.isSelected("Трезубец") && stack.isOf(Items.TRIDENT)) {
+        if (this.isSelected("Trident") && stack.isOf(Items.TRIDENT)) {
             return true;
-        } else if (this.isSelected("Булава") && stack.isOf(Items.MACE)) {
+        } else if (this.isSelected("Mace") && stack.isOf(Items.MACE)) {
             return true;
         } else if (this.isSelected("Тяжёлое ядро") && stack.isOf(Items.HEAVY_CORE)) {
             return true;
@@ -183,7 +183,7 @@ public final class AutoVault extends Module {
     }
 
     public AutoVault() {
-        this.multiSelectSetting.selected.addAll(java.util.Arrays.asList("Трезубец", "Булава", "Тяжёлое ядро", "Зачарованная книга"));
+        this.multiSelectSetting.selected.addAll(java.util.Arrays.asList("Trident", "Mace", "Тяжёлое ядро", "Зачарованная книга"));
         this.addSettings(new Setting[]{this.obychnyeVolty, this.ominousVolty, this.filterPoPredmetu, this.multiSelectSetting, this.onlyWindBurst, this.showItemOption, this.textInputSetting, this.delayTiki});
     }
 

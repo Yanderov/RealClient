@@ -23,7 +23,7 @@ import realclient.module.impl.combat.aura.impl.RotateConstructor;
 import realclient.module.impl.combat.aura.util.SensitivityGcd;
 
 /**
- * Dimasik "Нейро" rotation (AttackAuraRotationModeState + MlNeuroAimStore) ported to the
+ * Dimasik "Neuro" rotation (AttackAuraRotationModeState + MlNeuroAimStore) ported to the
  * RotateConstructor contract. The trained model is loaded from
  * {@code <gameDir>/dimasik/ml/neuro_aim.bin} if present, else from the classpath resource
  * {@code assets/realclient/ml/neuro_aim.bin}. Without the model file this rotation falls
@@ -33,7 +33,7 @@ public final class NeuroAngle extends RotateConstructor {
     private final Post post;
 
     public NeuroAngle() {
-        super("Нейро");
+        super("Neuro");
         this.post = new Post(() -> {
             MinecraftClient c = MinecraftClient.getInstance();
             if (c == null || c.player == null) return null;
@@ -46,7 +46,7 @@ public final class NeuroAngle extends RotateConstructor {
     private static final ThreadLocal<LivingEntity> CURRENT = new ThreadLocal<>();
 
     public NeuroAngle(Supplier<LivingEntity> targetSupplier) {
-        super("Нейро");
+        super("Neuro");
         this.post = new Post(() -> {
             LivingEntity fromSupplier = targetSupplier == null ? null : targetSupplier.get();
             return fromSupplier != null ? fromSupplier : CURRENT.get();
@@ -54,7 +54,7 @@ public final class NeuroAngle extends RotateConstructor {
     }
 
     public NeuroAngle(Supplier<LivingEntity> targetSupplier, Supplier<Post.ColorSpec> specSupplier) {
-        super("Нейро");
+        super("Neuro");
         this.post = new Post(() -> {
             LivingEntity fromSupplier = targetSupplier == null ? null : targetSupplier.get();
             return fromSupplier != null ? fromSupplier : CURRENT.get();

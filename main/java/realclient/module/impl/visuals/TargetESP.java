@@ -58,28 +58,28 @@ import realclient.utils.render.math.animation.anim.util.Easings;
 @Environment(EnvType.CLIENT)
 public class TargetESP extends Module {
     public static ModeSetting typeTargetEsp = new ModeSetting(
-            "Эффект", "Картинка",
-            "Картинка", "Циркуль", "Череп",
+            "Эффект", "Picture",
+            "Picture", "Циркуль", "Череп",
             "Призраки", "Призраки 2", "Призрачные орбиты", "Райдер",
-            "Кольцо", "Кольцо 2", "Торус",
-            "Кубики", "Кристаллы", "Цепи", "Пентограмма",
+            "Ring", "Кольцо 2", "Torus",
+            "Cubes", "Crystals", "Цепи", "Pentagram",
             "Молнии", "Молнии 2", "Волны", "Сферическая сфера")
             .columns(2);
     public static ModeSetting colorMode = new ModeSetting(
-            "Режим цвета", "Тема", "Тема", "Свой");
+            "Color Mode", "Theme", "Theme", "Custom");
     public static HueSetting customColor = (HueSetting) new HueSetting(
             "Свой цвет", 40.0F)
-            .hidden(() -> !colorMode.is("Свой"));
+            .hidden(() -> !colorMode.is("Custom"));
     public static BooleanSetting throughWalls = new BooleanSetting("Сквозь стены", false);
     public static BooleanSetting torusDepth = new BooleanSetting("Глубина торуса", false)
-            .hidden(() -> !isVisual("Торус"));
+            .hidden(() -> !isVisual("Torus"));
     public static SliderSetting torusSize = new SliderSetting("Радиус торуса", 1.3, 0.5, 3.0, 0.05)
-            .hidden(() -> !isVisual("Торус"));
+            .hidden(() -> !isVisual("Torus"));
     public static SliderSetting torusWidth = new SliderSetting("Толщина торуса", 0.3, 0.05, 0.7, 0.01)
-            .hidden(() -> !isVisual("Торус"));
+            .hidden(() -> !isVisual("Torus"));
     public static BooleanSetting hurtColor = new BooleanSetting("Реакция на удар", true);
     public static SliderSetting rotateSpeed = new SliderSetting("Скорость метки", 1.2, 0.2, 4.0, 0.05)
-            .hidden(() -> !isVisual("Картинка"));
+            .hidden(() -> !isVisual("Picture"));
     public static SliderSetting bmwGhostCount = new SliderSetting("Количество духов", 3.0, 2.0, 5.0, 1.0)
             .hidden(() -> !isVisual("Райдер"));
     public static SliderSetting bmwGhostLife = new SliderSetting("Длительность духов", 350.0, 150.0, 500.0, 25.0)
@@ -89,17 +89,17 @@ public class TargetESP extends Module {
     public static SliderSetting bmwStrengthY = new SliderSetting("Размах духов Y", 1700.0, 1000.0, 5000.0, 100.0)
             .hidden(() -> !isVisual("Райдер"));
     public static SliderSetting pentagramSpeed = new SliderSetting("Скорость символа", 1.0, 0.1, 5.0, 0.1)
-            .hidden(() -> !isVisual("Пентограмма"));
+            .hidden(() -> !isVisual("Pentagram"));
     public static SliderSetting ringRadius = new SliderSetting("Радиус кольца", 0.5, 0.3, 1.5, 0.05)
-            .hidden(() -> !isVisual("Кольцо"));
+            .hidden(() -> !isVisual("Ring"));
     public static SliderSetting ringSpeed = new SliderSetting("Скорость кольца", 1.0, 0.3, 3.0, 0.1)
-            .hidden(() -> !isVisual("Кольцо"));
-    public static SliderSetting ringOutlineWidth = new SliderSetting("Толщина обводки", 4.0, 1.0, 5.0, 0.5)
-            .hidden(() -> !isVisual("Кольцо"));
+            .hidden(() -> !isVisual("Ring"));
+    public static SliderSetting ringOutlineWidth = new SliderSetting("Outline Thickness", 4.0, 1.0, 5.0, 0.5)
+            .hidden(() -> !isVisual("Ring"));
     public static SliderSetting ringOutlineOpacity = new SliderSetting("Прозрачность обводки", 10.0, 0.0, 10.0, 0.5)
-            .hidden(() -> !isVisual("Кольцо"));
+            .hidden(() -> !isVisual("Ring"));
     public static SliderSetting ringRaggedness = new SliderSetting("Рваность следа", 0.55, 0.0, 1.0, 0.05)
-            .hidden(() -> !isVisual("Кольцо"));
+            .hidden(() -> !isVisual("Ring"));
     public static ModeSetting waveStyle = new ModeSetting(
             "Вид волн", "Рассечение", "Рассечение", "База")
             .hidden(() -> !isVisual("Волны"));
@@ -108,21 +108,21 @@ public class TargetESP extends Module {
     public static SliderSetting waveRadius = new SliderSetting("Радиус волн", 1.0, 0.65, 1.7, 0.05)
             .hidden(() -> !isVisual("Волны"));
     public static BooleanSetting hitBubbleEffect = new BooleanSetting("Раскол метки", false)
-            .hidden(() -> !isVisual("Картинка"));
-    public static ModeSetting hitBubbleColor = new ModeSetting("Цвет осколков", "Клиент", "Радужный", "Клиент")
-            .hidden(() -> !(isVisual("Картинка") && hitBubbleEffect.get()));
+            .hidden(() -> !isVisual("Picture"));
+    public static ModeSetting hitBubbleColor = new ModeSetting("Цвет осколков", "Клиент", "Rainbow", "Клиент")
+            .hidden(() -> !(isVisual("Picture") && hitBubbleEffect.get()));
     public static BooleanSetting hitBubbleVoronoi = new BooleanSetting("Осколки", true)
-            .hidden(() -> !(isVisual("Картинка") && hitBubbleEffect.get()));
-    public static ModeSetting hitBubbleVoronoiPriority = new ModeSetting("Детализация осколков", "Сбалансированное",
-            "Производительность", "Сбалансированное", "Множество", "Ультра")
-            .hidden(() -> !(isVisual("Картинка") && hitBubbleEffect.get() && hitBubbleVoronoi.get()));
+            .hidden(() -> !(isVisual("Picture") && hitBubbleEffect.get()));
+    public static ModeSetting hitBubbleVoronoiPriority = new ModeSetting("Детализация осколков", "Balanced",
+            "Производительность", "Balanced", "Множество", "Ультра")
+            .hidden(() -> !(isVisual("Picture") && hitBubbleEffect.get() && hitBubbleVoronoi.get()));
    public static ModeSetting typeImage = new ModeSetting(
-           "Узор метки", "Дуги", "Углы", "Сияние", "Дуги", "Квадрат")
-           .hidden(() -> !isVisual("Картинка"));
+           "Узор метки", "Дуги", "Corners", "Glow", "Дуги", "Square")
+           .hidden(() -> !isVisual("Picture"));
    public static SliderSetting imageSize = new SliderSetting("Размер метки", 1.15, 0.6, 2.5, 0.05)
-           .hidden(() -> !isVisual("Картинка"));
+           .hidden(() -> !isVisual("Picture"));
    public static ModeSetting typeCube = new ModeSetting("Вид кубиков", "Объёмные", "Объёмные", "Рассыпанные")
-           .hidden(() -> !isVisual("Кубики"));
+           .hidden(() -> !isVisual("Cubes"));
    private static final Identifier GLOW_TEXTURE = Identifier.of("realclient", "textures/world/glow.png");
    private static final Identifier GLOW_TEXTURE_C = Identifier.of("realclient", "textures/world/dashbloom.png");
    private static final Identifier CRYSTAL_GLOW_TEXTURE = Identifier.of("realclient", "textures/world/dashbloom.png");
@@ -522,16 +522,16 @@ public class TargetESP extends Module {
                    .texture("Sampler0", IMAGE_4).build());
 
    private RenderLayer imageLayer() {
-      if (typeImage.is("Углы")) return IMAGE_1_LAYER;
-      if (typeImage.is("Сияние")) return IMAGE_2_LAYER;
-      if (typeImage.is("Квадрат")) return IMAGE_4_LAYER;
+      if (typeImage.is("Corners")) return IMAGE_1_LAYER;
+      if (typeImage.is("Glow")) return IMAGE_2_LAYER;
+      if (typeImage.is("Square")) return IMAGE_4_LAYER;
       return IMAGE_3_LAYER;
    }
 
    private Identifier imageTexture() {
-      if (typeImage.is("Углы")) return IMAGE_1;
-      if (typeImage.is("Сияние")) return IMAGE_2;
-      if (typeImage.is("Квадрат")) return IMAGE_4;
+      if (typeImage.is("Corners")) return IMAGE_1;
+      if (typeImage.is("Glow")) return IMAGE_2;
+      if (typeImage.is("Square")) return IMAGE_4;
       return IMAGE_3;
    }
 
@@ -566,15 +566,15 @@ public class TargetESP extends Module {
    private static final RenderLayer IMG4_BUBBLE_FILL = hitBubbleFillLayer(IMAGE_4);
 
    private RenderLayer bubbleQuadLayer() {
-      if (typeImage.is("Углы")) return IMG1_BUBBLE_QUAD;
-      if (typeImage.is("Сияние")) return IMG2_BUBBLE_QUAD;
-      if (typeImage.is("Квадрат")) return IMG4_BUBBLE_QUAD;
+      if (typeImage.is("Corners")) return IMG1_BUBBLE_QUAD;
+      if (typeImage.is("Glow")) return IMG2_BUBBLE_QUAD;
+      if (typeImage.is("Square")) return IMG4_BUBBLE_QUAD;
       return IMG3_BUBBLE_QUAD;
    }
    private RenderLayer bubbleFillLayer() {
-      if (typeImage.is("Углы")) return IMG1_BUBBLE_FILL;
-      if (typeImage.is("Сияние")) return IMG2_BUBBLE_FILL;
-      if (typeImage.is("Квадрат")) return IMG4_BUBBLE_FILL;
+      if (typeImage.is("Corners")) return IMG1_BUBBLE_FILL;
+      if (typeImage.is("Glow")) return IMG2_BUBBLE_FILL;
+      if (typeImage.is("Square")) return IMG4_BUBBLE_FILL;
       return IMG3_BUBBLE_FILL;
    }
 
@@ -666,7 +666,7 @@ public class TargetESP extends Module {
          migrateVisualSelection(settings);
 
          copyLegacySetting(settings, "Глубина", "Глубина торуса");
-         copyLegacySetting(settings, "Размер", "Радиус торуса");
+         copyLegacySetting(settings, "Size", "Радиус торуса");
          copyLegacySetting(settings, "Ширина", "Толщина торуса");
          copyLegacySetting(settings, "Окрашивание при ударе", "Реакция на удар");
          copyLegacySetting(settings, "Скорость вращения", "Скорость метки");
@@ -683,9 +683,9 @@ public class TargetESP extends Module {
          if (settings.has("Режим картинки") && !settings.has("Узор метки")) {
             String image = settings.get("Режим картинки").getAsString();
             settings.addProperty("Узор метки", switch (image) {
-               case "Картинка 1" -> "Углы";
-               case "Картинка 2" -> "Сияние";
-               case "Картинка 4" -> "Квадрат";
+               case "Картинка 1" -> "Corners";
+               case "Картинка 2" -> "Glow";
+               case "Картинка 4" -> "Square";
                default -> "Дуги";
             });
          }
@@ -702,15 +702,15 @@ public class TargetESP extends Module {
    private static void migrateVisualSelection(JsonObject settings) {
       String selected = settings.has("Эффект")
             ? settings.get("Эффект").getAsString()
-            : settings.has("Режим") ? settings.get("Режим").getAsString() : "Картинка";
+            : settings.has("Mode") ? settings.get("Mode").getAsString() : "Picture";
 
       String visual = switch (selected) {
-         case "Метка" -> switch (settingValue(settings, "Стиль метки", "Сфера")) {
+         case "Метка" -> switch (settingValue(settings, "Стиль метки", "Sphere")) {
             case "Циркуль" -> "Циркуль";
             case "Череп" -> "Череп";
-            default -> "Картинка";
+            default -> "Picture";
          };
-         case "Духи" -> switch (settingValue(settings, "Стиль духов", "Спираль")) {
+         case "Духи" -> switch (settingValue(settings, "Стиль духов", "Spiral")) {
             case "Ореол" -> "Призраки 2";
             case "Орбиты" -> "Призрачные орбиты";
             case "Райдер" -> "Райдер";
@@ -718,17 +718,17 @@ public class TargetESP extends Module {
          };
          case "Кольца" -> switch (settingValue(settings, "Стиль колец", "Энергия")) {
             case "Искры" -> "Кольцо 2";
-            case "Торус" -> "Торус";
-            default -> "Кольцо";
+            case "Torus" -> "Torus";
+            default -> "Ring";
          };
-         case "Частицы" -> "Кристаллы".equalsIgnoreCase(settingValue(settings, "Стиль частиц", "Кубики"))
-               ? "Кристаллы" : "Кубики";
+         case "Частицы" -> "Crystals".equalsIgnoreCase(settingValue(settings, "Стиль частиц", "Cubes"))
+               ? "Crystals" : "Cubes";
          case "Символы" -> "Пентаграмма".equalsIgnoreCase(settingValue(settings, "Стиль символов", "Цепи"))
-               ? "Пентограмма" : "Цепи";
-         case "Пентограма 1", "Пентаграмма" -> "Пентограмма";
+               ? "Pentagram" : "Цепи";
+         case "Пентограма 1", "Пентаграмма" -> "Pentagram";
          default -> selected;
       };
-      settings.addProperty("Эффект", typeTargetEsp.modes.contains(visual) ? visual : "Картинка");
+      settings.addProperty("Эффект", typeTargetEsp.modes.contains(visual) ? visual : "Picture");
    }
 
    private static String settingValue(JsonObject settings, String name, String fallback) {
@@ -800,7 +800,7 @@ public class TargetESP extends Module {
                   Immediate immediate = targetEspImmediate;
 
                    try {
-                     if (isVisual("Картинка")) {
+                     if (isVisual("Picture")) {
                          this.renderMarker3D(e, immediate, this.lastTarget, hasTargetNow);
                       }
 
@@ -812,19 +812,19 @@ public class TargetESP extends Module {
                           this.renderSpiritsRing(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                      if (isVisual("Кольцо")) {
+                      if (isVisual("Ring")) {
                          this.renderRing(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                      if (isVisual("Кубики") && typeCube.is("Объёмные")) {
+                      if (isVisual("Cubes") && typeCube.is("Объёмные")) {
                          this.renderCubes(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                      if (isVisual("Кубики") && typeCube.is("Рассыпанные")) {
+                      if (isVisual("Cubes") && typeCube.is("Рассыпанные")) {
                          this.renderCubesOld(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                       }
 
-                       if (isVisual("Кристаллы")) {
+                       if (isVisual("Crystals")) {
                           this.renderCrystals(e.getMatrixStack(), immediate, this.lastTarget, e.getTickDelta());
                        }
 
@@ -855,10 +855,10 @@ public class TargetESP extends Module {
                       if (isVisual("Череп")) {
                          this.drawSkull3D(e, immediate, portTarget);
                       }
-                      if (isVisual("Пентограмма")) {
+                      if (isVisual("Pentagram")) {
                          this.renderPentagram3D(e, immediate, portTarget);
                       }
-                       if (isVisual("Торус")) {
+                       if (isVisual("Torus")) {
                           this.renderTorusRing(e, this.lastTarget);
                        }
                        if (isVisual("Молнии")) {
@@ -1668,7 +1668,7 @@ public class TargetESP extends Module {
 
    private int getThemeColorAngle(int angle) {
       int baseColor = this.getESPColor();
-      if (colorMode.is("Свой")) {
+      if (colorMode.is("Custom")) {
          return baseColor;
       }
       float hueShift = (angle % 360) / 360.0F * 0.15F;
@@ -1966,7 +1966,7 @@ public class TargetESP extends Module {
    }
 
    private int getESPColor(int offset) {
-      if (colorMode.is("Свой")) {
+      if (colorMode.is("Custom")) {
          return customColor.getRGBAWithAlpha();
       }
       int color = ColorUtil.fade(offset);
@@ -2071,7 +2071,7 @@ public class TargetESP extends Module {
       int baseColor = ColorUtil.multAlpha(this.getESPColor(), this.appearValue);
       int redColor = ColorUtil.multAlpha(ColorUtil.getColor(255, 3, 3, 255), this.appearValue);
       int color = ColorUtil.overCol(baseColor, redColor, hurtPC);
-      boolean image4 = typeImage.is("Квадрат");
+      boolean image4 = typeImage.is("Square");
       if (image4) {
          color = ColorUtil.overCol(color, ColorUtil.multAlpha(0xFFFFFFFF, this.appearValue), 0.2F);
       }
@@ -2096,11 +2096,11 @@ public class TargetESP extends Module {
    private Immediate markerImmediate;
 
    private boolean isHitBubbleActive() {
-      return hitBubbleEffect.get() && isVisual("Картинка");
+      return hitBubbleEffect.get() && isVisual("Picture");
    }
 
    private realclient.utils.render.HitBubbleEffect.ColorMode hitBubbleColorMode() {
-      if (hitBubbleColor.is("Радужный")) {
+      if (hitBubbleColor.is("Rainbow")) {
          return realclient.utils.render.HitBubbleEffect.ColorMode.RAINBOW;
       }
       return realclient.utils.render.HitBubbleEffect.ColorMode.CLIENT;
@@ -2108,7 +2108,7 @@ public class TargetESP extends Module {
 
    private int hitBubbleVoronoiPoints() {
       if (hitBubbleVoronoiPriority.is("Производительность")) return 4;
-      if (hitBubbleVoronoiPriority.is("Сбалансированное")) return 16;
+      if (hitBubbleVoronoiPriority.is("Balanced")) return 16;
       if (hitBubbleVoronoiPriority.is("Множество")) return 45;
       if (hitBubbleVoronoiPriority.is("Ультра")) return 170;
       return 16;

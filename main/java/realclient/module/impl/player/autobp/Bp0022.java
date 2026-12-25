@@ -6,12 +6,12 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 public class Bp0022 {
-    public static String f_flduSjPRzl = "загрузка";
+    public static String f_flduSjPRzl = "loading";
 
     public static boolean a(String string) {
         return string != null && !string.isEmpty()
-            ? (string.contains("уже был куплен") || string.contains("уже купили") || string.contains("куплен другим"))
-                && (string.contains("деньги") || string.contains("возвращ") || string.contains("маркет"))
+            ? (string.contains("уже был куплен") || string.contains("already bought") || string.contains("bought by another"))
+                && (string.contains("деньги") || string.contains("возвращ") || string.contains("market"))
             : false;
     }
 
@@ -32,16 +32,16 @@ public class Bp0022 {
     public static boolean A(ItemStack itemStack) {
         if (itemStack != null && !itemStack.isEmpty()) {
             String var1 = B(itemStack).toLowerCase();
-            if (var1.contains("загрузка")) {
+            if (var1.contains("loading")) {
                 return false;
             } else {
                 return Bp0271.F(var1)
                     ? false
-                    : var1.contains("нажмите, чтобы купить")
+                    : var1.contains("Click to buy")
                         || var1.contains("нажмите для покупки")
                         || var1.contains("нажмите лкм")
                         || var1.contains("click to buy")
-                        || var1.contains("купить") && var1.contains("нажмите");
+                        || var1.contains("buy") && var1.contains("нажмите");
             }
         } else {
             return false;
@@ -49,7 +49,7 @@ public class Bp0022 {
     }
 
     public static boolean b(ItemStack itemStack) {
-        return itemStack != null && !itemStack.isEmpty() ? B(itemStack).toLowerCase().contains("загрузка") : true;
+        return itemStack != null && !itemStack.isEmpty() ? B(itemStack).toLowerCase().contains("loading") : true;
     }
 
     public static String B(ItemStack itemStack) {

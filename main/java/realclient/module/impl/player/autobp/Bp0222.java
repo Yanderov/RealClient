@@ -124,7 +124,7 @@ public class Bp0222 {
     }
 
     public static boolean a(String string) {
-        return string.contains("скрафтить") && string.contains("щит");
+        return string.contains("craft") && string.contains("щит");
     }
 
     public void a(BlockPos blockPos) {
@@ -167,16 +167,16 @@ public class Bp0222 {
                     this.h();
                 }
             } else {
-                if (string.contains("скрафтить") && string.contains("щит") && !string.contains("не выполнено") && !string.contains("выполнено")) {
+                if (string.contains("craft") && string.contains("щит") && !string.contains("not completed") && !string.contains("completed")) {
                     this.f_cgegdUuTkO = true;
-                } else if (this.f_cgegdUuTkO && string.contains("выполнено") && !string.contains("не выполнено")) {
+                } else if (this.f_cgegdUuTkO && string.contains("completed") && !string.contains("not completed")) {
                     this.f_cgegdUuTkO = false;
                     if (!this.c()) {
                         return;
                     }
 
                     this.h();
-                } else if (!string.contains("выполнено") && (!string.contains("скрафтить") || !string.contains("щит"))) {
+                } else if (!string.contains("completed") && (!string.contains("craft") || !string.contains("щит"))) {
                     this.f_cgegdUuTkO = false;
                 }
             }
@@ -450,7 +450,7 @@ public class Bp0222 {
             if (var1 == null) {
                 return false;
             } else if (++this.f_pgXY7EBh0w > 5) {
-                this.A("Завис — включите заново");
+                this.A("Stuck — re-enable");
                 return true;
             } else {
                 Bp0345.c("§7Завис на шаге §f" + this.f_Z7umFsEc70.name() + "§7 — закрываем меню и повторяем");
@@ -477,7 +477,7 @@ public class Bp0222 {
     }
 
     public boolean B(String string) {
-        return !string.contains("не выполнено") && string.contains("выполнено") ? string.contains("щит") : false;
+        return !string.contains("not completed") && string.contains("completed") ? string.contains("щит") : false;
     }
 
     public void A(BlockPos blockPos) {

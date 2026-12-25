@@ -3690,7 +3690,7 @@ public final class Renderer2D {
 
       /**
        * Single accent resolver for the whole client: when the ClickGUI color mode is
-       * "Свой"/"Свой градиент" the user's own hues win; otherwise ("Тема") every
+       * "Custom"/"Custom Gradient" the user's own hues win; otherwise ("Theme") every
        * consumer follows the Wonderful theme picked in the ClickGUI theme panel.
        */
       public static boolean isCustomColor() {
@@ -3705,7 +3705,7 @@ public final class Renderer2D {
          return customAt(0f);
       }
 
-      /** Custom theme color: one color, or a moving blend of two for "Свой градиент". phase 0..1 offsets the blend. */
+      /** Custom theme color: one color, or a moving blend of two for "Custom Gradient". phase 0..1 offsets the blend. */
       private static int customAt(float phase) {
          try {
             if (realclient.module.impl.misc.ClickGui.isCustomGradient()) {

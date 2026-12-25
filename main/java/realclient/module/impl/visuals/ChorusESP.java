@@ -53,8 +53,8 @@ public class ChorusESP extends Module {
 
    public final HueSetting potentialColor = new HueSetting("Цвет возможных точек", 80.0F, 0.85F, 1.0F);
    public final HueSetting confirmedColor = new HueSetting("Цвет подтверждённой точки", 35.0F, 0.9F, 1.0F);
-   public final BooleanSetting fill = new BooleanSetting("Заливка", true);
-   public final BooleanSetting outline = new BooleanSetting("Обводка", true);
+   public final BooleanSetting fill = new BooleanSetting("Fill", true);
+   public final BooleanSetting outline = new BooleanSetting("Outline", true);
    public final BooleanSetting beam = new BooleanSetting("Луч к цели", true);
    public final SliderSetting holdTime = new SliderSetting("Держать цель, сек", 6.0, 1.0, 15.0, 0.5, false);
 

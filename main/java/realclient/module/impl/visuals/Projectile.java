@@ -103,12 +103,12 @@ public class Projectile extends Module {
                .build());
 
    private final HueSetting trajectoryColor = new HueSetting("Цвет траектории", 66.0F, 0.85F, 1.0F);
-   private final SliderSetting size = new SliderSetting("Размер", 1.2F, 0.6F, 2.4F, 0.1F, false);
-   private final BooleanSetting glow = new BooleanSetting("Свечение", true);
+   private final SliderSetting size = new SliderSetting("Size", 1.2F, 0.6F, 2.4F, 0.1F, false);
+   private final BooleanSetting glow = new BooleanSetting("Glow", true);
    private final SliderSetting thickness = new SliderSetting("Толщина", 1.0F, 0.3F, 3.0F, 0.1F, false);
    private final BooleanSetting pearls = new BooleanSetting("Жемчуг", true);
    private final BooleanSetting arrows = new BooleanSetting("Стрелы", true);
-   private final BooleanSetting tridents = new BooleanSetting("Трезубец", true);
+   private final BooleanSetting tridents = new BooleanSetting("Trident", true);
    private final BooleanSetting items = new BooleanSetting("Падающие предметы", true);
 
    private final List<ImpactPoint> impactPoints = new ArrayList<>();
@@ -282,7 +282,7 @@ public class Projectile extends Module {
             DrawContextDraw(event, impact.icon, cx - 0.5f, cy - 0.5f, iconSize, guiScale, alpha);
          }
 
-         String text = formatOneDecimal(impact.seconds) + " сек";
+         String text = formatOneDecimal(impact.seconds) + " sec";
          float textSize = 24 * visualScale;
          float textWidth = renderer.measureText(FontRegistry.SF_MEDIUM, text, textSize).width;
          float textX = cx - textWidth / 2.0F;

@@ -45,7 +45,7 @@ public class SimpleKeybindsElement extends HudElement {
     private static final int   PILL_ALPHA  = 12;
     private final ModeSetting backgroundEffect = new ModeSetting("\u0424\u043e\u043d", "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435",
             "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435", "\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e");
-    public static final BooleanSetting BLUR = new BooleanSetting("Размытие", true);
+    public static final BooleanSetting BLUR = new BooleanSetting("Blur", true);
     private final Map<String, Animation2> moduleAnims = new HashMap<>();
     private final Map<String, Animation2> slotAnims   = new HashMap<>();
     private final Animation2 visibilityAnim = new Animation2();
@@ -71,7 +71,7 @@ public class SimpleKeybindsElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D r, FontObject font, int screenWidth, int screenHeight, DrawContext ctx) {
@@ -166,7 +166,7 @@ public class SimpleKeybindsElement extends HudElement {
         float drawY = y - Ealpha * 15f + 15f;
         float headerTop = y;
         drawSimpleBackground(r, backgroundEffect, headerX, y, 125, 44, 15, BLUR.get(), alpha, 10f, 65f, 2f, 35f);
-        if(backgroundEffect.is("Размытие") && BLUR.get()) r.blur(headerX, y, 125, 44, 10, 15, alpha);
+        if(backgroundEffect.is("Blur") && BLUR.get()) r.blur(headerX, y, 125, 44, 10, 15, alpha);
         r.hudShadow(headerX, y, 125, 44, 15, 9, 0, ColorUtil.multDark(ColorUtil.theme((int) (85 * alpha)), 0.15f));
         r.rect(headerX, y, 125, 44, 15, ColorUtil.multDark(ColorUtil.theme((int) (135 * alpha)), 0.15f));
         r.text(FontRegistry.KIMIKO_2, headerX + 13, y + 31, 31, "c", ColorUtil.theme((int) (255 * alpha)));

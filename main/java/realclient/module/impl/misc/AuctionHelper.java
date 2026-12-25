@@ -165,7 +165,7 @@ public class AuctionHelper extends SilentModule {
             String normalized = normalizeName(LEGACY_FORMATTING.matcher(text.getString()).replaceAll(""));
             if (normalized.contains("нажмите чтобы купить") || normalized.contains("нажмите для покупки")
                 || normalized.contains("нажмите лкм") || normalized.contains("нажмите")
-                || normalized.contains("продавец") || normalized.contains("seller")
+                || normalized.contains("Seller") || normalized.contains("seller")
                 || normalized.contains("click to buy") || normalized.contains("купить сейчас")
                 || normalized.contains("истекает через") || normalized.contains("время действия")
                 || normalized.contains("истекает")) {
@@ -181,11 +181,11 @@ public class AuctionHelper extends SilentModule {
         }
         String clean = LEGACY_FORMATTING.matcher(line).replaceAll("");
         String normalized = normalizeName(clean);
-        if (normalized.contains("продавец") || normalized.contains("seller") || normalized.contains("истекает")) {
+        if (normalized.contains("Seller") || normalized.contains("seller") || normalized.contains("истекает")) {
             return false;
         }
-        return normalized.contains("цена") || normalized.contains("стоимост") || normalized.contains("купить")
-            || normalized.contains("price") || normalized.contains("cost") || normalized.contains("монет")
+        return normalized.contains("Price") || normalized.contains("стоимост") || normalized.contains("buy")
+            || normalized.contains("price") || normalized.contains("cost") || normalized.contains("coins")
             || normalized.contains("за штуку") || normalized.contains("за 1 шт")
             || clean.contains("$") || clean.contains("⛃") || clean.contains("₽");
     }
@@ -265,7 +265,7 @@ public class AuctionHelper extends SilentModule {
             String normalized = normalizeName(clean);
             if (!normalized.contains("истекает через") && !normalized.contains("время действия") && !normalized.contains("истекает")
                 && (EXPIRED.matcher(clean).find()
-                || normalized.contains("снят с продажи") || normalized.contains("уже куплен")
+                || normalized.contains("снят с продажи") || normalized.contains("already bought")
                 || normalized.contains("лот просрочен") || normalized.contains("срок истек")
                 || normalized.contains("товар недоступен") || normalized.contains("listing unavailable"))) {
                 return true;

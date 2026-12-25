@@ -72,13 +72,13 @@ public final class HeatVeil extends Module {
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .build());
 
-    private final BooleanSetting lava = new BooleanSetting("Лава", true);
+    private final BooleanSetting lava = new BooleanSetting("Lava", true);
     private final BooleanSetting fireIKostry = new BooleanSetting("Огонь и костры", true);
     private final BooleanSetting magmaIPechi = new BooleanSetting("Магма и печи", true);
     private final SliderSetting strengthIskazheniya = new SliderSetting("Сила искажения", 4.0, 0.5, 10.0, 0.25);
     private final SliderSetting heightMareva = new SliderSetting("Высота марева", 2.2, 0.5, 4.0, 0.1);
     private final SliderSetting speedVihrei = new SliderSetting("Скорость вихрей", 1.0, 0.2, 2.5, 0.1);
-    private final SliderSetting radiusPoiska = new SliderSetting("Радиус поиска", 12.0, 4.0, 16.0, 1.0);
+    private final SliderSetting radiusPoiska = new SliderSetting("Search Radius", 12.0, 4.0, 16.0, 1.0);
     private final SliderSetting limitObemov = new SliderSetting("Лимит объёмов", 16.0, 4.0, 24.0, 1.0);
 
     private final Matrix4f matrix = new Matrix4f();

@@ -36,7 +36,7 @@ import realclient.module.api.setting.impl.ModeSetting;
 @IModule(name = "CrystalOptimizer", description = "Мгновенно убирает кристалл у вас после удара", category = Category.MISC, bind = -1)
 @Environment(EnvType.CLIENT)
 public class CrystalOptimizer extends Module {
-    private static final String NORMAL = "Обычный";
+    private static final String NORMAL = "Normal";
     private static final String FOR_CA = "Для CrystalAura";
 
     private static final Set<Item> VALUABLE = Set.of(
@@ -52,7 +52,7 @@ public class CrystalOptimizer extends Module {
     private static CrystalOptimizer instance;
 
     private final BooleanSetting protectValuableDrops = new BooleanSetting("Защита ценных дропов", true);
-    private final ModeSetting mode = new ModeSetting("Режим", NORMAL, NORMAL, FOR_CA);
+    private final ModeSetting mode = new ModeSetting("Mode", NORMAL, NORMAL, FOR_CA);
 
     public CrystalOptimizer() {
         instance = this;

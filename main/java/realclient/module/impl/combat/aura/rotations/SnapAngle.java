@@ -6,13 +6,13 @@ import realclient.module.impl.combat.aura.Angle;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
 
 /**
- * Dimasik "Снапы" rotation: while snapping, the head is turned straight onto the aim
+ * Dimasik "Snap" rotation: while snapping, the head is turned straight onto the aim
  * point (one-tick snap, GCD-quantised). The snap window itself (Тики снапов) is driven by
  * AttackAura, which only feeds a rotation task to AngleConnection during the window.
  */
 public final class SnapAngle extends RotateConstructor {
     public SnapAngle() {
-        super("Снапы");
+        super("Snap");
     }
 
     @Override

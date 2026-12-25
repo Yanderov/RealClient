@@ -40,8 +40,8 @@ public final class ColorUtil {
    }
 
    /**
-    * Per-module color resolution: in "Тема" mode every color feature follows the
-    * GUI-selected theme; only in "Свой"/"Свой градиент" mode does the module's own
+    * Per-module color resolution: in "Theme" mode every color feature follows the
+    * GUI-selected theme; only in "Custom"/"Custom Gradient" mode does the module's own
     * HueSetting win. Null own falls back to the theme.
     */
    public static int themed(realclient.module.api.setting.impl.HueSetting own) {

@@ -113,10 +113,10 @@ public class AutoMace extends Module {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private final SliderSetting minHeight = new SliderSetting("Мин. высота", 1.5, 1.5, 10.0, 0.1);
-    private final SliderSetting distance = new SliderSetting("Дистанция", 3.0, 2.0, 4.5, 0.1);
+    private final SliderSetting distance = new SliderSetting("Distance", 3.0, 2.0, 4.5, 0.1);
     private final SliderSetting tikiDoUdara = new SliderSetting("Тики до удара", 0.0, 0.0, 15.0, 1.0);
     private final SliderSetting tikiDoVozvrata = new SliderSetting("Тики до возврата", 3.0, 1.0, 10.0, 1.0);
-    private final SliderSetting delay = new SliderSetting("Задержка", 0.0, 0.0, 5.0, 0.1);
+    private final SliderSetting delay = new SliderSetting("Delay", 0.0, 0.0, 5.0, 0.1);
     private final BooleanSetting onlySAttackaura = new BooleanSetting("Только с AttackAura", false);
     private final BooleanSetting autoHit = new BooleanSetting("Авто удар", true);
     private final BooleanSetting breakShield = new BooleanSetting("Ломать щит", true);

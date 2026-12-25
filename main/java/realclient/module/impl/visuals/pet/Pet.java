@@ -26,7 +26,7 @@ public class Pet extends Module {
    private final ModeSetting toadVariant = new ModeSetting(
       "Вид жабы", CustomPetVariant.NITWIT.getSettingValue(), CustomPetVariant.settingValues())
       .hidden(() -> !this.petType.is("Жаба"));
-   private final SliderSetting size = new SliderSetting("Размер", 1.0, 0.1, 5.0, 0.1, false);
+   private final SliderSetting size = new SliderSetting("Size", 1.0, 0.1, 5.0, 0.1, false);
 
    private final DragonModel dragonModel = new DragonModel();
    private final CowModel cowModel = new CowModel();

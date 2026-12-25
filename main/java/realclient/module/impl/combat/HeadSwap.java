@@ -36,8 +36,8 @@ public final class HeadSwap extends Module {
     private static final int MAX_ATTEMPTS = 3;
 
     private final BindSettings swapKey = new BindSettings("Клавиша свапа", -1);
-    private final ModeSetting firstHelmet = new ModeSetting("Первый предмет", "Сфера", "Сфера", "Шлем", "Голова Джека", "Супермен", "Голова");
-    private final ModeSetting secondHelmet = new ModeSetting("Второй предмет", "Шлем", "Сфера", "Шлем", "Голова Джека", "Супермен", "Голова");
+    private final ModeSetting firstHelmet = new ModeSetting("Первый предмет", "Sphere", "Sphere", "Helmet", "Голова Джека", "Супермен", "Голова");
+    private final ModeSetting secondHelmet = new ModeSetting("Второй предмет", "Helmet", "Sphere", "Helmet", "Голова Джека", "Супермен", "Голова");
     private final BooleanSetting notifications = new BooleanSetting("Уведомление", true);
     private boolean wasDown;
 
@@ -212,11 +212,11 @@ public final class HeadSwap extends Module {
     private static boolean matches(ItemStack stack, String type) {
         if (stack == null || stack.isEmpty()) return false;
         return switch (type) {
-            case "Шлем" -> isStandardHelmet(stack);
+            case "Helmet" -> isStandardHelmet(stack);
             case "Голова Джека" -> isJackHead(stack);
             case "Супермен" -> nameContains(stack, "superman", "супер", "сила супермена");
             case "Голова" -> stack.isOf(Items.PLAYER_HEAD);
-            case "Сфера" -> stack.isOf(Items.PLAYER_HEAD) && !isJackHead(stack)
+            case "Sphere" -> stack.isOf(Items.PLAYER_HEAD) && !isJackHead(stack)
                     && !nameContains(stack, "superman", "супер", "сила супермена");
             default -> false;
         };

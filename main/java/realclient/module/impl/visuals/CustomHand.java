@@ -27,8 +27,8 @@ public class CustomHand extends Module {
 
    private final BooleanSetting swingEnabled = new BooleanSetting("Анимация взмаха", true);
    private final ModeSetting swingType = new ModeSetting("Тип взмаха", "Рубящий",
-      "Выкл", "Рубящий", "Размашистый", "Плавный", "Плавный II", "Круговой", "Апперкот", "Укол",
-      "Мельница", "Катана", "Обычный", "Блок", "За спину", "Маятник", "Наклон", "Боньк", "Вращение 360°")
+      "Off", "Рубящий", "Размашистый", "Плавный", "Плавный II", "Круговой", "Апперкот", "Укол",
+      "Мельница", "Катана", "Normal", "Блок", "За спину", "Маятник", "Наклон", "Боньк", "Вращение 360°")
       .hidden(() -> !swingEnabled.get());
    private final SliderSetting hitStrength = new SliderSetting("Сила взмаха", 1, 0.5, 3, 0.01, false)
       .hidden(() -> !swingEnabled.get() || this.usesSourcePreset(this.swingType.get()));
@@ -58,7 +58,7 @@ public class CustomHand extends Module {
    }
 
    public boolean isHideVanilla() {
-      return this.enable && this.swingEnabled.get() && !this.swingType.is("Выкл") && this.hideVanilla.get();
+      return this.enable && this.swingEnabled.get() && !this.swingType.is("Off") && this.hideVanilla.get();
    }
 
    public boolean isSwingTypeSetting(ModeSetting setting) {
@@ -95,9 +95,9 @@ public class CustomHand extends Module {
          return false;
       }
       if (this.isPreviewActive()) {
-         return !this.previewSwingType.equalsIgnoreCase("Выкл");
+         return !this.previewSwingType.equalsIgnoreCase("Off");
       }
-      if (this.swingType.is("Выкл")) return false;
+      if (this.swingType.is("Off")) return false;
       return !this.onlySwing.get() || mc.player.handSwingTicks != 0;
    }
 
@@ -167,7 +167,7 @@ public class CustomHand extends Module {
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees((sin2 * sin1) * -120 * strength));
             matrix.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-70));
          }
-         case "Обычный" -> {
+         case "Normal" -> {
             matrix.translate(i * 0.56F, -0.52F - (sin2 * 0.5F * strength), -0.72F);
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45 * i));
             matrix.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-45 * i));

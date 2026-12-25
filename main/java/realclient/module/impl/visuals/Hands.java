@@ -37,47 +37,47 @@ public class Hands extends Module {
         return s;
     }
 
-    public final ModeSetting mode = new ModeSetting("Режим", "Nothing", "Nothing", "Заливка", "Шейдер", "Зеркало", "Шейдер + Зеркало");
-    public final BooleanSetting autoColorPod = new BooleanSetting("Авто цвет под тему", true);
-    public final BooleanSetting autoColorPodOption = new BooleanSetting("Авто цвет под предмет", false);
-    public final SliderSetting widthPereliva = (SliderSetting) new SliderSetting("Ширина перелива", 0.22, 0.05, 0.65, 0.01).hidden(() -> !shouldApply());
-    public final SliderSetting smeshivanie = (SliderSetting) new SliderSetting("Смешивание", 0.5, 0.0, 1.0, 0.01).hidden(() -> !canRun());
-    public final SliderSetting iskazhenieZerkala = (SliderSetting) new SliderSetting("Искажение зеркала", 0.0, 0.0, 1.0, 0.05).hidden(() -> !canRun());
-    public final SliderSetting strengthRazmytiya = (SliderSetting) new SliderSetting("Сила размытия", 1.0, 0.1, 3.0, 0.05).hidden(() -> !canRun());
-    public final BooleanSetting raduzhnaya = (BooleanSetting) new BooleanSetting("Радужная", false).hidden(() -> !checkCondition());
-    public final SliderSetting speedRadugi = (SliderSetting) new SliderSetting("Скорость радуги", 0.4, 0.0, 2.0, 0.05).hidden(() -> !checkCondition() || !raduzhnaya.get());
-    public final SliderSetting scaleRadugi = (SliderSetting) new SliderSetting("Масштаб радуги", 1.0, 0.2, 3.0, 0.1).hidden(() -> !checkCondition() || !raduzhnaya.get());
-    public final HueSetting colorZalivki = hueSetting("Цвет заливки", -48060, () -> !checkCondition() || raduzhnaya.get() || autoColorPod.get());
-    public final SliderSetting opacityZalivki = (SliderSetting) new SliderSetting("Прозрачность заливки", 0.8, 0.0, 1.0, 0.05).hidden(() -> !checkCondition());
-    public final BooleanSetting sohranitTeni = (BooleanSetting) new BooleanSetting("Сохранить тени", true).hidden(() -> !checkCondition());
-    public final SliderSetting strengthTenei = (SliderSetting) new SliderSetting("Сила теней", 0.3, 0.0, 1.0, 0.05).hidden(() -> !checkCondition() || !sohranitTeni.get());
-    public final ModeSetting styleSheidera = (ModeSetting) new ModeSetting("Стиль шейдера", "Лава", "Лава", "Аврора", "Водоворот", "Пламя", "Плазма", "Галактика", "Ледяной кристалл").hidden(() -> !shouldApply());
-    public final HueSetting colorSheidera = hueSetting("Цвет шейдера 1", -3632385, () -> !shouldApply() || autoColorPod.get());
-    public final BooleanSetting vtoroiColor = (BooleanSetting) new BooleanSetting("Второй цвет", true).hidden(() -> !shouldApply());
-    public final HueSetting colorSheideraOption = hueSetting("Цвет шейдера 2", -11534136, () -> !shouldApply() || !vtoroiColor.get() || autoColorPod.get());
-    public final SliderSetting speedSheidera = (SliderSetting) new SliderSetting("Скорость шейдера", 0.6, 0.05, 2.5, 0.05).hidden(() -> !shouldApply());
-    public final SliderSetting shaderScale = (SliderSetting) new SliderSetting("Масштаб шейдера", 1.5, 0.2, 5.0, 0.1).hidden(() -> !shouldApply());
-    public final SliderSetting glowSheidera = (SliderSetting) new SliderSetting("Свечение шейдера", 0.65, 0.0, 3.0, 0.05).hidden(() -> !shouldApply());
-    public final SliderSetting kachestvoSheidera = (SliderSetting) new SliderSetting("Качество шейдера", 2.0, 1.0, 3.0, 1.0).hidden(() -> !shouldApply() || styleSheidera.is("Градиент"));
-    public final BooleanSetting zvezdy = (BooleanSetting) new BooleanSetting("Звёзды", false).hidden(() -> !shouldApply());
-    public final SliderSetting opacitySheidera = (SliderSetting) new SliderSetting("Прозрачность шейдера", 1.0, 0.0, 1.0, 0.05).hidden(() -> !shouldApply());
-    public final BooleanSetting sohranitTeniSheidera = (BooleanSetting) new BooleanSetting("Сохранить тени шейдера", false).hidden(() -> !shouldApply());
-    public final SliderSetting strengthTeneiSheidera = (SliderSetting) new SliderSetting("Сила теней шейдера", 0.5, 0.0, 1.0, 0.05).hidden(() -> !shouldApply() || !sohranitTeniSheidera.get());
-    public final BooleanSetting glov = new BooleanSetting("Глов", true);
-    public final SliderSetting blur = (SliderSetting) new SliderSetting("Размытие", 3.0, 1.0, 5.0, 1.0).hidden(() -> !glov.get());
-    public final SliderSetting brightness = (SliderSetting) new SliderSetting("Яркость", 1.0, 0.5, 5.0, 0.1).hidden(() -> !glov.get());
-    public final HueSetting colorGlova = hueSetting("Цвет глова 1", -11713, () -> !glov.get() || autoColorPod.get() || autoColorPodOption.get());
-    public final HueSetting colorGlovaOption = hueSetting("Цвет глова 2", -54784, () -> !glov.get() || autoColorPod.get() || autoColorPodOption.get());
-    public final SliderSetting vnutrenneeGlow = (SliderSetting) new SliderSetting("Внутреннее свечение", 0.3, 0.0, 1.5, 0.05).hidden(() -> !glov.get());
-    public final BooleanSetting obvodka = new BooleanSetting("Обводка", true);
-    public final HueSetting colorObvodki = hueSetting("Цвет обводки", -1, () -> !obvodka.get() || autoColorPod.get() || autoColorPodOption.get());
-    public final SliderSetting thicknessObvodki = (SliderSetting) new SliderSetting("Толщина обводки", 1.0, 0.5, 2.0, 0.5).hidden(() -> !obvodka.get());
-    public final BooleanSetting shleif = (BooleanSetting) new BooleanSetting("Шлейф", true).hidden(() -> !glov.get());
-    public final ModeSetting modeTrail = (ModeSetting) new ModeSetting("Режим шлейфа", "Обычный", "Обычный", "Энергия", "Ленты").hidden(() -> !accepts());
-    public final SliderSetting lengthEnergii = (SliderSetting) new SliderSetting("Длина энергии", 1.0, 0.4, 2.0, 0.05).hidden(() -> !isEmpty());
-    public final SliderSetting brightnessEnergii = (SliderSetting) new SliderSetting("Яркость энергии", 1.35, 0.5, 2.5, 0.05).hidden(() -> !isEmpty());
-    public final SliderSetting dvizhenieEnergii = (SliderSetting) new SliderSetting("Движение энергии", 1.3, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
-    public final SliderSetting pulseEnergii = (SliderSetting) new SliderSetting("Пульсация энергии", 1.0, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
+    public final ModeSetting mode = new ModeSetting("Mode", "Nothing", "Nothing", "Fill", "Shader", "Mirror", "Shader + Mirror");
+    public final BooleanSetting autoColorPod = new BooleanSetting("Auto Theme Color", true);
+    public final BooleanSetting autoColorPodOption = new BooleanSetting("Auto Item Color", false);
+    public final SliderSetting widthPereliva = (SliderSetting) new SliderSetting("Overflow Width", 0.22, 0.05, 0.65, 0.01).hidden(() -> !shouldApply());
+    public final SliderSetting smeshivanie = (SliderSetting) new SliderSetting("Blending", 0.5, 0.0, 1.0, 0.01).hidden(() -> !canRun());
+    public final SliderSetting iskazhenieZerkala = (SliderSetting) new SliderSetting("Mirror Distortion", 0.0, 0.0, 1.0, 0.05).hidden(() -> !canRun());
+    public final SliderSetting strengthRazmytiya = (SliderSetting) new SliderSetting("Blur Strength", 1.0, 0.1, 3.0, 0.05).hidden(() -> !canRun());
+    public final BooleanSetting raduzhnaya = (BooleanSetting) new BooleanSetting("Rainbow", false).hidden(() -> !checkCondition());
+    public final SliderSetting speedRadugi = (SliderSetting) new SliderSetting("Rainbow Speed", 0.4, 0.0, 2.0, 0.05).hidden(() -> !checkCondition() || !raduzhnaya.get());
+    public final SliderSetting scaleRadugi = (SliderSetting) new SliderSetting("Rainbow Scale", 1.0, 0.2, 3.0, 0.1).hidden(() -> !checkCondition() || !raduzhnaya.get());
+    public final HueSetting colorZalivki = hueSetting("Fill Color", -48060, () -> !checkCondition() || raduzhnaya.get() || autoColorPod.get());
+    public final SliderSetting opacityZalivki = (SliderSetting) new SliderSetting("Fill Opacity", 0.8, 0.0, 1.0, 0.05).hidden(() -> !checkCondition());
+    public final BooleanSetting sohranitTeni = (BooleanSetting) new BooleanSetting("Keep Shadows", true).hidden(() -> !checkCondition());
+    public final SliderSetting strengthTenei = (SliderSetting) new SliderSetting("Shadow Strength", 0.3, 0.0, 1.0, 0.05).hidden(() -> !checkCondition() || !sohranitTeni.get());
+    public final ModeSetting styleSheidera = (ModeSetting) new ModeSetting("Shader Style", "Lava", "Lava", "Aurora", "Whirlpool", "Flame", "Plasma", "Galaxy", "Ice Crystal").hidden(() -> !shouldApply());
+    public final HueSetting colorSheidera = hueSetting("Shader Color 1", -3632385, () -> !shouldApply() || autoColorPod.get());
+    public final BooleanSetting vtoroiColor = (BooleanSetting) new BooleanSetting("Second Color", true).hidden(() -> !shouldApply());
+    public final HueSetting colorSheideraOption = hueSetting("Shader Color 2", -11534136, () -> !shouldApply() || !vtoroiColor.get() || autoColorPod.get());
+    public final SliderSetting speedSheidera = (SliderSetting) new SliderSetting("Shader Speed", 0.6, 0.05, 2.5, 0.05).hidden(() -> !shouldApply());
+    public final SliderSetting shaderScale = (SliderSetting) new SliderSetting("Shader Scale", 1.5, 0.2, 5.0, 0.1).hidden(() -> !shouldApply());
+    public final SliderSetting glowSheidera = (SliderSetting) new SliderSetting("Shader Glow", 0.65, 0.0, 3.0, 0.05).hidden(() -> !shouldApply());
+    public final SliderSetting kachestvoSheidera = (SliderSetting) new SliderSetting("Shader Quality", 2.0, 1.0, 3.0, 1.0).hidden(() -> !shouldApply() || styleSheidera.is("Gradient"));
+    public final BooleanSetting zvezdy = (BooleanSetting) new BooleanSetting("Stars", false).hidden(() -> !shouldApply());
+    public final SliderSetting opacitySheidera = (SliderSetting) new SliderSetting("Shader Opacity", 1.0, 0.0, 1.0, 0.05).hidden(() -> !shouldApply());
+    public final BooleanSetting sohranitTeniSheidera = (BooleanSetting) new BooleanSetting("Keep Shader Shadows", false).hidden(() -> !shouldApply());
+    public final SliderSetting strengthTeneiSheidera = (SliderSetting) new SliderSetting("Shader Shadow Strength", 0.5, 0.0, 1.0, 0.05).hidden(() -> !shouldApply() || !sohranitTeniSheidera.get());
+    public final BooleanSetting glov = new BooleanSetting("Glow", true);
+    public final SliderSetting blur = (SliderSetting) new SliderSetting("Blur", 3.0, 1.0, 5.0, 1.0).hidden(() -> !glov.get());
+    public final SliderSetting brightness = (SliderSetting) new SliderSetting("Brightness", 1.0, 0.5, 5.0, 0.1).hidden(() -> !glov.get());
+    public final HueSetting colorGlova = hueSetting("Glow Color 1", -11713, () -> !glov.get() || autoColorPod.get() || autoColorPodOption.get());
+    public final HueSetting colorGlovaOption = hueSetting("Glow Color 2", -54784, () -> !glov.get() || autoColorPod.get() || autoColorPodOption.get());
+    public final SliderSetting vnutrenneeGlow = (SliderSetting) new SliderSetting("Inner Glow", 0.3, 0.0, 1.5, 0.05).hidden(() -> !glov.get());
+    public final BooleanSetting obvodka = new BooleanSetting("Outline", true);
+    public final HueSetting colorObvodki = hueSetting("Outline Color", -1, () -> !obvodka.get() || autoColorPod.get() || autoColorPodOption.get());
+    public final SliderSetting thicknessObvodki = (SliderSetting) new SliderSetting("Outline Thickness", 1.0, 0.5, 2.0, 0.5).hidden(() -> !obvodka.get());
+    public final BooleanSetting shleif = (BooleanSetting) new BooleanSetting("Trail", true).hidden(() -> !glov.get());
+    public final ModeSetting modeTrail = (ModeSetting) new ModeSetting("Trail Mode", "Normal", "Normal", "Энергия", "Ленты").hidden(() -> !accepts());
+    public final SliderSetting lengthEnergii = (SliderSetting) new SliderSetting("Energy Length", 1.0, 0.4, 2.0, 0.05).hidden(() -> !isEmpty());
+    public final SliderSetting brightnessEnergii = (SliderSetting) new SliderSetting("Energy Brightness", 1.35, 0.5, 2.5, 0.05).hidden(() -> !isEmpty());
+    public final SliderSetting dvizhenieEnergii = (SliderSetting) new SliderSetting("Energy Motion", 1.3, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
+    public final SliderSetting pulseEnergii = (SliderSetting) new SliderSetting("Energy Pulse", 1.0, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
     public final SliderSetting shleifZaKameroi = (SliderSetting) new SliderSetting("Шлейф за камерой", 0.05, 0.0, 2.0, 0.05).hidden(() -> !isEmpty());
     public final SliderSetting lengthLent = (SliderSetting) new SliderSetting("Длина лент", 0.3, 0.15, 3.0, 0.05).hidden(() -> !supports());
     public final SliderSetting widthLent = (SliderSetting) new SliderSetting("Ширина лент", 0.55, 0.25, 1.5, 0.05).hidden(() -> !supports());
@@ -228,26 +228,26 @@ public class Hands extends Module {
         super.onDisable();
     }
 
-    public boolean shouldApply() { return mode.is("Шейдер") || isReady(); }
-    public boolean isReady() { return mode.is("Шейдер + Зеркало"); }
-    public boolean canRun() { return mode.is("Зеркало") || isReady(); }
-    public boolean checkCondition() { return mode.is("Заливка"); }
+    public boolean shouldApply() { return mode.is("Shader") || isReady(); }
+    public boolean isReady() { return mode.is("Shader + Mirror"); }
+    public boolean canRun() { return mode.is("Mirror") || isReady(); }
+    public boolean checkCondition() { return mode.is("Fill"); }
     public boolean matches() { return mode.is("Nothing"); }
     public boolean isEligible() { return enable && (!matches() || glov.get() || obvodka.get()); }
     public boolean accepts() { return glov.get() && shleif.get(); }
     public boolean isEmpty() { return accepts() && modeTrail.is("Энергия"); }
     public boolean supports() { return accepts() && modeTrail.is("Ленты"); }
-    public boolean isFinished() { return accepts() && modeTrail.is("Обычный"); }
+    public boolean isFinished() { return accepts() && modeTrail.is("Normal"); }
     public boolean isBlocked() { return autoColorPodOption.get(); }
     public boolean isRunning() { return shouldApply() || isBlocked(); }
 
     public int depthOf() {
-        if (styleSheidera.is("Галактика")) return 5;
-        if (styleSheidera.is("Ледяной кристалл")) return 6;
-        if (styleSheidera.is("Плазма") || styleSheidera.is("HandShader")) return 3;
-        if (styleSheidera.is("Аврора") || styleSheidera.is("Туманность")) return 1;
-        if (styleSheidera.is("Водоворот") || styleSheidera.is("Космос")) return 2;
-        return !styleSheidera.is("Пламя") && !styleSheidera.is("Homie") ? 0 : 4;
+        if (styleSheidera.is("Galaxy")) return 5;
+        if (styleSheidera.is("Ice Crystal")) return 6;
+        if (styleSheidera.is("Plasma") || styleSheidera.is("HandShader")) return 3;
+        if (styleSheidera.is("Aurora") || styleSheidera.is("Nebula")) return 1;
+        if (styleSheidera.is("Whirlpool") || styleSheidera.is("Space")) return 2;
+        return !styleSheidera.is("Flame") && !styleSheidera.is("Homie") ? 0 : 4;
     }
 
     public int resolveItem() {
@@ -283,7 +283,7 @@ public class Hands extends Module {
 
     public float resolvePass() {
         if (matches()) return 4;
-        return checkCondition() ? 0 : (mode.is("Шейдер") ? 1 : (mode.is("Зеркало") ? 2 : 3));
+        return checkCondition() ? 0 : (mode.is("Shader") ? 1 : (mode.is("Mirror") ? 2 : 3));
     }
 
     public float weigh() { return shouldApply() ? 2.0F : (isBlocked() ? 1.0F : 0.0F); }

@@ -23,12 +23,12 @@ public final class ServerAmounts {
         String var1 = normalize(var0);
         if (var1.isEmpty()) {
             return 1L;
-        } else if (var1.startsWith("тыс") || var1.equals("k") || var1.equals("к")) {
+        } else if (var1.startsWith("k") || var1.equals("k") || var1.equals("к")) {
             return 1000L;
         } else if (var1.startsWith("млрд") || var1.startsWith("миллиард") || var1.equals("b") || var1.equals("б")) {
             return 1000000000L;
         } else {
-            return !var1.startsWith("млн") && !var1.startsWith("миллион") && !var1.equals("m") && !var1.equals("м") ? 1L : 1000000L;
+            return !var1.startsWith("m") && !var1.startsWith("миллион") && !var1.equals("m") && !var1.equals("м") ? 1L : 1000000L;
         }
     }
 

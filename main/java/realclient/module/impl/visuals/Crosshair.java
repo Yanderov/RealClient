@@ -18,17 +18,17 @@ import realclient.utils.render.ColorUtil;
 @Environment(EnvType.CLIENT)
 public class Crosshair extends Module {
 
-    private final ModeSetting mode = new ModeSetting("Вид", "Орбиз", "Орбиз", "Классический", "Кругляшок");
+    private final ModeSetting mode = new ModeSetting("Вид", "Orbs", "Orbs", "Classic", "Кругляшок");
     private final BooleanSetting staticCrosshair = new BooleanSetting("Статический", false);
 
-    private final BooleanSetting smooth = new BooleanSetting("Плавность", false);
+    private final BooleanSetting smooth = new BooleanSetting("Smoothness", false);
 
     private final SliderSetting orbSize = (SliderSetting) new SliderSetting("Размер точки", 1.6, 0.6, 4.0, 0.1, false)
-            .hidden(() -> !mode.is("Орбиз"));
+            .hidden(() -> !mode.is("Orbs"));
     private final SliderSetting orbGlow = (SliderSetting) new SliderSetting("Радиус свечения", 4.5, 1.5, 12.0, 0.5, false)
-            .hidden(() -> !mode.is("Орбиз"));
+            .hidden(() -> !mode.is("Orbs"));
     private final SliderSetting orbIntensity = (SliderSetting) new SliderSetting("Интенсивность свечения", 0.7, 0.1, 1.0, 0.05, false)
-            .hidden(() -> !mode.is("Орбиз"));
+            .hidden(() -> !mode.is("Orbs"));
 
     private float animationSize = 0.0f;
     private float circleSwingAnim = 0.0f;
@@ -67,9 +67,9 @@ public class Crosshair extends Module {
         int themeColor = ColorUtil.fade();
         int targetColor = mc.targetedEntity != null ? ColorUtil.getColor(255, 80, 80, 255) : themeColor;
 
-        if (mode.is("Орбиз")) {
+        if (mode.is("Orbs")) {
             this.renderOrb(r, x, y, targetColor);
-        } else if (mode.is("Классический") || mode.is("Класический")) {
+        } else if (mode.is("Classic") || mode.is("Класический")) {
             this.renderClassic(r, x, y, targetColor);
         } else if (mode.is("Кругляшок")) {
             this.renderRing(r, x, y, themeColor);

@@ -56,7 +56,7 @@ public final class ElytraMotionReallyWorldState {
                 ModeSetting otherModeSetting = null;
 
                 for (Setting setting : otherAirStuckModule.getSettings()) {
-                    if (setting instanceof ModeSetting nextModeSetting && "Режим".equals(nextModeSetting.name)) {
+                    if (setting instanceof ModeSetting nextModeSetting && "Mode".equals(nextModeSetting.name)) {
                         otherModeSetting = nextModeSetting;
                     }
                 }

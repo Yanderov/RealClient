@@ -61,8 +61,8 @@ import java.util.regex.Pattern;
 public class StructureHelper extends Module {
 
     private final BooleanSetting highlight = new BooleanSetting("Подсветка", true);
-    private final BooleanSetting boxFill = new BooleanSetting("Заливка", true);
-    private final SliderSetting fillAlpha = new SliderSetting("Прозрачность заливки", 0.25, 0.0, 1.0, 0.05);
+    private final BooleanSetting boxFill = new BooleanSetting("Fill", true);
+    private final SliderSetting fillAlpha = new SliderSetting("Fill Opacity", 0.25, 0.0, 1.0, 0.05);
     private final BooleanSetting showHologram = new BooleanSetting("Голограмма таймера", true);
 
     private static final int COLOR_READY   = 0xFF4CFF4C;

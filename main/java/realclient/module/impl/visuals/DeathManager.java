@@ -34,8 +34,8 @@ public final class DeathManager extends Module {
     private static final int MAX_MARKERS = 35;
 
     private final SliderSetting timeHealth = new SliderSetting("Время жизни", 15000.0, 2000.0, 20000.0, 100.0);
-    private final BooleanSetting players = new BooleanSetting("Игроки", true);
-    private final BooleanSetting mobs = new BooleanSetting("Мобы", false);
+    private final BooleanSetting players = new BooleanSetting("Players", true);
+    private final BooleanSetting mobs = new BooleanSetting("Mobs", false);
 
     private final List<DeathWaypoint> deathWaypoints = new ArrayList<>();
     private final Set<Integer> deadIds = new HashSet<>();

@@ -62,15 +62,15 @@ public class CrystalAura extends Module {
 
     private int count = -1;
     private int total = -1;
-    private final ModeSetting mode = new ModeSetting("Режим", "ReallyWorld", "ReallyWorld", "LonyGrief");
-    private final SliderSetting radiusTargets = new SliderSetting("Радиус цели", 8.0, 4.0, 12.0, 0.5);
-    private final SliderSetting rangeUstanovki = new SliderSetting("Дальность установки", 4.5, 3.0, 6.0, 0.1);
-    private final SliderSetting rangeVzryva = new SliderSetting("Дальность взрыва", 3.0, 1.0, 6.0, 0.1);
-    private final SliderSetting minDamageVragu = new SliderSetting("Мин. урон врагу", 6.0, 1.0, 20.0, 0.5);
-    private final SliderSetting maxDamageSelf = new SliderSetting("Макс. урон себе", 8.0, 0.0, 20.0, 0.5);
-    private final SliderSetting delay = new SliderSetting("Задержка", 0.0, 0.0, 500.0, 10.0);
-    private final SliderSetting predictTikov = new SliderSetting("Предикт тиков", 2.0, 0.0, 4.0, 1.0);
-    private final BooleanSetting placeObsidian = new BooleanSetting("Ставить обсидиан", true);
+    private final ModeSetting mode = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld", "LonyGrief");
+    private final SliderSetting radiusTargets = new SliderSetting("Target Radius", 8.0, 4.0, 12.0, 0.5);
+    private final SliderSetting rangeUstanovki = new SliderSetting("Place Range", 4.5, 3.0, 6.0, 0.1);
+    private final SliderSetting rangeVzryva = new SliderSetting("Explode Range", 3.0, 1.0, 6.0, 0.1);
+    private final SliderSetting minDamageVragu = new SliderSetting("Min Enemy Damage", 6.0, 1.0, 20.0, 0.5);
+    private final SliderSetting maxDamageSelf = new SliderSetting("Max Self Damage", 8.0, 0.0, 20.0, 0.5);
+    private final SliderSetting delay = new SliderSetting("Delay", 0.0, 0.0, 500.0, 10.0);
+    private final SliderSetting predictTikov = new SliderSetting("Predict Ticks", 2.0, 0.0, 4.0, 1.0);
+    private final BooleanSetting placeObsidian = new BooleanSetting("Place Obsidian", true);
     private UUID uuid;
     private boolean enabled;
     private boolean running;
@@ -84,21 +84,21 @@ public class CrystalAura extends Module {
     private final CrystalAuraReallyWorldEntry worldEntry = new CrystalAuraReallyWorldEntry(this);
     private boolean visible;
     private final ModeSetting bypassCherezWalls = new ModeSetting(
-        "Обход через стены", "Никакой", "ReallyWorld Полублок", "Никакой", "ReallyWorld Подмостки") {
+        "Wall Bypass", "None", "ReallyWorld Half-Block", "None", "ReallyWorld Scaffolding") {
         @Override
         public void set(String otherText) {
-            super.set("ReallyWorld Нити".equals(otherText) ? "ReallyWorld Полублок" : otherText);
+            super.set("ReallyWorld Нити".equals(otherText) ? "ReallyWorld Half-Block" : otherText);
         }
     };
-    private final BooleanSetting bypassMatrix = new BooleanSetting("Обход Matrix", false);
-    private final BooleanSetting bypassRw = new BooleanSetting("Обход RW", false);
-    private final BooleanSetting neZhdatPodtverzhdenie = new BooleanSetting("Не ждать подтверждение сервером", false);
-    private final BooleanSetting legitnyy = new BooleanSetting("Легитный", false);
-    private final BooleanSetting antiSuitsid = new BooleanSetting("Анти-суицид", true);
-    private final BooleanSetting autoPodkop = new BooleanSetting("Авто подкоп", true);
-    private final BooleanSetting renderPozitsii = new BooleanSetting("Рендер позиции", true);
-    private final BooleanSetting logi = new BooleanSetting("Логи", false);
-    private final BooleanSetting seyvitSebya = new BooleanSetting("Сейвить себя", false);
+    private final BooleanSetting bypassMatrix = new BooleanSetting("Matrix Bypass", false);
+    private final BooleanSetting bypassRw = new BooleanSetting("RW Bypass", false);
+    private final BooleanSetting neZhdatPodtverzhdenie = new BooleanSetting("No Server Confirm Wait", false);
+    private final BooleanSetting legitnyy = new BooleanSetting("Legit", false);
+    private final BooleanSetting antiSuitsid = new BooleanSetting("Anti-Suicide", true);
+    private final BooleanSetting autoPodkop = new BooleanSetting("Auto Dig", true);
+    private final BooleanSetting renderPozitsii = new BooleanSetting("Render Position", true);
+    private final BooleanSetting logi = new BooleanSetting("Logs", false);
+    private final BooleanSetting seyvitSebya = new BooleanSetting("Save Yourself", false);
     private final CrystalAuraReallyWorldData worldData = CrystalAuraReallyWorldData.getINSTANCE();
     private final CrystalAuraConfig crystalAuraConfig = new CrystalAuraConfig();
     private boolean dirty;
@@ -143,8 +143,8 @@ public class CrystalAura extends Module {
     private boolean pending = false;
     private float progress = Float.NaN;
     private int countLast = 1;
-    private final ButtonSetting actionSetting = new ButtonSetting("Пресет ReallyWorld", this::sync);
-    private final ButtonSetting presetLonygrief = new ButtonSetting("Пресет LonyGrief", this::render);
+    private final ButtonSetting actionSetting = new ButtonSetting("Preset ReallyWorld", this::sync);
+    private final ButtonSetting presetLonygrief = new ButtonSetting("Preset LonyGrief", this::render);
 
     public CrystalAura() {
         instance = this;
@@ -289,7 +289,7 @@ public class CrystalAura extends Module {
         return this.enable
             && this.shouldApply()
             && !this.bypassRw.get()
-            && (this.bypassCherezWalls.is("ReallyWorld Полублок") || this.bypassCherezWalls.is("ReallyWorld Подмостки") && !this.enabled);
+            && (this.bypassCherezWalls.is("ReallyWorld Half-Block") || this.bypassCherezWalls.is("ReallyWorld Scaffolding") && !this.enabled);
     }
 
     private boolean shouldApply() {
@@ -425,7 +425,7 @@ public class CrystalAura extends Module {
     private boolean matchesPlayer(PlayerEntity otherPlayer) {
         if (otherPlayer == null || mc.player == null || mc.world == null) {
             return false;
-        } else if (!this.checkCondition() && this.bypassCherezWalls.is("ReallyWorld Подмостки")) {
+        } else if (!this.checkCondition() && this.bypassCherezWalls.is("ReallyWorld Scaffolding")) {
             return this.isPlayerValid(otherPlayer);
         } else if (!mc.player.canSee(otherPlayer)) {
             return true;
@@ -458,7 +458,7 @@ public class CrystalAura extends Module {
             if (this.count == mc.player.age) {
                 return false;
             }
-            if (!this.bypassCherezWalls.is("ReallyWorld Подмостки") && this.matchesPlayer(otherPlayer)) {
+            if (!this.bypassCherezWalls.is("ReallyWorld Scaffolding") && this.matchesPlayer(otherPlayer)) {
                 this.worldState.update(false);
             }
             return !this.worldState.isValid();
@@ -467,7 +467,7 @@ public class CrystalAura extends Module {
 
     private void sync() {
         this.mode.set("ReallyWorld");
-        this.bypassCherezWalls.set("ReallyWorld Полублок");
+        this.bypassCherezWalls.set("ReallyWorld Half-Block");
         this.radiusTargets.setValue(8.0);
         this.rangeUstanovki.setValue(4.5);
         this.rangeVzryva.setValue(3.0);
@@ -488,7 +488,7 @@ public class CrystalAura extends Module {
     private void render() {
         this.mode.set("LonyGrief");
         this.bypassRw.set(false);
-        this.bypassCherezWalls.set("Никакой");
+        this.bypassCherezWalls.set("None");
         this.radiusTargets.setValue(10.5);
         this.rangeUstanovki.setValue(6.0);
         this.rangeVzryva.setValue(6.0);
@@ -1003,7 +1003,7 @@ public class CrystalAura extends Module {
                     CrystalAuraReallyWorldEntry.read(true);
                 }
                 this.visible = active;
-                boolean valid = this.shouldApply() && !active && this.bypassCherezWalls.is("ReallyWorld Подмостки");
+                boolean valid = this.shouldApply() && !active && this.bypassCherezWalls.is("ReallyWorld Scaffolding");
                 List<PlayerEntity> list = valid ? this.resolveItems() : null;
                 if (valid) {
                     PlayerEntity otherPlayer = list.isEmpty() ? null : list.getFirst();
@@ -1921,7 +1921,7 @@ public class CrystalAura extends Module {
         if (this.checkCondition()) {
             this.worldEntry.scanPost(event);
         } else if (this.accepts()) {
-            if (this.bypassCherezWalls.is("ReallyWorld Подмостки")) {
+            if (this.bypassCherezWalls.is("ReallyWorld Scaffolding")) {
                 if (this.uuid == null || !this.worldState.isValid()) {
                     return;
                 }

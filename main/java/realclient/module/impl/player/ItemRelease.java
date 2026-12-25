@@ -24,9 +24,9 @@ import realclient.utils.swap.InventoryUtils;
 public class ItemRelease extends Module {
 
     private final BooleanSetting bow = new BooleanSetting("Лук", true);
-    private final BooleanSetting трезубец = new BooleanSetting("Трезубец", false);
+    private final BooleanSetting трезубец = new BooleanSetting("Trident", false);
     private final BooleanSetting арбалет = new BooleanSetting("Арбалет", true);
-    private final MultiBooleanSetting items = new MultiBooleanSetting("Предметы", bow, трезубец, арбалет);
+    private final MultiBooleanSetting items = new MultiBooleanSetting("Items", bow, трезубец, арбалет);
 
     private final SliderSetting delay = new SliderSetting("Время натягивания", 4.0, 2.0, 20.0, 0.5);
 

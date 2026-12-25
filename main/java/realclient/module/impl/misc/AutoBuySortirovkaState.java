@@ -21,7 +21,7 @@ public final class AutoBuySortirovkaState {
     }
 
     public static boolean isValidAbstractContainerMenu(ScreenHandler handler) {
-        return isContainerMenuValid(handler, 53, Items.ARROW, "следующая страница");
+        return isContainerMenuValid(handler, 53, Items.ARROW, "next page");
     }
 
     static boolean isValidScreenHandler(ScreenHandler handler) {
@@ -29,7 +29,7 @@ public final class AutoBuySortirovkaState {
     }
 
     public static boolean matchesAbstractContainerMenu(ScreenHandler handler) {
-        return isContainerMenuValid(handler, 45, Items.ARROW, "предыдущая страница");
+        return isContainerMenuValid(handler, 45, Items.ARROW, "previous page");
     }
 
     public static int calculateAbstractContainerMenu(ScreenHandler handler) {
@@ -42,8 +42,8 @@ public final class AutoBuySortirovkaState {
 
     public static boolean isContainerMenuValid(ScreenHandler handler) {
         return handler != null && handler.slots.size() >= 54
-            && isContainerMenuValid(handler, 3, Items.HOPPER, "сортировка")
-            && isContainerMenuValid(handler, 5, Items.COMPARATOR, "выбрать категорию");
+            && isContainerMenuValid(handler, 3, Items.HOPPER, "sorting")
+            && isContainerMenuValid(handler, 5, Items.COMPARATOR, "select category");
     }
 
     private static boolean isContainerMenuValid(ScreenHandler handler, int slot, Item item, String text) {
@@ -67,13 +67,13 @@ public final class AutoBuySortirovkaState {
     }
 
     public static int calculateScreenHandler(ScreenHandler handler) {
-        return handler != null && isContainerMenuValid(handler, 4, Items.SNOWBALL, "обновить аукцион") ? 4 : -1;
+        return handler != null && isContainerMenuValid(handler, 4, Items.SNOWBALL, "refresh auction") ? 4 : -1;
     }
 
     public static boolean isStackValid(ItemStack stack) {
         if (!stack.isEmpty() && computeTime(stack) > 0L && findText(stack) != null) {
             LoreComponent lore = stack.get(DataComponentTypes.LORE);
-            return lore != null && lore.lines().stream().anyMatch(line -> resolveText(line.getString()).equals("нажмите, чтобы купить"));
+            return lore != null && lore.lines().stream().anyMatch(line -> resolveText(line.getString()).equals("Click to buy"));
         }
         return false;
     }
@@ -94,7 +94,7 @@ public final class AutoBuySortirovkaState {
             for (int i = 0; i < Math.min(54, handler.slots.size()); i++) {
                 ItemStack stack = handler.getSlot(i).getStack();
                 if (stack.isOf(Items.LIME_STAINED_GLASS_PANE)) {
-                    if (resolveText(stack.getName().getString()).contains("купить")) return i;
+                    if (resolveText(stack.getName().getString()).contains("buy")) return i;
                     if (first == -1) first = i;
                 }
             }
@@ -128,7 +128,7 @@ public final class AutoBuySortirovkaState {
         if (lore != null) {
             for (Text line : lore.lines()) {
                 String text = resolveText(line.getString());
-                if (text.startsWith("продавец:")) break;
+                if (text.startsWith("Seller:")) break;
                 builder.append('|').append(text);
             }
         }

@@ -139,7 +139,7 @@ final class AutoBuyEntry {
         ArrayList<String> list = new ArrayList<>();
         for (Text text : itemLore.lines()) {
             String otherText = resolveText(text.getString());
-            if (otherText.startsWith("цена:") || otherText.startsWith("продавец:")) {
+            if (otherText.startsWith("цена:") || otherText.startsWith("Seller:")) {
                 break;
             }
             String nextText = switch (otherText.split(" ", 2)[0]) {
@@ -165,7 +165,7 @@ final class AutoBuyEntry {
         for (int i = 0; i < 54; i++) {
             ItemStack otherStack = containerMenu.getSlot(i).getStack();
             LoreComponent itemLore = otherStack.get(DataComponentTypes.LORE);
-            if (itemLore != null && !itemLore.lines().stream().noneMatch(text -> resolveText(text.getString()).equals("нажмите, чтобы снять с продажи"))) {
+            if (itemLore != null && !itemLore.lines().stream().noneMatch(text -> resolveText(text.getString()).equals("Click to remove from sale"))) {
                 long otherTime = AutoBuySortirovkaState.computeTime(otherStack);
                 if (otherTime > 0L) {
                     Entry otherEntry = resolveEntry(otherStack, otherTime);
@@ -405,7 +405,7 @@ final class AutoBuyEntry {
     private boolean select() {
         if (mc.player.currentScreenHandler instanceof GenericContainerScreenHandler chestMenu && chestMenu.getRows() == 6) {
             ItemStack otherStack = chestMenu.getSlot(49).getStack();
-            return otherStack.isOf(Items.OAK_DOOR) && selectItemStack(otherStack).equals("главная");
+            return otherStack.isOf(Items.OAK_DOOR) && selectItemStack(otherStack).equals("main");
         } else {
             return false;
         }

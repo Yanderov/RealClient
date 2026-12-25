@@ -119,10 +119,10 @@ public class Module extends Config {
 
       if (this.enable == target) {
          if (target) {
-            Notifications.add(realclient.utils.lang.Lang.tr(this.name) + realclient.utils.lang.Lang.t(" активирован", " enabled"),
+            Notifications.add(realclient.utils.lang.Lang.tr(this.name) + realclient.utils.lang.Lang.t(" enabled", " enabled"),
                     "i", FontRegistry.MON, FontRegistry.SF_MEDIUM);
          } else {
-            Notifications.add(realclient.utils.lang.Lang.tr(this.name) + realclient.utils.lang.Lang.t(" деактивирован", " disabled"),
+            Notifications.add(realclient.utils.lang.Lang.tr(this.name) + realclient.utils.lang.Lang.t(" disabled", " disabled"),
                     "s", FontRegistry.MON, FontRegistry.SF_MEDIUM);
          }
       }

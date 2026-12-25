@@ -50,7 +50,7 @@ public class RwJoiner extends Module {
     public Bp0350 f_gFDWKjDOai;
     public volatile boolean f_lFy6gIXYrl;
     public int f_qQsKDC8XyM;
-    public ModeSetting f_YZxkfEcEur = new ModeSetting("Режим", "ReallyWorld", "ReallyWorld", "Spooky Duel");
+    public ModeSetting f_YZxkfEcEur = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld", "Spooky Duel");
     public SliderSetting f_pfiXUkcpK3 = new SliderSetting("Гриферский мир", 1.0, 1.0, 88.0, 1.0).hidden(() -> !this.g());
     public float f_NwGwSzVkmu;
     public boolean f_fwFdVFMfJK;
@@ -622,7 +622,7 @@ public class RwJoiner extends Module {
                                 String var8 = A(var7);
                                 String var9 = var8.toLowerCase(Locale.ROOT);
                                 boolean var10 = (
-                                        var9.contains("следующая страница")
+                                        var9.contains("next page")
                                             || var9.contains("следующая")
                                             || var9.contains("вперед")
                                             || var9.contains("далее")
@@ -632,7 +632,7 @@ public class RwJoiner extends Module {
                                     )
                                     && var21 > var17;
                                 boolean var11 = (
-                                        var9.contains("предыдущая страница")
+                                        var9.contains("previous page")
                                             || var9.contains("предыдущая")
                                             || var9.contains("назад")
                                             || var9.contains("prev")

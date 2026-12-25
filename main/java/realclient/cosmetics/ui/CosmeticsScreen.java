@@ -467,16 +467,16 @@ public final class CosmeticsScreen extends PanelScreen {
                 String type = FoletSword.getTypeForSkin(skin);
                 ModeSetting setting = switch (type) {
                     case "Топор" -> slot.equals("axe") ? swords.axeSkin : null;
-                    case "Булава" -> slot.equals("mace") ? swords.maceSkin : null;
+                    case "Mace" -> slot.equals("mace") ? swords.maceSkin : null;
                     case "Копьё" -> slot.equals("spear") ? swords.spearSkin : null;
-                    case "Трезубец" -> slot.equals("sword") ? swords.tridentSkin : null;
+                    case "Trident" -> slot.equals("sword") ? swords.tridentSkin : null;
                     case "Коса" -> slot.equals("sword") ? swords.scytheSkin : null;
                     case "Метательное" -> slot.equals("sword") ? swords.throwableSkin : null;
                     default -> slot.equals("sword") ? swords.swordSkin : null;
                 };
                 if (setting == null) continue;
                 String label = switch (type) {
-                    case "Трезубец", "Коса", "Метательное" -> skin + " (" + type + ")";
+                    case "Trident", "Коса", "Метательное" -> skin + " (" + type + ")";
                     default -> skin;
                 };
                 ItemStack preview = FoletSword.createPreviewStack(skin);

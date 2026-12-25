@@ -103,7 +103,7 @@ public final class AutoMine extends Module {
     private final BooleanSetting copper = new BooleanSetting("Медь", false);
     private final MultiBooleanSetting ores = new MultiBooleanSetting("Руды",
             diamond, netherite, gold, iron, redstone, emerald, lapis, coal, copper);
-    private final SliderSetting searchRadius = new SliderSetting("Радиус поиска", 24.0, 6.0, 96.0, 2.0);
+    private final SliderSetting searchRadius = new SliderSetting("Search Radius", 24.0, 6.0, 96.0, 2.0);
 
     // Incremental ore scan state: a full box scan at the maximum radius is millions of
     // block lookups, so hasNearbyOre() advances a cursor by a fixed budget each tick

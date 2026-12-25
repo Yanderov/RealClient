@@ -49,9 +49,9 @@ public final class SimpleWatermarkElement extends HudElement {
     private static final GifTexture WATERMARK_LOGO =
             GifTexture.of("assets/realclient/images/watermark-v.gif", 64);
 
-    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Размытие",
-            "Размытие", "Жидкое стекло");
-    private final MultiBooleanSetting elements = new MultiBooleanSetting("Элементы",
+    private final ModeSetting backgroundEffect = new ModeSetting("Фон", "Blur",
+            "Blur", "Liquid Glass");
+    private final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
             new BooleanSetting(LOGO, true),
             new BooleanSetting(GIF_LOGO, true),
             new BooleanSetting(USERNAME, false),
@@ -95,7 +95,7 @@ public final class SimpleWatermarkElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("Жидкое стекло") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D renderer, FontObject font, int screenWidth, int screenHeight, DrawContext context) {

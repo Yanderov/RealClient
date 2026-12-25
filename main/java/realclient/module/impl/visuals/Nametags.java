@@ -104,7 +104,7 @@ import realclient.utils.render.text.TextRenderer;
 @Environment(EnvType.CLIENT)
 public class Nametags extends Module {
 
-    private static final String STYLE_NORMAL = "Обычный";
+    private static final String STYLE_NORMAL = "Normal";
 
     private static final int TAG_TEXT_COLOR = ColorUtil.getColor(255, 255, 255, 255);
     private static final int TAG_HEALTH_COLOR = 0xFFFF5555;
@@ -244,12 +244,12 @@ public class Nametags extends Module {
         }
     }
 
-    public final ModeSetting style = new ModeSetting("Стиль", STYLE_NORMAL, STYLE_NORMAL, "Классический");
+    public final ModeSetting style = new ModeSetting("Style", STYLE_NORMAL, STYLE_NORMAL, "Classic");
     public final BooleanSetting elementTags = new BooleanSetting("Теги", true).description("Неймтег сущности");
-    public final BooleanSetting elementHealth = new BooleanSetting("Здоровье", true).description("Показывает на нейм таге здоровье таргета");
+    public final BooleanSetting elementHealth = new BooleanSetting("Health", true).description("Показывает на нейм таге здоровье таргета");
     public final BooleanSetting potionEffectTags = new BooleanSetting("Эффекты зелий", true)
             .description("Показывает отслеженные Use Tracker эффекты под сущностью в стиле NameTag");
-    public final BooleanSetting elementArmor = new BooleanSetting("Броня", true).description("Отображает мини иконки брони игрока возле тага");
+    public final BooleanSetting elementArmor = new BooleanSetting("Armor", true).description("Отображает мини иконки брони игрока возле тага");
     public final BooleanSetting friendCrystal = new BooleanSetting("Кристалл друга", false).description("При добавлении в друзья добавляет sims-кристалл над тагом");
     public final BooleanSetting elementMainhand = new BooleanSetting("Правая рука", false).description("Отображает предмет из правой руки игрока в таге");
     public final BooleanSetting elementOffhand = new BooleanSetting("Левая рука", false).description("Отображает предмет из левой руки игрока в таге");
@@ -258,10 +258,10 @@ public class Nametags extends Module {
             .description("Запоминает последнюю сферу или талисман, который находился у игрока в руке");
     public final ModeSetting handTagPos = new ModeSetting("Позиция предметов", "Под тагом", "Под тагом", "Под сущностью");
 
-    public final BooleanSetting targetPlayers = new BooleanSetting("Игроки", true);
-    public final BooleanSetting targetMobs = new BooleanSetting("Мобы", true);
-    public final BooleanSetting targetAnimals = new BooleanSetting("Животные", true);
-    public final BooleanSetting targetItems = new BooleanSetting("Предметы", true);
+    public final BooleanSetting targetPlayers = new BooleanSetting("Players", true);
+    public final BooleanSetting targetMobs = new BooleanSetting("Mobs", true);
+    public final BooleanSetting targetAnimals = new BooleanSetting("Animals", true);
+    public final BooleanSetting targetItems = new BooleanSetting("Items", true);
     public final BooleanSetting targetSelf = new BooleanSetting("Себя", false);
     public final BooleanSetting hideNaked = new BooleanSetting("Скрыть голых", false);
     public final MultiBooleanSetting targets = new MultiBooleanSetting("Отображать",
@@ -274,29 +274,29 @@ public class Nametags extends Module {
     /** Entities further than this are skipped before any text or projection work. */
     public final SliderSetting maxDistance = new SliderSetting("Дальность", 64.0, 16.0, 256.0, 8.0, false);
 
-    public final ModeSetting boxMode = new ModeSetting("Боксы", "Нет", "Нет", "Квадрат", "Углы", "3D");
-    public final SliderSetting box2DThickness = new SliderSetting("Толщина 2D линий", 1.0, 0.3, 3.0, 0.05).hidden(() -> !(boxMode.is("Квадрат") || boxMode.is("Углы")));
-    public final BooleanSetting box2DFill = new BooleanSetting("Заливка 2D бокса", false).hidden(() -> !(boxMode.is("Квадрат") || boxMode.is("Углы")));
-    public final SliderSetting box2DFillStrength = new SliderSetting("Сила заливки 2D", 0.18, 0.02, 0.6, 0.01).hidden(() -> !(boxMode.is("Квадрат") || boxMode.is("Углы")) || !box2DFill.get());
-    public final BooleanSetting box2DHealth = new BooleanSetting("Полоска ХП (2D)", true).hidden(() -> !(boxMode.is("Квадрат") || boxMode.is("Углы")));
-    public final SliderSetting box2DHealthWidth = new SliderSetting("Ширина полоски ХП", 2.5, 1.0, 6.0, 0.1).hidden(() -> !(boxMode.is("Квадрат") || boxMode.is("Углы")) || !box2DHealth.get());
-    public final SliderSetting box2DHealthOffset = new SliderSetting("Отступ полоски ХП", 4.0, 1.0, 14.0, 0.5).hidden(() -> !(boxMode.is("Квадрат") || boxMode.is("Углы")) || !box2DHealth.get());
-    public final ModeSetting boxColorMode = new ModeSetting("Режим цвета", "Клиентский", "Клиентский", "Статичный")
-            .hidden(() -> boxMode.is("Нет") || boxMode.is("3D"));
+    public final ModeSetting boxMode = new ModeSetting("Боксы", "None", "None", "Square", "Corners", "3D");
+    public final SliderSetting box2DThickness = new SliderSetting("Толщина 2D линий", 1.0, 0.3, 3.0, 0.05).hidden(() -> !(boxMode.is("Square") || boxMode.is("Corners")));
+    public final BooleanSetting box2DFill = new BooleanSetting("Заливка 2D бокса", false).hidden(() -> !(boxMode.is("Square") || boxMode.is("Corners")));
+    public final SliderSetting box2DFillStrength = new SliderSetting("Сила заливки 2D", 0.18, 0.02, 0.6, 0.01).hidden(() -> !(boxMode.is("Square") || boxMode.is("Corners")) || !box2DFill.get());
+    public final BooleanSetting box2DHealth = new BooleanSetting("Полоска ХП (2D)", true).hidden(() -> !(boxMode.is("Square") || boxMode.is("Corners")));
+    public final SliderSetting box2DHealthWidth = new SliderSetting("Ширина полоски ХП", 2.5, 1.0, 6.0, 0.1).hidden(() -> !(boxMode.is("Square") || boxMode.is("Corners")) || !box2DHealth.get());
+    public final SliderSetting box2DHealthOffset = new SliderSetting("Отступ полоски ХП", 4.0, 1.0, 14.0, 0.5).hidden(() -> !(boxMode.is("Square") || boxMode.is("Corners")) || !box2DHealth.get());
+    public final ModeSetting boxColorMode = new ModeSetting("Color Mode", "Клиентский", "Клиентский", "Статичный")
+            .hidden(() -> boxMode.is("None") || boxMode.is("3D"));
     public final HueSetting boxHue = new HueSetting("Цвет боксов", 0)
             .hidden(() -> boxMode.is("3D") || !boxColorMode.is("Статичный"));
 
     public final BooleanSetting box3DLines = new BooleanSetting("Линии", true)
             .hidden(() -> !boxMode.is("3D"));
-    public final BooleanSetting box3DFill = new BooleanSetting("Заливка", true)
+    public final BooleanSetting box3DFill = new BooleanSetting("Fill", true)
             .hidden(() -> !boxMode.is("3D"));
     public final BooleanSetting box3DSyncWithTheme = new BooleanSetting("Синхронизация с темой", true)
             .hidden(() -> !boxMode.is("3D"));
     public final HueSetting box3DColor = new HueSetting("Цвет 3D бокса", 0)
             .hidden(() -> !boxMode.is("3D") || box3DSyncWithTheme.get());
-    public final SliderSetting box3DFillAlpha = new SliderSetting("Прозрачность заливки", 25, 10, 100, 5)
+    public final SliderSetting box3DFillAlpha = new SliderSetting("Fill Opacity", 25, 10, 100, 5)
             .hidden(() -> !boxMode.is("3D") || !box3DFill.get());
-    public final BooleanSetting box3DGlow = new BooleanSetting("Свечение", true)
+    public final BooleanSetting box3DGlow = new BooleanSetting("Glow", true)
             .description("Рисует bloom-свечение вдоль рёбер бокса")
             .hidden(() -> !boxMode.is("3D"));
     public final SliderSetting box3DGlowIntensity = new SliderSetting("Интенсивность свечения", 0.5, 0.1, 1.0, 0.05)
@@ -304,13 +304,13 @@ public class Nametags extends Module {
 
     public final BooleanSetting classicPing = new BooleanSetting("Пинг", false)
             .description("Показывает пинг игрока в классическом и обычном теге")
-            .hidden(() -> !style.is("Классический") && !style.is(STYLE_NORMAL));
+            .hidden(() -> !style.is("Classic") && !style.is(STYLE_NORMAL));
     public final ModeSetting nametagFont = new ModeSetting(
             "Шрифт", "По умолчанию", "По умолчанию", "RealClient");
     public final SliderSetting nametagScale = new SliderSetting(
             "Размер неймтега", 0.9, 0.5, 2.0, 0.05);
     public final ModeSetting shadowMode = new ModeSetting(
-            "Тень", "Слабая", "Нет", "Слабая", "Нормальная", "Сильная");
+            "Тень", "Слабая", "None", "Слабая", "Нормальная", "Сильная");
     public final BooleanSetting enlargeColoredItems = new BooleanSetting(
             "Увеличивать дорогие предметы", true)
             .description("Увеличивает цветные предметные теги примерно на 25 пикселей");
@@ -395,9 +395,9 @@ public class Nametags extends Module {
             enabled = translated.has("Плоский бокс ZX")
                     && translated.get("Плоский бокс ZX").getAsBoolean();
         }
-        if (enabled && boxMode.is("Нет")) {
-            boxMode.currentMode = "Углы";
-            boxMode.index = boxMode.modes.indexOf("Углы");
+        if (enabled && boxMode.is("None")) {
+            boxMode.currentMode = "Corners";
+            boxMode.index = boxMode.modes.indexOf("Corners");
         }
     }
 
@@ -632,9 +632,9 @@ public class Nametags extends Module {
         migrateSettingKey(settings, "Отображать в ZX", "Отображать в обычном");
         migrateSettingKey(settings, "Настройки игроков ZX", "Настройки игроков обычного стиля");
 
-        if (!settings.has("Стиль")) return;
-        if (settings.get("Стиль").isJsonObject()) {
-            JsonObject savedMode = settings.getAsJsonObject("Стиль");
+        if (!settings.has("Style")) return;
+        if (settings.get("Style").isJsonObject()) {
+            JsonObject savedMode = settings.getAsJsonObject("Style");
             if (savedMode.has("value")) {
                 String value = savedMode.get("value").getAsString();
                 if (value.equalsIgnoreCase("ZX") || value.equalsIgnoreCase("Основной")) {
@@ -642,9 +642,9 @@ public class Nametags extends Module {
                 }
             }
         } else {
-            String value = settings.get("Стиль").getAsString();
+            String value = settings.get("Style").getAsString();
             if (value.equalsIgnoreCase("ZX") || value.equalsIgnoreCase("Основной")) {
-                settings.addProperty("Стиль", STYLE_NORMAL);
+                settings.addProperty("Style", STYLE_NORMAL);
             }
         }
     }
@@ -1639,7 +1639,7 @@ public class Nametags extends Module {
         boolean stackZxItems = stackItems.get();
         lightweightShadowsThisFrame = cachedTags.size() > 36;
 
-        if (boxMode.is("Квадрат") || boxMode.is("Углы")) {
+        if (boxMode.is("Square") || boxMode.is("Corners")) {
             updateBoxTraceFrame();
             renderer.pushScale(guiScale);
             try {
@@ -2105,7 +2105,7 @@ public class Nametags extends Module {
                 width = layout.width + paddingX * 2f;
                 x = tag.screenX - width * 0.5f;
                 y = tag.boxMinY - ZX_TAG_VERTICAL_GAP - fontSize / 1.5f - paddingY;
-            } else if (style.is("Классический")) {
+            } else if (style.is("Classic")) {
                 String strippedName = tag.strippedNameText != null
                         ? tag.strippedNameText : ColorFormat.strip(tag.nameText);
                 String healthText = tag.showHp
@@ -2138,7 +2138,7 @@ public class Nametags extends Module {
 
             if (!style.is(STYLE_NORMAL)) {
                 float scale = nametagScale.get().floatValue();
-                float anchorY = style.is("Классический") ? tag.screenY : tag.screenY + 10f;
+                float anchorY = style.is("Classic") ? tag.screenY : tag.screenY + 10f;
                 x = tag.screenX + (x - tag.screenX) * scale;
                 y = anchorY + (y - anchorY) * scale;
                 width *= scale;
@@ -2766,7 +2766,7 @@ public class Nametags extends Module {
 
     private void drawConfiguredShadow(Renderer2D renderer, float x, float y,
                                       float w, float h, float rounding) {
-        if (shadowMode.is("Нет")) return;
+        if (shadowMode.is("None")) return;
 
         float offset;
         float blur;
@@ -2800,7 +2800,7 @@ public class Nametags extends Module {
     }
 
     private void drawLivingTag(Renderer2D renderer, FontObject font, DrawContext drawContext, CachedTag tag, float guiScale, int vw, int vh) {
-        if (style.is("Классический")) {
+        if (style.is("Classic")) {
             drawClassicPillLivingTag(renderer, font, drawContext, tag, guiScale, vw, vh);
             return;
         }
@@ -2924,7 +2924,7 @@ public class Nametags extends Module {
 
     private FontObject selectedNametagFont() {
         if (nametagFont.is("RealClient")) return FontRegistry.UNBOUNDED;
-        return style.is("Классический") ? FontRegistry.SF_SEMI : FontRegistry.SF_MEDIUM;
+        return style.is("Classic") ? FontRegistry.SF_SEMI : FontRegistry.SF_MEDIUM;
     }
 
     private static boolean isInsideRenderViewport(CachedTag tag, int width, int height) {
@@ -2950,7 +2950,7 @@ public class Nametags extends Module {
             drawLivingTag(renderer, font, context, tag, guiScale, viewportWidth, viewportHeight);
             return;
         }
-        float anchorY = style.is("Классический") ? tag.screenY : tag.screenY + 10f;
+        float anchorY = style.is("Classic") ? tag.screenY : tag.screenY + 10f;
         float originalFootY = tag.footY;
         if ((handsUnderEntity() || !tag.potionEffects.isEmpty()) && Float.isFinite(originalFootY)) {
             tag.footY = anchorY + (originalFootY - anchorY) / scale;
@@ -4225,7 +4225,7 @@ public class Nametags extends Module {
 
         float thickness = box2DThickness.get().floatValue() * 0.65f;
 
-        if (boxMode.is("Квадрат")) {
+        if (boxMode.is("Square")) {
             if (box2DFill.get()) {
                 int fa = Math.round(255 * box2DFillStrength.get().floatValue());
                 int fillTop = boxTraceColor(tag, 0.08f, fa);

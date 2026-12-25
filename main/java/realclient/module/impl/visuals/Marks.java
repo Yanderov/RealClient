@@ -61,7 +61,7 @@ public class Marks extends Module {
    private static final List<Marker> MARKERS = new CopyOnWriteArrayList<>();
 
    public final BindSettings key = new BindSettings("Кнопка метки", -1);
-   public final ModeSetting mode = new ModeSetting("Режим", "Круг", "Круг", "Просто");
+   public final ModeSetting mode = new ModeSetting("Mode", "Круг", "Круг", "Просто");
    public final SliderSetting lifetime = new SliderSetting("Время жизни (сек)", 15.0, 2.0, 120.0, 1.0);
    public final SliderSetting size = new SliderSetting("Размер иконки", 30.0, 12.0, 72.0, 1.0);
    public final SliderSetting maxRange = new SliderSetting("Дальность", 200.0, 16.0, 512.0, 1.0);

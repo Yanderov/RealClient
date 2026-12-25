@@ -46,9 +46,9 @@ public abstract class HudElement {
     public final List<SliderSetting> bottomSliderSettings = new ArrayList<>();
     public boolean settingsOpen = false;
 
-    public final BooleanSetting blurSetting = new BooleanSetting("Размытие", true);
-    public static final BooleanSetting outline = new BooleanSetting("Контур", true);
-    public SliderSetting scaleSetting = new SliderSetting("Размер", 1.0, 0.5, 2.0, 0.1);
+    public final BooleanSetting blurSetting = new BooleanSetting("Blur", true);
+    public static final BooleanSetting outline = new BooleanSetting("Contour", true);
+    public SliderSetting scaleSetting = new SliderSetting("Size", 1.0, 0.5, 2.0, 0.1);
 
     public static boolean isBlurEnabled() {
         return ClickGui.blur.get();
@@ -70,7 +70,7 @@ public abstract class HudElement {
 
     /**
      * HUD surfaces follow the HUD shader type (Тип шейдера) only; the ClickGUI
-     * "Шейдер" setting governs GUI windows, exactly like ExoWare's separate settings.
+     * "Shader" setting governs GUI windows, exactly like ExoWare's separate settings.
      */
     public static boolean isGlobalGlass() {
         return isHudGlassShader();

@@ -34,9 +34,9 @@ import realclient.module.api.setting.impl.SliderSetting;
 @IModule(name = "FullBright", description = "Плавно осветляет тёмные места и сохраняет атмосферу мира", category = Category.VISUALS, bind = -1)
 @Environment(EnvType.CLIENT)
 public class FullBright extends Module {
-    public final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный", "Адаптивный");
-    public final SliderSetting brightness = (SliderSetting) new SliderSetting("Яркость", 1.0, 0.0, 1.0, 0.05)
-            .hidden(() -> !mode.is("Обычный"));
+    public final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "Adaptive");
+    public final SliderSetting brightness = (SliderSetting) new SliderSetting("Brightness", 1.0, 0.0, 1.0, 0.05)
+            .hidden(() -> !mode.is("Normal"));
 
     private float value;
     private long timestamp;
@@ -52,7 +52,7 @@ public class FullBright extends Module {
 
     /** Гамма для LightmapTextureManagerMixin (только режим «Обычный»). */
     public float gammaValue() {
-        if (!enable || !mode.is("Обычный") || mc.player == null) {
+        if (!enable || !mode.is("Normal") || mc.player == null) {
             return -1.0F;
         }
         return value * 0.96F;
@@ -158,7 +158,7 @@ public class FullBright extends Module {
             clearAdaptive();
             return;
         }
-        if (!mode.is("Адаптивный")) {
+        if (!mode.is("Adaptive")) {
             clearAdaptive();
             return;
         }
@@ -185,7 +185,7 @@ public class FullBright extends Module {
             resetSmoothed();
             return;
         }
-        if (!enable || !mode.is("Обычный")) {
+        if (!enable || !mode.is("Normal")) {
             resetSmoothed();
         } else {
             refresh(brightness.get().floatValue());
@@ -200,7 +200,7 @@ public class FullBright extends Module {
     @EventInit
     public void onRender3D(EventRender3D event) {
         updateAdaptive(event.getTickDelta());
-        if (enable && mode.is("Обычный") && mc.worldRenderer != null) {
+        if (enable && mode.is("Normal") && mc.worldRenderer != null) {
             // Гамма применяется миксином каждый кадр; релоад не нужен.
         }
     }

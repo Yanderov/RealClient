@@ -36,13 +36,13 @@ import realclient.module.impl.combat.aura.AttackAura;
 public final class AutoThrow extends Module {
     private static AutoThrow instance;
 
-    private final ModeSetting mode = new ModeSetting("Режим", "Автоматический", "Автоматический", "По бинду");
+    private final ModeSetting mode = new ModeSetting("Mode", "Automatic", "Automatic", "По бинду");
     private final BindSettings button = new BindSettings("Кнопка", -1)
             .hidden(() -> !mode.is("По бинду"));
     private final SliderSetting healthTargets = new SliderSetting("Здоровье цели", 15.0, 1.0, 20.0, 0.5)
-            .hidden(() -> !mode.is("Автоматический"));
-    private final SliderSetting distance = new SliderSetting("Дистанция", 3.0, 1.0, 6.0, 0.1)
-            .hidden(() -> !mode.is("Автоматический"));
+            .hidden(() -> !mode.is("Automatic"));
+    private final SliderSetting distance = new SliderSetting("Distance", 3.0, 1.0, 6.0, 0.1)
+            .hidden(() -> !mode.is("Automatic"));
     private Stage stage = Stage.IDLE;
     private int count = -1;
     private int total = -1;
@@ -240,7 +240,7 @@ public final class AutoThrow extends Module {
             this.handle(false);
         } else if (this.stage != Stage.IDLE) {
             this.refresh();
-        } else if (mode.is("Автоматический") && mc.currentScreen == null && System.nanoTime() - this.timestamp >= 5000000000L) {
+        } else if (mode.is("Automatic") && mc.currentScreen == null && System.nanoTime() - this.timestamp >= 5000000000L) {
             AttackAura aura = AttackAura.getInstance();
             LivingEntity entity = aura == null ? null : aura.getTarget();
             if (entity instanceof PlayerEntity

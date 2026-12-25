@@ -45,10 +45,10 @@ public class BlockESP extends Module {
     private static final int SCAN_RADIUS = 5;
     private static final int MAX_BLOCKS = 3000;
 
-    private final BooleanSetting glowEffect = new BooleanSetting("Свечение", false)
+    private final BooleanSetting glowEffect = new BooleanSetting("Glow", false)
             .description("Glow around highlighted blocks. Custom blocks are pink: type a block id in the field above and press Add (or use chat .blockesp add <id>).");
     private final BooleanSetting diamond = new BooleanSetting("Алмазы", true);
-    private final BooleanSetting debris = new BooleanSetting("Древние обломки", true);
+    private final BooleanSetting debris = new BooleanSetting("Ancient Debris", true);
     private final BooleanSetting emerald = new BooleanSetting("Изумруды", false);
     private final BooleanSetting gold = new BooleanSetting("Золото", false);
     private final BooleanSetting iron = new BooleanSetting("Железо", false);

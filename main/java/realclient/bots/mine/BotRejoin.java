@@ -146,7 +146,7 @@ public final class BotRejoin {
         this.startedAt = now;
         mc.player.networkHandler.sendChatCommand("hub");
         this.active = true;
-        say("Перезахожу" + (this.number > 0 ? " на " + this.number : "") + "…");
+        say("Перезахожу" + (this.number > 0 ? " on " + this.number : "") + "…");
     }
 
     public void stop() {

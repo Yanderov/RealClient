@@ -70,15 +70,15 @@ public final class InventorySort extends Module {
     public static final String TEXT = "Шар";
     public static final String TEXT_VALUE = "Тыква";
     public static final String TEXT_STATE = "Голова Джека";
-    public static final String TEXT_DATA = "Силка";
-    public static final String TEXT_REF = "Скорка";
-    public static final String TEXT_CACHE = "Огнестойка";
+    public static final String TEXT_DATA = "Healing";
+    public static final String TEXT_REF = "Speed";
+    public static final String TEXT_CACHE = "Fire Resistance";
 
     /** Layout slots: 0-8 hotbar, 9-35 main, 36 feet, 37 legs, 38 chest, 39 head, 40 offhand. */
     public static final int SLOT_COUNT = 41;
     private static final int[] SORT_ORDER = getSortOrder();
 
-    private final SliderSetting delay = new SliderSetting("Задержка", 50.0, 0.0, 250.0, 10.0);
+    private final SliderSetting delay = new SliderSetting("Delay", 50.0, 0.0, 250.0, 10.0);
     private final ButtonSetting openPanel = new ButtonSetting("Открыть панель", () -> {
         if (mc.player != null) mc.setScreen(new InventorySortScreen(this));
     });
@@ -160,22 +160,22 @@ public final class InventorySort extends Module {
         add(list, "Тыква", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.PUMPKIN);
         add(list, "Шар", null, new ItemStack(Items.PLAYER_HEAD), SortCategory.BALL);
         add(list, "Хорус", null, new ItemStack(Items.CHORUS_FRUIT), SortCategory.NORMAL);
-        add(list, "Силка", null, createSplashPotion(net.minecraft.potion.Potions.STRENGTH), SortCategory.POTION);
-        add(list, "Скорка", null, createSplashPotion(net.minecraft.potion.Potions.SWIFTNESS), SortCategory.POTION);
-        add(list, "Огнестойка", null, createSplashPotion(net.minecraft.potion.Potions.FIRE_RESISTANCE), SortCategory.POTION);
-        add(list, "Чарка", null, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), SortCategory.NORMAL);
-        add(list, "Золотое яблоко", null, new ItemStack(Items.GOLDEN_APPLE), SortCategory.NORMAL);
+        add(list, "Healing", null, createSplashPotion(net.minecraft.potion.Potions.STRENGTH), SortCategory.POTION);
+        add(list, "Speed", null, createSplashPotion(net.minecraft.potion.Potions.SWIFTNESS), SortCategory.POTION);
+        add(list, "Fire Resistance", null, createSplashPotion(net.minecraft.potion.Potions.FIRE_RESISTANCE), SortCategory.POTION);
+        add(list, "Enchanted Apple", null, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), SortCategory.NORMAL);
+        add(list, "Golden Apple", null, new ItemStack(Items.GOLDEN_APPLE), SortCategory.NORMAL);
         add(list, "Обсидиан", null, new ItemStack(Items.OBSIDIAN), SortCategory.NORMAL);
         add(list, "Кристалл Края", null, new ItemStack(Items.END_CRYSTAL), SortCategory.NORMAL);
         add(list, "Эндер-жемчуг", null, new ItemStack(Items.ENDER_PEARL), SortCategory.NORMAL);
         add(list, "Фейерверк", null, new ItemStack(Items.FIREWORK_ROCKET), SortCategory.NORMAL);
-        add(list, "Тотем", null, new ItemStack(Items.TOTEM_OF_UNDYING), SortCategory.NORMAL);
-        add(list, "Щит", null, new ItemStack(Items.SHIELD), SortCategory.NORMAL);
-        add(list, "Элитры", null, new ItemStack(Items.ELYTRA), SortCategory.NORMAL);
-        add(list, "Шлем", null, new ItemStack(Items.NETHERITE_HELMET), SortCategory.NORMAL);
-        add(list, "Нагрудник", null, new ItemStack(Items.NETHERITE_CHESTPLATE), SortCategory.NORMAL);
-        add(list, "Поножи", null, new ItemStack(Items.NETHERITE_LEGGINGS), SortCategory.NORMAL);
-        add(list, "Ботинки", null, new ItemStack(Items.NETHERITE_BOOTS), SortCategory.NORMAL);
+        add(list, "Totem", null, new ItemStack(Items.TOTEM_OF_UNDYING), SortCategory.NORMAL);
+        add(list, "Shield", null, new ItemStack(Items.SHIELD), SortCategory.NORMAL);
+        add(list, "Elytra", null, new ItemStack(Items.ELYTRA), SortCategory.NORMAL);
+        add(list, "Helmet", null, new ItemStack(Items.NETHERITE_HELMET), SortCategory.NORMAL);
+        add(list, "Chestplate", null, new ItemStack(Items.NETHERITE_CHESTPLATE), SortCategory.NORMAL);
+        add(list, "Leggings", null, new ItemStack(Items.NETHERITE_LEGGINGS), SortCategory.NORMAL);
+        add(list, "Boots", null, new ItemStack(Items.NETHERITE_BOOTS), SortCategory.NORMAL);
         add(list, "Меч", null, new ItemStack(Items.NETHERITE_SWORD), SortCategory.NORMAL);
         add(list, "Кирка", null, new ItemStack(Items.NETHERITE_PICKAXE), SortCategory.NORMAL);
         add(list, "Топор", null, new ItemStack(Items.NETHERITE_AXE), SortCategory.NORMAL);
@@ -220,9 +220,9 @@ public final class InventorySort extends Module {
 
     private ItemStack potionStackFor(String name, ItemStack fallback) {
         RegistryEntry<Potion> potion = switch (name) {
-            case "Силка" -> net.minecraft.potion.Potions.STRENGTH;
-            case "Скорка" -> net.minecraft.potion.Potions.SWIFTNESS;
-            case "Огнестойка" -> net.minecraft.potion.Potions.FIRE_RESISTANCE;
+            case "Healing" -> net.minecraft.potion.Potions.STRENGTH;
+            case "Speed" -> net.minecraft.potion.Potions.SWIFTNESS;
+            case "Fire Resistance" -> net.minecraft.potion.Potions.FIRE_RESISTANCE;
             default -> null;
         };
         return potion == null ? fallback.copyWithCount(1) : createSplashPotion(potion);
@@ -250,9 +250,9 @@ public final class InventorySort extends Module {
     }
 
     private String getPotionType(ItemStack stack) {
-        if (hasPotionEffect(stack, StatusEffects.STRENGTH)) return "Силка";
-        if (hasPotionEffect(stack, StatusEffects.SPEED)) return "Скорка";
-        return hasPotionEffect(stack, StatusEffects.FIRE_RESISTANCE) ? "Огнестойка" : null;
+        if (hasPotionEffect(stack, StatusEffects.STRENGTH)) return "Healing";
+        if (hasPotionEffect(stack, StatusEffects.SPEED)) return "Speed";
+        return hasPotionEffect(stack, StatusEffects.FIRE_RESISTANCE) ? "Fire Resistance" : null;
     }
 
     private boolean hasPotionEffect(ItemStack stack, RegistryEntry<StatusEffect> effect) {
@@ -563,9 +563,9 @@ public final class InventorySort extends Module {
     private RegistryEntry<StatusEffect> effectForName(String name) {
         // Short type names are canonical; long legacy names from older presets are accepted too.
         return switch (name) {
-            case "Силка", "Зелье силы" -> StatusEffects.STRENGTH;
-            case "Скорка", "Зелье скорости" -> StatusEffects.SPEED;
-            case "Огнестойка", "Огнестойкость" -> StatusEffects.FIRE_RESISTANCE;
+            case "Healing", "Зелье силы" -> StatusEffects.STRENGTH;
+            case "Speed", "Зелье скорости" -> StatusEffects.SPEED;
+            case "Fire Resistance", "Огнестойкость" -> StatusEffects.FIRE_RESISTANCE;
             default -> null;
         };
     }
@@ -574,9 +574,9 @@ public final class InventorySort extends Module {
     private static String normalizePotionName(String name, SortCategory kind) {
         if (kind != SortCategory.POTION || name == null) return name;
         return switch (name) {
-            case "Зелье силы" -> "Силка";
-            case "Зелье скорости" -> "Скорка";
-            case "Огнестойкость" -> "Огнестойка";
+            case "Зелье силы" -> "Healing";
+            case "Зелье скорости" -> "Speed";
+            case "Огнестойкость" -> "Fire Resistance";
             default -> name;
         };
     }

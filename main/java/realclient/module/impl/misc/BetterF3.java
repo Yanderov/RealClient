@@ -39,7 +39,7 @@ public final class BetterF3 extends Module {
                 {"Пинг", resolvePing()},
                 {"XYZ", String.format(Locale.US, "%.1f  %.1f  %.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ())},
                 {"Направление", mc.player.getHorizontalFacing().name().toLowerCase(Locale.ROOT)},
-                {"Скорость", String.format(Locale.US, "%.2f б/с", calculateSpeed())}
+                {"Speed", String.format(Locale.US, "%.2f б/с", calculateSpeed())}
             };
             float value = 33.0F + 12.0F * textsArray.length;
             Renderer2D renderer = event.renderer();

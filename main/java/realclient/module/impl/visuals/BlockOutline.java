@@ -41,7 +41,7 @@ public class BlockOutline extends Module {
 
     public final ModeSetting shaderMode = new ModeSetting("Режим шейдера", "Default",
         "Default", "Cloud", "Rainbow", "Water", "Ocean");
-    public final SliderSetting shaderAlpha = new SliderSetting("Прозрачность шейдера", 0.75, 0.05, 1.0, 0.05)
+    public final SliderSetting shaderAlpha = new SliderSetting("Shader Opacity", 0.75, 0.05, 1.0, 0.05)
         .hidden(() -> shaderMode.is("Default"));
     public final BooleanSetting breakEffect = new BooleanSetting("Эффект ломания", true);
     public final SliderSetting breakSpeed = new SliderSetting("Скорость эффекта", 1.0, 0.5, 3.0, 0.1, false);

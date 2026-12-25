@@ -39,7 +39,7 @@ public class TriggerBot extends AuraModule {
 
     private final NumberSetting attackRange = register(new NumberSetting("Дистанция удара", "Дистанция удара по цели.", 3.0D, 1.0D, 6.0D, 0.1D));
     private final NumberSetting attackDelay = register(new NumberSetting("Задержка удара", "Минимальная задержка между ударами.", 0.0D, 0.0D, 1000.0D, 10.0D));
-    private final MultiModeSetting targetType = register(new MultiModeSetting("Цели", "Фильтр типов целей.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players", "Mobs", "Animals"));
+    private final MultiModeSetting targetType = register(new MultiModeSetting("Targets", "Фильтр типов целей.", new String[]{"Players", "Friends", "Mobs", "Animals", "Invisible", "Armor Stands"}, "Players", "Mobs", "Animals"));
     private final MultiModeSetting attackSetting = register(new MultiModeSetting("Параметры", "Параметры атаки.", new String[]{"Only Critical", "Break Shield", "Release Shield", "Pause While Using", "Ignore Walls", "Hit Chance"}, "Only Critical", "Break Shield"));
     private final BooleanSetting yieldAutoEat = register(new BooleanSetting("Уступать AutoEat",
             "Пока AutoEat ест или собирается есть, TriggerBot ничего не делает.", true));
@@ -48,7 +48,7 @@ public class TriggerBot extends AuraModule {
     private Object sessionPlayer;
     private Object sessionWorld;
     private final NumberSetting hitChance = register(new NumberSetting("Шанс удара", "Вероятность атаки цели.", 100.0D, 1.0D, 100.0D, 1.0D));
-    private final BooleanSetting smartCrits = register(new BooleanSetting("Умные криты", "Разрешать умные удары с земли в ожидании крита.", false));
+    private final BooleanSetting smartCrits = register(new BooleanSetting("Smart Crits", "Разрешать умные удары с земли в ожидании крита.", false));
     private final BooleanSetting tpsSync = register(new BooleanSetting("Синхронизация TPS", "Подстраивать момент удара под TPS сервера.", true));
     private final BooleanSetting maxDamage = register(new BooleanSetting(
             "Максимальный урон", "Подменяет предмет во второй руке перед критическим ударом для максимального урона.", false));

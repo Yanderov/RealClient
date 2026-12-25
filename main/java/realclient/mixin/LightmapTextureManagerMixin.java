@@ -23,7 +23,7 @@ public class LightmapTextureManagerMixin {
    private float getGammaValue(Double instance) {
       if (RealClient.get != null && RealClient.get.manager != null) {
          FullBright module = RealClient.get.manager.get(FullBright.class);
-         if (module != null && module.enable && module.mode.is("Обычный") && module.gammaValue() >= 0.0F) {
+         if (module != null && module.enable && module.mode.is("Normal") && module.gammaValue() >= 0.0F) {
             return module.gammaValue();
          }
       }

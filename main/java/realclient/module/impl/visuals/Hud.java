@@ -39,9 +39,9 @@ public class Hud extends Module {
     public final SliderSetting globalScale = new SliderSetting(
             "\u041e\u0431\u0449\u0438\u0439 \u0440\u0430\u0437\u043c\u0435\u0440 HUD", 1.0, 0.5, 2.0, 0.05);
     /** RealClient HUD shader type: blur / distortion / glass / plain rect backgrounds. */
-    public final ModeSetting hudShader = new ModeSetting("Тип шейдера", "Размытие",
-            "Размытие", "Искажение", "Glass", "Рект");
-    public final MultiBooleanSetting elements = new MultiBooleanSetting("Элементы",
+    public final ModeSetting hudShader = new ModeSetting("Тип шейдера", "Blur",
+            "Blur", "Искажение", "Glass", "Рект");
+    public final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
             new BooleanSetting("Watermark", false),
             new BooleanSetting("Informations", false),
             new BooleanSetting("Keybinds", false),
@@ -67,7 +67,7 @@ public class Hud extends Module {
             .hidden(() -> !armorWarnings.get());
     private final BooleanSetting mentionAlert = Notifications.mentionAlert;
     private final TitleSetting notificationTitle = new TitleSetting("Уведомления");
-    public static final BooleanSetting contour = new BooleanSetting("Контур", false);
+    public static final BooleanSetting contour = new BooleanSetting("Contour", false);
 
     private final List<HudElement> simpleElements = new ArrayList<>();
     private final List<HudElement> allHudElements = new ArrayList<>();

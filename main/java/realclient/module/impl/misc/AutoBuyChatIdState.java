@@ -19,7 +19,7 @@ public final class AutoBuyChatIdState {
     private URI uri;
     private String text;
     private boolean enabled;
-    private volatile String label = "Выкл";
+    private volatile String label = "Off";
 
     public String getLabel() {
         return this.label;
@@ -30,7 +30,7 @@ public final class AutoBuyChatIdState {
             this.clear();
             this.text = nextText;
             this.uri = URI.create("https://api.telegram.org/bot" + otherText + "/sendMessage");
-            this.label = "Готов";
+            this.label = "Ready";
             return true;
         } else {
             return false;
@@ -47,7 +47,7 @@ public final class AutoBuyChatIdState {
         if (otherText != null && otherText.matches("https://discord[.]com/api/(?:v10/)?webhooks/[0-9]{15,22}/[A-Za-z0-9._-]{30,200}")) {
             this.clear();
             this.uri = URI.create(otherText + "?wait=true");
-            this.label = "Готов";
+            this.label = "Ready";
             return true;
         } else {
             return false;
@@ -57,7 +57,7 @@ public final class AutoBuyChatIdState {
     public synchronized void handleText(String otherText) {
         if (this.uri != null) {
             if (this.queue.size() >= 32) {
-                this.label = "Очередь полна";
+                this.label = "Queue full";
             } else {
                 this.queue.add(otherText.length() > 1900 ? otherText.substring(0, 1900) : otherText);
                 if (!this.enabled) {
@@ -78,7 +78,7 @@ public final class AutoBuyChatIdState {
             while (!this.queue.isEmpty() && sb.length() + this.queue.peek().length() < 2000) {
                 sb.append(this.queue.remove()).append('\n');
             }
-            this.label = "Отправка";
+            this.label = "Sending";
         }
         long time = 1000L;
         String nextText;
@@ -98,11 +98,11 @@ public final class AutoBuyChatIdState {
                 .build();
             HttpResponse<String> httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             int count = httpResponse.statusCode();
-            nextText = count >= 200 && count < 300 ? "Доставлено" : "HTTP " + count;
+            nextText = count >= 200 && count < 300 ? "Delivered" : "HTTP " + count;
             if (otherText != null && (count == 200 || count == 429)) {
                 JsonObject otherJson = JsonParser.parseString(httpResponse.body()).getAsJsonObject();
                 if (!otherJson.get("ok").getAsBoolean()) {
-                    nextText = "Ошибка Telegram";
+                    nextText = "Telegram Error";
                 }
                 if (count == 429) {
                     JsonObject nextJson = otherJson.getAsJsonObject("parameters");
@@ -113,9 +113,9 @@ public final class AutoBuyChatIdState {
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            nextText = "Прервано";
+            nextText = "Interrupted";
         } catch (IOException | RuntimeException err) {
-            nextText = "Ошибка сети";
+            nextText = "Network error";
         }
         synchronized (this) {
             if (this.uri == otherUri) {
@@ -133,7 +133,7 @@ public final class AutoBuyChatIdState {
         this.uri = null;
         this.queue.clear();
         this.enabled = false;
-        this.label = "Выкл";
+        this.label = "Off";
     }
 
     public synchronized boolean isValid() {

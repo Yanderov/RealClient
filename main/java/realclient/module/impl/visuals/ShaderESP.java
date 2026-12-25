@@ -55,33 +55,33 @@ public class ShaderESP extends Module {
     private static boolean renderingShaderPass;
 
     private final MultiBooleanSetting selectEntities = new MultiBooleanSetting("Применять на",
-            new BooleanSetting("Игроков", true),
+            new BooleanSetting("Players", true),
             new BooleanSetting("Мобов", true),
-            new BooleanSetting("Предметы", true),
+            new BooleanSetting("Items", true),
             new BooleanSetting("Себя и друзей", true));
 
     private final MultiBooleanSetting effects = new MultiBooleanSetting("Эффекты",
-            new BooleanSetting("Обводка", true),
-            new BooleanSetting("Свечение", true),
+            new BooleanSetting("Outline", true),
+            new BooleanSetting("Glow", true),
             new BooleanSetting("Заполнять модель", true),
             new BooleanSetting("Анимация", true));
 
-    private final ModeSetting colorMode = new ModeSetting("Режим цвета", "Тема", "Тема", "Радужный", "Свой");
+    private final ModeSetting colorMode = new ModeSetting("Color Mode", "Theme", "Theme", "Rainbow", "Custom");
     private final HueSetting color = (HueSetting) new HueSetting("Цвет шейдера", 0.0F)
-            .hidden(() -> !colorMode.is("Свой"));
+            .hidden(() -> !colorMode.is("Custom"));
     private final SliderSetting animationSpeed = (SliderSetting) new SliderSetting("Скорость анимации", 0.5, 0.3, 1.5, 0.1)
             .hidden(() -> !effects.get("Анимация"));
-    private final SliderSetting outlineWidth = (SliderSetting) new SliderSetting("Толщина обводки", 2.0, 1.0, 5.0, 0.5)
-            .hidden(() -> !effects.get("Обводка"));
+    private final SliderSetting outlineWidth = (SliderSetting) new SliderSetting("Outline Thickness", 2.0, 1.0, 5.0, 0.5)
+            .hidden(() -> !effects.get("Outline"));
     private final SliderSetting glow = (SliderSetting) new SliderSetting("Сила свечения", 6.0, 3.0, 10.0, 1.0)
-            .hidden(() -> !effects.get("Свечение"));
+            .hidden(() -> !effects.get("Glow"));
 
     private final MultiBooleanSetting donorTargets = new MultiBooleanSetting("Цели Chams",
-            new BooleanSetting("Игроки", true),
+            new BooleanSetting("Players", true),
             new BooleanSetting("Враждебные", true),
             new BooleanSetting("Пассивные", false),
-            new BooleanSetting("Кристаллы", true),
-            new BooleanSetting("Предметы", false));
+            new BooleanSetting("Crystals", true),
+            new BooleanSetting("Items", false));
     private final MultiBooleanSetting chamsEffects = new MultiBooleanSetting("Эффекты Chams",
             new BooleanSetting("Shader Fill", true),
             new BooleanSetting("Solid", false),
@@ -94,9 +94,9 @@ public class ShaderESP extends Module {
             .hidden(() -> !chamsEffects.get("Shader Fill"));
     private final SliderSetting chamsShaderSpeed = (SliderSetting) new SliderSetting("Shader Speed", 4.0, 0.1, 8.0, 0.1)
             .hidden(() -> !chamsEffects.get("Shader Fill"));
-    private final ModeSetting chamsColorMode = new ModeSetting("Chams Color Mode", "Тема", "Тема", "Радужный", "Свой");
+    private final ModeSetting chamsColorMode = new ModeSetting("Chams Color Mode", "Theme", "Theme", "Rainbow", "Custom");
     private final HueSetting chamsColor = (HueSetting) new HueSetting("Visible Color", 0.0F)
-            .hidden(() -> !chamsColorMode.is("Свой"));
+            .hidden(() -> !chamsColorMode.is("Custom"));
     private final SliderSetting chamsOpacity = (SliderSetting) new SliderSetting("Opacity", 1.0, 0.0, 1.0, 0.01);
     private final SliderSetting chamsDistance = (SliderSetting) new SliderSetting("Distance", 96.0, 8.0, 192.0, 1.0);
     private final SliderSetting chamsOutlineThickness = (SliderSetting) new SliderSetting("Outline Thickness", 1.5, 0.5, 5.0, 0.1)
@@ -254,9 +254,9 @@ public class ShaderESP extends Module {
     }
 
     private void configureCaptureManagers(boolean active) {
-        boolean players = selectEntities.get("Игроков");
+        boolean players = selectEntities.get("Players");
         boolean selfAndFriends = selectEntities.get("Себя и друзей");
-        boolean donorPlayers = isChamsActive() && donorTargets.get("Игроки");
+        boolean donorPlayers = isChamsActive() && donorTargets.get("Players");
         boolean captureFriends = active && (players || selfAndFriends);
         boolean captureProximityPlayers = active && proximityFade.get() && players;
         boolean captureProximityFriends = active && proximityFade.get() && (players || selfAndFriends);
@@ -310,15 +310,15 @@ public class ShaderESP extends Module {
         final double cameraX = cameraPos.x;
         final double cameraY = cameraPos.y;
         final double cameraZ = cameraPos.z;
-        final boolean selectPlayers = selectEntities.get("Игроков");
+        final boolean selectPlayers = selectEntities.get("Players");
         final boolean selectMobs = selectEntities.get("Мобов");
-        final boolean selectItems = selectEntities.get("Предметы");
+        final boolean selectItems = selectEntities.get("Items");
         final boolean selectSelfAndFriends = selectEntities.get("Себя и друзей");
-        final boolean selectDonorPlayers = donorTargets.get("Игроки");
+        final boolean selectDonorPlayers = donorTargets.get("Players");
         final boolean selectDonorHostile = donorTargets.get("Враждебные");
         final boolean selectDonorPassive = donorTargets.get("Пассивные");
-        final boolean selectDonorCrystals = donorTargets.get("Кристаллы");
-        final boolean selectDonorItems = donorTargets.get("Предметы");
+        final boolean selectDonorCrystals = donorTargets.get("Crystals");
+        final boolean selectDonorItems = donorTargets.get("Items");
         final boolean chamsEnabled = isChamsActive();
         final double chamsDistanceSquared = chamsDistance.get() * chamsDistance.get();
         final boolean proximityEnabled = proximityFade.get();
@@ -570,9 +570,9 @@ public class ShaderESP extends Module {
             return;
         }
         compositeConfiguredColor = resolveConfiguredColor();
-        compositeGlow = effects.get("Свечение");
+        compositeGlow = effects.get("Glow");
         compositeFill = effects.get("Заполнять модель");
-        compositeOutline = effects.get("Обводка");
+        compositeOutline = effects.get("Outline");
         compositeAnimate = effects.get("Анимация");
         compositeGlowIterations = Math.max(1, Math.min(3, Math.round(glow.get().floatValue() / 2.0f)));
         compositeOutlineWidth = outlineWidth.get().floatValue();
@@ -625,7 +625,7 @@ public class ShaderESP extends Module {
         int rawBaseColor = colorOverride != 0 ? colorOverride : compositeConfiguredColor;
         int baseColor = withOpacity(rawBaseColor, opacity);
         int darkColor = withOpacity(Renderer2D.ColorUtil.multDark(rawBaseColor, 0.4f), opacity);
-        boolean themeGradient = colorOverride == 0 && !colorMode.is("Свой") && !colorMode.is("Радужный");
+        boolean themeGradient = colorOverride == 0 && !colorMode.is("Custom") && !colorMode.is("Rainbow");
         int[] palette = null;
         if (themeGradient) {
             int paletteCount = Renderer2D.ColorUtil.fillClientPalette(
@@ -711,8 +711,8 @@ public class ShaderESP extends Module {
     }
 
     private int resolveConfiguredColor() {
-        if (colorMode.is("Свой")) return color.getRGBAWithAlpha();
-        if (colorMode.is("Радужный")) {
+        if (colorMode.is("Custom")) return color.getRGBAWithAlpha();
+        if (colorMode.is("Rainbow")) {
             float hue = (System.nanoTime() % 6_000_000_000L) / 6_000_000_000.0F;
             return java.awt.Color.HSBtoRGB(hue, 1.0F, 1.0F) | 0xFF000000;
         }
@@ -720,8 +720,8 @@ public class ShaderESP extends Module {
     }
 
     private int resolveChamsColor() {
-        if (chamsColorMode.is("Свой")) return chamsColor.getRGBAWithAlpha();
-        if (chamsColorMode.is("Радужный")) {
+        if (chamsColorMode.is("Custom")) return chamsColor.getRGBAWithAlpha();
+        if (chamsColorMode.is("Rainbow")) {
             float hue = (System.nanoTime() % 6_000_000_000L) / 6_000_000_000.0F;
             return java.awt.Color.HSBtoRGB(hue, 1.0F, 1.0F) | 0xFF000000;
         }
@@ -907,7 +907,7 @@ public class ShaderESP extends Module {
     }
 
     private boolean isAnyEffectEnabled() {
-        return effects.get("Обводка") || effects.get("Свечение") || effects.get("Заполнять модель") || isChamsActive();
+        return effects.get("Outline") || effects.get("Glow") || effects.get("Заполнять модель") || isChamsActive();
     }
 
     private boolean isChamsActive() {

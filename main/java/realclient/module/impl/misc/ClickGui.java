@@ -20,23 +20,23 @@ import realclient.utils.render.utils.ClientSound;
 @Environment(EnvType.CLIENT)
 public class ClickGui extends Module {
     /** Общие визуальные настройки ClickGUI. */
-    public static final SliderSetting blurStrength = new SliderSetting("Сила размытия", 25, 1, 45, 1);
+    public static final SliderSetting blurStrength = new SliderSetting("Blur Strength", 25, 1, 45, 1);
     public static final ModeSetting guiStyle = new ModeSetting("Стиль GUI", "Минимализм",
-            "Минимализм", "Жидкое стекло");
+            "Минимализм", "Liquid Glass");
     /** RealClient ClickGUI shader: Glass (default) or Blur, plus glass strength. */
-    public static final ModeSetting shaderGUI = new ModeSetting("Шейдер", "Glass",
+    public static final ModeSetting shaderGUI = new ModeSetting("Shader", "Glass",
             "Glass", "Blur");
     public static final SliderSetting silaBlurs = new SliderSetting("Сила", 30.0, 0.1, 120.0, 0.1)
             .hidden(() -> !shaderGUI.is("Glass"));
 
     public static final TitleSetting generalTitle = new TitleSetting("Основные настройки");
-    public static final ModeSetting appearancePreset = new ModeSetting("Пресет интерфейса", "Кастом",
-            "Кастом", "Лёгкий", "Баланс", "Атмосфера");
+    public static final ModeSetting appearancePreset = new ModeSetting("Пресет интерфейса", "Custom",
+            "Custom", "Лёгкий", "Balanced", "Атмосфера");
     public static final SliderSetting interfaceRounding = new SliderSetting("Скругление интерфейса", 0.3, 0.0, 1.0, 0.05);
     public static final SliderSetting setupBlurStrength = new SliderSetting("Сила размытия (0.0–0.3)", 0.3, 0.0, 0.3, 0.01);
 
     public static final ModeSetting hudVariation = new ModeSetting(
-            "Стиль HUD", "Удобный", "Удобный", "Простой", "Классический");
+            "Стиль HUD", "Удобный", "Удобный", "Простой", "Classic");
     public static final BooleanSetting blur = new BooleanSetting("Размытие HUD", true)
             .description("Размывает игровой мир только под панелями HUD.");
     public static final SliderSetting blurStrengthHud = new SliderSetting("Интенсивность размытия HUD", 25, 1, 45, 1)
@@ -117,13 +117,13 @@ public class ClickGui extends Module {
             .hidden(() -> !animatedGuiOutline.get());
 
     public static final TitleSetting colorTitle = new TitleSetting("Редактор темы");
-    public static final ModeSetting colorMode = new ModeSetting("Цвет", "Тема", "Тема", "Свой", "Свой градиент");
+    public static final ModeSetting colorMode = new ModeSetting("Color", "Theme", "Theme", "Custom", "Custom Gradient");
     public static final HueSetting customColor = new HueSetting("Основной цвет", 40f)
-            .hidden(() -> colorMode.is("Тема"));
-    public static final HueSetting customColor2 = new HueSetting("Второй цвет", 200f)
-            .hidden(() -> !colorMode.is("Свой градиент"));
+            .hidden(() -> colorMode.is("Theme"));
+    public static final HueSetting customColor2 = new HueSetting("Second Color", 200f)
+            .hidden(() -> !colorMode.is("Custom Gradient"));
     public static final SliderSetting gradientSpeed = new SliderSetting("Скорость переливания", 1.0, 0.0, 4.0, 0.1)
-            .hidden(() -> !colorMode.is("Свой градиент"));
+            .hidden(() -> !colorMode.is("Custom Gradient"));
 
 
     public static final BooleanSetting shineHud = new BooleanSetting(
@@ -163,16 +163,16 @@ public class ClickGui extends Module {
 
     private static void migrateLegacySettings(JsonObject settings) {
         migrateSetting(settings, "Вариация интерфейса", "Стиль HUD");
-        migrateModeValue(settings, "Стиль HUD", "Default", "Классический");
+        migrateModeValue(settings, "Стиль HUD", "Default", "Classic");
         migrateModeValue(settings, "Стиль HUD", "Modern", "Удобный");
-        migrateSetting(settings, "Размытие", "Размытие HUD");
+        migrateSetting(settings, "Blur", "Размытие HUD");
         migrateSetting(settings, "Размытие#2", "Размытие ClickGUI");
-        if (!settings.has("Размытие ClickGUI") && settings.has("Размытие")) {
-            settings.add("Размытие ClickGUI", settings.get("Размытие").deepCopy());
+        if (!settings.has("Размытие ClickGUI") && settings.has("Blur")) {
+            settings.add("Размытие ClickGUI", settings.get("Blur").deepCopy());
         }
-        migrateSetting(settings, "Сила размытия", "Интенсивность размытия HUD");
+        migrateSetting(settings, "Blur Strength", "Интенсивность размытия HUD");
         migrateSetting(settings, "Сила размытия#2", "Сила размытия ClickGUI");
-        migrateSetting(settings, "Прозрачность", "Прозрачность панелей HUD");
+        migrateSetting(settings, "Opacity", "Прозрачность панелей HUD");
         migrateSetting(settings, "Прозрачность#2", "Прозрачность фона ClickGUI");
         migrateSetting(settings, "Тень HUD", "Тень панелей HUD");
         migrateSetting(settings, "Мягкость тени", "Мягкость тени HUD");
@@ -188,7 +188,7 @@ public class ClickGui extends Module {
         migrateSetting(settings, "Свечение Click GUI", "Тень ClickGUI");
         migrateSetting(settings, "Сила свечения", "Мягкость тени");
         migrateSetting(settings, "Прозрачность свечения", "Прозрачность тени");
-        migrateSetting(settings, "Режим цвета", "Источник цвета");
+        migrateSetting(settings, "Color Mode", "Источник цвета");
         migrateSetting(settings, "Свой цвет", "Пользовательский цвет");
 
         JsonElement modeElement = settings.get("Источник цвета");
@@ -231,22 +231,22 @@ public class ClickGui extends Module {
     }
 
     private static String migrateLegacyColorMode(String mode) {
-        if ("Двух-Цветный".equalsIgnoreCase(mode)) return "Свой";
-        if ("Установки".equalsIgnoreCase(mode)) return "Тема";
+        if ("Двух-Цветный".equalsIgnoreCase(mode)) return "Custom";
+        if ("Установки".equalsIgnoreCase(mode)) return "Theme";
         return mode;
     }
 
     public static boolean isCustomColor() {
-        return colorMode.is("Свой") || colorMode.is("Свой градиент");
+        return colorMode.is("Custom") || colorMode.is("Custom Gradient");
     }
 
     public static boolean isCustomGradient() {
-        return colorMode.is("Свой градиент");
+        return colorMode.is("Custom Gradient");
     }
 
     public static void useThemeColors() {
-        colorMode.index = colorMode.modes.indexOf("Тема");
-        colorMode.currentMode = "Тема";
+        colorMode.index = colorMode.modes.indexOf("Theme");
+        colorMode.currentMode = "Theme";
     }
 
     public static int getGuideColor(int alpha) {
@@ -293,6 +293,6 @@ public class ClickGui extends Module {
     }
 
     public static boolean isLegacyHud() {
-        return hudVariation.is("Классический");
+        return hudVariation.is("Classic");
     }
 }

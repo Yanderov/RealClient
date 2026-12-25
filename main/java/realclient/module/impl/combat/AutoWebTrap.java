@@ -44,7 +44,7 @@ import realclient.utils.friends.FriendStorage;
 public class AutoWebTrap extends Module {
     private static AutoWebTrap instance;
 
-    private final BooleanSetting bypassMatrix = new BooleanSetting("Обход Matrix", false);
+    private final BooleanSetting bypassMatrix = new BooleanSetting("Matrix Bypass", false);
     private final Map<BlockPos, Integer> map = new HashMap<>();
     private final Map<BlockPos, Integer> integerByKey = new HashMap<>();
     private final List<BlockPos> blockPosItems = new ArrayList<>();

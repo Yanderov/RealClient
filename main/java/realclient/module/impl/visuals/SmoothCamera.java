@@ -22,7 +22,7 @@ public class SmoothCamera extends Module {
     private final SpawnCameraAnimation teleport = new SpawnCameraAnimation();
     private Object teleportLevel;
 
-    public final SliderSetting smooth = new SliderSetting("Плавность", 0.08, 0.01, 0.3, 0.01);
+    public final SliderSetting smooth = new SliderSetting("Smoothness", 0.08, 0.01, 0.3, 0.01);
 
     public SmoothCamera() {
         instance = this;

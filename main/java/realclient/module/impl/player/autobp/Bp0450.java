@@ -47,7 +47,7 @@ public class Bp0450 {
     public IBaritone f_x8vvmHj8EI;
 
     public boolean a(String string) {
-        return !string.contains("не выполнено") && string.contains("выполнено") ? string.contains("кристалл") && string.contains("энд") : false;
+        return !string.contains("not completed") && string.contains("completed") ? string.contains("кристалл") && string.contains("энд") : false;
     }
 
     public boolean a() {
@@ -95,7 +95,7 @@ public class Bp0450 {
             if (var1 == null) {
                 return false;
             } else if (++this.f_hnpExylEJA > 5) {
-                this.A("Завис — включите заново");
+                this.A("Stuck — re-enable");
                 return true;
             } else {
                 Bp0345.c("§7Завис на шаге §f" + this.f_fc54m9DedH.name() + "§7 — закрываем меню и повторяем");
@@ -115,16 +115,16 @@ public class Bp0450 {
                     this.A();
                 }
             } else {
-                if (string.contains("скрафтить") && string.contains("кристалл") && !string.contains("не выполнено") && !string.contains("выполнено")) {
+                if (string.contains("craft") && string.contains("кристалл") && !string.contains("not completed") && !string.contains("completed")) {
                     this.f_RPhlYlcM6G = true;
-                } else if (this.f_RPhlYlcM6G && string.contains("выполнено") && !string.contains("не выполнено")) {
+                } else if (this.f_RPhlYlcM6G && string.contains("completed") && !string.contains("not completed")) {
                     this.f_RPhlYlcM6G = false;
                     if (!this.F()) {
                         return;
                     }
 
                     this.A();
-                } else if (!string.contains("выполнено") && (!string.contains("скрафтить") || !string.contains("кристалл"))) {
+                } else if (!string.contains("completed") && (!string.contains("craft") || !string.contains("кристалл"))) {
                     this.f_RPhlYlcM6G = false;
                 }
             }
@@ -177,7 +177,7 @@ public class Bp0450 {
     }
 
     public static boolean B(String string) {
-        return string.contains("скрафтить") && string.contains("кристалл") && string.contains("энд");
+        return string.contains("craft") && string.contains("кристалл") && string.contains("энд");
     }
 
     public void a(int i, int j) {

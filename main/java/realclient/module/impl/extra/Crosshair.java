@@ -23,7 +23,7 @@ public final class Crosshair extends Module {
     private final SliderSetting length = new SliderSetting("Длина сегментов", 2.5, 2.0, 5.0, 0.5);
     private final MultiBooleanSetting options = new MultiBooleanSetting("Параметры прицела",
             new BooleanSetting("Адаптивность", false),
-            new BooleanSetting("Контур", true),
+            new BooleanSetting("Contour", true),
             new BooleanSetting("Центральная метка", false));
 
     public Crosshair() {
@@ -55,7 +55,7 @@ public final class Crosshair extends Module {
         CrosshairGeometry.Layout geometry = CrosshairGeometry.calculate(
                 centerX, centerY, actualGap, segment);
 
-        if (options.get("Контур")) {
+        if (options.get("Contour")) {
             rect(context, geometry.rightOutline(), 0xFF000000);
             rect(context, geometry.leftOutline(), 0xFF000000);
             rect(context, geometry.topOutline(), 0xFF000000);
@@ -69,7 +69,7 @@ public final class Crosshair extends Module {
         if (options.get("Центральная метка") && actualGap > 0.0F) {
             float x = centerX - 0.5F;
             float y = centerY - 0.5F;
-            if (options.get("Контур")) rect(context, x - 0.5F, y - 0.5F, 2.0F, 2.0F, 0xFF000000);
+            if (options.get("Contour")) rect(context, x - 0.5F, y - 0.5F, 2.0F, 2.0F, 0xFF000000);
             rect(context, x, y, 1.0F, 1.0F, color);
         }
     }

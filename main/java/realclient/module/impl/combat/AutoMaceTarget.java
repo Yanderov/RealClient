@@ -110,11 +110,11 @@ import net.minecraft.util.math.Vec2f;
 @Environment(EnvType.CLIENT)
 public class AutoMaceTarget extends Module {
 
-    private final ModeSetting mode = new ModeSetting("Режим", "ReallyWorld", "ReallyWorld", "Обычный", "HvH");
+    private final ModeSetting mode = new ModeSetting("Mode", "ReallyWorld", "ReallyWorld", "Normal", "HvH");
     private final BooleanSetting otkidyvatPerl = new BooleanSetting("Откидывать пёрл", true).hidden(() -> !this.mode.is("HvH"));
     private final BooleanSetting mansitOtPikirovaniya = new BooleanSetting("Мансить от пикирования", true);
     private final BindSettings buttonAtaki = new BindSettings("Кнопка атаки", -1);
-    private final SliderSetting radiusPoiska = new SliderSetting("Радиус поиска", 64.0, 16.0, 128.0, 1.0);
+    private final SliderSetting radiusPoiska = new SliderSetting("Search Radius", 64.0, 16.0, 128.0, 1.0);
     private final SliderSetting angleVzleta = new SliderSetting("Угол взлёта", 55.0, 45.0, 90.0, 1.0);
     private final SliderSetting heightPikirovaniya = new SliderSetting("Высота пикирования", 40.0, 5.0, 50.0, 1.0);
     private final SliderSetting distanceNagrudnika = new SliderSetting("Дистанция нагрудника", 10.0, 1.0, 18.0, 0.5);
@@ -3315,7 +3315,7 @@ public class AutoMaceTarget extends Module {
     }
 
     private boolean verifyState() {
-        return this.mode.is("Обычный") || this.mode.is("HvH");
+        return this.mode.is("Normal") || this.mode.is("HvH");
     }
 
     private int sample() {

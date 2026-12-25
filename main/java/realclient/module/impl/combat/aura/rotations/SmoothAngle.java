@@ -9,13 +9,13 @@ import realclient.module.impl.combat.aura.MathAngle;
 import realclient.module.impl.combat.aura.impl.RotateConstructor;
 
 /**
- * Dimasik "Плавная" rotation (SmoothRotationModeState port): every tick the head is turned
+ * Dimasik "Smooth" rotation (SmoothRotationModeState port): every tick the head is turned
  * onto the aim point, quantised to the mouse GCD step, with the source's random
  * ±3° jitter when not yet "enabled" ({@code derive(3.0F)}).
  */
 public class SmoothAngle extends RotateConstructor {
     public SmoothAngle() {
-        this("Плавная");
+        this("Smooth");
     }
 
     protected SmoothAngle(String name) {

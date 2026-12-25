@@ -27,7 +27,7 @@ public final class Beautify extends Module {
     private static final BooleanSetting INVENTORY = new BooleanSetting("Инвентарь и контейнеры", true);
     private static final BooleanSetting BUTTONS = new BooleanSetting("Кнопки", true);
     private static final BooleanSetting HOTBAR = new BooleanSetting("Хотбар", true);
-    public static final MultiBooleanSetting elements = new MultiBooleanSetting("Элементы",
+    public static final MultiBooleanSetting elements = new MultiBooleanSetting("Elements",
             CHAT, TAB, INVENTORY, BUTTONS, HOTBAR);
 
     private static final BooleanSetting ANIM_CHAT = new BooleanSetting("Чат", true);
@@ -37,7 +37,7 @@ public final class Beautify extends Module {
             ANIM_CHAT, ANIM_TAB, ANIM_INVENTORY);
 
     /** Panel surface for Beautify-drawn screens: classic blur or glass. */
-    public static final ModeSetting shader = new ModeSetting("Шейдер", "Blur", "Blur", "Glass");
+    public static final ModeSetting shader = new ModeSetting("Shader", "Blur", "Blur", "Glass");
 
     private static final BooleanSetting CUSTOM_FONT = new BooleanSetting("Кастомный шрифт", true)
             .description("Выключено - клиент использует стандартный шрифт Minecraft");
