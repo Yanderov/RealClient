@@ -4,11 +4,18 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import org.joml.Matrix3x2fStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import realclient.access.ICustomModelRenderState;
+import realclient.module.api.setting.impl.ModeSetting;
 import realclient.utils.combat.CombatTargetResolver;
 import realclient.module.impl.visuals.HudElement;
 import realclient.renderengine.render.Renderer2D;
@@ -23,8 +30,13 @@ import java.util.Locale;
 
 @Environment(EnvType.CLIENT)
 public final class TargetInfoElement extends HudElement {
-    private static final float WIDTH = 245f;
+    private static final float WIDTH = 255f;
     private static final float HEIGHT = 158f;
+    private static final float HEAD_YAW = 175f;
+    private static final float MODEL_SCALE_DIVISOR = 1.00f;
+    private static final float MODEL_CENTER_Y = 1.53f;
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
+            "Blur", "Liquid Glass");
     private static final float DIVIDER_X = 112f;
     private static final float MODEL_LEFT = 10f;
     private static final float MODEL_TOP = 26f;
@@ -51,6 +63,7 @@ public final class TargetInfoElement extends HudElement {
 
     public TargetInfoElement() {
         super("RealClient Target Info", 20f, 310f);
+        addModeSetting(backgroundEffect);
         visibility.set(0f);
         modelAnimation.set(0f);
         equipmentAnimation.set(0f);
@@ -100,7 +113,10 @@ public final class TargetInfoElement extends HudElement {
 
         renderer.pushAlpha(alpha);
         renderer.pushScale(cardScale, centerX, centerY);
-        drawHudPanel(renderer, x, y, WIDTH, HEIGHT, 1f);
+        drawSimpleBackground(renderer, backgroundEffect, x, y, WIDTH, HEIGHT, 15f, true, alpha, 10f, 65f, 2f, 35f);
+        if (backgroundEffect.is("Blur")) renderer.blur(x, y, WIDTH, HEIGHT, 10, 15, alpha);
+        renderer.hudShadow(x, y, WIDTH, HEIGHT, 15, 9, 0, ColorUtil.multDark(ColorUtil.theme((int) (85 * alpha)), 0.15f));
+        renderer.rect(x, y, WIDTH, HEIGHT, 15, ColorUtil.multDark(ColorUtil.theme((int) (135 * alpha)), 0.15f));
 
         int theme = Renderer2D.ColorUtil.getClientColor();
         int white = ColorUtil.replAlpha(-1, 245);
@@ -255,42 +271,55 @@ public final class TargetInfoElement extends HudElement {
 
     private void drawFullEntity(Renderer2D renderer, DrawContext context,
                                 LivingEntity target, float progress) {
-        float[] matrix = renderer.getCurrentTransformMatrix();
-        float localLeft = x + MODEL_LEFT;
-        float localTop = y + MODEL_TOP;
-        float localRight = x + MODEL_RIGHT;
-        float localBottom = y + MODEL_BOTTOM;
-        float x00 = transformX(matrix, localLeft, localTop);
-        float y00 = transformY(matrix, localLeft, localTop);
-        float x10 = transformX(matrix, localRight, localTop);
-        float y10 = transformY(matrix, localRight, localTop);
-        float x11 = transformX(matrix, localRight, localBottom);
-        float y11 = transformY(matrix, localRight, localBottom);
-        float x01 = transformX(matrix, localLeft, localBottom);
-        float y01 = transformY(matrix, localLeft, localBottom);
-        float left = Math.min(Math.min(x00, x10), Math.min(x11, x01));
-        float top = Math.min(Math.min(y00, y10), Math.min(y11, y01));
-        float right = Math.max(Math.max(x00, x10), Math.max(x11, x01));
-        float bottom = Math.max(Math.max(y00, y10), Math.max(y11, y01));
-        float scaleX = (float) Math.hypot(matrix[0], matrix[3]);
-        float guiScale = (float) MinecraftClient.getInstance().getWindow().getScaleFactor();
+        MinecraftClient client = MinecraftClient.getInstance();
+        float tickDelta = client.getRenderTickCounter().getTickProgress(true);
+        EntityRenderState state = client.getEntityRenderDispatcher()
+                .getAndUpdateRenderState(target, tickDelta);
+        state.light = 0x00F000F0;
+        state.outlineColor = EntityRenderState.NO_OUTLINE;
+        state.shadowPieces.clear();
 
-        int x1 = Math.round(Math.min(left, right) / guiScale);
-        int y1 = Math.round(Math.min(top, bottom) / guiScale);
-        int x2 = Math.round(Math.max(left, right) / guiScale);
-        int y2 = Math.round(Math.max(top, bottom) / guiScale);
-        int size = Math.max(1, Math.round(39f * scaleX * progress / guiScale));
-        float centerX = (x1 + x2) * .5f;
-        float centerY = (y1 + y2) * .5f;
+        if (state instanceof LivingEntityRenderState livingState) {
+            livingState.bodyYaw = HEAD_YAW;
+            livingState.relativeHeadYaw = 0f;
+            livingState.pitch = 0f;
+            livingState.width /= livingState.baseScale;
+            livingState.height /= livingState.baseScale;
+            livingState.baseScale = 1f;
+        }
+        if (state instanceof PlayerEntityRenderState playerState) {
+            ((ICustomModelRenderState) (Object) playerState).realclient$setTargetHudHeadOnly(false);
+            playerState.pose = EntityPose.STANDING;
+            playerState.isInSneakingPose = false;
+            playerState.isGliding = false;
+            playerState.isSwimming = false;
+            playerState.leaningPitch = 0f;
+            playerState.applyFlyingRotation = false;
+        }
+
+        float[] matrix = renderer.getCurrentTransformMatrix();
+        float guiScale = (float) client.getWindow().getScaleFactor();
+        float centerX = transformX(matrix, x + (MODEL_LEFT + MODEL_RIGHT) * .5f,
+                y + (MODEL_TOP + MODEL_BOTTOM) * .5f);
+        float centerY = transformY(matrix, x + (MODEL_LEFT + MODEL_RIGHT) * .5f,
+                y + (MODEL_TOP + MODEL_BOTTOM) * .5f);
+        float scaleX = (float) Math.hypot(matrix[0], matrix[3]);
+        float scaleY = (float) Math.hypot(matrix[1], matrix[4]);
+        float guiWidth = (MODEL_RIGHT - MODEL_LEFT) * scaleX / guiScale;
+        float guiHeight = (MODEL_BOTTOM - MODEL_TOP) * scaleY / guiScale;
+        int left = Math.round(centerX / guiScale - guiWidth * .5f);
+        int top = Math.round(centerY / guiScale - guiHeight * .5f);
+        int right = Math.round(centerX / guiScale + guiWidth * .5f);
+        int bottom = Math.round(centerY / guiScale + guiHeight * .5f);
+
+        float entityScale = Math.min(guiWidth, guiHeight) / MODEL_SCALE_DIVISOR * progress;
+        if (entityScale <= .1f) return;
+        Vector3f translation = new Vector3f(0f, MODEL_CENTER_Y, 0f);
+        Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI);
 
         renderer.flush();
-        TARGET_PREVIEW.set(Boolean.TRUE);
-        try {
-            InventoryScreen.drawEntity(context, x1, y1, x2, y2, size,
-                    0f, centerX + 180f, centerY, target);
-        } finally {
-            TARGET_PREVIEW.set(Boolean.FALSE);
-        }
+        context.addEntity(state, entityScale, translation, rotation, null,
+                left, top, right, bottom);
     }
 
     private void drawItem(Renderer2D renderer, DrawContext context, ItemStack stack,
@@ -310,6 +339,7 @@ public final class TargetInfoElement extends HudElement {
         matrices.translate(centerX / guiScale, centerY / guiScale);
         matrices.scale(size * scaleX / 16f / guiScale, size * scaleY / 16f / guiScale);
         matrices.translate(-8f, -8f);
+        // Linear filtering: smooth icons instead of nearest-neighbour pixels.
         context.drawItem(stack, 0, 0);
         matrices.popMatrix();
     }
