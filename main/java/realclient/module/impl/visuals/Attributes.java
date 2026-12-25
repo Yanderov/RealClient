@@ -31,33 +31,33 @@ import java.util.List;
 @IModule(name = "Attributes", description = "Tail, ears and other accessories", category = Category.VISUALS)
 public class Attributes extends Module {
 
-    public final BooleanSetting tail = new BooleanSetting("\u0425\u0432\u043e\u0441\u0442", true);
-    public final BooleanSetting ears = new BooleanSetting("\u0423\u0448\u043a\u0438", true);
-    public final BooleanSetting neck = new BooleanSetting("\u0428\u0435\u044f", false);
+    public final BooleanSetting tail = new BooleanSetting("Tail", true);
+    public final BooleanSetting ears = new BooleanSetting("Ears", true);
+    public final BooleanSetting neck = new BooleanSetting("Neck", false);
 
-    public final BooleanSetting nimbus = new BooleanSetting("\u041d\u0438\u043c\u0431", false);
+    public final BooleanSetting nimbus = new BooleanSetting("Nimbus", false);
 
-    public final BooleanSetting wings = new BooleanSetting("\u041a\u0440\u044b\u043b\u044c\u044f", false);
+    public final BooleanSetting wings = new BooleanSetting("Wings", false);
 
-    public final BooleanSetting chinaHat = new BooleanSetting("\u041a\u0438\u0442\u0430\u0439\u0441\u043a\u0430\u044f \u0448\u043b\u044f\u043f\u0430", false);
-    public final BooleanSetting naruto = new BooleanSetting("\u041d\u0430\u0440\u0443\u0442\u043e \u0431\u0435\u0433", false);
+    public final BooleanSetting chinaHat = new BooleanSetting("Chinese Hat", false);
+    public final BooleanSetting naruto = new BooleanSetting("Naruto Run", false);
 
     public final MultiBooleanSetting backAttributes = new MultiBooleanSetting(
-            "\u0410\u0442\u0440\u0438\u0431\u0443\u0442\u044b \u043d\u0430 \u0441\u043f\u0438\u043d\u0443",
-            new BooleanSetting("\u0422\u0440\u0435\u0437\u0443\u0431\u0435\u0446", false),
-            new BooleanSetting("\u041a\u0430\u0442\u0430\u043d\u0430", true),
-            new BooleanSetting("\u0421\u0432\u0438\u043d\u044c\u044f", false),
-            new BooleanSetting("\u0410\u043a\u0441\u043e\u043b\u043e\u0442\u043b\u044c", false)
+            "Back Attributes",
+            new BooleanSetting("Trident", false),
+            new BooleanSetting("Katana", true),
+            new BooleanSetting("Pig", false),
+            new BooleanSetting("Axolotl", false)
     );
-    public final SliderSetting backAttributeScale = new SliderSetting("\u041c\u0430\u0441\u0448\u0442\u0430\u0431 \u0430\u0442\u0440\u0438\u0431\u0443\u0442\u043e\u0432 \u043d\u0430 \u0441\u043f\u0438\u043d\u0435", 1.0, 0.5, 1.5, 0.05)
+    public final SliderSetting backAttributeScale = new SliderSetting("Back Attribute Scale", 1.0, 0.5, 1.5, 0.05)
             .hidden(() -> !hasBackWeaponEnabled());
-    public final SliderSetting pigRunSpeed = new SliderSetting("\u0421\u043a\u043e\u0440\u043e\u0441\u0442\u044c \u0431\u0435\u0433\u0430 \u0441\u0432\u0438\u043d\u044c\u0438", 1.0, 0.0, 3.0, 0.05)
-            .hidden(() -> !isBackAttributeEnabled("\u0421\u0432\u0438\u043d\u044c\u044f"));
-    public final ModeSetting axolotlVariant = new ModeSetting("\u041e\u043a\u0440\u0430\u0441 \u0430\u043a\u0441\u043e\u043b\u043e\u0442\u043b\u044f", "\u0420\u043e\u0437\u043e\u0432\u044b\u0439",
-            "\u0420\u043e\u0437\u043e\u0432\u044b\u0439", "\u0414\u0438\u043a\u0438\u0439", "\u0417\u043e\u043b\u043e\u0442\u043e\u0439", "\u0413\u043e\u043b\u0443\u0431\u043e\u0439", "\u0411\u0438\u0440\u044e\u0437\u043e\u0432\u044b\u0439")
-            .hidden(() -> !isBackAttributeEnabled("\u0410\u043a\u0441\u043e\u043b\u043e\u0442\u043b\u044c"));
-    public final SliderSetting axolotlSwimSpeed = new SliderSetting("\u0421\u043a\u043e\u0440\u043e\u0441\u0442\u044c \u043f\u043b\u0430\u0432\u0430\u043d\u0438\u044f \u0430\u043a\u0441\u043e\u043b\u043e\u0442\u043b\u044f", 1.0, 0.0, 3.0, 0.05)
-            .hidden(() -> !isBackAttributeEnabled("\u0410\u043a\u0441\u043e\u043b\u043e\u0442\u043b\u044c"));
+    public final SliderSetting pigRunSpeed = new SliderSetting("Pig Run Speed", 1.0, 0.0, 3.0, 0.05)
+            .hidden(() -> !isBackAttributeEnabled("Pig"));
+    public final ModeSetting axolotlVariant = new ModeSetting("Axolotl Color", "Pink",
+            "Pink", "Wild", "Golden", "Blue", "Cyan")
+            .hidden(() -> !isBackAttributeEnabled("Axolotl"));
+    public final SliderSetting axolotlSwimSpeed = new SliderSetting("Axolotl Swim Speed", 1.0, 0.0, 3.0, 0.05)
+            .hidden(() -> !isBackAttributeEnabled("Axolotl"));
 
     private final AttributesTail tailRenderer = new AttributesTail(this);
     private final AttributesEars earsRenderer = new AttributesEars(this);
@@ -187,8 +187,8 @@ public class Attributes extends Module {
     }
 
     public boolean hasBackWeaponEnabled() {
-        return isBackAttributeEnabled("\u0422\u0440\u0435\u0437\u0443\u0431\u0435\u0446")
-                || isBackAttributeEnabled("\u041a\u0430\u0442\u0430\u043d\u0430");
+        return isBackAttributeEnabled("Trident")
+                || isBackAttributeEnabled("Katana");
     }
 
     public int resolveThemeColor() {

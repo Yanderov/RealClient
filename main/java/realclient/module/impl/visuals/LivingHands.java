@@ -32,7 +32,7 @@ public class LivingHands extends Module {
    // пересчётами применяется последний результат. 240 = каждый кадр (без ограничения). Анимации ударов всегда полные.
    private final SliderSetting scriptHz = new SliderSetting("Idle Animation Frequency (Hz)", 60.0, 20.0, 240.0, 5.0);
 
-   private final BindSettings inspectKey = new BindSettings("Клавиша осмотра", GLFW.GLFW_KEY_C);
+   private final BindSettings inspectKey = new BindSettings("Inspect Key", GLFW.GLFW_KEY_C);
 
    public LivingHands() {
       INSTANCE = this;

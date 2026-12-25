@@ -32,8 +32,8 @@ public class ItemRelease extends Module {
 
     /** Charge crossbows in advance, then one key press grabs a loaded crossbow and fires it instantly. */
     private final BooleanSetting crossbowBind = new BooleanSetting("Crossbow Shoot On Bind", false)
-            .description("Берёт заряженный арбалет из хотбара/инвентаря, моментально стреляет и возвращает слот");
-    private final BindSettings crossbowKey = new BindSettings("Бинд арбалета", -1).hidden(() -> !crossbowBind.get());
+            .description("Takes a charged crossbow from hotbar/inventory, fires instantly and restores the slot");
+    private final BindSettings crossbowKey = new BindSettings("Crossbow Bind", -1).hidden(() -> !crossbowBind.get());
     private boolean wasCrossbowKeyDown;
 
     public ItemRelease() {

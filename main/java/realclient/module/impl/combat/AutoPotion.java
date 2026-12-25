@@ -44,7 +44,7 @@ public final class AutoPotion extends Module {
 
     private final BooleanSetting onlyPriPvp = new BooleanSetting("Only In PvP", true);
     private final ListSetting chtoKidat = new ListSetting("What To Throw",
-            "Healing", "Speed", "Fire Resistance", "Healing");
+            "Strength", "Speed", "Fire Resistance", "Healing");
     private int count = 20;
     private boolean enabled;
     private boolean running;
@@ -54,7 +54,7 @@ public final class AutoPotion extends Module {
 
     public AutoPotion() {
         instance = this;
-        chtoKidat.selected = new ArrayList<>(List.of("Healing", "Speed", "Fire Resistance", "Healing"));
+        chtoKidat.selected = new ArrayList<>(List.of("Strength", "Speed", "Fire Resistance", "Healing"));
         this.addSettings(onlyPriPvp, chtoKidat);
     }
 
@@ -330,7 +330,7 @@ public final class AutoPotion extends Module {
     private List<Integer> resolveItems() {
         ArrayList<Integer> countList = new ArrayList<>();
         this.handleList(countList, this.chtoKidat.isSelected("Speed"), StatusEffects.SPEED);
-        this.handleList(countList, this.chtoKidat.isSelected("Healing"), StatusEffects.STRENGTH);
+        this.handleList(countList, this.chtoKidat.isSelected("Strength"), StatusEffects.STRENGTH);
         this.handleList(countList, this.chtoKidat.isSelected("Fire Resistance"), StatusEffects.FIRE_RESISTANCE);
         this.handleList(countList, this.chtoKidat.isSelected("Healing"));
         return countList;

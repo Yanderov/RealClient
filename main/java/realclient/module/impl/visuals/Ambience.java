@@ -147,7 +147,7 @@ public class Ambience extends Module {
     public static SliderSetting fogEnd = (SliderSetting) new SliderSetting("Fog End", 1.0F, 0.1F, 3.0F, 0.05F, false)
             .hidden(() -> !isNormalTypeSelected());
     public static BooleanSetting fogInLiquids = (BooleanSetting) new BooleanSetting("Fluid Fog", false)
-            .description("Применяет настройки тумана также под водой, в лаве и рыхлом снегу")
+            .description("Applies fog settings underwater, in lava and powder snow too")
             .hidden(() -> !isVolumetricTypeSelected());
 
     public static ModeSetting fogColorMode = new ModeSetting("Fog Color", "Theme", "Theme", "Custom")
@@ -199,11 +199,11 @@ public class Ambience extends Module {
     ).hidden(() -> !isVolumetricTypeSelected());
     public static BooleanSetting atmosphericAdaptiveQuality = (BooleanSetting) new BooleanSetting(
             "Автооптимизация тумана", true
-    ).description("Снижает число шагов и внутреннее разрешение при падении FPS")
+    ).description("Lowers step count and internal resolution when FPS drops")
             .hidden(() -> !isVolumetricTypeSelected());
     public static BooleanSetting atmosphericDepthMap = (BooleanSetting) new BooleanSetting(
             "Показать Depth Map", false
-    ).description("Показывает реальную линейную карту глубины сцены")
+    ).description("Shows the real linear scene depth map")
             .hidden(() -> !isVolumetricTypeSelected());
     public static SliderSetting atmosphericGroundWeight = (SliderSetting) new SliderSetting(
             "Сила приземного слоя", 0.80F, 0.0F, 1.50F, 0.05F, false
@@ -240,7 +240,7 @@ public class Ambience extends Module {
     ).hidden(() -> !isVolumetricTypeSelected() || !atmosphericExpert.get());
     public static BooleanSetting atmosphericHurricanes = (BooleanSetting) new BooleanSetting(
             "Редкие ураганы", true
-    ).description("Редко формирует непрерывный объёмный вихрь без частиц")
+    ).description("Rarely forms a continuous volumetric vortex without particles")
             .hidden(() -> !isAtmosphericTypeSelected() || !atmosphericExpert.get());
     public static ModeSetting atmosphericHurricaneRarity = new ModeSetting(
             "Редкость ураганов", "Rarely", "Очень редко", "Rarely", "Иногда"
@@ -280,7 +280,7 @@ public class Ambience extends Module {
     public static SliderSetting saturationLevel = (SliderSetting) new SliderSetting("Saturation Level", 1.0F, 0.0F, 2.0F, 0.05F, false).hidden(() -> !changeSaturation.get());
 
     public static BooleanSetting wetWorld = (BooleanSetting) new BooleanSetting("WetWorld / Reflections", false)
-            .description("Добавляет экранные отражения на горизонтальные поверхности мира");
+            .description("Adds screen-space reflections on horizontal world surfaces");
     public static SliderSetting wetWorldReflection = (SliderSetting) new SliderSetting(
             "Mirror", 70.0F, 0.0F, 100.0F, 5.0F, false
     ).hidden(() -> !wetWorld.get());
@@ -292,9 +292,9 @@ public class Ambience extends Module {
     ).hidden(() -> !wetWorld.get());
 
     public static BooleanSetting winterSnowfall = (BooleanSetting) new BooleanSetting("Silent Snowfall", false)
-            .description("Объёмный снег с перспективой, кристаллами и коллизией по глубине мира");
+            .description("Volumetric snow with perspective, crystals and depth collision");
     public static BooleanSetting winterFrost = (BooleanSetting) new BooleanSetting("Frost On Blocks", false)
-            .description("Иней покрывает открытые верхние грани и кромки поверхности");
+            .description("Frost covers exposed top faces and surface edges");
     public static SliderSetting winterFrostAmount = (SliderSetting) new SliderSetting(
             "Сила инея", 0.7F, 0.1F, 1.0F, 0.05F, false
     ).hidden(() -> !winterFrost.get());

@@ -40,10 +40,10 @@ public final class Beautify extends Module {
     public static final ModeSetting shader = new ModeSetting("Shader", "Blur", "Blur", "Glass");
 
     private static final BooleanSetting CUSTOM_FONT = new BooleanSetting("Custom Font", true)
-            .description("Выключено - клиент использует стандартный шрифт Minecraft");
+            .description("Off - the client uses the standard Minecraft font");
     private static final BooleanSetting CHAT_TYPING_SOUND = new BooleanSetting("Chat Input Sound", true);
     private static final realclient.module.api.setting.impl.BindSettings HISTORY_KEY =
-            new realclient.module.api.setting.impl.BindSettings("Окно истории чата", -1);
+            new realclient.module.api.setting.impl.BindSettings("Chat History Window", -1);
     private boolean historyKeyDown;
 
     // Transferred from the removed Better Minecraft module: smooth scroll, chat letter

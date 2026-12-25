@@ -22,7 +22,7 @@ import realclient.utils.silentrot.combat.CombatItemUse;
 @Environment(EnvType.CLIENT)
 public final class WindCharge extends Module {
 
-    private final BindSettings key = new BindSettings("Бинд заряда ветра", -1);
+    private final BindSettings key = new BindSettings("Wind Charge Bind", -1);
     private boolean wasDown;
     private boolean pendingRestore;
 

@@ -64,18 +64,20 @@ public final class SimpleTargetHudElement extends HudElement {
     private static final float HAT_V0 = 8f / 64f;
     private static final float HAT_U1 = 48f / 64f;
     private static final float HAT_V1 = 16f / 64f;
-    private final ModeSetting backgroundEffect = new ModeSetting("\u0424\u043e\u043d", "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435",
-            "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435", "\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e");
-    private final ModeSetting headStyle = new ModeSetting("\u0413\u043e\u043b\u043e\u0432\u0430", "\u041e\u0431\u044b\u0447\u043d\u0430\u044f",
-            "\u041e\u0431\u044b\u0447\u043d\u0430\u044f", "3D", "\u041a\u0443\u043a\u043b\u0430");
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
+            "Blur", "Liquid Glass");
+    private final ModeSetting headStyle = new ModeSetting("Head", "Normal",
+            "Normal", "3D", "Doll");
     private final ModeSetting barParticleStyle = new ModeSetting(
-            "\u0427\u0430\u0441\u0442\u0438\u0446\u044b \u043f\u043e\u043b\u043e\u0441\u043a\u0438", TargetHudBarParticles.SPARKS,
+            "Bar Particles", TargetHudBarParticles.SPARKS,
             TargetHudBarParticles.OFF, TargetHudBarParticles.SPARKS, TargetHudBarParticles.RUNES);
     private final ModeSetting headParticleStyle = new ModeSetting(
-            "\u0427\u0430\u0441\u0442\u0438\u0446\u044b \u0437\u0430 \u0433\u043e\u043b\u043e\u0432\u043e\u0439", TargetHudHitParticles.HALO,
+            "Head Particles", TargetHudHitParticles.HALO,
             TargetHudHitParticles.OFF, TargetHudHitParticles.HALO, TargetHudHitParticles.SHARDS);
     /** HUD style: the client's own card or the Silent-style compact card. */
-    private final ModeSetting style = new ModeSetting("Style", "RealClient", "RealClient", "Silent", "Quick 1", "Nursultan", "Compact", "Pills", "Minimal");
+    private final ModeSetting style = new ModeSetting("Style", "RealClient", "RealClient", "Silent", "Quick 1", "Nursultan", "Compact", "Pills", "Minimal", "RealClient Info");
+    /** Rendered when the "RealClient Info" style is picked (formerly a separate element). */
+    private final realclient.module.impl.visuals.elements.TargetInfoElement realClientInfo = new realclient.module.impl.visuals.elements.TargetInfoElement();
     private final Animation2 visibility = new Animation2();
     private final Animation2 health = new Animation2();
     private final Animation2 absorption = new Animation2();
@@ -111,6 +113,12 @@ public final class SimpleTargetHudElement extends HudElement {
 
     @Override
     public void render(Renderer2D renderer, FontObject font, int screenWidth, int screenHeight, DrawContext context) {
+        if (style.is("RealClient Info")) {
+            realClientInfo.x = this.x;
+            realClientInfo.y = this.y;
+            realClientInfo.render(renderer, font, screenWidth, screenHeight, context);
+            return;
+        }
         MinecraftClient client = MinecraftClient.getInstance();
         LivingEntity current = target();
         boolean preview = client.currentScreen instanceof ChatScreen;
@@ -180,7 +188,7 @@ public final class SimpleTargetHudElement extends HudElement {
 
         if (headStyle.is("3D") && target instanceof PlayerEntity) {
             draw3dPortrait(renderer, context, headX, headY, target, alpha, true);
-        } else if (headStyle.is("\u041a\u0443\u043a\u043b\u0430") && target instanceof PlayerEntity) {
+        } else if (headStyle.is("Doll") && target instanceof PlayerEntity) {
             draw3dPortrait(renderer, context, headX, headY, target, alpha, false);
         } else {
             drawFace(renderer, headX, headY, target, alpha);
@@ -303,6 +311,7 @@ public final class SimpleTargetHudElement extends HudElement {
         if (style.is("Compact")) return 270f;
         if (style.is("Pills")) return 280f;
         if (style.is("Minimal")) return 240f;
+        if (style.is("RealClient Info")) return 245f;
         return WIDTH;
     }
 
@@ -313,6 +322,7 @@ public final class SimpleTargetHudElement extends HudElement {
         if (style.is("Compact")) return 74f;
         if (style.is("Pills")) return 84f;
         if (style.is("Minimal")) return 46f;
+        if (style.is("RealClient Info")) return 158f;
         return CARD_H;
     }
 

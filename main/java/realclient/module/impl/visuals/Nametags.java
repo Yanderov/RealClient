@@ -248,14 +248,14 @@ public class Nametags extends Module {
     public final BooleanSetting elementTags = new BooleanSetting("Tags", true).description("Entity Nametag");
     public final BooleanSetting elementHealth = new BooleanSetting("Health", true).description("Shows target health on the nametag");
     public final BooleanSetting potionEffectTags = new BooleanSetting("Potion Effects", true)
-            .description("Показывает отслеженные Use Tracker эффекты под сущностью в стиле NameTag");
+            .description("Shows tracked Use Tracker effects under the entity in NameTag style");
     public final BooleanSetting elementArmor = new BooleanSetting("Armor", true).description("Shows mini armor icons next to the tag");
     public final BooleanSetting friendCrystal = new BooleanSetting("Friend Crystal", false).description("Adds a sims crystal above the tag for friends");
     public final BooleanSetting elementMainhand = new BooleanSetting("Right Hand", false).description("Shows the player's right-hand item in the tag");
     public final BooleanSetting elementOffhand = new BooleanSetting("Left Hand", false).description("Shows the player's left-hand item in the tag");
     public final BooleanSetting armorDurability = new BooleanSetting("Armor Indicator", true).description("Shows armor durability in the tag");
     public final BooleanSetting rememberBonusItems = new BooleanSetting("Remember Talismans/Orbs", true)
-            .description("Запоминает последнюю сферу или талисман, который находился у игрока в руке");
+            .description("Remembers the last orb or talisman the player held");
     public final ModeSetting handTagPos = new ModeSetting("Item Position", "Under Tag", "Under Tag", "Under Entity");
 
     public final BooleanSetting targetPlayers = new BooleanSetting("Players", true);
@@ -297,13 +297,13 @@ public class Nametags extends Module {
     public final SliderSetting box3DFillAlpha = new SliderSetting("Fill Opacity", 25, 10, 100, 5)
             .hidden(() -> !boxMode.is("3D") || !box3DFill.get());
     public final BooleanSetting box3DGlow = new BooleanSetting("Glow", true)
-            .description("Рисует bloom-свечение вдоль рёбер бокса")
+            .description("Draws a bloom glow along the box edges")
             .hidden(() -> !boxMode.is("3D"));
     public final SliderSetting box3DGlowIntensity = new SliderSetting("Glow Intensity", 0.5, 0.1, 1.0, 0.05)
             .hidden(() -> !boxMode.is("3D") || !box3DGlow.get());
 
     public final BooleanSetting classicPing = new BooleanSetting("Ping", false)
-            .description("Показывает пинг игрока в классическом и обычном теге")
+            .description("Shows player ping in classic and normal tags")
             .hidden(() -> !style.is("Classic") && !style.is(STYLE_NORMAL));
     public final ModeSetting nametagFont = new ModeSetting(
             "Шрифт", "Default", "Default", "RealClient");
@@ -313,7 +313,7 @@ public class Nametags extends Module {
             "Тень", "Weak", "None", "Weak", "Normal", "Strong");
     public final BooleanSetting enlargeColoredItems = new BooleanSetting(
             "Увеличивать дорогие предметы", true)
-            .description("Увеличивает цветные предметные теги примерно на 25 пикселей");
+            .description("Enlarges colored item tags by about 25 pixels");
     public final SliderSetting zxTagSize = new SliderSetting("Normal Tag Size", 13.0, 10.0, 20.0, 1.0)
             .hidden(() -> !style.is(STYLE_NORMAL));
     public final BooleanSetting zxTargetPlayers = targetPlayers;

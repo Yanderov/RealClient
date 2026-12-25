@@ -27,8 +27,8 @@ public final class SimpleInventoryElement extends HudElement {
     private static final float CELL = 28f;
     private static final float CELL_GAP = 4f;
 
-    private final ModeSetting backgroundEffect = new ModeSetting("\u0424\u043e\u043d", "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435",
-            "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435", "\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e");
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
+            "Blur", "Liquid Glass");
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
     private float boundsW = gridWidth(COLUMNS);
     private float boundsH = HEADER_H + HEADER_GAP + gridHeight(ROWS);
@@ -42,7 +42,7 @@ public final class SimpleInventoryElement extends HudElement {
 
     @Override
     public boolean usesLiquidGlass() {
-        return backgroundEffect.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e") || isHudGlassShader();}
+        return backgroundEffect.get().equalsIgnoreCase("Liquid Glass") || isHudGlassShader();}
 
     @Override
     public void render(Renderer2D r, FontObject font, int screenWidth, int screenHeight, DrawContext ctx) {

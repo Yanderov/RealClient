@@ -23,7 +23,7 @@ import realclient.utils.silentrot.combat.CombatItemUse;
 @Environment(EnvType.CLIENT)
 public final class PearlCatch extends Module {
 
-    private final BindSettings key = new BindSettings("Бинд перла", -1);
+    private final BindSettings key = new BindSettings("Pearl Bind", -1);
 
     private boolean wasDown;
     private float capYaw;

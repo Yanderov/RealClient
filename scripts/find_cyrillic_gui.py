@@ -40,12 +40,15 @@ def strip_comment(line: str) -> str:
     s = re.sub(r"/\*.*?\*/", "", s)
     return s
 
+def decode_escapes(s: str) -> str:
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), s)
+
 def classify(code: str, file_name: str) -> str:
     if file_name in LOG_FILES:
         return "LOG"
     if any(h in code for h in SERVER_HINTS):
         return "SERVER"
-    if "Setting(" in code or "@IModule" in code or "displayName =" in code or "super(" in code and "Category." in code:
+    if "Setting(" in code or "Settings(" in code or ".description(" in code or "@IModule" in code or "displayName =" in code or "super(" in code and "Category." in code:
         return "GUI"
     if "Notifications." in code or "Text.literal" in code or "addMessage" in code:
         return "GUI"
@@ -71,10 +74,10 @@ def main():
             if "/*" in line and "*/" not in line:
                 in_block_comment = True
             code = strip_comment(line)
-            if not CYR.search(code):
+            if not CYR.search(code) and "\\u04" not in code.lower():
                 continue
             for m in STR.finditer(code):
-                if not CYR.search(m.group(1)):
+                if not CYR.search(decode_escapes(m.group(1))):
                     continue
                 kind = classify(code, p.name)
                 if kind == "GUI":

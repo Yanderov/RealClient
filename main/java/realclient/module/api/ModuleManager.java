@@ -40,7 +40,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Keybinds", "Keybinds"));
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Macros", "Macros"));
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Target Hud", "Target Hud"));
-      this.module.add(new realclient.module.impl.visuals.HudToggleModule("RealClient Target Info", "RealClient Target Info"));
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Potions List", "Potions List"));
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Cooldowns", "Cooldowns"));
       this.module.add(new realclient.module.impl.visuals.HudToggleModule("Armor HUD", "Armor HUD"));
@@ -101,7 +100,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.misc.EventHelper());
       this.module.add(new AutoEat());
       this.module.add(new realclient.module.impl.player.AutoFish());
-      this.module.add(new AutoBp());
       this.module.add(new realclient.module.impl.player.AutoTool());
       this.module.add(new AutoDuel());
       this.module.add(new RwJoiner());
@@ -187,7 +185,6 @@ public class ModuleManager {
       this.module.add(new realclient.module.impl.movement.NoWeb());
       this.module.add(new realclient.module.impl.movement.ElytraMotion());
       this.module.add(new realclient.module.impl.movement.AirStuck());
-      this.module.add(new realclient.module.impl.movement.WebIgnore());
       this.module.add(new realclient.module.impl.movement.BowSpam());
       this.module.add(new realclient.module.impl.movement.PearlCatch());
       this.module.add(new ChatHelper());

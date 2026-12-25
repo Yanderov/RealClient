@@ -307,12 +307,12 @@ public abstract class HudElement {
             Animation2 created = new Animation2();
             boolean rectStart = isHudRectShader();
             created.set(!rectStart && (isGlobalGlass()
-                    || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e"))) ? 1.0 : 0.0);
+                    || (style != null && style.get().equalsIgnoreCase("Liquid Glass"))) ? 1.0 : 0.0);
             return created;
         });
         transition.update();
         boolean liquid = !isHudRectShader() && (isGlobalGlass()
-                || (style != null && style.get().equalsIgnoreCase("\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e")));
+                || (style != null && style.get().equalsIgnoreCase("Liquid Glass")));
         transition.run(liquid ? 1.0 : 0.0, 0.20, Easings.CUBIC_OUT, true);
         float glassMix = Math.max(0.0f, Math.min(1.0f, (float) transition.get()));
         if (!isHudRectShader() && blurEnabled && glassMix < 0.998f) {

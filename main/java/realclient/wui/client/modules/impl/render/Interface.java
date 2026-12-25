@@ -67,24 +67,11 @@ public class Interface extends Module {
 
     public ModeSetting style = new ModeSetting("Style", "Wave", "Wave", "Night");
 
-    private final ListSetting hudModules = new ListSetting("Elements",
-            new BooleanSetting("Watermark", true),
-            new BooleanSetting("Array List", true),
-            new BooleanSetting("Keybinds", true),
-            new BooleanSetting("Potions", true),
-            new BooleanSetting("Target HUD", true),
-            new BooleanSetting("Notifications", true),
-            new BooleanSetting("Staff", true),
-            new BooleanSetting("Session", true).visible(() -> style.is("Wave")),
-            new BooleanSetting("Keystrokes", true).visible(() -> style.is("Wave")),
-            new BooleanSetting("Info", true),
-            new BooleanSetting("Scoreboard", true).visible(() -> style.is("Night")));
-
     public Interface(realclient.module.api.Module handle) {
         super(handle);
         INSTANCE = this;
         realclient.wui.api.storages.implement.helpertstorages.enumvar.ModuleClass.interfaceModule = this;
-        addSettings(hudModules, style);
+        addSettings(style);
         this.waterMark = new WaterMark(Wonderful.draggable(this, "WaterMark", 10, 10));
         this.arrayListHud = new ArrayListHud(Wonderful.draggable(this, "ArrayList", 5, 24));
         this.keyBinds = new KeyBinds(Wonderful.draggable(this, "KeyBinds", 30, 30));
@@ -119,11 +106,11 @@ public class Interface extends Module {
     }
 
     public boolean isNightScoreboard() {
-        return isNightStyle() && hudModules.is("Scoreboard");
+        return isNightStyle();
     }
 
     public boolean isNightPotions() {
-        return isNightStyle() && hudModules.is("Potions");
+        return isNightStyle();
     }
 
     private int fadeColorSafe(int color, float progress, int minAlpha) {
@@ -512,17 +499,18 @@ public class Interface extends Module {
     public void onEvent(final EventRender.Default event) {
         boolean waveStyle = style.is("Wave");
         boolean nightStyle = style.is("Night");
-        boolean showWaterMark = hudModules.is("Watermark");
-        boolean showArrayList = hudModules.is("Array List");
-        boolean showKeyBinds = hudModules.is("Keybinds");
-        boolean showPotions = hudModules.is("Potions");
-        boolean showKeyStrokes = hudModules.is("Keystrokes");
-        boolean showInformation = hudModules.is("Info");
-        boolean showStaff = hudModules.is("Staff");
-        boolean showSession = hudModules.is("Session");
-        boolean showNotifications = hudModules.is("Notifications");
-        boolean showTargetHud = hudModules.is("Target HUD");
-        boolean showScoreboard = hudModules.is("Scoreboard");
+        // No per-element selection in the GUI anymore: elements follow the style only.
+        boolean showWaterMark = true;
+        boolean showArrayList = true;
+        boolean showKeyBinds = true;
+        boolean showPotions = true;
+        boolean showKeyStrokes = true;
+        boolean showInformation = true;
+        boolean showStaff = true;
+        boolean showSession = true;
+        boolean showNotifications = true;
+        boolean showTargetHud = true;
+        boolean showScoreboard = true;
 
         if (mc != null && mc.getWindow() != null && mc.currentScreen instanceof ChatScreen) {
             Font hintFont = issue(18);

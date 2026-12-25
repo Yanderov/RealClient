@@ -237,9 +237,9 @@ public final class FoletSword extends Module {
     private static final String[] THROWABLE_SKINS = skinsFor(WeaponType.THROWABLE);
 
     public final BooleanSetting selfOnly = new BooleanSetting("Only For Self", true);
-    public final BindSettings selectItemBind = new BindSettings("Выбрать предмет", -1);
-    public final BindSettings resetItemBind = new BindSettings("Сбросить предмет", -1);
-    public final BindSettings resetAllBind = new BindSettings("Сбросить все привязки", -1);
+    public final BindSettings selectItemBind = new BindSettings("Select Item", -1);
+    public final BindSettings resetItemBind = new BindSettings("Reset Item", -1);
+    public final BindSettings resetAllBind = new BindSettings("Reset All Binds", -1);
     public final ModeSetting weaponType = new ModeSetting("Weapon Type", WeaponType.SWORD.title, TYPE_NAMES);
     public final ModeSetting swordSkin = skinSetting(WeaponType.SWORD, SWORD_SKINS, NO_SKIN);
     public final ModeSetting tridentSkin = skinSetting(WeaponType.TRIDENT, TRIDENT_SKINS, NO_SKIN);

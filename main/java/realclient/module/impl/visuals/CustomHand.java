@@ -39,7 +39,7 @@ public class CustomHand extends Module {
    private final SliderSetting swingSpeed = new SliderSetting("Swing Duration", 1, 0.5, 4, 0.01, false)
       .hidden(() -> !swingEnabled.get() || this.usesSourcePreset(this.swingType.get()));
    private final BooleanSetting onlySwing = new BooleanSetting("Only On Swing", false)
-      .hidden(() -> !swingEnabled.get()).description("Анимация на меч будет работать только при ударе/взмахе");
+      .hidden(() -> !swingEnabled.get()).description("Sword animation works only on hit/swing");
    private final BooleanSetting hideVanilla = new BooleanSetting("Hide Vanilla Animation", false).description("Removes item dip down on hit or swing")
       .hidden(() -> !swingEnabled.get());
 

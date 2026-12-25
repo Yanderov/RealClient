@@ -60,7 +60,7 @@ public class Marks extends Module {
 
    private static final List<Marker> MARKERS = new CopyOnWriteArrayList<>();
 
-   public final BindSettings key = new BindSettings("Кнопка метки", -1);
+   public final BindSettings key = new BindSettings("Mark Button", -1);
    public final ModeSetting mode = new ModeSetting("Mode", "Circle", "Circle", "Plain");
    public final SliderSetting lifetime = new SliderSetting("Lifetime (sec)", 15.0, 2.0, 120.0, 1.0);
    public final SliderSetting size = new SliderSetting("Icon Size", 30.0, 12.0, 72.0, 1.0);
@@ -93,9 +93,9 @@ public class Marks extends Module {
          new realclient.module.api.setting.impl.StringSetting("Account Token", "", 64).hidden(() -> true);
    public final BooleanSetting syncEnabled = new BooleanSetting("Website Sync", true);
    public final BooleanSetting onlyFriends = new BooleanSetting("Friends Only", false)
-         .description("Скрывает чужие метки, если автора нет в локальном списке друзей");
+         .description("Hides others' marks when the author is not in the local friends list");
    public final BooleanSetting showOwnMarks = new BooleanSetting("Own Marks From Site", false)
-         .description("Показывать также свои серверные метки как постоянные (созданные с другого ПК)");
+         .description("Also show your own server marks as permanent (created from another PC)");
    public final SliderSetting maxDistance = new SliderSetting("Mark Range (0 = unlimited)", 0.0, 0.0, 512.0, 16.0);
    public final BooleanSetting notifySync = new BooleanSetting("Sync Notifications", false);
    public final SliderSetting syncInterval = new SliderSetting("Sync Interval (sec)", 15.0, 5.0, 120.0, 5.0)

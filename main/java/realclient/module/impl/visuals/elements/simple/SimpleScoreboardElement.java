@@ -36,8 +36,8 @@ public final class SimpleScoreboardElement extends HudElement {
     private static final Comparator<ScoreboardEntry> ENTRY_COMPARATOR =
             Comparator.comparingInt(ScoreboardEntry::value).reversed().thenComparing(ScoreboardEntry::owner, String::compareToIgnoreCase);
 
-    public static final BooleanSetting showTitle = new BooleanSetting("\u0417\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a", true);
-    public static final BooleanSetting showBackground = new BooleanSetting("\u0424\u043e\u043d", true);
+    public static final BooleanSetting showTitle = new BooleanSetting("Header", true);
+    public static final BooleanSetting showBackground = new BooleanSetting("Background", true);
     private final List<ScoreboardEntry> entries = new ArrayList<>();
     private final List<String> lines = new ArrayList<>();
     private float width;
@@ -62,7 +62,7 @@ public final class SimpleScoreboardElement extends HudElement {
     @Override
     public void render(Renderer2D renderer, FontObject font, int screenWidth, int screenHeight, DrawContext context) {
         ScoreboardObjective objective = objective();
-        if (objective == null || NoRender.isElementActive("\u0422\u0430\u0431\u043b\u0438\u0446\u0430")) {
+        if (objective == null || NoRender.isElementActive("Scoreboard")) {
             width = height = 0f;
             return;
         }

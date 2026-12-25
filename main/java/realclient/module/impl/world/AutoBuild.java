@@ -46,7 +46,7 @@ public final class AutoBuild extends Module {
     private final BooleanSetting breakMeshayuschieBlocks = new BooleanSetting("Break Blocking Blocks", false);
     private final BooleanSetting zamenyatTravuSnow = new BooleanSetting("Replace Grass/Snow", true);
     private final BooleanSetting showPrizrak = new BooleanSetting("Show Ghost", true);
-    private final BindSettings keyOtmeny = new BindSettings("Клавиша отмены", -1);
+    private final BindSettings keyOtmeny = new BindSettings("Cancel Key", -1);
     private final StringSetting textInputSetting = new StringSetting("Schematic", "").hidden(() -> false);
     // Deviation: source ButtonSetting opened a dedicated AutoBuildScreen; target has no
     // such screen, so the button re-selects the scheme by name from the settings GUI path.

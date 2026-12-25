@@ -20,7 +20,7 @@ import realclient.utils.render.utils.SoundUtil;
 @IModule(name = "CustomModels", description = "Custom player models", category = Category.VISUALS, bind = -1)
 public final class CustomModels extends Module {
     public static final BooleanSetting hideArmor = new BooleanSetting("Hide Armor", false)
-            .description("Не показывать броню на кастомной модели (Boykisser).");
+            .description("Don't show armor on the custom model (Boykisser).");
     public static final MultiBooleanSetting hiddenArmor = new MultiBooleanSetting("What To Hide",
             new BooleanSetting("Helmet", true),
             new BooleanSetting("Chestplate", true),

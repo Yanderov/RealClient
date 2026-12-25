@@ -26,7 +26,7 @@ public final class CosmeticsModule extends Module {
         } catch (Throwable ignored) {
         }
     });
-    public final BindSettings menuKey = new BindSettings("Клавиша меню", KEY_J);
+    public final BindSettings menuKey = new BindSettings("Menu Key", KEY_J);
     private boolean keyWasDown;
 
     public CosmeticsModule() {

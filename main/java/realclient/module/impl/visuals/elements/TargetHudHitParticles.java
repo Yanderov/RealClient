@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class TargetHudHitParticles {
-    public static final String OFF = "\u0412\u044b\u043a\u043b";
-    public static final String HALO = "\u041e\u0440\u0435\u043e\u043b";
-    public static final String SHARDS = "\u041e\u0441\u043a\u043e\u043b\u043a\u0438";
+    public static final String OFF = "Off";
+    public static final String HALO = "Halo";
+    public static final String SHARDS = "Shards";
 
     public static final BooleanSetting enabled =
-            new BooleanSetting("\u0427\u0430\u0441\u0442\u0438\u0446\u044b \u043f\u0440\u0438 \u0443\u0434\u0430\u0440\u0435", true);
+            new BooleanSetting("Hit Particles", true);
 
     private static final int WINNING_GREEN = ColorUtil.getColor(44, 246, 53, 255);
     private static final int LOSING_RED = ColorUtil.getColor(255, 75, 75, 255);

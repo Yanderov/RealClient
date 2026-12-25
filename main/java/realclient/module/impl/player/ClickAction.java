@@ -34,7 +34,7 @@ import realclient.utils.player.InventoryActionUtil;
 @IModule(name = "ClickAction", description = "Actions On Separate Buttons", category = Category.PLAYER, bind = -1)
 @Environment(EnvType.CLIENT)
 public class ClickAction extends Module {
-   private final BindSettings friendBind = new BindSettings("Кнопка друга", -1);
+   private final BindSettings friendBind = new BindSettings("Friend Button", -1);
    private final BindSettings pearlBind = new BindSettings("Pearl key", -1);
 
    private boolean friendWasDown;

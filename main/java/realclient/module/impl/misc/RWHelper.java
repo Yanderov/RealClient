@@ -36,6 +36,8 @@ import realclient.module.api.Module;
 import realclient.module.api.setting.Setting;
 import realclient.module.api.setting.impl.BindSettings;
 import realclient.module.api.setting.impl.BooleanSetting;
+import realclient.module.api.setting.impl.ButtonSetting;
+import realclient.ui.RWBindMenuScreen;
 import realclient.utils.chat.ClientChat;
 import realclient.utils.friends.FriendStorage;
 import realclient.utils.network.NetworkUtils;
@@ -60,13 +62,15 @@ public final class RWHelper extends Module {
          Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
    private final BooleanSetting closeMenu = new BooleanSetting("Close Menu", false)
-         .description("Закрывает стартовое серверное меню ReallyWorld");
+         .description("Closes the ReallyWorld start server menu");
    private final BooleanSetting chatFilter = new BooleanSetting("Chat Filter", false)
-         .description("Отменяет отправку сообщений с названиями других клиентов");
+         .description("Cancels messages with other client names");
    private final BooleanSetting autoFixAll = new BooleanSetting("/fix all after PvP", false)
-         .description("Отправляет /fix all через 2 секунды после конца PvP-режима");
+         .description("Sends /fix all 2 seconds after PvP mode ends");
    private final BooleanSetting antiFlyRadius = new BooleanSetting("Anti-Fly Radius", false)
-         .description("Рисует радиус действия Анти-Полёта, пока предмет в руке");
+         .description("Draws the Anti-Flight radius while the item is in hand");
+   private final ButtonSetting bindMenu = new ButtonSetting("Bind Menu",
+         () -> RWBindMenuScreen.open(bindEntries()));
 
    private final List<HelperItem> helperItems = new ArrayList<>();
    private final List<PendingUse> pending = new ArrayList<>();
@@ -75,16 +79,25 @@ public final class RWHelper extends Module {
    private long fixStart;
 
    public RWHelper() {
-      helperItems.add(new HelperItem(Items.FIREWORK_STAR, new BindSettings("Анти-Полёт", -1), null));
-      helperItems.add(new HelperItem(Items.FLOWER_BANNER_PATTERN, new BindSettings("Свиток опыта", -1), null));
-      helperItems.add(new HelperItem(Items.HEART_OF_THE_SEA, new BindSettings("Эндер ловушка", -1),
+      helperItems.add(new HelperItem(Items.FIREWORK_STAR, new BindSettings("Anti-Flight", -1), null));
+      helperItems.add(new HelperItem(Items.FLOWER_BANNER_PATTERN, new BindSettings("XP Scroll", -1), null));
+      helperItems.add(new HelperItem(Items.HEART_OF_THE_SEA, new BindSettings("Ender Trap", -1),
             slot -> slot.getStack().getName().getString().equals("Эндер Ловушка")));
       helperItems.add(new HelperItem(Items.HEART_OF_THE_SEA, new BindSettings("Trap", -1),
             slot -> slot.getStack().getName().getString().equals("Trap")));
 
-      List<Setting> settings = new ArrayList<>(List.of(closeMenu, chatFilter, autoFixAll, antiFlyRadius));
+      List<Setting> settings = new ArrayList<>(List.of(closeMenu, chatFilter, autoFixAll, antiFlyRadius, bindMenu));
       for (HelperItem item : helperItems) settings.add(item.bind);
       addSettings(settings.toArray(new Setting[0]));
+   }
+
+   /** Entries for the Dimasik-style binds menu (RWBindMenuScreen). */
+   public List<RWBindMenuScreen.Entry> bindEntries() {
+      List<RWBindMenuScreen.Entry> out = new ArrayList<>();
+      for (HelperItem item : helperItems) {
+         out.add(new RWBindMenuScreen.Entry(item.bind.name, new ItemStack(item.item), item.bind));
+      }
+      return out;
    }
 
    @Override

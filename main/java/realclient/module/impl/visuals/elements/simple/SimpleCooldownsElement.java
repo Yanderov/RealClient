@@ -71,8 +71,8 @@ public class SimpleCooldownsElement extends HudElement {
     private final Animation2 elementAnim = new Animation2();
     private final List<ItemIconDraw> itemIconDraws = new ArrayList<>();
     private final SimpleHudSettingsPopup settingsPopup = new SimpleHudSettingsPopup();
-    private final ModeSetting backgroundEffect = new ModeSetting("\u0424\u043e\u043d", "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435",
-            "\u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435", "\u0416\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e");
+    private final ModeSetting backgroundEffect = new ModeSetting("Background", "Blur",
+            "Blur", "Liquid Glass");
     private float boundsW = MIN_WIDTH, boundsH = HEADER_H + PANEL_PAD * 2f;
 
     public SimpleCooldownsElement() {
@@ -395,8 +395,8 @@ public class SimpleCooldownsElement extends HudElement {
             int totalSec = remainingTicks / 20;
             int min = totalSec / 60;
             int sec = totalSec % 60;
-            if (min > 0) return min + "\u043C " + String.format("%02d", sec) + "\u0441";
-            return sec + "\u0441";
+            if (min > 0) return min + "m " + String.format("%02d", sec) + "s";
+            return sec + "s";
         }
         return String.format("%.0f%%", progress * 100);
     }

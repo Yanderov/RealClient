@@ -37,7 +37,7 @@ import java.util.Set;
 public class Hud extends Module {
 
     public final SliderSetting globalScale = new SliderSetting(
-            "\u041e\u0431\u0449\u0438\u0439 \u0440\u0430\u0437\u043c\u0435\u0440 HUD", 1.0, 0.5, 2.0, 0.05);
+            "Global HUD Scale", 1.0, 0.5, 2.0, 0.05);
     /** RealClient HUD shader type: blur / distortion / glass / plain rect backgrounds. */
     public final ModeSetting hudShader = new ModeSetting("Shader Type", "Blur",
             "Blur", "Distortion", "Glass", "Rect");
@@ -47,7 +47,6 @@ public class Hud extends Module {
             new BooleanSetting("Keybinds", false),
             new BooleanSetting("Macros", false),
             new BooleanSetting("Target Hud", false),
-            new BooleanSetting("RealClient Target Info", false),
             new BooleanSetting("Potions List", false),
             new BooleanSetting("Cooldowns", false),
             new BooleanSetting("Armor HUD", false),
@@ -121,7 +120,6 @@ public class Hud extends Module {
         simpleElements.add(new SimpleKeybindsElement());
         simpleElements.add(new realclient.module.impl.visuals.elements.simple.SimpleMacroListElement());
         simpleElements.add(new SimpleTargetHudElement());
-        simpleElements.add(new TargetInfoElement());
         simpleElements.add(new SimplePotionsElement());
         simpleElements.add(new SimpleCooldownsElement());
         simpleElements.add(new SimpleArmorHudElement());

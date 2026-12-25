@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class TargetHudBarParticles {
-    public static final String OFF = "\u0412\u044b\u043a\u043b";
-    public static final String SPARKS = "\u0418\u0441\u043a\u0440\u044b";
-    public static final String RUNES = "\u0420\u0443\u043d\u044b";
+    public static final String OFF = "Off";
+    public static final String SPARKS = "Sparks";
+    public static final String RUNES = "Runes";
 
     private static final Identifier BLOOM_TEXTURE =
             Identifier.of("realclient", "textures/particle/bloom.png");

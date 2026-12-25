@@ -50,9 +50,9 @@ public class ViewModel extends Module {
 
    private final BooleanSetting onlyItems = new BooleanSetting("Items Only", false);
    private final BooleanSetting chatEditor = new BooleanSetting("Chat Item Editor", true)
-           .description("Зажмите предмет в открытом чате: вращайте, перемещайте и меняйте масштаб мышью.");
+           .description("Hold an item in open chat: rotate, move and scale it with the mouse.");
    private final BooleanSetting editorHints = new BooleanSetting("Editor Hints", true)
-           .description("Показывает управление и текущие значения рядом с выбранным предметом.")
+           .description("Shows controls and current values near the selected item.")
            .hidden(() -> !chatEditor.get());
 
    private final EnumMap<Hand, Quaternionf> editorRotations = new EnumMap<>(Hand.class);

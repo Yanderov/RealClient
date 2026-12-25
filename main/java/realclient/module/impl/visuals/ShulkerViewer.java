@@ -43,7 +43,7 @@ public final class ShulkerViewer extends Module {
     private static final int TEXTURE_SIZE = 256;
 
     private final BooleanSetting worldPreview = new BooleanSetting("Show In World", true);
-    private final BindSettings previewBind = new BindSettings("Клавиша предпросмотра", GLFW.GLFW_KEY_LEFT_ALT);
+    private final BindSettings previewBind = new BindSettings("Preview Key", GLFW.GLFW_KEY_LEFT_ALT);
     private final List<ItemEntity> shulkerDrops = new ArrayList<>();
     private final Comparator<ItemEntity> farthestFirst =
             Comparator.comparingDouble((ItemEntity entity) -> entity.squaredDistanceTo(mc.player)).reversed();
