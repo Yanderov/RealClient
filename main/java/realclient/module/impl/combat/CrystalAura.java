@@ -260,6 +260,10 @@ public class CrystalAura extends Module {
     }
 
     private void reconcile() {
+        // Source: rotationController.refresh(this) + modeState.render() + clear box state.
+        // Our RotationController owns arbitration; releasing here stops a stale
+        // ownership from blocking the next rotation request.
+        RotationController.getINSTANCE().refresh(this);
         this.currentVec3 = null;
         this.box = null;
         this.limit = -1;
