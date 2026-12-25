@@ -29,6 +29,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.RaycastContext;
+import realclient.access.IPlayerInteractEntityC2SPacketAccess;
 import realclient.event.EventInit;
 import realclient.event.impl.EventPacket;
 import realclient.event.impl.EventPacketPostSend;
@@ -350,7 +351,7 @@ public final class WallActionBypass extends Module {
             this.object = mc.getNetworkHandler();
             this.ticks = mc.player.getInventory().getSelectedSlot();
             this.itemValue = otherPacket instanceof PlayerInteractBlockC2SPacket onPacket ? mc.player.getStackInHand(onPacket.getHand()).getItem() : null;
-            this.duration = otherPacket instanceof PlayerInteractEntityC2SPacket attackPacket ? ((realclient.mixin.PlayerInteractEntityC2SPacketMixin) (Object) attackPacket).realclient$getEntityId() : -1;
+            this.duration = otherPacket instanceof PlayerInteractEntityC2SPacket attackPacket ? ((IPlayerInteractEntityC2SPacketAccess) (Object) attackPacket).realclient$getEntityId() : -1;
             this.enabled = false;
             this.delay = mc.player.age + this.tikiDoDeistviya.get().intValue();
             this.interval = this.delay + interpolate();
@@ -416,7 +417,7 @@ public final class WallActionBypass extends Module {
                             otherVec = hit.getPos();
                         }
                     } else if (event.getPacket() instanceof PlayerInteractEntityC2SPacket attackPacket
-                            && mc.world.getEntityById(((realclient.mixin.PlayerInteractEntityC2SPacketMixin) (Object) attackPacket).realclient$getEntityId()) instanceof EndCrystalEntity endCrystal) {
+                            && mc.world.getEntityById(((IPlayerInteractEntityC2SPacketAccess) (Object) attackPacket).realclient$getEntityId()) instanceof EndCrystalEntity endCrystal) {
                         Box box = endCrystal.getBoundingBox().contract(0.01);
                         Vec3d nextVec = mc.player.getEyePos();
                         Vec3d prevVec = new Vec3d(
@@ -439,7 +440,7 @@ public final class WallActionBypass extends Module {
                 event.cancel();
             } else if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null && this.total <= 0) {
                 if (event.getPacket() instanceof PlayerInteractEntityC2SPacket otherAttackPacket) {
-                    if (!(mc.world.getEntityById(((realclient.mixin.PlayerInteractEntityC2SPacketMixin) (Object) otherAttackPacket).realclient$getEntityId()) instanceof EndCrystalEntity otherEndCrystal) || !otherEndCrystal.isAlive()) {
+                    if (!(mc.world.getEntityById(((IPlayerInteractEntityC2SPacketAccess) (Object) otherAttackPacket).realclient$getEntityId()) instanceof EndCrystalEntity otherEndCrystal) || !otherEndCrystal.isAlive()) {
                         return;
                     }
                     Vec3d tmpVec = otherEndCrystal.getBoundingBox().getCenter();

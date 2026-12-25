@@ -156,8 +156,7 @@ public class AttackAura extends AuraModule {
     public void load(JsonObject object) {
         super.load(object);
         String cur = mode.getValue();
-        if (cur != null && ("Matrix".equals(cur) || "Smooth".equals(cur)
-                || "Legit".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
+        if (cur != null && ("Legit".equals(cur) || "AimAssist".equals(cur) || "FunTime".equals(cur)
                 || "SpookyTime".equals(cur) || "SPAngle".equals(cur) || "RW bypass".equals(cur)
                 || "FunTime".equals(cur) || "AresMine".equals(cur) || "Fov".equals(cur))) {
             setMode(mode, "Smooth");
