@@ -523,9 +523,15 @@ public class AirStuck extends Module {
                 // and a world-derived onGround instead of staying at Vec3d.ZERO with
                 // the frozen ground flag — that left pickup dead until relog/ground.
                 Vec3d savedVec = this.vec;
+                Vec3d savedPos = this.vec3;
                 this.clear();
+                // dispatch() zeroes velocity + pins position (freeze visual); it must
+                // run BEFORE restoring velocity/onGround, not after.
                 this.dispatch();
                 if (mc.player != null) {
+                    if (savedPos != null) {
+                        mc.player.setPosition(savedPos.x, savedPos.y, savedPos.z);
+                    }
                     mc.player.setVelocity(savedVec);
                     mc.player.setOnGround(mc.world != null
                             && !mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0.0, -0.05, 0.0)));

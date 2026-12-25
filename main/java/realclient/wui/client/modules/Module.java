@@ -171,6 +171,7 @@ public class Module implements QClient {
     }
 
     private static Setting bridge(realclient.module.api.setting.Setting<?> raw) {
+        if (raw instanceof realclient.module.api.setting.impl.ListSetting apiList) return new ListSetting(apiList);
         if (raw instanceof MultiBooleanSetting multi) return new ListSetting(multi);
         if (raw instanceof realclient.module.api.setting.impl.BooleanSetting bool) return new BooleanSetting(bool);
         if (raw instanceof SliderSetting slider) return new FloatSetting(slider);
