@@ -71,44 +71,32 @@ public class AttackAura extends AuraModule {
     public final NumberSetting distance = register(new NumberSetting(
             "Distance", "Максимальная дистанция удара.", 3.0, 1.0, 5.0, 0.1));
     public final NumberSetting distancePeredAttakoi = register(new NumberSetting(
-            "Pre-attack Distance", "Дополнительная дистанция поиска цели перед ударом.", 1.5, 0.0, 5.0, 0.1));
+            "Pre-attack Distance", "Extra search range before attacking.", 1.5, 0.0, 5.0, 0.1));
     public final NumberSetting tikiSnapov = register(new NumberSetting(
-            "Snap Ticks", "Сколько тиков держать снап-ротацию.", 1.0, 1.0, 20.0, 1.0));
+            "Snap Ticks", "How long to hold snap rotation.", 1.0, 1.0, 20.0, 1.0));
     public final BooleanSetting rasshirennyeCrits = register(new BooleanSetting(
-            "Extended Crits", "Расширенные криты при усталости копания.", true));
-    // Jar (NEWAttackAura) Snap/Legit/AimAssist settings, verbatim defaults.
-    public final NumberSetting timeOnTick = register(new NumberSetting(
-            "Snap Hold", "Время удержания цели после удара.", 50.0, 1.0, 300.0, 1.0));
-    public final NumberSetting speedValue = register(new NumberSetting(
-            "Snap Speed", "Скорость входа и возврата Snap.", 50.0, 15.0, 180.0, 1.0));
-    public final NumberSetting legitSpeed = register(new NumberSetting(
-            "Legit Speed", "Скорость легитного наведения.", 15.0, 5.0, 100.0, 5.0));
-    public final NumberSetting aimAssistSpeed = register(new NumberSetting(
-            "AimAssist Speed", "Скорость ротации AimAssist.", 14.0, 0.5, 20.0, 0.1));
-    public final NumberSetting aimAssistSmoothness = register(new NumberSetting(
-            "AimAssist Smoothness", "Сглаживание ротации AimAssist.", 6.0, 1.0, 10.0, 0.1));
-
+            "Extended Crits", "Extended crits while mining fatigue.", true));
     private final MultiModeSetting settings = register(new MultiModeSetting(
-            "Settings", "Проверки перед ударом.",
+            "Settings", "Pre-hit checks.",
             new String[]{"Only Crits", "Only With Jump", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"},
             "Only Crits", "Aim Check", "No Hit Through Walls", "No Hit While Eating", "Unpress Shield", "TPS Sync"));
     public final ModeSetting correction = register(new ModeSetting(
-            "Correction", "Коррекция движения.", "Фокус",
-            "Фокус", "Полная", "Сфокусированная", "Свободная"));
+            "Correction", "Movement correction.", "Focus",
+            "Focus", "Full", "Focused", "Free"));
     public final ModeSetting typeSortirovki = register(new ModeSetting(
-            "Sort Type", "Порядок выбора цели.", "Distance",
+            "Sort Type", "Target selection order.", "Distance",
             "Distance", "Health", "Armor"));
     public final MultiModeSetting targety = register(new MultiModeSetting(
-            "Targets", "Типы целей.",
+            "Targets", "Target types.",
             new String[]{"Players", "Naked", "Friends", "Mobs"},
             "Players", "Naked", "Mobs"));
     public final BooleanSetting rotationOtKlienta = register(new BooleanSetting(
-            "Client Rotation", "Серверная ротация только в dev-окружении.", false));
+            "Client Rotation", "Server rotation only in dev environment.", false));
 
     // ---- compat fields referenced by StrikeManager/CritEngine/AutoMaceController ----
     @Deprecated public final BooleanSetting noHitInGuis = new BooleanSetting("No Hit In GUIs", "Skipped.", false);
     @Deprecated public final BooleanSetting onlyWeapon = new BooleanSetting("Only With Weapon", "Skipped.", false);
-    @Deprecated public final ModeSetting sprintReset = new ModeSetting("Sprint Reset", "Skipped.", "Legit", "Legit", "Пакетный", "None");
+    @Deprecated public final ModeSetting sprintReset = new ModeSetting("Sprint Reset", "Skipped.", "Legit", "Legit", "Packet", "None");
     @Deprecated public final BooleanSetting autoMace = new BooleanSetting("AutoMace", "Skipped.", false);
     @Deprecated public final NumberSetting autoMaceHeight = new NumberSetting("AutoMace Height", "Skipped.", 1.0, 0.5, 6.0, 0.1);
     @Deprecated public final BooleanSetting critBlockBehindWalls = new BooleanSetting("No Hit Behind Wall", "Skipped.", true);
@@ -347,15 +335,15 @@ public class AttackAura extends AuraModule {
             return;
         }
         String fix = correction.getValue();
-        if ("Фокус".equals(fix) || "Сфокусированная".equals(fix)) {
+        if ("Focus".equals(fix) || "Focused".equals(fix)) {
             float viewYaw = AngleConnection.INSTANCE.getRotation().getYaw();
             float targetYaw = MovementFixState.calculateLiving(target, viewYaw);
             int targetId = target.getId();
             MovementFixState.apply(event, client.player.getYaw(), targetYaw, targetId);
-        } else if ("Полная".equals(fix)) {
+        } else if ("Full".equals(fix)) {
             MovementFixState.applyFull(event, target);
         }
-        // Свободная: input axes untouched.
+        // Free: input axes untouched.
     }
 
     @SubscribeEvent
@@ -529,9 +517,9 @@ public class AttackAura extends AuraModule {
     }
 
     public AngleConfig getRotationConfig() {
-        boolean moveCorrection = !"Свободная".equals(correction.getValue());
-        boolean freeCorrection = "Свободная".equals(correction.getValue());
-        if ("Полная".equals(correction.getValue())) {
+        boolean moveCorrection = !"Free".equals(correction.getValue());
+        boolean freeCorrection = "Free".equals(correction.getValue());
+        if ("Full".equals(correction.getValue())) {
             moveCorrection = true;
             freeCorrection = false;
         }

@@ -595,7 +595,7 @@ public class AngleConnection {
         }
         double length = movementInput.lengthSquared();
         if (length < 1.0E-7D) {
-            return Vec3d.ZERO;
+            return currentVelocity;
         }
         Vec3d scaled = (length > 1.0D ? movementInput.normalize() : movementInput).multiply(speed);
         float sin = MathHelper.sin(currentAngle.getYaw() * MathHelper.RADIANS_PER_DEGREE);
