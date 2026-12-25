@@ -27,8 +27,11 @@ import realclient.event.impl.EventUpdate;
 import realclient.module.api.Category;
 import realclient.module.api.IModule;
 import realclient.module.api.Module;
+import realclient.module.api.setting.impl.BindSettings;
 import realclient.module.api.setting.impl.BooleanSetting;
 import realclient.module.api.setting.impl.ListSetting;
+import realclient.module.api.setting.impl.ModeSetting;
+import realclient.module.api.setting.impl.SliderSetting;
 
 /**
  * Dimasik AutoPotion port: throws splash potions under itself when they are missing
@@ -45,6 +48,14 @@ public final class AutoPotion extends Module {
     private final BooleanSetting onlyPriPvp = new BooleanSetting("Only In PvP", true);
     private final ListSetting chtoKidat = new ListSetting("What To Throw",
             "Strength", "Speed", "Fire Resistance", "Healing");
+    /** Healing trigger: on bind, or automatically at/below the HP threshold. */
+    public final ModeSetting healingMode = new ModeSetting("Healing Mode", "Auto", "Auto", "On Bind")
+            .hidden(() -> !chtoKidat.isSelected("Healing"));
+    public final BindSettings healingBind = new BindSettings("Healing Bind", -1)
+            .hidden(() -> !chtoKidat.isSelected("Healing") || !healingMode.is("On Bind"));
+    public final SliderSetting healingThreshold = new SliderSetting("Healing HP Threshold", 8.0, 1.0, 20.0, 0.5)
+            .hidden(() -> !chtoKidat.isSelected("Healing") || !healingMode.is("Auto"));
+    private boolean healBindWasDown;
     private int count = 20;
     private boolean enabled;
     private boolean running;
@@ -58,7 +69,7 @@ public final class AutoPotion extends Module {
     public AutoPotion() {
         instance = this;
         chtoKidat.selected = new ArrayList<>(List.of("Strength", "Speed", "Fire Resistance", "Healing"));
-        this.addSettings(onlyPriPvp, chtoKidat);
+        this.addSettings(onlyPriPvp, chtoKidat, healingMode, healingBind, healingThreshold);
     }
 
     public static AutoPotion getInstance() {
@@ -196,9 +207,21 @@ public final class AutoPotion extends Module {
     }
 
     private void handleList(List<Integer> countList, boolean flag) {
-        if (flag && !(mc.player.getHealth() >= mc.player.getMaxHealth())) {
+        // Auto: heal only at/below the HP threshold. On Bind: never here (bind path below).
+        if (flag && this.healingMode.is("Auto")
+                && mc.player.getHealth() <= this.healingThreshold.get().floatValue()
+                && !(mc.player.getHealth() >= mc.player.getMaxHealth())) {
             this.processList(countList, StatusEffects.INSTANT_HEALTH);
         }
+    }
+
+    /** On-bind healing: throw a healing splash regardless of current HP (still not at full HP). */
+    private List<Integer> resolveHealItemsOnBind() {
+        ArrayList<Integer> list = new ArrayList<>();
+        if (mc.player.getHealth() < mc.player.getMaxHealth()) {
+            this.processList(list, StatusEffects.INSTANT_HEALTH);
+        }
+        return list;
     }
 
     private boolean isVisible() {
@@ -304,10 +327,21 @@ public final class AutoPotion extends Module {
         if (this.onlyPriPvp.get() && !this.running) {
             return;
         }
+        boolean healPressed = false;
+        if (this.chtoKidat.isSelected("Healing") && this.healingMode.is("On Bind")) {
+            boolean down = this.healingBind.isPressed();
+            healPressed = down && !this.healBindWasDown && mc.currentScreen == null;
+            this.healBindWasDown = down;
+        } else {
+            this.healBindWasDown = false;
+        }
         if (this.count < 20 || this.isReady()) {
             return;
         }
         List<Integer> countList = this.resolveItems();
+        if (healPressed) {
+            countList = this.resolveHealItemsOnBind();
+        }
         if (countList.isEmpty() || !this.canRun()) {
             return;
         }
