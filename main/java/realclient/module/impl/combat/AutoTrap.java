@@ -280,12 +280,12 @@ public class AutoTrap extends Module {
         super.onEnable();
     }
 
-    @EventInit
+    @EventInit(55)
     public void onPlayerTick(EventUpdate event) {
         this.calculate();
     }
 
-    @EventInit
+    @EventInit(-100)
     public void onMotion(EventMotion event) {
         this.onMotionEvent(event);
     }

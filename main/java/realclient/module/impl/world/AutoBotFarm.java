@@ -308,6 +308,7 @@ public final class AutoBotFarm extends Module {
         private int elapsed;
         private int capacity;
         private int countCurrent;
+        private AutoBotFarmMassState massState;
 
         private void applyStage(Stage next) {
             this.stage = next;
@@ -432,6 +433,10 @@ public final class AutoBotFarm extends Module {
                         return;
                     }
                     this.active = true;
+                    this.massState = new AutoBotFarmMassState();
+                    this.massState.setLabel(this.session == null ? "" : this.session.name());
+                    this.massState.setHovered(true);
+                    this.massState.assignText(AutoBotFarm.this.targetRomashek.is("79 ромашек") ? "79E" : "149E");
                     sendBotCommand("kit start");
                     applyStage(Stage.KIT);
                 }
@@ -445,9 +450,23 @@ public final class AutoBotFarm extends Module {
                 }
                 case QUESTS -> {
                     this.delay++;
-                    // Deviation: AutoBotFarmMassState quest solver unavailable;
-                    // proceed to the shop after a short wait once kit is taken.
-                    if (this.delay > 40) {
+                    // Source: autoBotFarmMassState.register() until COMPLETED -> eventshop.
+                    if (this.massState != null) {
+                        this.massState.register();
+                        if (!this.massState.isFocused()) {
+                            if (this.massState.getStage() == AutoBotFarmMassState.Stage.COMPLETED) {
+                                if (this.session != null) {
+                                    BotManager.get().run(this.session, () -> {
+                                        if (this.session.player() != null) this.session.player().closeHandledScreen();
+                                    });
+                                }
+                                sendBotCommand("eventshop");
+                                applyStage(Stage.SHOP);
+                            } else {
+                                this.message = "Задания БП остановились до завершения";
+                            }
+                        }
+                    } else if (this.delay > 40) {
                         if (this.session != null) {
                             BotManager.get().run(this.session, () -> {
                                 if (this.session.player() != null) this.session.player().closeHandledScreen();

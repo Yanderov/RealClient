@@ -1,6 +1,6 @@
 # Аудит порта Dimasik (47 модулей) -> RealClient
 
-Дата аудита: 2026-12-24. Повторный аудит после v1.1.40/v1.1.41 — строки обновлены (см. вердикты В ОСНОВНОМ). Источник: `New folder (5)` (Mojang mappings), порт: RealClient (Yarn). 
+Дата аудита: 2026-12-24. Повторный аудит после v1.1.40/v1.1.41/v1.1.43 — строки обновлены. Третий аудит: missN 203→98, missT 35→32 (остальное — AttackAura-обрезка по ТЗ + фабрики customSlider/hueSetting). Источник: `New folder (5)` (Mojang mappings), порт: RealClient (Yarn). 
 Метод: сверка заголовков настроек, числовых литералов, имён методов и ручной разбор отклонений, помеченных в коде портов.
 
 Общий вывод: **все 47 модулей присутствуют и зарегистрированы** (ModuleManager, `new X()`), свои одноимённые версии заменены. 
@@ -48,7 +48,7 @@
 | 37 | MCP | Mcp | MCP.java | 0/0 | ЧАСТИЧНО | Минимальный JDK HttpServer 0.0.0.0:3000/mcp (ping/getState/sendChat); ScriptMcpDisabledBridge (63 KB) не портирован. |
 | 38 | ObsBypass | ObsBypass | ObsBypass.java | 0/0 | ЧАСТИЧНО | Только platform-check + cleanup; transparent-window пайплайн отсутствует (Deviation в коде). |
 | 39 | AutoBuild | AutoBuild +3 хелп. | AutoBuild.java | 12/11 | В ОСНОВНОМ | v1.1.41: ghost-render дословно (палитра -11549705/-1593835521, капы 4000/220); SchematicsHandler/PriceFormatter/PowerTracker на месте. |
-| 40 | AutoBotFarm | AutoBotFarm +2 хелп. | AutoBotFarm.java | 5/5 | В ОСНОВНОМ | 5/5 настроек; missM=15 — часть логики в NechegoDobyvatScanner/NeizvestenEntry, часть упрощена. |
+| 40 | AutoBotFarm | AutoBotFarm +2 хелп. | AutoBotFarm.java | 5/5 | В ОСНОВНОМ | v1.1.43: AutoBotFarmMassState портирован (suitable-проверка пары заданий, register-цикл, chat-completion break200/craft30000) и подключён в QUESTS; BotSpawnController-путь адаптирован под BotManager.run. |
 | 41 | KeyFinder | KeyFinder +1 хелп. | KeyFinder.java | 15/15 | В ОСНОВНОМ | v1.1.40-41: полный порт 1610/1681 строк (chunk-section скан, state-machine, void-телепорт FlyState с 9.5/0.001 дословно); missN=2 — ренеймы. |
 | 42 | InventorySort | InventorySort | InventorySort.java | 3/2 | В ОСНОВНОМ | missM=59 ложный в массе: методы переименованы/слиты с хелперами, настройки 3/2 на месте, missN=3 (25/80/200). |
 | 43 | UseTracker | UseTracker | UseTracker.java | 5/1 | В ОСНОВНОМ | Настроек больше источника (5 vs 1); missN=6 включает мусорные литералы (2002/2007 — годы в комментах). |
@@ -57,7 +57,7 @@
 | 46 | FullBright | FullBright | FullBright.java | 2/2 | В ОСНОВНОМ | v1.1.40: миксины подключены — EntityRenderer.getLight (calculateVec) + BlockModelRenderer BrightnessCache (calculatePos); «Обычный» gamma как был. |
 | 47 | Chams | Chams | Chams.java | 19/14 | В ОСНОВНОМ | 19/14 настроек (свои + портированные), missN=6, missM=28 — рендер-адаптеры Yarn. |
 
-## Сводка по категориям (после v1.1.40/v1.1.41)
+## Сводка по категориям (после v1.1.40/v1.1.41/v1.1.43)
 - **В ОСНОВНОМ** (36): Criticals, AntiCrystal, AutoBuy, KeyFinder, FullBright, BetterF3, AutoTool, AutoExplosion, AutoPotion, AntiServerSwap, GuiFixRW, AnchorAura, AntiTotem, AutoTrap, AutoWebTrap, CrystalAura, ElytraTarget, AirStuck, ElytraMotion, ElytraBooster, WallActionBypass, PvPHelper, PearlHelper, FakePlayer, Hands, AutoBuild, AutoBotFarm, InventorySort, UseTracker, AutoMaceTarget, Chams, + HeatVeil/MotionBlur шейдеры остаются приближёнными
 - **ДА, дословно** (8): PearlBoost, CommandFixer, AutoFix, FastBreak, NoWebController, AutoThrow, AutoVault, RwFixer
 - **ДА, практически дословно** (1): AutoMace

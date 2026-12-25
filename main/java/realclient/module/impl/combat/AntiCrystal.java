@@ -261,7 +261,7 @@ public class AntiCrystal extends Module {
         }
     }
 
-    @EventInit
+    @EventInit(100)
     public void onPlayerTickEvent(EventUpdate event) {
         this.refresh();
         this.clear();
