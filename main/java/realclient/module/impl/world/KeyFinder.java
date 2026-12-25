@@ -254,7 +254,7 @@ public class KeyFinder extends Module {
         this.pos = null;
         this.minecartChest = null;
         double value = Double.MAX_VALUE;
-        double delta = this.teleport.get() && this.fly().isReady(null) ? this.fly().getAmountState() : mc.player.getY();
+        double delta = this.teleport.get() && this.fly().isVisible() ? this.fly().getAmountState() : mc.player.getY();
         Vec3d vec = new Vec3d(mc.player.getX(), delta, mc.player.getZ());
         if (this.poiskVagonetok.get()) {
             double alpha = this.radiusPoiska.get() + 16.0F;
@@ -548,14 +548,14 @@ public class KeyFinder extends Module {
     private void prune() {
         KeyFinderNuzhenFlyState flyState = this.fly();
         switch (flyState.readState()) {
-            case DONE -> {
-                flyState.reset();
+            case DONE, ARRIVED -> {
+                flyState.update();
                 this.valid = true;
                 this.lastTickMs = System.nanoTime();
                 this.cachedStopWatch.reset();
             }
             case FAILED -> {
-                flyState.reset();
+                flyState.update();
                 this.cachedStopWatch.reset();
                 if (this.searchMode == SearchMode.EXPLORE) {
                     this.currentBlockPos = null;
@@ -606,7 +606,7 @@ public class KeyFinder extends Module {
 
     @Override
     public void onDisable() {
-        this.fly().reset();
+        this.fly().update();
         this.submit();
         this.cleanup();
         this.trigger();
@@ -627,13 +627,13 @@ public class KeyFinder extends Module {
     }
 
     private void layout() {
-        if (!this.teleport.get() || this.fly().isReady(null) || this.cachedStopWatch.isReached(1500L)) {
+        if (!this.teleport.get() || this.fly().isVisible() || this.cachedStopWatch.isReached(1500L)) {
             int index = Math.max(1, this.radiusHodba.get().intValue());
             int size = MathHelper.floor(mc.player.getX());
             int width = MathHelper.floor(mc.player.getY());
             int height = MathHelper.floor(mc.player.getZ());
             if (this.teleport.get()) {
-                double value = this.fly().isReady(null) ? this.fly().getAmountState() : mc.player.getY();
+                double value = this.fly().isVisible() ? this.fly().getAmountState() : mc.player.getY();
                 this.currentBlockPos = this.resolvePos(size, MathHelper.ceil(value), height, index);
                 this.lastBlockPos = this.currentBlockPos;
                 this.elapsedMs = this.currentBlockPos == null ? Long.MIN_VALUE : this.currentBlockPos.asLong();
@@ -664,9 +664,9 @@ public class KeyFinder extends Module {
 
     private void onPlayerTickEvent() {
         this.track();
-        this.fly().tick(mc.player);
+        this.fly().process();
         this.prune();
-        if (this.fly().isReady(null)) {
+        if (this.fly().isVisible()) {
             if (this.teleport.get() && this.fly().stage() != KeyFinderNuzhenFlyState.Stage.IDLE) {
                 switch (this.searchMode) {
                     case SEARCH -> this.sync();
@@ -1000,7 +1000,7 @@ public class KeyFinder extends Module {
                                 }
                             }
                             this.cleanup();
-                            flyState.reset();
+                            flyState.update();
                             boolean active;
                             if (flag) {
                                 active = flyState.isValidPlayer(mc.player, mc.world, otherPos.getX() + 0.5, otherPos.getY(), otherPos.getZ() + 0.5);
@@ -1010,7 +1010,7 @@ public class KeyFinder extends Module {
                                 active = flyState.isValidPlayer(mc.player, mc.world, otherPos.getX() + 0.5, otherPos.getY(), otherPos.getZ() + 0.5);
                             }
                             if (!active) {
-                                flyState.reset();
+                                flyState.update();
                                 this.cachedStopWatch.reset();
                                 if (flag) {
                                     this.currentBlockPos = null;
@@ -1060,7 +1060,7 @@ public class KeyFinder extends Module {
             this.handleText(this.minecartChest != null ? "found chest minecart while exploring" : "found chest while exploring");
             this.nextStopWatch.reset();
             this.searchMode = SearchMode.GOTO;
-        } else if (this.currentBlockPos != null && !this.isPosValid(this.currentBlockPos, 1.0) && (!this.teleport.get() || !this.fly().isReady(null))) {
+        } else if (this.currentBlockPos != null && !this.isPosValid(this.currentBlockPos, 1.0) && (!this.teleport.get() || !this.fly().isVisible())) {
             if (this.teleport.get()) {
                 this.updatePos(this.currentBlockPos, true);
             } else if (this.nextStopWatch.isReached(10000L)) {
@@ -1213,8 +1213,8 @@ public class KeyFinder extends Module {
             return;
         }
         Packet<?> packet = event.getPacket();
-        if (packet instanceof PlayerPositionLookS2CPacket && this.teleport.get() && this.fly().isReady(null)) {
-            this.fly().tick(mc.player);
+        if (packet instanceof PlayerPositionLookS2CPacket && this.teleport.get() && this.fly().isVisible()) {
+            this.fly().apply();
         }
         if (packet instanceof GameMessageS2CPacket chatPacket) {
             String otherText = chatPacket.content().getString().toLowerCase(Locale.ROOT);
@@ -1234,7 +1234,7 @@ public class KeyFinder extends Module {
     @EventInit
     public void onPacketSend(EventPacketPostSend event) {
         if (this.fly().isReady(event.getPacket())) {
-            this.fly().tick(mc.player);
+            this.fly().process();
         }
     }
 
@@ -1242,7 +1242,7 @@ public class KeyFinder extends Module {
         boolean flag = this.teleport.get();
         if (flag != this.initialized) {
             this.initialized = flag;
-            this.fly().reset();
+            this.fly().update();
             this.text = null;
             this.total = 0;
             this.elapsedMs = Long.MIN_VALUE;

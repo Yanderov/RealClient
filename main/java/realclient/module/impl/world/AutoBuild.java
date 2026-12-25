@@ -31,6 +31,7 @@ import realclient.module.api.setting.impl.ModeSetting;
 import realclient.module.api.setting.impl.SliderSetting;
 import realclient.module.api.setting.impl.StringSetting;
 import realclient.utils.notifications.Notifications;
+import realclient.zenith.ZWorldRender;
 
 @IModule(name = "AutoBuild", description = "Автоматическая стройка по схематикам из папки Dimasik/schematics", category = Category.PVE, bind = -1)
 @Environment(EnvType.CLIENT)
@@ -554,14 +555,35 @@ public final class AutoBuild extends Module {
 
     @EventInit
     public void onRender3D(WorldRenderEvent event) {
-        // Deviation: source drew the ghost schematic with its XrayRenderPipeline /
-        // WorldRenderUtil; target has no equivalent helper, so only the state
-        // (showPrizrak + computed schematic) is kept and the overlay shows progress.
+        // Source onRender3DEvent (XrayRenderPipeline lines) -> ZWorldRender boxes:
+        // ghost outline -11549705, remaining blocks -1593835521, caps 4000 scanned / 220 drawn.
         if (!this.enable || !this.showPrizrak.get() || mc.world == null || mc.player == null) return;
         PowerTracker.BuildSchematicState schematic = computeBuildSchematicState();
         if (schematic == null) return;
         BlockPos origin = resolvePos(schematic);
-        if (origin != null && this.bitSet.cardinality() > 0 && this.ticks % 20 == 0) handleOverlay();
+        if (origin == null) return;
+        try {
+            ZWorldRender.queue(new net.minecraft.util.math.Box(
+                origin.getX(), origin.getY(), origin.getZ(),
+                origin.getX() + schematic.getLimit(),
+                origin.getY() + schematic.getDelay(),
+                origin.getZ() + schematic.calculate()), -11549705);
+            int index = 0;
+            int size = 0;
+            for (BlockPos nextPos : schematic.getPosList()) {
+                if (++index > 4000 || size >= 220) {
+                    break;
+                }
+                BlockPos prevPos = origin.add(nextPos);
+                BlockState state = schematic.resolveBlockState(nextPos.getX(), nextPos.getY(), nextPos.getZ());
+                if (PowerTracker.isStateValid(state) && !PowerTracker.isStateValid(mc.world.getBlockState(prevPos), state)) {
+                    ZWorldRender.queue(new net.minecraft.util.math.Box(prevPos), -1593835521);
+                    size++;
+                }
+            }
+        } catch (Throwable ex) {
+        }
+        if (this.bitSet.cardinality() > 0 && this.ticks % 20 == 0) handleOverlay();
     }
 
     @Override

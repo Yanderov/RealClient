@@ -86,11 +86,15 @@ public class AutoWebTrap extends Module {
     private record BlockTarget(BlockPos position, double arrival) {
     }
 
+    // Source AimbotState.Rotation factors: horizontal drag 0.91, vertical drag 0.98.
+    private static final float PREDICT_DRAG_X = 0.91F;
+    private static final float PREDICT_DRAG_Y = 0.98F;
+
     private TimingEntry computeTimingEntry() {
         Vec3d otherVec = calculateVec(this.player);
         this.vec = otherVec;
         List<Box> boxes = new ArrayList<>();
-        Vec3d vel = new Vec3d(this.player.getVelocity().x, this.player.getVelocity().y, this.player.getVelocity().z);
+        Vec3d vel = new Vec3d(this.player.getVelocity().x * PREDICT_DRAG_X, this.player.getVelocity().y * PREDICT_DRAG_Y, this.player.getVelocity().z * PREDICT_DRAG_X);
         Box base = this.player.getBoundingBox().offset(otherVec.x - this.player.getX(), otherVec.y - this.player.getY(), otherVec.z - this.player.getZ());
         for (int t = 0; t <= 8; t++) {
             boxes.add(base.offset(vel.x * t, vel.y * t, vel.z * t));
@@ -498,13 +502,13 @@ public class AutoWebTrap extends Module {
         super.onEnable();
     }
 
-    @EventInit
+    @EventInit(50)
     public void onPlayerTick(EventUpdate event) {
         this.tick();
         this.clearPost();
     }
 
-    @EventInit
+    @EventInit(-100)
     public void onMotion(EventMotion event) {
         this.onMotionEvent(event);
     }
