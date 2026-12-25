@@ -753,6 +753,8 @@ public final class BotManager {
         // without any live bot the main account stays completely vanilla
         if (this.foreground == null && this.reconnects.isEmpty() && this.bots.values().stream()
                 .allMatch(bot -> bot.state() == BotState.DISCONNECTED || bot.state() == BotState.ERROR)) {
+            // A stale session-switch freeze must not survive into the vanilla main session.
+            clearRotationFreeze();
             return;
         }
         this.ticking = true;

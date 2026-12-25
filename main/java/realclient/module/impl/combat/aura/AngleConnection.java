@@ -268,11 +268,6 @@ public class AngleConnection {
     }
 
     private void advanceRotation(MinecraftClient client) {
-        // Bot-switch crutch: while the user is taking over a switched-to bot session,
-        // do not advance/apply the previous session's aim angle onto its player.
-        if (URotations.frozenForForeground()) {
-            return;
-        }
         if (critUseLookOverrideThisTick) {
             // Age the one-tick Aura request normally so it cannot become a stale target plan
             // when the use task releases ownership on the following tick.
@@ -312,9 +307,6 @@ public class AngleConnection {
     }
 
     public void applyPlayerRotation(MinecraftClient client) {
-        if (URotations.frozenForForeground()) {
-            return;
-        }
         if (client == null || client.player == null || currentAngle == null) {
             return;
         }
