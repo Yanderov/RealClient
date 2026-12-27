@@ -641,7 +641,7 @@ public class ElytraBooster extends Module {
 
     /** Firework-boost hook target: called from calcGlidingVelocity return path. */
     public Vec3d onGlidingVelocity(Vec3d velocity) {
-        if (!enable || mc.player == null || mc.world == null) return velocity;
+        if (!enable || mc.player == null || mc.world == null || !mc.player.isGliding()) return velocity;
         if (shouldApply() || isVisibleMode()) {
             return velocity;
         }
@@ -768,7 +768,7 @@ public class ElytraBooster extends Module {
      * Called from ElytraTargetFireworkMixin's WrapOperation on the first Vec3d.add.
      */
     public Vec3d onFireworkBoost(Vec3d lookVec, Vec3d currentVelocity) {
-        if (!enable || mc.player == null || mc.world == null || shouldApply() || isVisibleMode()) {
+        if (!enable || mc.player == null || mc.world == null || !mc.player.isGliding() || shouldApply() || isVisibleMode()) {
             return null;
         }
         if (!matches() || hasTarget()) {
