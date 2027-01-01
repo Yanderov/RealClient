@@ -228,7 +228,13 @@ public class AirStuck extends Module {
     }
 
     private boolean shouldApply() {
-        return this.mode.is("ReallyWorld") || this.mode.is("RwTest");
+        return this.mode.is("ReallyWorld") || this.mode.is("RwTest") || this.mode.is("Normal");
+    }
+
+    /** Normal mode: soft lag — packets accumulate, player can move/use freely,
+     *  server rubber-bands back on disable. No input zeroing / position pinning. */
+    private boolean isSoftLag() {
+        return this.mode.is("Normal");
     }
 
     private void sendPacket(Packet<?> otherPacket) {
@@ -376,7 +382,15 @@ public class AirStuck extends Module {
             if (!this.isReady() || !mc.player.isAlive()) {
                 return;
             }
-            if (!this.initialized) {
+            if (!this.initialized && this.isSoftLag()) {
+                if (this.vec3 == null) {
+                    this.vec3 = mc.player.getEntityPos();
+                    this.vec = mc.player.getVelocity();
+                    this.enabled = mc.player.isOnGround();
+                    this.value = mc.player.getYaw();
+                    this.amount = mc.player.getPitch();
+                }
+            } else if (!this.initialized) {
                 this.dispatch();
             }
             if (this.currentBooleanSetting.get() && this.total < 0 && !this.visible && !this.dirty
@@ -579,6 +593,9 @@ public class AirStuck extends Module {
 
     @EventInit
     public void onInput(EventInput event) {
+        if (this.isSoftLag() && this.enable) {
+            return;
+        }
         if (this.initialized && this.isReady()) {
             if (!this.muted && !this.valid) {
                 this.valid = true;
@@ -799,6 +816,23 @@ public class AirStuck extends Module {
                 }
             }
         } else {
+            if (this.isSoftLag() && this.enable && this.isReady()) {
+                if (otherPacket instanceof PlayerMoveC2SPacket
+                        || otherPacket instanceof PlayerInputC2SPacket
+                        || otherPacket instanceof ClientCommandC2SPacket
+                        || otherPacket instanceof ClientTickEndC2SPacket) {
+                    // Soft lag: let movement packets go (client walks freely);
+                    // the server position diverges and rubber-bands on disable.
+                    return;
+                }
+                if (isValidActionPacket(otherPacket)) {
+                    org.joml.Vector2f v = new org.joml.Vector2f(mc.player.getYaw(), mc.player.getPitch());
+                    AirStuckQueue.matchesPacket(mc.player, mc.world, mc.getNetworkHandler(),
+                            mc.player.age, otherPacket, v.x, v.y);
+                    event.cancel();
+                }
+                return;
+            }
             if (!this.canRun() || otherPacket == this.packet) {
                 return;
             }
